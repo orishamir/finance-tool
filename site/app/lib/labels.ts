@@ -3,12 +3,11 @@
 // a sourced fact or an open rule; it never praises. A label shows on every row it is true of, even when every row has it
 // ; its colour is its family's (the kit's LabelChip).
 import type { FundRecord, RuleRecord } from "@finance-tool/schema";
-import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, holdingsBasisOf, insideTaxCaseOf, insideTaxEnds, netRuleOf, netYearsCase, placeBearsNothing, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type InsideTaxWhy, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
+import { INSIDE_TAX_ROWS, VERSION_MIN_YEARS, comparedGapOf, coversIndex, dividendsOf, netReadingDearer, partsScope, fundCountryOf, insideTaxCaseOf, insideTaxEnds, readsStatedIndex, saleOnlyRulingOf, taxIndexStatementOf, usDividendsOf, type CompanyCountry, type FundCountry, type InsideTax, type InsideTaxCase, type InsideTaxEnds, type NotCounted, type RateOf, type TaxIndexStatement } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../copy";
 import { sourceHref } from "./sources";
 import type { IndexRef, OptionId, ProviderInfo } from "./invest";
 import { assertNever, isShekel } from "@finance-tool/schema";
-import { dividendsOfTyped, indexLacks, typedDividendTax, type BearsNothing, type IndexLacks, type TypedDividendTax } from "./index-region";
 import { isCustomFund } from "./custom-entries";
 import { joinNames, scopeCompanies } from "./scope";
 import type { LeftOut } from "./value";
@@ -61,9 +60,6 @@ type LabelId =
   | "tax-fund-dividend-swap"
   | "tax-fund-dividend-way"
   | "tax-fund-dividend-us-keeps"
-  | "tax-fund-dividend-need-index"
-  | "tax-fund-dividend-israel"
-  | "tax-fund-dividend-place"
   | "tax-fund-dividend-net-entered"
   | "tax-fund-dividend-net"
   | "tax-fund-dividend-net-reading"
@@ -109,8 +105,8 @@ export const isHedgeLabel = (id: string): boolean => (HEDGE_LABELS as readonly s
 export const ucitsDomicile = (domicile: string): boolean => domicile === "IE" || domicile === "LU";
 
 /**
- * What of its index a counted case's parts are, for a label that speaks of the net index (the engine's `partsScope`, a region's countries
- * being all of an added index): all of it, or a part, outside which what the net index deducts is not counted.
+ * What of its index a counted case's parts are, for a label that speaks of the net index (the engine's `partsScope`): all of it, or a part,
+ * outside which what the net index deducts is not counted.
  */
 type LabelScope = "whole" | "part";
 
@@ -120,9 +116,8 @@ type LabelScope = "whole" | "part";
  * it gives one per scope, are by what of the index the case's parts are (`LabelScope`).
  * `ofRows`: the label speaks of the rows of F-107 (b) the fund's case reads, so it rests on those rows' rules over the index's countries
  * (`heldRowRules`) before its own `rules` (`rowsLabel`).
- * `ofNeed`: the label says what an index the person added lacks that its form can give (`IndexLacks`), its words by which (`needLabel`).
  */
-type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; say?: LabelSay } & ({ ofNetIndex?: never; ofRows?: true; ofNeed?: never } | { ofNetIndex: true; ofRows?: never; ofNeed?: never } | { ofNeed: true; ofNetIndex?: never; ofRows?: never });
+type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; say?: LabelSay } & ({ ofNetIndex?: never; ofRows?: true } | { ofNetIndex: true; ofRows?: never });
 
 /**
  * Where a list of funds says a label of its fund (design.md, "Say a catch only where it earns it"): as a chip (the default), or as no chip,
@@ -197,12 +192,6 @@ export const labelDefs: Record<ChipLabelId, LabelDef> = {
   "tax-fund-dividend-way": { icon: "badgePercent", tone: "open", rules: ["ETF-11", "TXS-41", "TXF-53"] },
   // a US fund that keeps its income, on any index: the US tax on what it keeps (TXF-50), and what other countries withhold from it (TXF-56)
   "tax-fund-dividend-us-keeps": { icon: "badgePercent", tone: "open", rules: ["TXF-50", "TXF-56"] },
-  // what an added index lacks, the person can give in its form: caution, not open; its words say what it lacks (`ofNeed`)
-  "tax-fund-dividend-need-index": { icon: "badgePercent", tone: "caution", rules: ["TXF-16", "TXF-53"], ofNeed: true },
-  // Israel's rate on a dividend to a foreign fund is not in the rule base (method G-44): its card says so, and opens the rule whose rows of
-  // what a company's own country withholds from a foreign fund hold no Israel row (TXF-53)
-  "tax-fund-dividend-israel": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
-  "tax-fund-dividend-place": { icon: "badgePercent", tone: "open", rules: ["TXF-53"] },
   "tax-fund-dividend-us-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-56", "TXF-53", "TXF-16"] },
   "tax-fund-dividend-il-fund": { icon: "badgePercent", tone: "open", rules: ["TXF-57", "TXF-53", "TXF-16"] },
   // the receipt's tax line names the tax on each distribution
@@ -276,9 +265,6 @@ const familyOf: Record<ChipLabelId, Label["family"]> = {
   "tax-fund-dividend-swap": "tax",
   "tax-fund-dividend-way": "tax",
   "tax-fund-dividend-us-keeps": "tax",
-  "tax-fund-dividend-need-index": "tax",
-  "tax-fund-dividend-israel": "tax",
-  "tax-fund-dividend-place": "tax",
   "tax-fund-dividend-net-entered": "tax",
   "tax-fund-dividend-net": "tax",
   "tax-fund-dividend-net-reading": "tax",
@@ -304,7 +290,6 @@ export function label(id: Exclude<ChipLabelId, ListingLabelId | "hedged-into">, 
   const def = labelDefs[id];
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   if (def.ofRows) throw new Error(`label ${id} speaks of the rows of F-107 (b) its case reads: it is made with them (rowsLabel)`);
-  if (def.ofNeed) throw new Error(`label ${id} says what an added index lacks: it is made with what it lacks (needLabel)`);
   if (id === "index-version-read") throw new Error("label index-version-read says a version read from a fund's printed returns: it is made with the reading (versionReadLabel)");
   const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
   const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
@@ -411,14 +396,6 @@ function rowsLabel(id: ChipLabelId, rows: readonly FundCountry[], countries: rea
   return { id, text: words.text, explain: words.explain, icon: def.icon as LabelIconKey, tone: def.tone, family: familyOf[id], rests: { rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
-/** A label that says what an index the person added lacks that its form can give (`ofNeed`), its words by which. */
-function needLabel(id: ChipLabelId, lacks: NonNullable<IndexLacks>): RuleLabel {
-  const def = labelDefs[id];
-  if (!def.ofNeed) throw new Error(`label ${id} does not say what an added index lacks`);
-  const words = c.labels[id] as { text: string; explain: Record<NonNullable<IndexLacks>, string> };
-  return { id, text: words.text, explain: words.explain[lacks], icon: def.icon as LabelIconKey, tone: def.tone, family: familyOf[id], rests: { rules: def.rules } };
-}
-
 /**
  * F-92 (e): the label of an index version read from the fund's printed index returns (`benchmark.read`), not the fund's statement: its
  * words say which version and how many years, a gross reading naming the index provider whose rule on its versions it rests on (D30);
@@ -509,10 +486,8 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
     if (status?.value === null) out.push(label("tax-currency-unknown"));
     else if (rec.hedged !== true) out.push(label("tax-currency"));
   }
-  // two ends only the added index's region opens are the same for every fund of the country on it, said once on the index's form: no chip
-  // (the figure's "~" still says both ends); a range the fund's own answers open keeps its chip
   const dividendTax = dividendTaxChip(rec, index, rate, rules);
-  if (dividendTax && !rangeOfIndex(rec, index, rate)) out.push(dividendTax);
+  if (dividendTax) out.push(dividendTax);
   if (rec.distribution_policy === "distributing") out.push(label("tax-distribution"));
   // a Tel Aviv line taxed only at sale on the ruling its own annex reports (TXF-11), by the engine's own test (`saleOnlyRulingOf`); any
   // other accumulating foreign fund, the same units bought abroad among them, is run on the site's reading of the rule, which its figures'
@@ -557,12 +532,9 @@ export const DIVIDEND_TAX_COUNTS = {
   "tax-fund-dividend-swap": "not-counted",
   "tax-fund-dividend-way": "not-counted",
   "tax-fund-dividend-us-keeps": "not-counted",
-  "tax-fund-dividend-need-index": "fill",
-  "tax-fund-dividend-israel": "not-counted",
-  "tax-fund-dividend-place": "not-counted",
   "tax-fund-dividend-us-fund": "not-counted",
   "tax-fund-dividend-il-fund": "not-counted",
-} as const satisfies Record<DividendTaxSaid, "counted" | "reading" | "range" | "part" | "fill" | "not-counted">;
+} as const satisfies Record<DividendTaxSaid, "counted" | "reading" | "range" | "part" | "not-counted">;
 
 /**
  * The chips of the tax inside a fund that every fund in a list carries alike, decided from the list as built (one label list per fund):
@@ -577,39 +549,11 @@ export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Lab
 }
 
 /**
- * On an index the person added whose dividends give no part, by what they said of it (`typedDividendTax`): what it lacks, or that no rule
- * reaches its place. A place that bears nothing has no label (`notCountedLabel`). One with its place and yield always gives a part, so
- * `counted` never meets a case with none (`typedNoPart` throws on it).
- */
-const TYPED_NO_PART = {
-  untaxed: null,
-  "need-yield": "tax-fund-dividend-need-index",
-  "need-place": "tax-fund-dividend-need-index",
-  "need-both": "tax-fund-dividend-need-index",
-  israel: "tax-fund-dividend-israel",
-  "other-place": "tax-fund-dividend-place",
-} as const satisfies Record<Exclude<TypedDividendTax, "counted">, DividendTaxLabelId | null>;
-
-/** `TYPED_NO_PART` of an added index whose dividends give no part: an index with its place and yield, which gives one, breaks the invariant. */
-function typedNoPart(custom: NonNullable<IndexRef["custom"]>, bearsNothing: BearsNothing): DividendTaxLabelId | null {
-  const t = typedDividendTax(custom, bearsNothing);
-  if (t === "counted") throw new Error(`F-107: the added index ${custom.id} has its place and yield, which give a part, and its fund's case has none`);
-  return TYPED_NO_PART[t];
-}
-
-/** What an added index lacks that the person can give in its form, as the label of the tax inside a fund on it says it; null where it lacks nothing. */
-function typedNeed(index: IndexRef, bearsNothing: BearsNothing): DividendTaxLabelId | null {
-  if (!index.custom) return null;
-  const t = typedDividendTax(index.custom, bearsNothing);
-  return t === "need-yield" || t === "need-place" || t === "need-both" ? TYPED_NO_PART[t] : null;
-}
-
-/**
- * The case of the tax inside a fund on its index (method A-11, F-107, F-133), as the run reads it (`insideTaxCaseOf`): the index's
- * dividends from its record or from what the person said of it, and the fund's gap as F-92 (d) compares it.
+ * The case of the tax inside a fund on its index (method A-11, F-107, F-133), as the run reads it (`insideTaxCaseOf`): a collected index's
+ * dividends from its record (an index the person added holds none), and the fund's gap as F-92 (d) compares it.
  */
 function dividendTaxCaseOf(rec: FundRecord, index: IndexRef): InsideTaxCase {
-  const dividends = index.custom ? dividendsOfTyped(index.custom) : index.exposure ? dividendsOf(index.exposure) : undefined;
+  const dividends = index.exposure ? dividendsOf(index.exposure) : undefined;
   const published = typeof rec.fees.tracking_difference_12m?.value === "number";
   return insideTaxCaseOf(rec, { dividends, typed: isCustomFund(rec), published });
 }
@@ -635,37 +579,13 @@ export function fundCostLeftOut(rec: FundRecord, index: IndexRef, rate: RateOf):
 }
 
 /**
- * Why the tax inside a fund on its index runs at two ends (the engine's `InsideTaxWhy`, method F-107, F-133 (b)), as the run reads it; null
- * at one figure, or where it is not counted. The panel's checklist reads it, to say which answer stands in.
- */
-export function dividendTaxWhy(rec: FundRecord, index: IndexRef, rate: RateOf): InsideTaxWhy | null {
-  const c = dividendTaxCaseOf(rec, index);
-  if (c.kind !== "counted") return null;
-  return insideTaxEnds(c.tax, rate).open?.why ?? null;
-}
-
-/**
  * The rules F-107 (b)'s row of a fund country reads over some company countries, as the run cites them: the row's own rule, the rules the
  * run cites for every fund of the row (TXS-41 for an Israeli fund), then the rule of each cell's rate and the row's rule where it settles a
  * cell's domestic rate (TXF-55), each once.
  */
-export function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
+function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
   const row = INSIDE_TAX_ROWS[fund];
   return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
-}
-
-/**
- * Where a fund's two ends come only from the added index's region (`dividendTaxWhy` is `region`: its companies' countries and shares are
- * not known, F-107): the fund's country, whose row of (b) sets those ends over the region's countries, and the rules that row reads there.
- * Every fund of that country that holds the shares has the same ends on that index, which the index's form says once; null for any other
- * fund, whose own answers open its range or which has one figure.
- */
-export function rangeOfIndex(rec: FundRecord, index: IndexRef, rate: RateOf): { fund: FundCountry; rules: string[] } | null {
-  if (dividendTaxWhy(rec, index, rate) !== "region") return null;
-  const c = dividendTaxCaseOf(rec, index);
-  const b = c.kind === "counted" ? holdingsBasisOf(c.tax) : null;
-  if (c.kind !== "counted" || b?.kind !== "held") throw new Error(`F-107: ${rec.id}'s two ends come from the region, and it does not hold the shares`);
-  return { fund: b.fund, rules: heldRowRules(b.fund, [...new Set(c.tax.parts.flatMap((p) => p.countries))]) };
 }
 
 /**
@@ -680,7 +600,7 @@ export function versionReadDearer(rec: FundRecord, index: IndexRef, rate: RateOf
   const c = dividendTaxCaseOf(rec, index);
   if (c.kind !== "counted") return false;
   const ends = insideTaxEnds(c.tax, rate);
-  return netReadingDearer(c.tax, ends.high, ends.gap?.high);
+  return netReadingDearer(c.tax, ends.high, ends.gap);
 }
 
 /**
@@ -695,7 +615,6 @@ export function dividendTaxChip(rec: FundRecord, index: IndexRef, rate: RateOf, 
     const made = netIndexLabel(l.id, l.net.scope, { rule: l.net.rule, provider: netRuleProvider(rules, l.net.rule) }, netReadingWhy(rec));
     return l.net.statedBy === "fund" ? withDoc(made, benchmarkDoc(rec)) : made;
   }
-  if (l.lacks) return needLabel(l.id, l.lacks);
   return l.rows ? rowsLabel(l.id, l.rows.funds, l.rows.countries) : label(l.id);
 }
 
@@ -713,23 +632,18 @@ function benchmarkDoc(rec: FundRecord): { href: string; title: string } {
  * case that reads no net rule, or of the rows on one that reads none, is a broken invariant: its words would speak of what the site has no
  * rule for.
  */
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope; statedBy: NetStatement | null }; rows?: { funds: readonly FundCountry[]; countries: CompanyCountry[] }; lacks?: NonNullable<IndexLacks> } | null {
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope; statedBy: NetStatement | null }; rows?: { funds: readonly FundCountry[]; countries: CompanyCountry[] } } | null {
   const said = labelIdOfCase(c, rec, index, rate);
   const id = said === "in-gap" ? null : said;
-  if (id && labelDefs[id].ofNeed) {
-    const lacks = index.custom ? indexLacks(index.custom, (p) => placeBearsNothing(p, rate)) : null;
-    if (!lacks) throw new Error(`label ${id} says what an added index lacks, and ${index.id} lacks nothing its form can give`);
-    return { id, lacks };
-  }
   if (id && labelDefs[id].ofRows) {
-    const b = c.kind === "counted" ? holdingsBasisOf(c.tax) : null;
+    const b = c.kind === "counted" ? c.tax.basis : null;
     const funds = b?.kind === "held" ? [b.fund] : b?.kind === "cautious" ? b.funds : [];
     if (c.kind !== "counted" || funds.length === 0) throw new Error(`label ${id} speaks of the rows of F-107 (b), and the fund ${rec.id}'s case reads none`);
-    return { id, rows: { funds, countries: [...new Set(c.tax.parts.flatMap((p) => p.countries))] } };
+    return { id, rows: { funds, countries: [...new Set(c.tax.parts.map((p) => p.country))] } };
   }
   if (!id || !labelDefs[id].ofNetIndex) return id ? { id } : null;
-  if (c.kind !== "counted" || !c.tax.net) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
-  return { id, net: { rule: netRuleOf(c.tax.net), scope: partsScope(c.tax) === "part" ? "part" : "whole", statedBy: c.tax.basis.kind === "net" ? c.tax.basis.statement : null } };
+  if (c.kind !== "counted" || !c.tax.netRule) throw new Error(`label ${id} speaks of the net index, and the fund ${rec.id}'s case reads no net deduction rule for ${index.id}`);
+  return { id, net: { rule: c.tax.netRule, scope: partsScope(c.tax) === "part" ? "part" : "whole", statedBy: c.tax.basis.kind === "net" ? c.tax.basis.statement : null } };
 }
 
 function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): DividendTaxSaid | null {
@@ -744,42 +658,33 @@ function labelIdOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate:
     case "counted":
       return countedLabel(c.tax, rate);
     case "not-counted":
-      return notCountedLabel(c.why, rec, index, (p) => placeBearsNothing(p, rate));
+      return notCountedLabel(c.why, rec, index);
     default:
       return assertNever(c);
   }
 }
 
 /**
- * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), or against an added index whose
- * publisher is not said where they are charged at a publisher's reading (F-133 (e)), whose deduction outside the parts F-107 holds is not
- * counted against them, which its words say where those parts leave some of the index out (`LabelScope`); charged at (d)'s reading
- * instead, that reading's label; a held fund whose parts leave some of its index out, which says what is not counted while the figure's
- * "?" says its two ends; a swap fund at its net index's deduction, its own statement or the site's reading (F-133 (a)), whose words likewise
- * say what the net index deducts outside those parts where they leave some of it out, and whose figure's "~" says the two ends of an added
- * index's region; at two ends; a held fund on its whole index. A case on the whole index that bears nothing
- * at either end with nothing open leaves nothing out: a US fund on US companies (TXF-56), a place whose every rate is 0 (TXF-53); and so
- * does an index that pays no dividend, which has nothing to tax (`no-dividends`, a yield typed as 0). One whose 0 is a claim the rule base
- * holds open (an Irish fund on France's companies, TXF-OQ29) is counted at that 0 on the reading that the claim is accepted, which its
- * figure flags (A-11 (3)) and its own label says (`tax-fund-dividend-claim-open`).
+ * A counted case's label, the first that applies: through its years against a net index (F-133 (b)), whose deduction outside the parts
+ * F-107 holds is not counted against them, which its words say where those parts leave some of the index out (`LabelScope`); a held fund
+ * whose parts leave some of its index out, which says what is not counted; a swap fund at its net index's deduction, its own statement or
+ * the site's reading (F-133 (a)), whose words likewise say what the net index deducts outside those parts where they leave some of it out;
+ * at two ends; a held fund on its whole index. A case on the whole index that bears nothing at either end with nothing open leaves nothing
+ * out: a US fund on US companies (TXF-56); and so does an index that pays no dividend, which has nothing to tax (`no-dividends`). One whose
+ * 0 is a claim the rule base holds open (an Irish fund on France's companies, TXF-OQ29) is counted at that 0 on the reading that the claim
+ * is accepted, which its figure flags (A-11 (3)) and its own label says (`tax-fund-dividend-claim-open`).
  */
 function countedLabel(t: InsideTax, rate: RateOf): DividendTaxSaid | null {
   const b = t.basis;
   if (b.kind === "no-dividends") return null;
-  // years, a record's or a gap entered, against a net index whose deduction is known hold whatever the fund bore (F-133 (b)), and so do
-  // those against an added index whose publisher is not said where they are charged at a publisher's reading (F-133 (e)); on an index
+  // years, a record's or a gap entered, against a net index whose deduction is known hold whatever the fund bore (F-133 (b)); on an index
   // only part of which the rules read, what the net index deducts outside that part is not counted, which the fund's charges say
   // (`fundCostLeftOut`)
-  if (netYearsCase(t, rate)) return "in-gap";
-  // charged at (d)'s reading instead: what the fund holds bears its own tax beside its gap, said as with no years
-  if (b.kind === "publisher-not-said") return countedLabel({ basis: b.reading, parts: t.parts }, rate);
-  // (d)'s reading of a US fund that keeps its income counts no tax of its own (TXF-50), as with no years
-  if (b.kind === "us-keeps") return "tax-fund-dividend-us-keeps";
+  if (t.years) return "in-gap";
   if (b.kind === "held" && !coversIndex(t)) return b.fund === "us" ? "tax-fund-dividend-us-fund" : "tax-fund-dividend-part";
   const ends = insideTaxEnds(t, rate);
   if (bearsNothingSettled(ends)) return null;
-  // a swap fund at its net index's deduction says whose deduction it is, at two ends too on an added index's region (F-133 (e)), whose
-  // figure's "~" says both
+  // a swap fund at its net index's deduction says whose deduction it is
   if (b.kind === "net") return netLabel(b.statement);
   if (ends.low !== ends.high) return "tax-fund-dividend-range";
   // one figure of 0 with a question open on it: a claim to 0 the rule base holds open, counted as accepted (A-11 (3))
@@ -822,33 +727,27 @@ function netLabel(statement: NetStatement): DividendTaxLabelId {
 }
 
 /**
- * Why a case is not counted, in the label for the fund's country, the way it follows its index and its index (method F-107). On an index
- * the person added whose place bears nothing (`placeBearsNothing`, TXF-53), no fund of any country bears a tax on its dividends however it
- * follows it, so nothing is left out, whatever else the index lacks; a US fund that keeps its income is not counted for its own reasons
- * (TXF-50). A fund on a swap says what its swap may deduct; one on futures or a mix, or whose way is not recorded, may bear what a swap
+ * Why a case is not counted, in the label for the fund's country, the way it follows its index and its index (method F-107). A US fund that
+ * keeps its income is not counted for its own reasons (TXF-50). A fund on a swap says what its swap may deduct; one on futures or a mix, or whose way is not recorded, may bear what a swap
  * deducts, what a futures price holds, which no rule says, or its country's tax on the shares, so its label says the site does not know
  * which (`tax-fund-dividend-way`); only a fund that holds the shares says what its country bears on them.
  */
-function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef, bearsNothing: BearsNothing): DividendTaxLabelId | null {
+function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef): DividendTaxLabelId | null {
   const country = fundCountryOf(rec.domicile);
-  if (why !== "us-keeps" && index.custom && typedDividendTax(index.custom, bearsNothing) === "untaxed") return null;
   switch (why) {
     case "us-keeps":
       return "tax-fund-dividend-us-keeps";
-    // on an index the person added that lacks its yield or its place, what is missing is that, as for a fund that holds the shares
     case "synthetic":
-      return typedNeed(index, bearsNothing) ?? (rec.replication?.method === "swap" ? "tax-fund-dividend-swap" : "tax-fund-dividend-way");
+      return rec.replication?.method === "swap" ? "tax-fund-dividend-swap" : "tax-fund-dividend-way";
     case "no-parts": {
       const holds = rec.replication?.method === "physical";
-      // a US fund that holds the shares of an index of US companies alone bears nothing on them (TXF-56), whatever else the index lacks
+      // a US fund that holds the shares of an index of US companies alone bears nothing on them (TXF-56)
       if (country === "us" && holds && onlyUsCompanies(index)) return null;
-      const need = typedNeed(index, bearsNothing);
-      if (need) return need;
-      // a way not recorded (a collected fund; a typed fund always says its way, F-65): it may not hold the shares at all
+      // a way not recorded: it may not hold the shares at all
       if (!holds) return "tax-fund-dividend-way";
       if (country === "israel") return "tax-fund-dividend-il-fund";
       if (country === "us") return "tax-fund-dividend-us-fund";
-      return index.custom ? typedNoPart(index.custom, bearsNothing) : "tax-fund-dividend-left-out";
+      return "tax-fund-dividend-left-out";
     }
     default:
       return assertNever(why);
@@ -856,12 +755,10 @@ function notCountedLabel(why: NotCounted, rec: FundRecord, index: IndexRef, bear
 }
 
 /**
- * Whether the site knows an index's companies are all in the United States: on an index the person added, where they said so; on a
- * collected one, where its US part is the whole index. Any other index may hold companies elsewhere, or the site does not know where they
- * are (the NASDAQ-100, whose record holds no part).
+ * Whether the site knows an index's companies are all in the United States: a collected one whose US part is the whole index. Any other
+ * index may hold companies elsewhere, or the site does not know where they are (the NASDAQ-100, whose record holds no part).
  */
 function onlyUsCompanies(index: IndexRef): boolean {
-  if (index.custom) return index.custom.region === "us";
   return (index.exposure ? usDividendsOf(index.exposure)?.weight : undefined) === 1;
 }
 
@@ -881,7 +778,7 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
  */
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
-  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : labelDefs[id].ofNeed ? needLabel(id, "both") : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
+  const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
   return [...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 

@@ -105,7 +105,7 @@ function beyondFeeRows(rec: FundRecord, bundle: IndicesBundle) {
   );
   switch (b.kind) {
     case "together":
-      return [row("together", w.together[b.from], b.value, b.low)];
+      return [row("together", w.together[b.from], b.value)];
     case "apart":
       return [...(b.tax ? [row("tax", w.tax, b.tax)] : []), ...(b.lag ? [row("lag", w.lag(rec.domicile === "IL"), b.lag)] : [])];
     default:

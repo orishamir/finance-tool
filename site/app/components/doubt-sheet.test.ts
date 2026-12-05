@@ -16,21 +16,22 @@ const sheet = (catches: readonly Catch[]) =>
   ).split("<dialog")[0] ?? "";
 const count = (html: string, text: string) => html.split(text).length - 1;
 
-const region = numbers.insideTaxDoubt["net-region"];
-const publisher = numbers.publisherDoubt;
+// two doubts that open with the same sentence: the tax inside a fund at two ends, on its futures and on its country with no row
+const region = numbers.insideTaxDoubt["country-no-row"];
+const publisher = numbers.insideTaxDoubt.futures;
 const doubt: Catch = {
   kind: "doubt",
   parts: [
-    { kind: publisher.kind, words: publisher.text, line: publisher.line, ruleId: "ETF-53" },
-    { kind: region.kind, words: region.text("0%", "0.658%"), line: region.line(), ruleId: "TXF-59" },
+    { kind: publisher.kind, words: publisher.text("0.1%", "0.2%", "whole"), line: publisher.line("whole"), ruleId: "ETF-53" },
+    { kind: region.kind, words: region.text("0%", "0.658%", "whole"), line: region.line("whole"), ruleId: "TXF-59" },
   ],
 };
 
 describe("a sheet with two doubts", () => {
   it("says the sentence both open with once, each doubt in a paragraph of its own", () => {
     const html = sheet([doubt]);
-    expect(publisher.line).toBe(region.line());
-    expect(count(html, publisher.line)).toBe(1);
+    expect(publisher.line("whole")).toBe(region.line("whole"));
+    expect(count(html, publisher.line("whole"))).toBe(1);
     expect(count(html, "<p><span>")).toBe(2);
   });
 

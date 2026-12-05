@@ -14,13 +14,13 @@ import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { gapStateOf, gapValue } from "../components/invest/pair";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
-import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, refOfCustom, rulesRate, type CustomIndex, type InvestView, type WayPrice } from "./invest";
-import { dividendTaxLabel, fundLabels, versionReadDearer } from "./labels";
+import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, rulesRate, type InvestView, type WayPrice } from "./invest";
+import { dividendTaxLabel, fundLabels } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, type SiteValue } from "./value";
-import { fundDraftOf, fundFromDraft, isCustomFund, withCustomEntries, type CustomFund, type FundDraft } from "./custom-entries";
-import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { isCustomFund, withCustomEntries, type CustomFund, type FundDraft } from "./custom-entries";
+import { asAnswered, withCent, fundFromDraft, draftOf } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -42,7 +42,7 @@ const INDICES = ["index-sp500", "index-msci-world", "index-msci-acwi"] as const;
 
 /** Funds the person typed on the S&P 500, each with a gap entered: its version not said, net, gross, and a futures and a mixed fund on net. */
 const typedFunds: CustomFund[] = (() => {
-  const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false };
+  const base = { ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false };
   const forms: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
     ["unsure", { tracking: "physical", indexVersion: "unsure", gap: -0.5 }],
     ["net", { tracking: "physical", indexVersion: "net", gap: -0.5 }],
@@ -69,7 +69,7 @@ const unread: IndicesBundle = {
     return { ...f, tracking_record: { ...t, benchmark } };
   }),
 };
-const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, typedFunds), unread } as const;
+const BUNDLES = { collected: bundle, typed: withCustomEntries(bundle, typedFunds, []), unread } as const;
 type Data = keyof typeof BUNDLES;
 
 const refOf = (b: IndicesBundle, index: string) => {
@@ -300,27 +300,6 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
         const text = sheetText(v);
         for (const d of Object.values(numbers.gapVersionDoubt)) expect(text, fund).not.toContain(first(d.text.slice(d.line.length + 1)));
       }
-    }
-  });
-  it("on an index the person added whose publisher is not said, a typed fund holding its shares with its version not chosen: the run, its cost's sheet and the checklist all carry the doubt (F-92 (d), F-133 (e))", () => {
-    // the publisher not said, the net reading charges the dearer of (d)'s w + max(0, s) and (b)'s max(0, s + D) at MSCI's and S&P's
-    // deductions: here (b)'s, 0.43 + 30% × 1.5%, above the gross reading's max(0, s), so its tax is in its cost and nothing is inside apart
-    const index: CustomIndex = { id: "custom-marks-us", name: "US", added: t, region: "us", dividendYield: entered(1.5, "pct_per_year", t, invest.customEntries.fields.indexYield) };
-    const draft = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap: -0.5 };
-    const b = withCustomEntries(bundle, ["unsure", "net"].map((v) => fundFromDraft(asAnswered(withCent({ ...draft, indexVersion: v as FundDraft["indexVersion"], name: `added ${v}` })), `custom-fund-added-${v}`, index.id, t)), [index]);
-    const ref = refOfCustom(index);
-    for (const [version, marked] of [["unsure", true], ["net", false]] as const) {
-      const fundId = `custom-fund-added-${version}`;
-      const rec = must(b.funds.find((f) => f.id === fundId), fundId);
-      const view = buildInvest({ bundle: b, index: ref, plan: PLANS.default });
-      const house = must(Object.entries(must(allFunds(view).find((f) => f.rec.id === fundId), `${fundId} on the added index`).byHouse).find(([, w]) => "valueN" in w)?.[0], `a house that prices ${fundId}`);
-      const pc = must(pairCostsKept({ bundle: b, index: ref, plan: PLANS.default, fundId, providerId: house }), `${house} prices ${fundId}`);
-      expect(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], fundId).toBeUndefined();
-      const cost = must(a07Of(pc.fund), `${fundId}'s cost`);
-      expect(cost.computed_from?.formula, fundId).toBe("F-133");
-      for (const v of [pc.left, pc.tax, cost]) expect(versionMark(v), fundId).toBe(marked);
-      if (marked) expect(sheetText(cost)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
-      expect(versionReadDearer(rec, ref, rulesRate(b)), fundId).toBe(marked);
     }
   });
 });

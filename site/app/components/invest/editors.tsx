@@ -78,7 +78,7 @@ const c = root.customEntries;
  * The panel's actions, one under the other: the save, an optional second save (`again`, which saves and starts another), the way out, and on
  * a saved entry its removal, which asks first. `saveIn` "bar": the save stands in the panel's foot (`NeedBar`), not here.
  */
-export function Actions({ entry, name, writable, saveIn = "here", onSave, again, onCancel, onRemove }: { entry: boolean; name: string; writable: boolean; saveIn?: "here" | "bar"; onSave: () => void; again?: { label: string; onClick: () => void }; onCancel: () => void; onRemove: () => void }) {
+export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { entry: boolean; name: string; writable: boolean; saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ held?: boolean; onSave: () => void; again?: { label: string; onClick: () => void }; onCancel: () => void; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-col gap-2 pt-1">
@@ -96,12 +96,12 @@ export function Actions({ entry, name, writable, saveIn = "here", onSave, again,
       ) : (
         <>
           {saveIn === "here" && (
-            <Button variant="primary" onClick={onSave}>
+            <Button variant="primary" disabled={held} onClick={onSave}>
               {c.save}
             </Button>
           )}
           {again && (
-            <Button variant="outline" onClick={again.onClick}>
+            <Button variant="outline" disabled={held} onClick={again.onClick}>
               {again.label}
             </Button>
           )}

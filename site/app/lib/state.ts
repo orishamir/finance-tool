@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { valueObject, type ValueObject, type WrapperId } from "@finance-tool/schema";
 import type { CustomIndex } from "./invest";
-import { parseIndexPlace, parsePublisher } from "./index-region";
+import { parseIndexYears } from "./index-years";
 import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund, type SavedFund } from "./custom-entries";
 import { todayLocal } from "./today";
 import { askToKeepStorage } from "./keep-storage";
@@ -267,28 +267,17 @@ export function checkState(s: unknown): string | null {
 }
 
 /**
- * The custom indices of a document that pass the shape check; a bad entry is left out, never a reason to refuse the file. A region that
- * is not an answer, "one country" without one of the countries the form offers, a yield or a publisher that does not parse reads as not
- * said, and the index is kept.
+ * The custom indices of a document that pass the shape check; a bad entry is left out, never a reason to refuse the file. Its years read as
+ * the form saves them (`parseIndexYears`), else as not given: an index saved before the form asked them, with the region, dividend yield
+ * and publisher it asked then, which are not read, is kept, and its funds wait on its years.
  */
-export function validCustomIndices(list: unknown[]): CustomIndex[] {
+function validCustomIndices(list: unknown[]): CustomIndex[] {
   const out: CustomIndex[] = [];
   for (const c of list) {
     if (!isObj(c) || typeof c.id !== "string" || !c.id || typeof c.name !== "string" || !c.name.trim() || out.some((x) => x.id === c.id)) continue;
-    const place = parseIndexPlace(c.region, c.country);
-    const dividendYield = enteredPercent(c.dividendYield);
-    const publisher = parsePublisher(c.publisher);
-    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), ...place, ...(dividendYield ? { dividendYield } : {}), ...(publisher ? { publisher } : {}), added: typeof c.added === "string" ? c.added : "" });
+    out.push({ id: c.id, name: c.name, ...(typeof c.currency === "string" && c.currency ? { currency: c.currency } : {}), years: parseIndexYears(c.years), added: typeof c.added === "string" ? c.added : "" });
   }
   return out;
-}
-
-/** An entered percent a year from 0 to 100, as a typed index's dividend yield is kept; null where the value is not one. */
-function enteredPercent(raw: unknown): ValueObject | null {
-  const r = valueObject.safeParse(raw);
-  if (!r.success || r.data.state !== "entered" || r.data.unit !== "pct_per_year") return null;
-  const v = r.data.value;
-  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? r.data : null;
 }
 
 /** A version 2 or 3 document as the version 3 shape: its goals and saved comparisons become empty lists, its current goal and a `visits` field of an earlier file are left out (the migration chain, design-spec 21.5). */
@@ -628,7 +617,7 @@ export function saveCustomIndex(c: CustomIndex): void {
 }
 
 /** Renames a custom index; its id stays (it is in the address). An empty name changes nothing. */
-export function renameCustomIndex(id: string, name: string): void {
+function renameCustomIndex(id: string, name: string): void {
   const next = name.trim();
   if (!next) return;
   updateState((s) => ({ ...s, customIndices: (s.customIndices ?? []).map((x) => (x.id === id ? { ...x, name: next } : x)) }));

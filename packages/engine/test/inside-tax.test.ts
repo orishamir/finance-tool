@@ -51,7 +51,7 @@ const rate: RateOf = (rule, figure) => {
 };
 /**
  * F-107 (b)'s table as docs/method.md prints it, as a rate: what a test of the logic runs on, so that a refresh of data/rules/ never moves
- * it. The site's tests hold the same table (site/app/lib/method-rates-fixtures.ts).
+ * it.
  */
 const METHOD_TABLE: Record<string, Record<string, number>> = {
   "TXF-53": { us: 30, uk: 0, ch: 35, fr: 25, de: 26.375, nl: 15, jp: 15.315, ca: 25 },

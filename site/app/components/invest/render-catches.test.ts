@@ -68,8 +68,8 @@ describe("the index page says each catch once in a view", () => {
     }
     // a typed fund with an entered net gap, picked: what its figures carry, and its A-07 beside the collected record's own
     {
-      const { fundDraftOf, fundFromDraft, withCustomEntries } = await import("../../lib/custom-entries");
-      const { asAnswered, withCent } = await import("../../lib/typed-fund-fixtures");
+      const { withCustomEntries } = await import("../../lib/custom-entries");
+      const { draftOf, fundFromDraft, asAnswered, withCent } = await import("../../lib/typed-fund-fixtures");
       const { allFunds, reportGapFigure } = await import("../../lib/invest");
       const { catchesOf } = await import("../provenance");
       const invesco = f.bundle.funds.find((r) => r.id === INVESCO);
@@ -86,9 +86,9 @@ describe("the index page says each catch once in a view", () => {
       a07.collected = a07Parts(f.bundle, invesco);
       for (const form of TYPED) {
         const gap = form === "figure" ? { gap: mean } : { gapForm: "years" as const, gapRows: years.map((y) => ({ year: y.year, fund: y.fund_pct, index: y.tracking_pct })) };
-        const draft = withCent({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, name: `typed ${form}`, fixed: fee, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const, ...gap });
+        const draft = withCent({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, name: `typed ${form}`, fixed: fee, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, indexVersion: "net" as const, ...gap });
         const typed = fundFromDraft(asAnswered(draft), `custom-fund-${form}`, "index-sp500", f.t);
-        const b = withCustomEntries(f.bundle, [typed]);
+        const b = withCustomEntries(f.bundle, [typed], []);
         const index = indexById(b, "index-sp500");
         const rec = b.funds.find((r) => r.id === typed.id);
         if (!index || !rec) throw new Error("the typed fund is on the S&P 500");
@@ -104,7 +104,7 @@ describe("the index page says each catch once in a view", () => {
       }
     }
     // an index with no fund: a typed one, and each collected index that has none
-    const noFund = [refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: f.t }), ...knownIndices(f.bundle).filter((i) => !buildInvest({ bundle: f.bundle, index: i, plan: f.plan }).options.some((o) => o.exists && o.funds.length > 0))];
+    const noFund = [refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: f.t, years: null }), ...knownIndices(f.bundle).filter((i) => !buildInvest({ bundle: f.bundle, index: i, plan: f.plan }).options.some((o) => o.exists && o.funds.length > 0))];
     for (const index of noFund) {
       const view = buildInvest({ bundle: f.bundle, index, plan: f.plan });
       for (const beside of [false, true]) drawn[`no fund ${index.id} ${beside ? "beside" : "stacked"}`] = draw(createElement(NoFundLists, { view, bundle: f.bundle, years: f.plan.years, monthly: f.plan.monthly, mayaHref: null, beside }));
@@ -210,7 +210,8 @@ describe("a typed fund in euros on the S&P 500: the reading of its tax index ope
     const { CatchSheet } = await import("../provenance-sheets");
     const { Num, ProvenanceProvider, catchesOf } = await import("../provenance");
     const { allFunds, buildInvest, indexById, pairCosts, pairValueFigure } = await import("../../lib/invest");
-    const { fundDraftOf, fundFromDraft, withCustomEntries } = await import("../../lib/custom-entries");
+    const { withCustomEntries } = await import("../../lib/custom-entries");
+    const { draftOf, fundFromDraft } = await import("../../lib/typed-fund-fixtures");
     const copy = await import("../../copy");
     // each by its second sentence, its own: the first says what it does to the money, as other doubts' and cards' do
     const own = (w: string | undefined) => (w ? w.slice(w.indexOf(". ") + 2, w.indexOf(". ") + 62) : "the words");
@@ -218,8 +219,8 @@ describe("a typed fund in euros on the S&P 500: the reading of its tax index ope
     keptWords = own(copy.flags["TXF-OQ34"]?.text);
     const id = "custom-fund-card-eur";
     const { asAnswered, withCent } = await import("../../lib/typed-fund-fixtures");
-    const eur = fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt: "europe-eur", country: "IE" }), buyAt: "europe-eur", name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false })), id, "index-sp500", f.t);
-    const b = withCustomEntries(f.bundle, [eur]);
+    const eur = fundFromDraft(asAnswered(withCent({ ...draftOf(null, { buyAt: "europe-eur", country: "IE" }), buyAt: "europe-eur", name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false })), id, "index-sp500", f.t);
+    const b = withCustomEntries(f.bundle, [eur], []);
     const index = indexById(b, "index-sp500");
     if (!index) throw new Error("the S&P 500 index is in the collected data");
     const house = "interactive-brokers";

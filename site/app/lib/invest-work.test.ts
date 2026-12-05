@@ -32,7 +32,7 @@ describe("the index page's work is plain data both ways, as the worker sends it 
   }
 
   it("an index with no fund to price: its view, with the charge of every house its account list prices", () => {
-    const view = work.view(bundle, { index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: bundle.today }), plan, yourBroker: null });
+    const view = work.view(bundle, { index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: bundle.today, years: null }), plan, yourBroker: null });
     expect(notPlain(view, "view")).toEqual([]);
     const priced = view.houses.filter((h) => h.generic);
     expect(priced.length).toBeGreaterThan(0);

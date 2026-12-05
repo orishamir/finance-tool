@@ -4,7 +4,7 @@
 // in the receipt the one the page would then set (the person's pick, else the headline of a new run of the view).
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, fundDraftOf, PAYOUTS, TRACKINGS, fundFromDraft, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
+import { BUY_ABROAD, BUY_IN_ISRAEL, countriesAt, draftPriceUnit, PAYOUTS, TRACKINGS, recordOfFund, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund, type FundDraft } from "../../lib/custom-entries";
 import { buildInvest, indexById, optionOfFund, refOfCustom, rulesRate, type CustomIndex, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { DIVIDEND_TAX_COUNTS, fundLabels } from "../../lib/labels";
@@ -16,14 +16,14 @@ import { NoFundLists } from "./no-fund";
 import { pickOfHeadline, type Pick, type PickAddress } from "../../lib/pair-pick";
 import { NeedList } from "../kit";
 import { bundle, html, lists, plan, shown, t } from "./render-fixtures";
-import { asAnswered, withCent } from "../../lib/typed-fund-fixtures";
+import { addedIndex, asAnswered, withCent, fundFromDraft, draftOf, yearsLagging } from "../../lib/typed-fund-fixtures";
 
 function must<T>(x: T | null | undefined, what: string): T {
   if (x === null || x === undefined) throw new Error(`no ${what}`);
   return x;
 }
 const sp500 = must(indexById(bundle, "index-sp500"), "S&P 500");
-const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
+const added: CustomIndex = addedIndex("custom-nikkei", "ניקיי", t);
 const nikkei = refOfCustom(added);
 
 /**
@@ -31,7 +31,7 @@ const nikkei = refOfCustom(added);
  * and, bought on an exchange, a unit price (`withCent`).
  */
 function answers(name: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Omit<FundDraft, "buyAt">> = {}): FundDraft & { buyAt: BuyAt } {
-  return withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
+  return withCent({ ...draftOf(null, { buyAt, country }), buyAt, name, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", hedged: false, tracking: "physical", ...more });
 }
 
 /**
@@ -52,7 +52,15 @@ const SP: Page = { base: bundle, index: sp500, customs: [] };
 /** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
 const NIKKEI: Page = { base: bundle, index: nikkei, customs: [added] };
 
-const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(asAnswered(d), id, page.index.id, t);
+/** The years of `page`'s index where the person added it; null on a collected index. */
+const yearsOn = (page: Page) => page.customs.find((c) => c.id === page.index.id)?.years ?? null;
+/** A draft on `page`: on an index the person added, with its years, each 0.2 points behind the index's. */
+const onPage = <D extends FundDraft>(d: D, page: Page): D => {
+  const years = yearsOn(page);
+  return years ? { ...d, years: yearsLagging(years, 0.2) } : d;
+};
+
+const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));
 
 /** The page as it stands before the save: the person's funds in the data, its view as the page's worker builds it, and what stands where the pair goes. */
 function worldOf(page: Page, funds: CustomFund[], pair: PagePair): PanelWorld {
@@ -78,7 +86,7 @@ function rowText(markup: string, key: string): string {
 
 /** The preview as the panel draws it on `page`, as the reader sees it; `editing`, the saved fund the panel edits. */
 const preview = (d: FundDraft, world: PanelWorld | null, editing: string | null = null, page: Page = SP) =>
-  rowText(html(createElement(FundPreview, { draft: d, index: page.index, world, editing, today: t })), "custom-fund-preview");
+  rowText(html(createElement(FundPreview, { draft: onPage(d, page), index: page.index, world, editing, today: t })), "custom-fund-preview");
 
 /**
  * The pair the address names, on a view as the page reads it then: both halves; an account alone at its cheapest fund; a fund alone at the
@@ -214,7 +222,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 
   describe("editing a saved fund", () => {
     const before = saved(draft, "custom-fund-mine");
-    const view = buildInvest({ bundle: withCustomEntries(bundle, [before]), index: sp500, plan });
+    const view = buildInvest({ bundle: withCustomEntries(bundle, [before], []), index: sp500, plan });
     const pick: PickAddress = { kind: "both", house: must(allFunds(view).find((f) => f.rec.id === before.id)?.best, "its best account").providerId, fund: before.id };
 
     it("the fund in the receipt, which the person picked: the chosen row, its word in its figure's place", () => {
@@ -272,7 +280,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
-  const rec = recordOfFund(f, "USD");
+  const rec = recordOfFund(f, "USD", null);
   const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle), bundle.rules);
   const labels = labelsOf(rec);
 
@@ -288,7 +296,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   const funds = { "a US fund": draft, "an Irish fund": answers("קרן אירית", "europe-usd", "IE") };
   for (const [what, d] of Object.entries(funds))
     it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it where that answer is not the label itself`, () => {
-      const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
+      const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD", null)).map((l) => l.id);
       const items = panelStateOf(d, sp500, t, bundle).labels;
       expect(items.length).toBeGreaterThan(0);
       expect(items.map((x) => x.label.id)).toEqual(all.filter((id) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, id)));
@@ -297,7 +305,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     });
 
   it("among the two funds' labels is the tax inside the fund, which the checklist says, so leaving it out is seen", () => {
-    const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id));
+    const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD", null)).map((l) => l.id));
     expect(all.some((id) => Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
   });
 
@@ -305,7 +313,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     // an Irish fund bought in Europe in dollars that follows its index through futures: the tax inside it is at the cautious end of two,
     // which its label says
     const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: "futures" });
-    const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
+    const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD", null)).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
     const needs = withRuledNotes(panelStateOf(irish, sp500, t, bundle).needs);
     const markup = html(createElement(NeedList, { items: needs }));
