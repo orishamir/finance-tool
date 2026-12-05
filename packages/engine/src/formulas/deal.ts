@@ -351,18 +351,27 @@ const heldBases: readonly FeeBase[] = ["balance", "custody", "variable_managemen
  */
 export function chargedOn(base: DealBase, price: DealPrice): ChargedOn | null {
   if (isCover(base)) return { on: "cover" };
-  if (price.kind === "held") return { on: "held" };
-  if (price.kind === "sum") return { on: "account" };
-  if (!("key" in base)) return price.kind === "free" ? null : { on: "action", action: null };
-  if (base.key in actionOfBase) {
+  /** The action the fee's base names, whatever the price's form; null for a base that names none. */
+  const named = (): ChargedOn | null => {
+    if (!("key" in base) || !(base.key in actionOfBase)) return null;
     const side = sideOf(base);
     return { on: "action", action: actionOfBase[base.key]!, ...(side ? { side } : {}) };
+  };
+  switch (price.kind) {
+    case "held":
+      return { on: "held" };
+    case "sum":
+      return { on: "account" };
+    case "action":
+    case "perUnit":
+    case "perAction":
+    case "perDollar":
+      // a base on what is held or on the account, priced per action: that action is none §10.6 names
+      return named() ?? { on: "action", action: null };
+    case "free":
+      if (!("key" in base)) return null;
+      return named() ?? (heldBases.includes(base.key) ? { on: "held" } : base.key === "fixed_period" ? { on: "account" } : null);
   }
-  // a base on what is held or on the account, priced per action: that action is none §10.6 names
-  if (price.kind !== "free") return { on: "action", action: null };
-  if (heldBases.includes(base.key)) return { on: "held" };
-  if (base.key === "fixed_period") return { on: "account" };
-  return null;
 }
 
 /**
@@ -370,9 +379,18 @@ export function chargedOn(base: DealBase, price: DealPrice): ChargedOn | null {
  * `a × 12 / k` a year. Null for any other price.
  */
 export function perYear(price: DealPrice): number | null {
-  if (price.kind === "held") return (price.rate * 12) / price.everyMonths;
-  if (price.kind === "sum") return (price.amount * 12) / price.everyMonths;
-  return null;
+  switch (price.kind) {
+    case "held":
+      return (price.rate * 12) / price.everyMonths;
+    case "sum":
+      return (price.amount * 12) / price.everyMonths;
+    case "free":
+    case "action":
+    case "perUnit":
+    case "perAction":
+    case "perDollar":
+      return null;
+  }
 }
 
 /** A group of F-111: the fees whose shares add, and their sum; held shares as a yearly rate, an action's shares as a share of it. */
@@ -703,8 +721,18 @@ export const isConversionFee = (fee: Pick<DealFee, "base">): boolean => "key" in
  * null where neither is, so the cost needs no unit's price.
  */
 export function perUnitOf(p: DealPrice): Extract<DealPrice, { readonly kind: "perUnit" }> | Extract<DealThird, { readonly kind: "perUnit" }> | null {
-  if (p.kind === "perUnit") return p;
-  return (p.kind === "action" || p.kind === "perAction") && p.third?.kind === "perUnit" ? p.third : null;
+  switch (p.kind) {
+    case "perUnit":
+      return p;
+    case "action":
+    case "perAction":
+      return p.third?.kind === "perUnit" ? p.third : null;
+    case "free":
+    case "held":
+    case "sum":
+    case "perDollar":
+      return null;
+  }
 }
 
 /** The cost of fee `fee`'s price on an action of `a` shekels, with a third party's fee printed with it (F-117), and that party's part of it. */
@@ -794,37 +822,52 @@ function priceCost(
   unitPrice: number | undefined,
   isFx: boolean,
 ): number {
-  // F-13: a sum per dollar converted is a house's line priced per unit of the currency (`perCurrencyUnit`), read at the dollar's rate
-  if (price.kind === "perDollar") {
-    const line: Commission = { rate: 0, perCurrencyUnit: price.amount };
-    const terms: TradeTerms = { fxRate: rateOf("USD") };
-    return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
+  switch (price.kind) {
+    // F-13: a sum per dollar converted is a house's line priced per unit of the currency (`perCurrencyUnit`), read at the dollar's rate
+    case "perDollar": {
+      const line: Commission = { rate: 0, perCurrencyUnit: price.amount };
+      const terms: TradeTerms = { fxRate: rateOf("USD") };
+      return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
+    }
+    // a sum per action held to a percent ceiling is F-12's line of a share of nothing whose minimum and maximum are the sum, with the cap:
+    // the share of the action wins over the sum where it is lower, as it wins over a share's minimum
+    case "perAction":
+      return price.cap !== undefined
+        ? priceCost({ kind: "action", rate: 0, min: price.amount, max: price.amount, cap: price.cap, ...(price.currency ? { currency: price.currency } : {}) }, a, rateOf, unitPrice, isFx)
+        : tradeCommission({ rate: 0, min: price.amount }, a, { fxRate: 1 }) * rateOf(price.currency ?? "ILS");
+    case "action":
+    case "perUnit":
+      return boundedCost(price, a, rateOf, unitPrice, isFx);
   }
-  // a sum per action held to a percent ceiling is F-12's line of a share of nothing whose minimum and maximum are the sum, with the cap:
-  // the share of the action wins over the sum where it is lower, as it wins over a share's minimum
-  if (price.kind === "perAction" && price.cap !== undefined) return priceCost({ kind: "action", rate: 0, min: price.amount, max: price.amount, cap: price.cap, ...(price.currency ? { currency: price.currency } : {}) }, a, rateOf, unitPrice, isFx);
-  if (price.kind === "perAction") return tradeCommission({ rate: 0, min: price.amount }, a, { fxRate: 1 }) * rateOf(price.currency ?? "ILS");
+}
+
+/** `priceCost` of a share of the action or a sum per unit: F-12's line, with its bounds and flat price in the price's currency. */
+function boundedCost(price: Extract<Parameters<typeof priceCost>[0], { readonly kind: "action" | "perUnit" }>, a: number, rateOf: (currency: string) => number, unitPrice: number | undefined, isFx: boolean): number {
   const priced = price.kind === "perUnit" || price.min !== undefined || price.max !== undefined || price.flat !== undefined;
   const currency = priced ? (price.currency ?? "ILS") : "ILS";
   const fxRate = rateOf(currency);
-  const line: Commission = {
-    rate: price.kind === "action" ? price.rate : 0,
-    in: currency === "ILS" ? "nis" : "instrument",
+  const bounds = {
+    in: currency === "ILS" ? ("nis" as const) : ("instrument" as const),
     ...(price.min !== undefined ? { min: price.min } : {}),
     ...(price.max !== undefined ? { max: price.max } : {}),
     ...(price.cap !== undefined ? { cap: price.cap } : {}),
     ...(price.flat ? { flatUpTo: { amount: price.flat.amount, upTo: price.flat.upTo } } : {}),
   };
-  if (price.kind === "perUnit") {
-    if (!(unitPrice !== undefined && unitPrice > 0)) throw new RangeError("a sum per unit needs the unit's price (F-112)");
-    // F-12's per-share fee, in the price's currency like the line's other sums, on `a / unitPrice` units: the units are the shekels over the
-    // unit's price in shekels
-    const perUnit: Commission = { ...line, perShare: price.amount };
-    const unitTerms: TradeTerms = { fxRate, sharePrice: unitPrice / fxRate };
-    return isFx ? fxFee(perUnit, a, unitTerms) : tradeCommission(perUnit, a, unitTerms);
+  switch (price.kind) {
+    case "action": {
+      const line: Commission = { rate: price.rate, ...bounds };
+      const terms: TradeTerms = { fxRate };
+      return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
+    }
+    case "perUnit": {
+      if (!(unitPrice !== undefined && unitPrice > 0)) throw new RangeError("a sum per unit needs the unit's price (F-112)");
+      // F-12's per-share fee, in the price's currency like the line's other sums, on `a / unitPrice` units: the units are the shekels over
+      // the unit's price in shekels
+      const line: Commission = { rate: 0, ...bounds, perShare: price.amount };
+      const terms: TradeTerms = { fxRate, sharePrice: unitPrice / fxRate };
+      return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
+    }
   }
-  const terms: TradeTerms = { fxRate };
-  return isFx ? fxFee(line, a, terms) : tradeCommission(line, a, terms);
 }
 
 /**
@@ -841,9 +884,18 @@ export function holdingCost(deal: Deal, period: DealPeriod, value: number, rates
     // a price that charges nothing costs nothing at any value, so its step is not read (nor its currency's rate needed)
     if (isCover(f.base) || chargesNothing(p) || !inHeldStep(f, value, rates)) return [];
     // a run holds a charge to the value held (and to nothing on nothing held, `heldCharge`): the curve's minimum lifts it back
-    if (p.kind === "held") return [{ fee: i, cost: (12 / p.everyMonths) * Math.max(heldCharge(deal, period, i, value, rates), p.min ?? 0) }];
-    if (p.kind === "sum") return [{ fee: i, cost: (12 / p.everyMonths) * sumCharge(deal, period, i, value, rates) }];
-    return [];
+    switch (p.kind) {
+      case "held":
+        return [{ fee: i, cost: (12 / p.everyMonths) * Math.max(heldCharge(deal, period, i, value, rates), p.min ?? 0) }];
+      case "sum":
+        return [{ fee: i, cost: (12 / p.everyMonths) * sumCharge(deal, period, i, value, rates) }];
+      case "free":
+      case "action":
+      case "perUnit":
+      case "perAction":
+      case "perDollar":
+        return [];
+    }
   });
   return { total: parts.reduce((a, p) => a + p.cost, 0), parts };
 }
@@ -965,7 +1017,18 @@ export type HeldKind = "share" | "sum";
  * group the fees by this.
  */
 export function heldKind(price: DealPrice): HeldKind | null {
-  return price.kind === "held" ? "share" : price.kind === "sum" ? "sum" : null;
+  switch (price.kind) {
+    case "held":
+      return "share";
+    case "sum":
+      return "sum";
+    case "free":
+    case "action":
+    case "perUnit":
+    case "perAction":
+    case "perDollar":
+      return null;
+  }
 }
 
 /** Whether a price is a share of what is held (`heldKind`), as its form. */

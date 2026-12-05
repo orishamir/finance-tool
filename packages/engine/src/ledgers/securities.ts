@@ -347,7 +347,17 @@ const denominationWhyOf = (notKnown: Fund["notKnown"]): DenominationWhy => (notK
 
 /** F-04: the rule `taxIndexOf` cites for a fund's tax index: TXF-03 for a foreign-currency fund held directly, TXS-14 for an Israeli fund; else none. */
 export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | null {
-  return fund.kind === "foreign-fund" ? "TXF-03" : fund.kind === "israeli-fund" ? "TXS-14" : null;
+  switch (fund.kind) {
+    case "foreign-fund":
+      return "TXF-03";
+    case "israeli-fund":
+      return "TXS-14";
+    case "money-market-daily":
+    case "money-market-renewable":
+    case "money-market-taxable":
+    case "tase-foreign-fund":
+      return null;
+  }
 }
 
 /**
@@ -369,20 +379,25 @@ export function taxIndexRule(fund: Pick<Fund, "kind">): "TXF-03" | "TXS-14" | nu
 export function taxIndexOf(fund: Pick<Fund, "kind" | "recordCurrency" | "principalCurrency" | "statedIndex" | "notKnown" | "indexCurrency">, book: RuleBook, reads: Pick<RuleBook, "cite"> = book): TaxIndex {
   const rule = taxIndexRule(fund);
   if (rule) reads.cite(rule);
-  const other = fund.indexCurrency;
-  if (fund.kind === "foreign-fund" && other) {
-    return book.denomination(denominationIndex, denominationWhyOf(fund.notKnown)) === "index" ? "index" : "fx";
+  switch (fund.kind) {
+    case "foreign-fund":
+      if (fund.indexCurrency) return book.denomination(denominationIndex, denominationWhyOf(fund.notKnown)) === "index" ? "index" : "fx";
+      return "fx";
+    case "israeli-fund":
+      return fund.principalCurrency !== undefined ? book.taxIndex(foreignInvestmentFundIndex, fund.notKnown) : "cpi";
+    case "money-market-daily":
+    case "money-market-renewable":
+    case "money-market-taxable":
+      return "cpi";
+    case "tase-foreign-fund": {
+      const stated = statedTaxIndexOf(fund);
+      if (stated) return stated.index;
+      if (fund.recordCurrency === undefined) throw new BlockedError("TXF-04");
+      const reading = book.taxIndex(taseForeignFundIndex, fund.notKnown);
+      // a record in shekels has no exchange rate of its own against the shekel: both readings are the CPI
+      return reading === "fx" && isShekel(fund.recordCurrency) ? "cpi" : reading;
+    }
   }
-  if (fund.kind === "foreign-fund") return "fx";
-  if (fund.kind === "israeli-fund" && fund.principalCurrency !== undefined) return book.taxIndex(foreignInvestmentFundIndex, fund.notKnown);
-  if (fund.kind === "israeli-fund") return "cpi";
-  if (fund.kind !== "tase-foreign-fund") return "cpi";
-  const stated = statedTaxIndexOf(fund);
-  if (stated) return stated.index;
-  if (fund.recordCurrency === undefined) throw new BlockedError("TXF-04");
-  const reading = book.taxIndex(taseForeignFundIndex, fund.notKnown);
-  // a record in shekels has no exchange rate of its own against the shekel: both readings are the CPI
-  return reading === "fx" && isShekel(fund.recordCurrency) ? "cpi" : reading;
 }
 
 /**

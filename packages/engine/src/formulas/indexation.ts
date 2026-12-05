@@ -47,17 +47,32 @@ export function cpiLinkedAmount(value: number, readYear: number, year: number, i
   return years === 0 ? value : value * Math.pow(1 + inflation, years);
 }
 
+/** The last year a figure that moves this way stays as it was read: the year read, or the freeze's end where that is later. */
+function heldUntil(move: YearlyMove, readYear: number): number {
+  switch (move.kind) {
+    case "frozen":
+      return Math.max(readYear, move.frozenTo);
+    case "cpi-linked":
+      return readYear;
+  }
+}
+
 /** Whether a figure that moves this way is read past the year it was read in, so its amount in `year` is not the one read. */
 export function movesBy(move: YearlyMove, readYear: number, year: number): boolean {
-  return year > (move.kind === "frozen" ? Math.max(readYear, move.frozenTo) : readYear);
+  return year > heldUntil(move, readYear);
 }
 
 /** The number of yearly moves between the year read and `year`: the years after the freeze, or after the year read, up to `year`. */
 export function movingYears(move: YearlyMove, readYear: number, year: number): number {
-  return Math.max(0, year - (move.kind === "frozen" ? Math.max(readYear, move.frozenTo) : readYear));
+  return Math.max(0, year - heldUntil(move, readYear));
 }
 
 /** The amount in `year` of a figure that moves this way (F-119 or F-120). */
 export function amountInYear(move: YearlyMove, value: number, readYear: number, year: number, inflation: number): number {
-  return move.kind === "frozen" ? indexedAmount(value, readYear, move.frozenTo, year, inflation) : cpiLinkedAmount(value, readYear, year, inflation);
+  switch (move.kind) {
+    case "frozen":
+      return indexedAmount(value, readYear, move.frozenTo, year, inflation);
+    case "cpi-linked":
+      return cpiLinkedAmount(value, readYear, year, inflation);
+  }
 }

@@ -1122,9 +1122,21 @@ function dealCurrencies(a: DealAccount): readonly string[] {
     if (f.within) out.add(f.within.currency);
     for (const st of [...f.stages, ...(f.sale ?? [])]) {
       const p = st.price;
-      if ((p.kind === "action" || p.kind === "perUnit" || p.kind === "perAction") && p.currency) out.add(p.currency);
-      if ((p.kind === "action" || p.kind === "perUnit" || p.kind === "perAction") && p.third?.currency) out.add(p.third.currency);
-      if (p.kind === "perDollar") out.add("USD");
+      switch (p.kind) {
+        case "action":
+        case "perUnit":
+        case "perAction":
+          if (p.currency) out.add(p.currency);
+          if (p.third?.currency) out.add(p.third.currency);
+          break;
+        case "perDollar":
+          out.add("USD");
+          break;
+        case "free":
+        case "held":
+        case "sum":
+          break;
+      }
     }
   }
   return [...out];

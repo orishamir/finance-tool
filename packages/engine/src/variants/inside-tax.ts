@@ -64,7 +64,14 @@ type RatedNet = { readonly source: "collected"; readonly rule: string } | { read
 type MeasuredNet = { readonly source: "measured"; readonly deduction: number };
 
 /** The rule whose figures, one per company country, give a net deduction's rates (`τ`). */
-const ratesOf = (n: RatedNet): string => (n.source === "collected" ? n.rule : n.rates);
+function ratesOf(n: RatedNet): string {
+  switch (n.source) {
+    case "collected":
+      return n.rule;
+    case "publisher":
+      return n.rates;
+  }
+}
 
 /**
  * The rule a net deduction read from rates rests on, which a cautious label holds two ends open on or a reading names; a measured one
@@ -94,8 +101,12 @@ export type AddedDividends = { readonly source: "added"; readonly place: AddedPl
  */
 function netDeductionOf(d: IndexDividends | undefined): NetDeduction | null {
   if (!d) return null;
-  if (d.source === "collected") return d.netRule ? { source: "collected", rule: d.netRule } : null;
-  return d.publisher ? publisherNet(d.publisher) : null;
+  switch (d.source) {
+    case "collected":
+      return d.netRule ? { source: "collected", rule: d.netRule } : null;
+    case "added":
+      return d.publisher ? publisherNet(d.publisher) : null;
+  }
 }
 
 /**
@@ -107,7 +118,12 @@ const netCites = (n: NetDeduction): readonly string[] => (n.source !== "measured
 /** The parts an index's dividends give: a collected index's own; an added one's whole index over its place's countries. */
 export function dividendPartsOf(d: IndexDividends | undefined): readonly DividendPart[] {
   if (!d) return [];
-  return d.source === "collected" ? d.parts : [{ countries: placeCountries(d.place), yield: d.yield, weight: 1 }];
+  switch (d.source) {
+    case "collected":
+      return d.parts;
+    case "added":
+      return [{ countries: placeCountries(d.place), yield: d.yield, weight: 1 }];
+  }
 }
 
 /** A rule figure: the rule and the figure's name. */
@@ -558,11 +574,20 @@ function deductionOf(t: InsideTax, rate: RateOf): Ends {
  * countries. A collected index's part is one company country, as its factsheet gives it: one that names more is a broken record.
  */
 function deductionAt(parts: readonly DividendPart[], net: NetDeduction, rate: RateOf): Ends {
-  // F-133 (f): what the net version took off, measured from the index's own returns, one figure
-  if (net.source === "measured") return { low: net.deduction, high: net.deduction };
-  if (net.source === "collected") {
-    for (const p of parts) if (p.countries.length !== 1) throw new Error(`F-133: a collected net index's part is one company country; this one names ${p.countries.length}`);
+  switch (net.source) {
+    // F-133 (f): what the net version took off, measured from the index's own returns, one figure
+    case "measured":
+      return { low: net.deduction, high: net.deduction };
+    case "collected":
+      for (const p of parts) if (p.countries.length !== 1) throw new Error(`F-133: a collected net index's part is one company country; this one names ${p.countries.length}`);
+      return deductionOver(parts, net, rate);
+    case "publisher":
+      return deductionOver(parts, net, rate);
   }
+}
+
+/** `deductionAt` for a deduction read from rates, a figure per company country. */
+function deductionOver(parts: readonly DividendPart[], net: RatedNet, rate: RateOf): Ends {
   const rates = ratesOf(net);
   const at = (pick: (xs: readonly number[]) => number) => netDeduction(parts.map((p) => ({ rate: pick(p.countries.map((c) => rate(rates, c))), yield: p.yield, weight: p.weight })));
   return { low: at((xs) => Math.min(...xs)), high: at((xs) => Math.max(...xs)) };

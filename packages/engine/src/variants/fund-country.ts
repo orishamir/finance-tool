@@ -105,7 +105,13 @@ export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
 /** The taxes a fund's country charges the fund itself that the fund's yearly fee already holds. */
 export function taxesInFeeOf(country: FundCountry): readonly CountryTax[] {
   const row = COUNTRY_FUND_TAX[country];
-  return row.kind === "in-fee" ? row.taxes : [];
+  switch (row.kind) {
+    case "in-fee":
+      return row.taxes;
+    case "none":
+    case "not-read":
+      return [];
+  }
 }
 
 /** The taxes the country of a fund of this domicile charges the fund itself that its yearly fee already holds; none for a country without rules. */

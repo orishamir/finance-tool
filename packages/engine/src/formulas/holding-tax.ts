@@ -141,7 +141,12 @@ export function depositGrowth(annualRate: number, termMonths: number, facts: Dep
 /** F-21 the interest on `principal` over `months` of the term, by the deposit's growth (`depositGrowth`). */
 export function interestOver(growth: DepositGrowth, principal: number, months: number): number {
   const days = months * growth.daysPerMonth;
-  return growth.kind === "simple" ? principal * growth.rate * (days / 365) : principal * (Math.pow(1 + growth.effective, days / 365) - 1);
+  switch (growth.kind) {
+    case "simple":
+      return principal * growth.rate * (days / 365);
+    case "compound":
+      return principal * (Math.pow(1 + growth.effective, days / 365) - 1);
+  }
 }
 
 /**

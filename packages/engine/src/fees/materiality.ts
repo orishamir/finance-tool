@@ -78,9 +78,12 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
       if (line !== "deposit" && line !== "balance" && line !== "direct") return noLine(plan, line);
       // A-19: the line's own discount goes with it, so "without this fee" charges nothing in any month
       const fees = withFee(plan.input.fees, line, 0);
-      return plan.run === "runProvident"
-        ? { run: "runProvident", input: { ...plan.input, fees } }
-        : { run: "runPension", input: { ...plan.input, fees } };
+      switch (plan.run) {
+        case "runProvident":
+          return { run: "runProvident", input: { ...plan.input, fees } };
+        case "runPension":
+          return { run: "runPension", input: { ...plan.input, fees } };
+      }
     }
     case "runSecurities": {
       // F-101: a tariff line is removed from every tariff of a price for a time; a tariff without the line stays as it is
@@ -173,9 +176,12 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
         if (!tariff.custody) return noLine(plan, line);
         delete tariff.custody;
       }
-      return plan.run === "runMakam"
-        ? { run: "runMakam", input: { ...plan.input, tariff } }
-        : { run: "runBond", input: { ...plan.input, tariff } };
+      switch (plan.run) {
+        case "runMakam":
+          return { run: "runMakam", input: { ...plan.input, tariff } };
+        case "runBond":
+          return { run: "runBond", input: { ...plan.input, tariff } };
+      }
     }
     case "runDeposit":
       return noLine(plan, line);
