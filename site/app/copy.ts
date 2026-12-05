@@ -2943,6 +2943,11 @@ export const feeDeal = {
   /** In the reading's place where reading the deal failed: the deal above still stands, and a change to it reads it again. */
   /** The reading's notice where it could not be read; `reset` clears the unit's price typed beside a chart, which may be what broke it. */
   readFailed: { title: "האתר לא הצליח לקרוא את העסקה", line: "אפשר לשנות את העסקה למעלה, והאתר יקרא אותה שוב.", reset: "למחוק את מחיר היחידה" },
+  /**
+   * In a part of the deal's place where drawing the deal failed (components/fee-deal/page.tsx, `DealPanel`): the deal stays saved as it is,
+   * and `reset` puts a new deal on screen in its place, so the page goes on with the bar and its list of saved deals.
+   */
+  dealFailed: { title: "האתר לא הצליח להציג את העסקה", line: "העסקה נשארת שמורה במכשיר, ב״העסקאות שלי״.", reset: "לפתוח עסקה חדשה" },
   read: {
     /** The periods of F-110: the timeline's stops and its headline. */
     periods: {

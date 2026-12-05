@@ -10,7 +10,7 @@
 // deal with no kind shows its kinds to choose from alone, a deal with a kind the line over its fees, in the card's one place, so the first
 // fee moves nothing; the toolbox comes with a fee open, and the reading with the first fee. The reading leaves out each fee switched off in
 // its card's corner (lib/fee-deal/off.ts), and says so where every fee with a price is off.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { feeDeal as copy } from "../../copy";
 import { newDeal, type FeeDeal } from "../../lib/fee-deal/model";
@@ -35,6 +35,7 @@ import { DealReading } from "./reading";
 import { useOpenedDeal } from "./use-deal-document";
 import { feeName } from "./words";
 import { todayLocal } from "../../lib/today";
+import { ToolBoundary } from "../tool-boundary";
 
 /**
  * Where the focus goes from a saved deal's undo line, after "ביטול" or when it goes: the saved deals' menu, else (no deal saved, so no
@@ -44,6 +45,22 @@ const dealsMenuOrName = () => document.querySelector<HTMLElement>("[data-deals-m
 
 function Head() {
   return <PageHead title={copy.title} lede={copy.lede} crumb={<Breadcrumb parent={{ href: "/", label: "" }} current={copy.crumb} />} />;
+}
+
+/** The address a deal set aside leaves (`DealPanel`): a new deal, from no link, which the page opens in place of the deal it would reopen. */
+export const asideAddress = (): AddressDeal => ({ deal: newDeal(null), given: false, left: [], failed: null });
+
+/**
+ * One part of the deal's place inside an error boundary of its own: where drawing the deal throws (a saved deal the code cannot draw),
+ * the part says so in its place and offers a new deal, and the head, and the parts that still draw, stand. The deal stays saved as it is.
+ * `resetKey` (the deal on screen): another deal tries the part again.
+ */
+export function DealPanel({ resetKey, onSetAside, children }: { resetKey?: string; onSetAside: () => void; children: ReactNode }) {
+  return (
+    <ToolBoundary {...(resetKey !== undefined ? { resetKey } : {})} words={copy.dealFailed} onReset={onSetAside}>
+      {children}
+    </ToolBoundary>
+  );
 }
 
 /** The page: the head at once; the bar and the columns once the data and the device's deals are read. */
@@ -72,13 +89,21 @@ export function FeeDealPage({ data, failed }: { data: FeesData | null; failed: b
       on = false;
     };
   }, [data, today]);
+  // a deal that cannot be drawn is set aside: the deal is drawn afresh (`opened`, its key) from a new deal, as from a link to one
+  const [opened, setOpened] = useState(0);
+  const setAside = () => {
+    setAddress(asideAddress());
+    setOpened((n) => n + 1);
+  };
   return (
     <div className="flex flex-col gap-6">
       <Head />
       {failed ? (
         <Callout tone="caution">{copy.failed}</Callout>
       ) : data && today && store.ready && address !== undefined ? (
-        <Deal data={data} today={today} saved={saved} writable={store.writable} address={address} />
+        <DealPanel onSetAside={setAside}>
+          <Deal key={opened} data={data} today={today} saved={saved} writable={store.writable} address={address} />
+        </DealPanel>
       ) : (
         <p className="text-muted-foreground">{copy.loading}</p>
       )}
@@ -197,21 +222,23 @@ function Deal({ data, today, saved, writable, address }: { data: FeesData; today
         blocked={link.blocked}
         onDismiss={() => setSaid(null)}
       />
-      {ed.picker}
-      {ed.columns(
-        // a saved securities account's strip ends with one link: the deal against every house, on the index last shown (F-128)
-        isAccountDeal(deal) && saved.some((d) => d.id === deal.id) ? (
-          <>
-            {ed.setupStrip}
-            <LinkButton variant="framed" to={dealOnIndexPath(deal.id, lastIndex.value)} className="mt-2 self-start">
-              {copy.end.onIndices} ↗
-            </LinkButton>
-          </>
-        ) : (
-          ed.setupStrip
-        ),
-      )}
-      {ed.menus}
+      <DealPanel resetKey={deal.id} onSetAside={() => open(newDeal(null))}>
+        {ed.picker}
+        {ed.columns(
+          // a saved securities account's strip ends with one link: the deal against every house, on the index last shown (F-128)
+          isAccountDeal(deal) && saved.some((d) => d.id === deal.id) ? (
+            <>
+              {ed.setupStrip}
+              <LinkButton variant="framed" to={dealOnIndexPath(deal.id, lastIndex.value)} className="mt-2 self-start">
+                {copy.end.onIndices} ↗
+              </LinkButton>
+            </>
+          ) : (
+            ed.setupStrip
+          ),
+        )}
+        {ed.menus}
+      </DealPanel>
       {views?.reading && (
         <Section id={READING_ID} title={copy.reading}>
           {picks && (
@@ -238,7 +265,9 @@ function Deal({ data, today, saved, writable, address }: { data: FeesData; today
         </Section>
       )}
       {/* the toolbox where it has no column, pinned to the foot of the screen, keeps its room at the end of the document */}
-      {ed.footSheet}
+      <DealPanel resetKey={deal.id} onSetAside={() => open(newDeal(null))}>
+        {ed.footSheet}
+      </DealPanel>
     </FeeLinksProvider>
   );
 }
