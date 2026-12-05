@@ -358,7 +358,7 @@ describe("an added index whose publisher is not said: its deduction is the deare
   };
   const w = invest.pair.fundInputs;
   const costOf = (pc: ReturnType<typeof pairOf>) => must(Object.values(inputsOf(pc.fund)).find((v) => v.computed_from?.formula === "F-133"), "the cost's line");
-  it("the cost's line and its deduction say the dearest publisher's reading and rest on every publisher's rule; with MSCI said, MSCI's alone", () => {
+  it("the cost's line and its deduction say the dearest publisher's reading and rest on every publisher's rule, its inputs the charged publisher's rates alone; with MSCI said, MSCI's alone", () => {
     for (const index of ["unsaid", "other"] as const) {
       for (const f of ["ie-net", "ie-unsure", "us-net"]) {
         const cost = costOf(pairOf(index, f));
@@ -370,6 +370,9 @@ describe("an added index whose publisher is not said: its deduction is the deare
         }
         const rules = (d.rulesUsed ?? []).map((r) => r.id);
         for (const rule of ["TXF-59", "ETF-126"]) expect(rules, `${index} ${f}`).toContain(rule);
+        // D's inputs are the charged publisher's rates alone: neither (d)'s treaty rates nor the other publisher's table, whose rule it cites
+        const rateRules = new Set(Object.values(inputsOf(d)).flatMap((v) => v.rule_ids ?? []));
+        expect([...rateRules], `${index} ${f}`).toHaveLength(1);
         // its "~" of two ends is held open by no publisher's rule
         expect((cost.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ruleId] : [])), `${index} ${f}`).toEqual(["TXF-53"]);
       }

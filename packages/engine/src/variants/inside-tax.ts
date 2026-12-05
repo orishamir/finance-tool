@@ -754,7 +754,7 @@ export function netYearsCase(t: InsideTax, rate: RateOf): { tax: InsideTax; publ
 function publisherNotSaidEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
   const r = publisherReading(t, rate);
   if (r.at !== "reading") {
-    const cites = [...new Set([...r.ends.cites, ...INDEX_PUBLISHERS.flatMap((p) => netCites(publisherNet(p)))])];
+    const cites = [...new Set([...r.ends.cites, ...INDEX_PUBLISHERS.flatMap((p) => [PUBLISHER_NET[p].rule, ...netCites(publisherNet(p))])])];
     return { ...r.ends, cites, ...(r.ends.open ? { open: { ...r.ends.open, rule: DOMESTIC } } : {}), publisherDoubt: r.doubt };
   }
   const lag = Math.max(0, t.years?.shortfall ?? 0);

@@ -1308,8 +1308,9 @@ export function beyondFeesOf(bundle: GapBundle, rec: FundRecord): BeyondFees {
  * beyond its fees, `max(0, s + D)`, the fund's tax and gap together, with the deduction as a figure of its own; null where the fund's case
  * has no such years. Where `D` has two ends (an added index's region, F-133 (e)), so has the cost, its value the high end and its cautious
  * label both ends (`label`), as the run ranks it (`fundOf`). An added index whose publisher is not said, charged at a publisher's reading
- * (F-133 (e), `netYearsCase`), is that publisher's figure, said as the dearest publisher's reading and resting on every publisher's rule
- * it compared, with the doubt of a publisher not said where the readings compared differ.
+ * (F-133 (e), `netYearsCase`), is that publisher's figure, its `D` read through that publisher's case alone, said as the dearest
+ * publisher's reading and citing every publisher's rule it compared without their rates, with the doubt of a publisher not said where the
+ * readings compared differ.
  */
 function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[]; provider: string | null; measured: boolean; labels: Label[] } | null {
   const { exposure, dividends } = indexDividendsOf(bundle, rec);
@@ -1329,13 +1330,13 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
     return { value: ends.gap.high, inputs: { [w.netDeduction]: measured as SiteValue }, rules: [], provider: null, measured: true, labels: [] };
   }
   // an added index whose publisher is not said is charged its dearest publisher's reading, named as that and not as one publisher's rule:
-  // its ends are read through its own case, which compares every publisher's (F-133 (e))
+  // its label and the rules it cites come from its own case, which compares every publisher's (F-133 (e)), read without listing what it
+  // compares; D's inputs are the charged publisher's case alone, its rates at the parts, and the cost at each of its ends is that case's
   const unsaid = k.kind === "counted" && k.tax.basis.kind === "publisher-not-said" ? k.tax : null;
-  const charged = unsaid ?? c;
-  // D on the index's parts at its provider's rates, and the cost at each of its ends
   const net = ruleRates(bundle);
-  const ends = insideTaxEnds(charged, net.rate);
-  for (const id of ends.cites) net.cite(id);
+  const ends = insideTaxEnds(c, net.rate);
+  const chargedEnds = unsaid ? insideTaxEnds(unsaid, rulesRate(bundle)) : ends;
+  for (const id of new Set([...ends.cites, ...chargedEnds.cites])) net.cite(id);
   const deduction = ends.deduction;
   const cost = ends.gap;
   if (!deduction || !cost) throw new Error(`F-133: ${rec.id} has years against a net index and no deduction was read`);
@@ -1346,8 +1347,8 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
   const inputs: Record<string, SiteValue> = {
     [w.netDeduction]: computed(Math.round(deduction.high * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: two ? w.netDeductionRegionAbout(provider) : w.netDeductionAbout(provider, us) }),
   };
-  const label = insideTaxEndsLabel(charged, ends, rulesRate(bundle));
-  const labels: Label[] = [...(label && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: label }] : []), ...(at.publisherDoubt ? [publisherNotSaid] : [])];
+  const label = insideTaxEndsLabel(unsaid ?? c, chargedEnds, rulesRate(bundle));
+  const labels: Label[] = [...(label && chargedEnds.open ? [{ code: "cautious" as const, ruleId: chargedEnds.open.rule, ends: label }] : []), ...(at.publisherDoubt ? [publisherNotSaid] : [])];
   return { value: cost.high, inputs, rules: net.rules, provider, measured: false, labels };
 }
 
