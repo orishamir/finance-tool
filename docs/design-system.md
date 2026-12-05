@@ -892,6 +892,8 @@ in the kit fits is added to the kit.
 
 - `Button`, `LinkButton`: `Button` for an action (`primary` once per screen), `LinkButton` for a place to go; an action inside a sentence
   is `Button variant="inline"`, never a `<button>` painted as a link by hand (a ratchet).
+- `OutLinkButton`: a page of another site, opened in a new tab, its words ending in "↗" (a typed fund's page on justETF, an index's
+  factsheet); `DocLink` where the link is a line of text.
 - `GoLink`: a link within the site that sends the reader on at the end of a part.
 - `LinkCards`: the pages that go deeper than a guide (its tracks, companies, fees and rules), each a card that is wholly the link.
 - `TextLink`: every other link to a page of the site; never a `<Link>` painted `text-link` by hand (a ratchet).
