@@ -2,6 +2,7 @@
 // F-32), the provident-family ledger (F-27, F-11, F-15, F-16), the insurance cost (F-53) and the exit, which
 // is blocked (F-49, G-03; F-48 is not built yet). The employer's deposits run through the same ledger as a separate
 // line (F-52, B2).
+import { perYear } from "@finance-tool/schema";
 import { creditPointsMayLower, deductionValue, floorOnlyReadings, grossForYear, lookingOnly, pointsFloor, reliefReadings, spreadReliefByYear, taxAtBrackets, taxLessPoints, type PensionRelief, type ReliefReading, type ReliefResult } from "../formulas/deposit-side.ts";
 import { blockedWrapperExit, type BlockedExit } from "../formulas/blocked-exit.ts";
 import { balanceFee, depositFee, discountEnd, feeForMonth, type Discount } from "../formulas/fees.ts";
@@ -182,7 +183,7 @@ function ledger(book: RuleBook, tally: Tally, input: PensionInput, gross: readon
   let depositCapCut = false;
   let depositDiscountExtended = false;
   let balanceDiscountExtended = false;
-  const g = annualToMonthly(input.market.grossReturn);
+  const g = annualToMonthly(perYear(input.market.grossReturn));
   let balance = 0;
   let insurance = 0;
   const series: number[] = [];

@@ -22,6 +22,7 @@
 // In data/instruments an id a row removes from a value moves to the record's context_rule_ids (scripts/apply-figure-rules.ts): it still
 // governs the product, and the dimension check counts it there, so every mark it carried stays.
 
+import { decodeComponent } from "@finance-tool/schema";
 import { isValueObject, objectsIn, ruleCards, type CheckData } from "./checks/lib/kit.ts";
 
 /** The collections the table covers. */
@@ -700,11 +701,8 @@ export function rowFor(collection: FigureCollection, pointer: string): FigureRow
 /** A document's address as text: without the part after "#" (two links to one document at two places are one source) and with its percent-encoding decoded (one address written in Hebrew letters and as "%D7..." is one source). An address that is not valid encoding stays as written. */
 const documentOf = (url: string): string => {
   const whole = url.replace(/#.*$/, "");
-  try {
-    return decodeURIComponent(whole);
-  } catch {
-    return whole;
-  }
+  const decoded = decodeComponent(whole);
+  return decoded.ok ? decoded.value : whole;
 };
 
 /** By rule id, the addresses of the sources its card under data/rules/ lists. */

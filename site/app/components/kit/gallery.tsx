@@ -22,8 +22,8 @@ import { MonthPicker } from "./month-picker";
 import { AbroadNote, type AbroadPlace } from "./abroad-note";
 import { BinIcon } from "./remove-button";
 import { Sheet } from "../Sheet";
-import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, NameList, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelReasons, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
-import type { AdvertisingEntry, RuleRecord } from "@finance-tool/schema";
+import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, NameList, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelReasons, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, OutLinkButton, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, PasteField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
+import { groupPriceValue, type AdvertisingEntry, type RuleRecord } from "@finance-tool/schema";
 import { linearScale, steppedScale } from "./slider-scale";
 import { RegionMap, regionSwatch, regionTones, regionWash, type RegionArea, type RegionGuide, type RegionPoint } from "./region-map";
 import { sameView } from "./region-view";
@@ -302,6 +302,18 @@ function Basics() {
             <LinkButton to="/kit">{g.sample.sentenceLink}</LinkButton>
           </div>
         </State>
+        <State label="held off (disabled), each face beside the same face that acts: the filled and bordered faces at half strength, the text faces in the muted ink">
+          <div className="grid grid-cols-2 gap-2 justify-items-start">
+            {(["primary", "secondary", "outline", "framed", "danger", "quiet", "add", "destructive", "inline"] as const).map((v) => (
+              <div key={v} className="contents">
+                <Button variant={v}>{g.sample.hello}</Button>
+                <Button variant={v} disabled>
+                  {g.states.disabled}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </State>
         <State label="quiet flush / destructive flush: no side padding, the words line up with the line above">
           <div className="flex flex-col items-start">
             <p className="text-sm text-muted-foreground">{g.sample.lead}</p>
@@ -400,6 +412,12 @@ function Basics() {
               {g.states.disabled}
             </Button>
           </div>
+        </State>
+        <State label="PasteField: a page's text pasted in, small and muted, what was read of it under it">
+          <PasteField label={g.sample.paste} value={g.sample.pasted} onChange={() => undefined} hint={g.sample.pasteRead} />
+        </State>
+        <State label="OutLinkButton: a page of another site, in a new tab, its words ending in ↗ (the typed fund's number opening its page on justETF)">
+          <OutLinkButton href="https://www.justetf.com/en/etf-profile.html?isin=IE00B4L5Y983">{g.sample.outLink}</OutLinkButton>
         </State>
         <State label="LinkButton, long words in a narrow place: the button grows">
           <div className="max-w-64">
@@ -1849,7 +1867,7 @@ function sampleGroups(): GroupEntry[] {
     ends_printed: false,
     ends_he: x.ends,
     // a value, as a binding document's price carries (an entry with none is advertising)
-    prices: [{ fee: fund ? "trade_israel" : "custody_israel", price_he: w.price, value: { rate_pct: 0.05, per: fund ? "trade" : "quarter" }, holdings_he: fund ? w.holdingsFunds : w.holdings, names_fund: fund, source }],
+    prices: [{ fee: fund ? "trade_israel" : "custody_israel", price_he: w.price, value: groupPriceValue.parse({ rate_pct: 0.05, per: fund ? "trade" : "quarter" }), holdings_he: fund ? w.holdingsFunds : w.holdings, names_fund: fund, source }],
     who_short_he: x.whoShort,
     cheaper_he: cheaper,
     ends_short_he: x.endsShort,

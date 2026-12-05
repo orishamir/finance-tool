@@ -10,8 +10,8 @@
 import { conversionWithRate, withSumsIn, type Commission, type CommissionSum, type Custody, type EnteredTariff, type LayeredRun, type LayeredUnusable, type SecuritiesTariff } from "@finance-tool/engine";
 import type { FeesSnapshot, GroupEntry, GroupPrice, GroupPriceValue, ValueObject } from "@finance-tool/schema";
 import type { CustomBroker } from "./custom-entries";
-import { numberOf, type SiteValue } from "./value";
-import { assertNever } from "@finance-tool/schema";
+import { numberOf, percentValue, type SiteValue } from "./value";
+import { assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@finance-tool/schema";
 
 // ---------------------------------------------------------------- what the entry keeps of a group
 
@@ -112,7 +112,7 @@ export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, 
     case "floor": value = v.not_below_pct; unit = "pct_of_trade"; break;
     case "flat": value = v.flat; unit = usd ? "usd_per_trade" : "nis_per_trade"; break;
     case "flat_up_to": value = v.flat_up_to; unit = usd ? "usd" : "nis"; break;
-    case "per_share": value = v.per_share_cents === undefined ? undefined : v.per_share_cents / 100; unit = "usd_per_share"; break;
+    case "per_share": value = v.per_share_cents === undefined ? undefined : unitsOfCents(v.per_share_cents); unit = "usd_per_share"; break;
     case "min": value = v.min; unit = trade ? (usd ? "usd_per_trade" : "nis_per_trade") : "nis"; break;
     case "max": value = v.max; unit = trade ? (usd ? "usd_per_trade" : "nis_per_trade") : "nis"; break;
     case "exempt": value = v.exempt ? 0 : undefined; unit = trade ? "pct_of_trade" : "pct_of_balance_per_period"; break;
@@ -209,34 +209,34 @@ export function groupTrade(list: Commission | undefined, v: GroupPriceValue, run
   }
   if (v.per_share_cents !== undefined) {
     if (!run.sharePrice) throw new Unusable({ unusable: "needs-share-price", detail: "a group price per share: the fund record has no share_price" });
-    return withSumsIn({ ...without(c ?? { rate: 0 }, ...RATE_SHAPE), rate: 0, perShare: sum(v.per_share_cents / 100), ...bounds() }, cur, "perShare", ...stated);
+    return withSumsIn({ ...without(c ?? { rate: 0 }, ...RATE_SHAPE), rate: 0, perShare: sum(unitsOfCents(v.per_share_cents)), ...bounds() }, cur, "perShare", ...stated);
   }
   const base = without(c ?? { rate: 0 }, ...RATE_SHAPE);
   if (v.discount_pct !== undefined) {
-    const keep = 1 - v.discount_pct / 100;
+    const keep = 1 - fractionOf(v.discount_pct);
     const rate = (c?.rate ?? 0) * keep;
     // a discount is off the whole price of the house for the fee, whatever shape it has; each sum keeps its currency
     return {
       ...base,
-      rate: v.not_below_pct !== undefined ? Math.max(rate, v.not_below_pct / 100) : rate,
+      rate: v.not_below_pct !== undefined ? Math.max(rate, fractionOf(v.not_below_pct)) : rate,
       ...(c?.flatUpTo ? { flatUpTo: { amount: c.flatUpTo.amount * keep, upTo: c.flatUpTo.upTo } } : {}),
       ...(c?.perShare ? { perShare: c.perShare * keep } : {}),
       ...(c?.perShareAbove ? { perShareAbove: { shares: c.perShareAbove.shares, perShare: c.perShareAbove.perShare * keep } } : {}),
       ...(c?.perCurrencyUnit ? { perCurrencyUnit: c.perCurrencyUnit * keep } : {}),
     };
   }
-  return withSumsIn({ ...base, rate: (v.rate_pct ?? 0) / 100, ...bounds() }, cur, ...stated);
+  return withSumsIn({ ...base, rate: v.rate_pct === undefined ? 0 : fractionOf(v.rate_pct), ...bounds() }, cur, ...stated);
 }
 
 /** A group's price over a custody line. A bound printed for a charging period of the list is carried per month into the group's period (F-14). */
 export function groupCustody(c: Custody | undefined, v: GroupPriceValue, run: LayeredRun): Custody | undefined {
   if (v.exempt) return { rate: 0, everyMonths: c?.everyMonths ?? 3 };
-  if (v.discount_pct !== undefined) return c ? { ...c, rate: c.rate * (1 - v.discount_pct / 100) } : undefined;
+  if (v.discount_pct !== undefined) return c ? { ...c, rate: c.rate * (1 - fractionOf(v.discount_pct)) } : undefined;
   const every = v.per ? (v.per === "trade" ? (c?.everyMonths ?? 3) : MONTHS[v.per]) : (c?.everyMonths ?? 3);
   const perMonth = (b: number | undefined) => (b === undefined || !c ? undefined : (b / c.everyMonths) * every);
   const min = v.min !== undefined ? inShekels(v.min, v.currency, run) : perMonth(c?.min);
   const max = v.max !== undefined ? inShekels(v.max, v.currency, run) : perMonth(c?.max);
-  return { rate: (v.rate_pct ?? 0) / 100, everyMonths: every, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
+  return { rate: v.rate_pct === undefined ? 0 : fractionOf(v.rate_pct), everyMonths: every, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
 }
 
 // ---------------------------------------------------------------- which of a group's prices the run reads
@@ -306,18 +306,18 @@ type Own = Pick<CustomBroker, "tradePct" | "tradeMin" | "custodyPct" | "custodyM
  * pays the lower of the two.
  */
 export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTariff = base): SecuritiesTariff {
-  const pct = numberOf(own.tradePct);
+  const pct = percentValue(own.tradePct);
   const min = numberOf(own.tradeMin);
   const line = (c: Commission | undefined): Commission => {
     const was: Commission = { ...(c ?? { rate: 0 }) };
     // a rate of one's own replaces a flat price, and the minimum that came with it
-    const rated: Commission = pct === null ? was : { ...without(was, ...RATE_SHAPE), rate: pct / 100 };
+    const rated: Commission = pct === null ? was : { ...without(was, ...RATE_SHAPE), rate: fractionOf(pct) };
     const next: Commission = pct !== null && was.flatUpTo !== undefined && min === null ? without(rated, "min") : rated;
     // a minimum typed in shekels stays in shekels beside the line's other sums, each in its own currency (`Commission.sumIn`)
     return min !== null ? withSumsIn({ ...next, min }, "nis", "min") : next;
   };
   const trade: Partial<SecuritiesTariff> = pct !== null || min !== null ? { buy: line(base.buy), sell: line(base.sell), ...(base.buyStanding ? { cheaperOfStandingTrade: true } : {}) } : {};
-  const cPct = numberOf(own.custodyPct);
+  const cPct = percentValue(own.custodyPct);
   const cMin = numberOf(own.custodyMin);
   const custody = (): Custody => {
     const every = base.custody?.everyMonths ?? list.custody?.everyMonths ?? 1;
@@ -328,14 +328,14 @@ export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTarif
     // typed as a percent a year and shekels a month: a period of `every` months is `every / 12` of the year and `every` months (F-14)
     const ownMin = cMin !== null ? cMin * every : undefined;
     return {
-      rate: cPct !== null ? ((cPct / 100) * every) / 12 : (base.custody?.rate ?? 0),
+      rate: cPct !== null ? yearlyOver(perYear(fractionOf(cPct)), every) : (base.custody?.rate ?? 0),
       everyMonths: every,
       ...(keptMin !== undefined ? { min: ownMin ?? keptMin } : {}),
       ...(keptMax !== undefined ? { max: keptMax } : {}),
       ...(keptMin === undefined && ownMin !== undefined ? { min: ownMin } : {}),
     };
   };
-  const fx = numberOf(own.fxPct);
+  const fx = percentValue(own.fxPct);
   const monthly = numberOf(own.monthlyFee);
   return {
     ...base,
@@ -344,11 +344,11 @@ export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTarif
     // a rate of one's own replaces the conversion's rate and a price per unit of currency, and keeps its bounds and its steps by size (a flat
     // price for a small conversion among them): the typed rate prices what the steps leave to the line, so it never makes a small conversion
     // dearer than the list (F-13)
-    ...(fx !== null ? { fx: base.fx === undefined ? fx / 100 : conversionWithRate(base.fx, fx / 100) } : {}),
+    ...(fx !== null ? { fx: base.fx === undefined ? fractionOf(fx) : conversionWithRate(base.fx, fractionOf(fx)) } : {}),
     ...(fx !== null && base.fxStanding !== undefined ? { cheaperOfStandingFx: true } : {}),
     // F-101 (1): the typed rate is laid over each side's own line, so a sale the list prices on a line of its own (F-13) keeps that line's
     // bounds and steps (Interactive Brokers' spot order, its USD 2 minimum) at the typed rate
-    ...(fx !== null && base.fxSale ? { fxSale: { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fx / 100) } } : {}),
+    ...(fx !== null && base.fxSale ? { fxSale: { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fractionOf(fx)) } } : {}),
     ...(monthly !== null ? { monthlyFee: monthly } : {}),
   };
 }

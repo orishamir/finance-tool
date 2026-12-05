@@ -4,8 +4,8 @@
 // state. Pure: no storage; the bundle is fetched once.
 import type { DealsInBundle } from "./deal-account/bundle";
 import type { Missing } from "./deal-account/plan";
-import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type AddedDividends, type RunContext } from "@finance-tool/engine";
-import { isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type RuleRecord } from "@finance-tool/schema";
+import { distributionTaxKnown, dividendsOf, fundOf, recordDistribution, tieThreshold, type RunContext } from "@finance-tool/engine";
+import { fractionOf, isoCurrency, isShekel, isTaseForeignLine, type ExposureRecord, type FeesSnapshot, type FundListFile, type FundRecord, type ParameterRecord, type Percent, type RuleRecord } from "@finance-tool/schema";
 import { nisPerNumber, type FxHistory, type FxSnapshot } from "./fx";
 import { withoutLtd } from "./company-name";
 import { isCustomFund, type EnteredInBundle } from "./custom-entries";
@@ -190,7 +190,7 @@ export interface IndicesBundle {
   /** The ECB's month-end rates as shekels per dollar since 2000 (F-93, the index page's dollar section). */
   fxHistory?: FxHistory;
   /** P-02's bounds for the dollar's yearly change against the shekel (A-03), percent a year (F-94); their figures are `p02`'s. */
-  dollarRange?: { lo: number; hi: number };
+  dollarRange?: { lo: Percent; hi: Percent };
   /** The funds the person typed (D44, `withCustomEntries`): only the index page's copies of the bundle have them. */
   entered?: EnteredInBundle;
   /** The person's securities-account deals (F-128): only a copy of the bundle with them has them (`withDeals`). */
@@ -332,7 +332,7 @@ export function subjectOf(bundle: IndicesBundle, recordId: string | null): Subje
 /** What the person can enter for a fund on the fund page (the same store feeds the workbench). */
 export interface FundAssumptions {
   /** A-03, % a year. Missing means flat (A-03's default 0). */
-  fxChange?: number;
+  fxChange?: Percent;
   w8ben?: boolean;
   /** A-10 per fund record id: yield in % a year and payments a year. */
   distributions?: Record<string, { yield: number; perYear: number }>;
@@ -350,7 +350,7 @@ type FundMarket = { grossReturn: number; returnIn?: "instrument"; fxChange?: num
 /** The run inputs a fund fixes: its kind and drag (the same builder as F-65), the currency and how the return is quoted (F-04). */
 export function fundRun(
   s: SubjectFund,
-  exposure: (Pick<ExposureRecord, "cash_like" | "currency"> & Partial<Pick<ExposureRecord, "id" | "us_dividends" | "net_deduction_rule" | "kind">> & { dividends?: AddedDividends }) | undefined,
+  exposure: (Pick<ExposureRecord, "cash_like" | "currency"> & Partial<Pick<ExposureRecord, "id" | "us_dividends" | "net_deduction_rule" | "kind">>) | undefined,
   grossReturn: number,
   assumptions: FundAssumptions,
   fx?: FxSnapshot,
@@ -369,14 +369,14 @@ export function fundRun(
   const built = fundOf(rec, kind, {
     distribution: rec.distribution_policy === "distributing" ? dist : undefined,
     w8ben: assumptions.w8ben,
-    // F-107, F-133: an index the person added carries what they said of it; a collected one its provider's parts and net rule
-    dividends: exposure.dividends ?? (exposure.id ? dividendsOf({ id: exposure.id, us_dividends: exposure.us_dividends, net_deduction_rule: exposure.net_deduction_rule }) : undefined),
+    // F-107, F-133: a collected index's parts and net rule; an index the person added has none, its funds measured by their years against its own
+    dividends: exposure.id ? dividendsOf({ id: exposure.id, us_dividends: exposure.us_dividends, net_deduction_rule: exposure.net_deduction_rule }) : undefined,
     foreignCurrency: isShekel(exposure.currency) ? undefined : exposure.currency,
     exposureKind: exposure.kind,
     typed: isCustomFund(rec),
   });
   if (!built.hasManagement) return { kind: "fund-type" };
-  const f = (assumptions.fxChange ?? 0) / 100;
+  const f = assumptions.fxChange === undefined ? 0 : fractionOf(assumptions.fxChange);
   const market: FundMarket = { grossReturn };
   // F-04, TXS-14: the principal-currency reading's tax index is that currency's path: the one the fund's documents name, which the data check
   // holds to the exposure's (data-schema §4 item 21), or the exposure's own as the candidate where the status is not known; A-03 moves it

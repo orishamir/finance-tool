@@ -1,4 +1,5 @@
 // Bank deposits, savings plans and the current account: F-21, F-22, F-26, F-41.
+import { perYear } from "@finance-tool/schema";
 import { currentAccountInterest, currentAccountMonthlyRate, depositGrowth, interestOver, lowIncomeDeduction, type InterestCalc, type RateBasis } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
@@ -154,7 +155,7 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
   // F-21: interest paid out during the term is paid every month and taxed in the month it is paid (TXI-07, TXI-08)
   const paysMonthly = !isCurrentAccount && deposit.interestPaidOut === true;
   // F-26: the current account's month at the rate its crediting gives, or F-07's convention; F-07's month itself at an effective rate
-  const accountMonth = effective ? annualToMonthly(deposit.rate) : currentAccountMonthlyRate(deposit.rate, deposit.interestCalc);
+  const accountMonth = effective ? annualToMonthly(perYear(deposit.rate)) : currentAccountMonthlyRate(deposit.rate, deposit.interestCalc);
   const termInterest = (principal: number, months: number) => (growth === null ? currentAccountInterest(principal, Math.pow(1 + accountMonth, months) - 1) : interestOver(growth, principal, months));
 
   // The bank withholds when it pays the interest, at maturity or, for interest paid out, each month (TXI-07, TXI-08): 25% of the real

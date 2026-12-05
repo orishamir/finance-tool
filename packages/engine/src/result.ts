@@ -180,7 +180,7 @@ export interface RuleLabel {
  * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
  * whose case has them, and say both ends and why.
  */
-export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel | DenominationCautiousLabel | PublisherCautiousLabel;
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel | DenominationCautiousLabel;
 
 /**
  * TXF OQ34's cautious reading (method F-65): which currency a unit bought on a line in another currency than its index's is denominated in
@@ -196,7 +196,6 @@ export interface DenominationCautiousLabel {
   readonly notKnown?: never;
   readonly ends?: never;
   readonly version?: never;
-  readonly publisher?: never;
 }
 
 /**
@@ -213,7 +212,6 @@ export interface TaxIndexCautiousLabel {
   readonly ends?: never;
   readonly version?: never;
   readonly denomination?: never;
-  readonly publisher?: never;
 }
 
 /** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
@@ -224,7 +222,6 @@ export interface InsideTaxCautiousLabel {
   readonly notKnown?: never;
   readonly version?: never;
   readonly denomination?: never;
-  readonly publisher?: never;
 }
 
 /**
@@ -242,68 +239,32 @@ export interface GapVersionCautiousLabel {
   readonly notKnown?: never;
   readonly ends?: never;
   readonly denomination?: never;
-  readonly publisher?: never;
 }
 
 /** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
 export const gapVersionNotSaid = (gap: GapVersionCautiousLabel["gap"]): GapVersionCautiousLabel => ({ code: "cautious", ruleId: "ETF-10", version: "not-said", gap });
 
 /**
- * A fund's years, or a gap entered, against the net version of an index the person added, or not sure of the version, whose publisher they
- * did not say as MSCI or S&P Dow Jones Indices (method F-133 (e)): charged the dearer of F-133 (d)'s reading and (b)'s at each publisher
- * whose deduction the site reads, at their high ends, where those differ. `ruleId`: the rule that makes a net version's deduction its
- * provider's own (ETF-53).
+ * What of the index A-11's parts are (method F-107): the whole index; or the part of it the site holds a yield for, its US shares, where
+ * they are not the whole (`part`).
  */
-export interface PublisherCautiousLabel {
-  readonly code: "cautious";
-  readonly ruleId: string;
-  readonly publisher: "not-said";
-  readonly notKnown?: never;
-  readonly ends?: never;
-  readonly version?: never;
-  readonly denomination?: never;
-}
-
-/** The label a run carries where an added index's publisher is not said and the readings F-133 (e) compares differ (`PublisherCautiousLabel`). */
-export const publisherNotSaid: PublisherCautiousLabel = { code: "cautious", ruleId: "ETF-53", publisher: "not-said" };
+export type InsideTaxParts = "whole" | "part";
 
 /**
- * What of the index A-11's parts are (method F-107): the whole index; the part of it the site holds a yield for, its US shares, where they
- * are not the whole (`part`); or an index the person added whose companies' countries are known only by its region (`region`).
+ * Why A-11 has two ends (method F-107, "One reading, or two ends"), taken at the cautious end of what the rules allow the fund: what it holds
+ * does not say what it bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax
+ * a futures price holds; `mixed`, a fund of co-equal parts; `way-not-recorded`, a collected fund whose record does not say it;
+ * `swap-deduction-unknown`, a swap fund on an index whose net deduction no rule names; or `country-no-row`, a fund that holds the shares
+ * whose country is not one F-107 (b) has a row for (a fund the person typed as registered in another country), so which row's accepted
+ * rates it bears is not known.
  */
-export type InsideTaxParts = "whole" | "part" | "region";
-
-/**
- * Why A-11 has two ends (method F-107, "One reading, or two ends"): `region`, the companies of an index the person added are known only by
- * its region, so which of its countries' accepted rates their dividends bear is not known; or what the fund holds does not say what it
- * bears, with no years against a net index to show it: `futures`, a futures fund, since no rule says what dividend tax a futures price
- * holds; `mixed`, a fund of co-equal parts; `way-not-recorded`, a collected fund whose record does not say it; `swap-deduction-unknown`, a swap fund on an index whose net deduction
- * no rule names (an index the person added); or `country-no-row`, a fund that holds the shares whose country is not one F-107 (b) has a
- * row for (a fund the person typed as registered in another country), so which row's accepted rates it bears is not known. And
- * `net-region`: a fund's years against the net version of an index the person added with a region (F-133 (b), (e)), its cost `max(0, s +
- * D)` at the two ends of the publisher's deduction over that region's countries, whose shares are not known; and `swap-region`: a swap
- * fund with no years on an index the person added with a region whose publisher they said (F-133 (a), (e)), bearing that publisher's
- * deduction at its two ends over the region's countries.
- */
-export type InsideTaxWhy = "region" | "net-region" | "swap-region" | CautiousWay;
-
-/** Why a fund's A-11 is taken at the cautious end of what the rules allow it, from what it holds (`InsideTaxWhy`). */
 export type CautiousWay = "futures" | "mixed" | "way-not-recorded" | "swap-deduction-unknown" | "country-no-row";
 
 /**
- * Where a country refuses a claim that a region's two ends take accepted (method F-107): whether the fund may then bear more than the high
- * end (`above-high`), some cell of the region holding the claim open below a domestic rate (TXF-53) that is above the high end's rate, or
- * whatever the countries refuse, no more than it (`within-high`).
+ * A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on: a fund whose holdings or country
+ * do not say what it bears (`CautiousWay`).
  */
-export type RefusedClaim = "above-high" | "within-high";
-
-/**
- * A-11 at its two ends, fractions of the fund a year, why there are two, and what of the index they are on: a region's (`region`) with what
- * a refused claim does to its high end; a fund whose holdings or country do not say what it bears (`CautiousWay`); or, for `net-region`,
- * the fund's tax and gap together by its years (F-133 (b)) at the two ends of the net deduction of an added index's region; or, for
- * `swap-region`, a swap fund's A-11 at the two ends of that deduction (F-133 (a)).
- */
-export type InsideTaxEndsLabel = { readonly low: number; readonly high: number; readonly parts: InsideTaxParts } & ({ readonly why: "region"; readonly refused: RefusedClaim } | { readonly why: "net-region" } | { readonly why: "swap-region" } | { readonly why: CautiousWay });
+export type InsideTaxEndsLabel = { readonly low: number; readonly high: number; readonly parts: InsideTaxParts; readonly why: CautiousWay };
 
 /**
  * What the site does not know of a fund whose tax index is an open reading (F-04), so that it has no reading of its own to apply (D119) and

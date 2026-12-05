@@ -160,31 +160,38 @@ export function sorted(counts) {
 }
 
 /** The record with each count set to the lower of its record and the current count: a count found above its record keeps the record, a
- * count gone to 0 leaves it, and nothing the record lacks is added. @param {Counts} baseline @param {Counts} current @returns {Counts} */
+ * file whose count reached 0 leaves it, and a rule all of whose files reached 0 stays as `{}`, so it stays at zero and `--accept` refuses
+ * it; nothing the record lacks is added. @param {Counts} baseline @param {Counts} current @returns {Counts} */
 export function lowered(baseline, current) {
   /** @type {Counts} */
   const out = {};
   for (const [tool, rules] of Object.entries(baseline))
-    for (const [rule, files] of Object.entries(rules))
+    for (const [rule, files] of Object.entries(rules)) {
+      const kept = ((out[tool] ??= {})[rule] ??= {});
       for (const [file, was] of Object.entries(files)) {
         const n = Math.min(was, current[tool]?.[rule]?.[file] ?? 0);
-        if (n > 0) ((out[tool] ??= {})[rule] ??= {})[file] = n;
+        if (n > 0) kept[file] = n;
       }
+    }
   return sorted(out);
 }
 
 /**
  * The record with a rule it does not have yet added at its current counts, and every other rule as it was; or, as `error`, why not: the
- * record has the rule (its counts are lowered with `lowered`, never raised), or no finding of it was made.
+ * record has the rule, at any count, zero (`{}`) included (its counts are lowered with `lowered`, never raised). A rule turned on with no
+ * finding is recorded as Oxlint's at `{}` when `configured` names it, so from then on any finding of it fails; a name no finding has and
+ * the settings do not name is refused as a typo.
  * @param {Counts} baseline
  * @param {Counts} current
  * @param {string} rule
+ * @param {ReadonlySet<string>} configured the Oxlint rules .oxlintrc.json turns on, as the lint prints them (`finance(no-let)`)
  * @returns {{ kind: "record", record: Counts } | { kind: "error", error: string }}
  */
-export function accept(baseline, current, rule) {
+export function accept(baseline, current, rule, configured) {
   if (Object.values(baseline).some((rules) => Object.hasOwn(rules, rule))) return { kind: "error", error: `the record already holds ${rule}: its counts only go down (--lower)` };
   const tools = Object.keys(current).filter((t) => Object.hasOwn(current[t] ?? {}, rule));
-  if (!tools.length) return { kind: "error", error: `no finding of a rule or kind named ${rule}` };
+  if (!tools.length && configured.has(rule)) return { kind: "record", record: sorted({ ...baseline, oxlint: { ...baseline.oxlint, [rule]: {} } }) };
+  if (!tools.length) return { kind: "error", error: `no finding of a rule or kind named ${rule}, and .oxlintrc.json turns on no rule by that name` };
   const out = structuredClone(baseline);
   for (const tool of tools) (out[tool] ??= {})[rule] = current[tool]?.[rule] ?? {};
   return { kind: "record", record: sorted(out) };
@@ -315,6 +322,19 @@ function runJson(name, args) {
   });
 }
 
+/** The Oxlint rules .oxlintrc.json turns on, at the top or in an override, named as the lint prints them: `finance/no-let` is
+ * `finance(no-let)`, `typescript/no-explicit-any` `typescript(no-explicit-any)`. */
+function configuredRules() {
+  /** @param {string} text @returns {unknown} */
+  const parse = (text) => JSON.parse(text);
+  const config = parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  /** @param {unknown} block @returns {[string, unknown][]} */
+  const rulesOf = (block) => (isRecord(block) && isRecord(block.rules) ? Object.entries(block.rules) : []);
+  const named = [...rulesOf(config), ...listOf(isRecord(config) ? config.overrides : null).flatMap(rulesOf)];
+  const on = named.filter(([, level]) => (Array.isArray(level) ? level[0] : level) !== "off").map(([name]) => name.replace(/^([\w-]+)\/(.+)$/, "$1($2)"));
+  return new Set(on);
+}
+
 const write = (record) => writeFileSync(BASELINE, `${JSON.stringify(record, null, 1)}\n`);
 
 async function main() {
@@ -335,7 +355,7 @@ async function main() {
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 
   if (accepted) {
-    const next = accept(baseline, current, accepted);
+    const next = accept(baseline, current, accepted, configuredRules());
     if (next.kind === "error") {
       console.error(next.error);
       process.exit(1);

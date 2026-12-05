@@ -12,6 +12,7 @@ import { CompanyList, FocusPane } from "../components/companies/focus";
 import { Sheet } from "../components/Sheet";
 import { Card, ChoicePair, HoldTallest, PageHead, PhoneFold, SearchField, TextLink } from "../components/kit";
 import { chooseProduct, chooseType, companyGroups, productTypes, searchFocus, searchToState, stateToSearch, toggleFromPane, typeCounts, type FocusFigures, type FocusState, type TypeChoice } from "../lib/company-focus";
+import { err, ok } from "@finance-tool/schema";
 import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
 import { capsFromAge } from "../lib/company-page";
@@ -57,7 +58,7 @@ export function meta({ location }: MetaPlace) {
 }
 
 /** The last company the person focused, kept on this device. */
-const lastFocus = deviceStore<string | null>("mekor.companies.focus", null, (raw) => (typeof raw === "string" ? raw : null), (v) => v, { holds: "kept" });
+const lastFocus = deviceStore<string | null>("mekor.companies.focus", null, (raw) => (typeof raw === "string" ? ok(raw) : err("not a company's id")), (v) => v, { holds: "kept" });
 
 /** The figures' sourced values, fetched once per visit. */
 let figuresPromise: Promise<FocusFigures> | null = null;

@@ -2,6 +2,7 @@
 // the deal's own formulas (F-110 to F-117, `actionCost`, `heldCharge`, `sumCharge`), so the indices page and the fee page never disagree
 // about what a fee costs at an amount. Which fee the plan charges, and how, is `planChargeOf`; `dealCharges` is what the run asks of the
 // account each month. Rates are fractions and sums shekels, as in formulas/deal.ts.
+import { unitsOfCents } from "@finance-tool/schema";
 import { RecordInputError } from "../resolver.ts";
 import { boughtFor, orderByAmount, orderInUnits, paidOutOf, tradeOfCash } from "../formulas/fees.ts";
 import { actionCost, buyConversion, chargedOn, dealConversionStretches, dealPeriods, heldCharge, inHeldStep, inStep, sumCharge, type CalendarMonth, type Deal, type DealAction, type DealBase, type DealPeriod, type DealPrice } from "../formulas/deal.ts";
@@ -419,7 +420,7 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
           const c = trade(m, t, "buy", balance, rateMonth);
           return { commission: c.total, charged: c };
         },
-        (owed) => (stretches ? boughtFor(owed, stretches, 0.01 * run.fxRate(rateMonth)) : { converted: owed, cost: 0, extra: 0, at: -1 }),
+        (owed) => (stretches ? boughtFor(owed, stretches, unitsOfCents(1) * run.fxRate(rateMonth)) : { converted: owed, cost: 0, extra: 0, at: -1 }),
       );
       if (!placed) return none;
       const { trade: t, bought, conv } = placed;

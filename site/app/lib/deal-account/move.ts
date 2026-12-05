@@ -4,7 +4,7 @@
 // house (F-101) becomes a deal filled from that house's price list, the group's prices over it as prices over time and the typed figures on
 // the case each fund's line is read in. What the account could buy becomes which cases the trade fee prices. Pure; no Hebrew.
 import type { DealRun } from "@finance-tool/engine";
-import type { GroupPrice, GroupPriceValue } from "@finance-tool/schema";
+import { asPercent, chargedOver, fractionOf, unitsOfCents, type GroupPrice, type GroupPriceValue } from "@finance-tool/schema";
 import type { CustomBroker } from "../custom-entries";
 import { groupValues, untilMonthsOf, type GroupCopy, type GroupFee } from "../own-account";
 import { OPTION_CLASS, OPTION_IDS } from "../invest";
@@ -197,7 +197,7 @@ function groupTrade(p: Price, v: GroupPriceValue, n: (v: number) => Num): Price 
     const { currency: _c, inTrade: _i, ...base } = asRate(p, n(v.rate_pct ?? 0));
     if (v.per_share_cents !== undefined) {
       const { rate: _r, ...rest } = base;
-      return { ...rest, form: "perUnit", amount: n(v.per_share_cents / 100), ...bounds, ...curField(v.currency ?? "USD") };
+      return { ...rest, form: "perUnit", amount: n(unitsOfCents(v.per_share_cents)), ...bounds, ...curField(v.currency ?? "USD") };
     }
     return { ...base, ...bounds, ...curField(curOut), ...(curOut === listCur && "inTrade" in p && p.inTrade ? { inTrade: p.inTrade } : {}) };
   }
@@ -205,7 +205,7 @@ function groupTrade(p: Price, v: GroupPriceValue, n: (v: number) => Num): Price 
     if ("discount" in p && p.discount) throw new MoveGap("group", "a group's discount over a price with a discount of its own");
     if (v.not_below_pct !== undefined) {
       if (p.form !== "action" || p.flat) throw new MoveGap("group", "a group's floored discount over a price that is not a plain rate");
-      return { ...p, rate: n(Math.max(p.rate.v * (1 - v.discount_pct / 100), v.not_below_pct)) };
+      return { ...p, rate: n(Math.max(p.rate.v * (1 - fractionOf(v.discount_pct)), v.not_below_pct)) };
     }
     return { ...p, discount: { pct: n(v.discount_pct) } };
   }
@@ -227,7 +227,7 @@ function groupCustody(p: Price, v: GroupPriceValue, n: (v: number) => Num): Pric
   if (v.discount_pct !== undefined) {
     if (p.form === "free") return p;
     if (p.form !== "held") throw new MoveGap("group", `a group's custody discount over a ${p.form} price`);
-    return { ...p, rate: n(p.rate.v * (1 - v.discount_pct / 100)) };
+    return { ...p, rate: n(p.rate.v * (1 - fractionOf(v.discount_pct))) };
   }
   if (v.rate_pct === undefined) throw new MoveGap("group", "a group's custody price of no shape the move knows");
   if (p.form !== "held" && p.form !== "free") throw new MoveGap("group", `a group's custody rate over a ${p.form} price`);
@@ -372,7 +372,7 @@ function ownCustody(p: Price, list: Price, pct: number | null, min: number | nul
   const keptMin = held?.min ? keep(held.min, held) : keep(listHeld?.min, listHeld);
   const keptMax = held?.max ? keep(held.max, held) : keep(listHeld?.max, listHeld);
   const keptPerSecurity = held?.perSecurity ? keep(held.perSecurity, held) : keep(listHeld?.perSecurity, listHeld);
-  const rate: Num = pct !== null ? typed(pct) : held ? { ...held.rate, v: (held.rate.v * 12) / held.per } : typed(0);
+  const rate: Num = pct !== null ? typed(pct) : held ? { ...held.rate, v: chargedOver(asPercent(held.rate.v), held.per, 12) } : typed(0);
   const minOut = min !== null ? typed(monthly ? min : min * every) : keptMin;
   return {
     form: "held",

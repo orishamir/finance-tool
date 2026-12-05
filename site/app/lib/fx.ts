@@ -3,7 +3,7 @@
 //   ILS per EUR / code per EUR   (EUR itself: ILS per EUR).
 // This file is pure (it runs in the browser); fx.server.ts reads the series file.
 import { crossRate, type Stretch } from "@finance-tool/engine";
-import { isoCurrency } from "@finance-tool/schema";
+import { parseCurrency } from "@finance-tool/schema";
 import { asField, computed, entered, type SiteValue } from "./value";
 import type { FormulaWorking } from "./working";
 import { invest as investCopy, signatureFacts } from "../copy";
@@ -25,11 +25,10 @@ export interface FxSnapshot {
   sourceUrl: string;
 }
 
-const norm = (code: string) => isoCurrency(code).toUpperCase();
-
-/** Plain number, NIS per one unit of `code`; null when the ECB has no rate for it. */
+/** Plain number, NIS per one unit of `code`; null when the ECB has no rate for it, or `code` is no currency's. */
 export function nisPerNumber(fx: FxSnapshot, code: string): number | null {
-  return crossRate(fx.perEur, norm(code));
+  const c = parseCurrency(code);
+  return c.ok ? crossRate(fx.perEur, c.value) : null;
 }
 
 /** The engine's `fx` run input (F-63): shekels per one unit of every currency the ECB quotes, for tariff lines set in dollars or pounds. */
@@ -54,9 +53,10 @@ export function fxLabel(fx: FxSnapshot): string {
  * shows beside the ECB's file (provenance `Num`), and `notes` repeats.
  */
 export function nisPer(fx: FxSnapshot, code: string, today: string): SiteValue | null {
+  const parsed = parseCurrency(code);
   const n = nisPerNumber(fx, code);
-  if (n === null) return null;
-  const c = norm(code);
+  if (n === null || !parsed.ok) return null;
+  const c: string = parsed.value;
   // each ECB rate is stale once the series is older than its limit (D3); the rate computed from them carries it (`computed`)
   const stale = daysBetween(fx.date, today) > fx.staleAfterDays ? { since: fx.date, cadence: "daily" as const } : null;
   const source = (cur: string): SiteValue => ({

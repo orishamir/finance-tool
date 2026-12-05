@@ -1,9 +1,9 @@
 // The kinds a deal can be (method §10.6): every product record that lists fee bases, with its bases and its legal caps (`fee_caps`,
 // data-schema §3.3), as the fee page's data carries them. F-113 judges a typed price against its fee's cap here.
 import { capStanding, chargesNothing, type CapStanding } from "@finance-tool/engine";
-import type { FeeBase, FeeCap, ProductId, ProductRecord } from "@finance-tool/schema";
+import { asPercent, fractionOf, type FeeBase, type FeeCap, type ProductId, type ProductRecord } from "@finance-tool/schema";
 import type { SiteValue } from "../value";
-import { fraction, mainFigure, type Price, type ProviderKind } from "./model";
+import { mainFigure, type Price, type ProviderKind } from "./model";
 import { boundsAction, charged, hasBounds, onAction, type ChargedPrice } from "./offers/capabilities";
 import { enginePrice } from "./to-engine";
 import { type FeeKindId } from "./shapes";
@@ -96,7 +96,7 @@ export function inCapUnit(p: Price, unit: FeeCap["unit"], cap: number): { x: num
   if (!charged(p)) return as(0);
   const own = withoutThird(p);
   // F-116: the share left after the discount, on the rate or the sum, and on the minimum where the list says the discount is on it too
-  const left = onAction(own) && own.discount ? 1 - fraction(own.discount.pct.v) : 1;
+  const left = onAction(own) && own.discount ? 1 - fractionOf(asPercent(own.discount.pct.v)) : 1;
   const minLeft = onAction(own) && own.discount?.alsoMin ? left : 1;
   if (cap === 0) {
     if (chargesNothing(enginePrice(own))) return as(0);

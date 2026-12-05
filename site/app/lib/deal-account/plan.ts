@@ -3,13 +3,14 @@
 // fund trades in), and the deal keeps its own pick of what
 // only the person knows (a track, a condition of their own). Each fee is then charged by the plan, never charged with its reason, or
 // stops the deal from a price on the plan with what it lacks. Pure; no Hebrew (the words are in copy.ts, read by the page).
+import { andThen, err, ok, parseJson, type Result } from "@finance-tool/schema";
 import { planChargeOf, type Deal, type DealAccount, type DealRun, type DealUnpriced, type NotOnPlan, type PlanWithin } from "@finance-tool/engine";
 import { readDealFor, type DealRead } from "../fee-deal/deal-read";
 import { chargedOnHolding, feeOf, stepPick, type ReadFee } from "../fee-deal/cases";
 import { hasCases, isRange, monthOfDate, pickKey, placeOf, type Fee, type FeeDeal, type RangeBy, type ReadPick } from "../fee-deal/model";
 import { engineFee } from "../fee-deal/to-engine";
 import { monthOf as monthThing } from "../fee-deal/offers/conditions";
-import { engineBase, type FeeKindId } from "../fee-deal/shapes";
+import { engineBase, FEE_KIND_IDS, type FeeKindId } from "../fee-deal/shapes";
 import { ACCOUNT_KIND, type DealKind } from "../fee-deal/kinds";
 
 /** Whether a saved deal is a securities account, which the indices page lists as an account. */
@@ -184,7 +185,8 @@ function stepCombos(things: readonly { by: RangeBy; on: PlanWithin["on"] }[]): {
  * Why the plan has no price for a deal (F-128): a fee it charges has a price not given yet (`price`), prices out of order (`order`), no
  * case for what the plan buys (`case`), or, on a current account, no pick of its step of a month's actions (`step`, F-102).
  */
-export type MissingWhy = "price" | "order" | "case" | "step";
+const MISSING_WHYS = ["price", "order", "case", "step"] as const;
+export type MissingWhy = (typeof MISSING_WHYS)[number];
 
 export interface Missing {
   why: MissingWhy;
@@ -314,10 +316,17 @@ export const missingKey = (m: Missing): string => JSON.stringify([m.why, m.fee, 
 
 /** What a deal lacks, read back from `missingKey`; null where the text is not one. */
 export function missingOf(key: string): Missing | null {
-  try {
-    const [why, fee, kind, name] = JSON.parse(key) as [MissingWhy, string, FeeKindId, string | null];
-    return typeof fee === "string" && typeof kind === "string" ? { why, fee, kind, ...(name ? { name } : {}) } : null;
-  } catch {
-    return null;
-  }
+  const m = andThen(parseJson(key), missingIn);
+  return m.ok ? m.value : null;
+}
+
+/** The four entries `missingKey` writes, each checked: a reason, a fee's id, a fee's kind, and its name or null. */
+function missingIn(json: unknown): Result<Missing, "not a missing key"> {
+  if (!Array.isArray(json)) return err("not a missing key");
+  const entries: readonly unknown[] = json;
+  const [why, fee, kind, name] = entries;
+  const reason = MISSING_WHYS.find((w) => w === why);
+  const feeKind = FEE_KIND_IDS.find((k) => k === kind);
+  if (reason === undefined || typeof fee !== "string" || feeKind === undefined) return err("not a missing key");
+  return ok({ why: reason, fee, kind: feeKind, ...(typeof name === "string" && name !== "" ? { name } : {}) });
 }

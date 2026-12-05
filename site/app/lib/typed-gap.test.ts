@@ -3,10 +3,11 @@
 // fund's figure. The expected gaps are the means of the records' own yearly figures (data/funds/), worked out here; the expected figures
 // are the collected records' own runs, never what the typed run printed.
 import { readFileSync } from "node:fs";
+import { PERIOD_RETURN_MAX } from "./index-years";
 import { describe, expect, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
 import { comparedGapOf } from "@finance-tool/engine";
-import { answeredFunds, customFundGaps, draftGapBeyond, fundDraftOf, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, fundFromDraft, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
+import { answeredFunds, customFundGaps, draftGapBeyond, gapFormOf, gapFormsFor, gapProblemOf, periodGap, PERIOD_YEARS_MAX, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type FundDraft } from "./custom-entries";
 import { fundWayAt, indexById, optionOfFund, reportGapFigure, rulesRate, type FundWay } from "./invest";
 import { panelStateOf } from "../components/invest/custom-entries";
 import { dividendTaxChip, dividendTaxLabel } from "./labels";
@@ -14,7 +15,7 @@ import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
 import { numbers } from "../copy";
-import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { asAnswered, withCent, fundFromDraft, draftOf, answersOf } from "./typed-fund-fixtures";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
@@ -58,7 +59,7 @@ const rowsOf = (r: FundRecord): FundDraft["gapRows"] => must(r.tracking_record, 
 const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = `custom-fund-${r.id}`, buyAt: BuyAt = "europe-usd"): CustomFund =>
   fundFromDraft(
     asAnswered(withCent({
-      ...fundDraftOf(null, { buyAt, country: "IE" }),
+      ...draftOf(null, { buyAt, country: "IE" }),
       buyAt,
       name: id,
       fixed: must(r.fees.fixed_management?.value as number | undefined, "the yearly fee"),
@@ -76,7 +77,7 @@ const typedLike = (r: FundRecord, more: Partial<Omit<FundDraft, "buyAt">>, id = 
 
 const priced = (w: FundWay) => Object.fromEntries(Object.entries(w.byHouse).flatMap(([h, at]) => ("valueN" in at ? [[h, at.valueN]] : [])));
 const wayOf = (f: CustomFund | null, fundId: string) => {
-  const b = f ? withCustomEntries(bundle, [f]) : bundle;
+  const b = f ? withCustomEntries(bundle, [f], []) : bundle;
   return must(fundWayAt({ bundle: b, index: must(indexById(b, SP), "the S&P 500"), plan, fundId }), fundId);
 };
 const sameFigures = (mine: Record<string, number>, theirs: Record<string, number>) => {
@@ -84,6 +85,10 @@ const sameFigures = (mine: Record<string, number>, theirs: Record<string, number
   expect(Object.keys(mine).sort()).toEqual(Object.keys(theirs).sort());
   for (const [house, v] of Object.entries(theirs)) expect(mine[house], house).toBeCloseTo(v, 6);
 };
+
+
+/** A saved fund as the device would hold it with `gap` in place of its answers' gap: what `validCustomFunds` is given to read. */
+const gapIn = (f: CustomFund, gap: unknown): Record<string, unknown> => ({ ...f, measure: { ...f.measure, gap } });
 
 describe("a typed fund with a collected fund's facts and its gap runs to the collected fund's figure (F-92 (a), (b), F-133 (b), F-107)", () => {
   const funds = [
@@ -119,7 +124,7 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
 
   it("A-07 from the entered gap is the collected record's A-07 from its years, and it comes from the gap entered, not from the site's reading", () => {
     const typed = typedLike(invesco, { gap: meanGap(invesco), indexVersion: "net" });
-    const b = withCustomEntries(bundle, [typed]);
+    const b = withCustomEntries(bundle, [typed], []);
     const rec = must(b.funds.find((f) => f.id === typed.id), "the typed record");
     const mine = must(reportGapFigure(b, rec), "the typed fund's A-07");
     const theirs = must(reportGapFigure(bundle, invesco), "Invesco's A-07");
@@ -137,11 +142,11 @@ describe("a typed fund with a collected fund's facts and its gap runs to the col
 describe("a gap left empty changes nothing; one whose index's version is not said runs at the net reading, the cautious end (F-92 (d))", () => {
   it("an empty gap runs as a fund saved before the questions were asked", () => {
     const empty = typedLike(invesco, {});
-    expect(empty.gap).toBeUndefined();
-    expect(empty.indexVersion).toBeUndefined();
+    expect(answersOf(empty).gap).toBeUndefined();
+    expect(answersOf(empty).indexVersion).toBeUndefined();
     expect(recordOfFund(empty, "USD").entered_tracking).toBeUndefined();
-    const { gap: _gap, gapForm: _f, gapReturns: _r, gapRows: _y, indexVersion: _v, ...older } = fundDraftOf(empty);
-    const before = fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...older, buyAt: "europe-usd" }), empty.id, SP, t);
+    const { gap: _gap, gapForm: _f, gapReturns: _r, gapRows: _y, indexVersion: _v, ...older } = draftOf(empty);
+    const before = fundFromDraft(asAnswered({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), ...older, buyAt: "europe-usd" }), empty.id, SP, t);
     expect(priced(wayOf(empty, empty.id))).toEqual(priced(wayOf(before, before.id)));
   });
 
@@ -168,19 +173,19 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
   it("a typed fund's gap is compared alone, whatever the funds collected on its index measure against, in the panel as on the page (F-92 (d))", () => {
     const ta = must(indexById(bundle, "index-ta125"), "TA-125");
     const draft = (indexVersion: FundDraft["indexVersion"], gap: number | null) =>
-      withCent({ ...fundDraftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase" as const, name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap, indexVersion });
+      withCent({ ...draftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase" as const, name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap, indexVersion });
     const fund = (d: ReturnType<typeof draft>) => fundFromDraft(asAnswered(d), "custom-fund-ta", ta.id, t);
     const gross = draft("gross", -1);
     const rec = recordOfFund(fund(gross), "NIS");
     expect(comparedGapOf(rec)).toMatchObject({ kind: "entered", benchmark: "gross", said: true });
     // what the panel reads and what the page reads once it is saved: the same record, compared alone
-    const saved = must(withCustomEntries(bundle, [fund(gross)]).funds.find((f) => f.id === rec.id), "the typed record");
+    const saved = must(withCustomEntries(bundle, [fund(gross)], []).funds.find((f) => f.id === rec.id), "the typed record");
     expect(comparedGapOf(saved)).toEqual(comparedGapOf(rec));
     expect(panelStateOf(gross, ta, t, bundle).needs.find((x) => x.id === "gap")?.state).toBe("done");
     // compared, the gap moves the fund's price
     const value = (d: ReturnType<typeof draft>) => {
       const f = fund(d);
-      const b = withCustomEntries(bundle, [f]);
+      const b = withCustomEntries(bundle, [f], []);
       return priced(must(fundWayAt({ bundle: b, index: must(indexById(b, ta.id), "TA-125"), plan, fundId: f.id }), f.id));
     };
     const none = value(draft(null, null));
@@ -196,7 +201,7 @@ describe("the index's version on its own, with no gap: a swap fund's deduction (
     const notSaid = typedLike(invesco, {}, id);
     const gross = typedLike(invesco, { indexVersion: "gross" }, id);
     const labelOf = (f: CustomFund) => {
-      const b = withCustomEntries(bundle, [f]);
+      const b = withCustomEntries(bundle, [f], []);
       const rec = must(b.funds.find((x) => x.id === id), "the typed record");
       const index = must(indexById(b, SP), "the S&P 500");
       const chip = dividendTaxChip(rec, index, rulesRate(b), b.rules);
@@ -234,30 +239,31 @@ describe("a typed hedged fund is priced on the gap entered, which F-92 (d) alway
     expect(gapFormsFor(false)).toContain("difference");
     expect(gapFormsFor(null)).toContain("difference");
     // one figure typed, then the hedge answered yes: the form asks over a period, and no figure is saved
-    const draft: FundDraft = { ...fundDraftOf(null, { buyAt: "tase", country: "IE" }), hedged: true, gapForm: "difference", gap: -0.3 };
+    const draft: FundDraft = { ...draftOf(null, { buyAt: "tase", country: "IE" }), hedged: true, gapForm: "difference", gap: -0.3 };
     expect(gapFormOf(draft)).toBe("returns");
     const figure = hedged({ gap: -0.3, indexVersion: "net" });
-    expect(figure.gap).toBeUndefined();
+    expect(answersOf(figure).gap).toBeUndefined();
     expect(gapsOf(figure)).toContain("no-hedge-entered");
     // a hedged fund's single figure in a saved file is not read, and the fund is kept
     const plain = typedLike(invesco, { gap: -0.3, indexVersion: "net" }, "custom-fund-hedged", "tase");
     const [back] = validCustomFunds([{ ...plain, hedged: true }]);
     expect(back?.id).toBe(plain.id);
-    expect(back?.gap).toBeUndefined();
-    expect(validCustomFunds([plain])[0]?.gap?.kind).toBe("difference");
+    expect((back ? answersOf(back) : undefined)?.gap).toBeUndefined();
+    expect((validCustomFunds([plain])[0] ? answersOf(validCustomFunds([plain])[0]) : undefined)?.gap?.kind).toBe("difference");
   });
 });
 
 describe("a saved fund with a gap (F-92 (a))", () => {
   const saved = typedLike(invesco, { gap: -0.25, indexVersion: "gross" });
-  const savedGap = must(saved.gap?.kind === "difference" ? saved.gap.value : null, "the gap saved");
+  const savedAnswer = answersOf(saved).gap;
+  const savedGap = must(savedAnswer?.kind === "difference" ? savedAnswer.value : null, "the gap saved");
   const fromReturns = typedLike(invesco, { gapForm: "returns", gapReturns: { fund: 80, index: 81.5, years: 5 }, indexVersion: "net" }, "custom-fund-returns");
   const fromYears = typedLike(invesco, { gapForm: "years", gapRows: [{ year: 2024, fund: 24.5, index: 24.9 }, { year: 2025, fund: 17.2, index: 17.4 }, { year: 2023, fund: null, index: 26 }], indexVersion: "unsure" }, "custom-fund-years");
 
   it("reads back as it was saved, and an export carries it, in each form", () => {
     const back = validCustomFunds(JSON.parse(JSON.stringify([saved, fromReturns, fromYears])) as unknown[]);
     expect(back).toEqual([saved, fromReturns, fromYears]);
-    const funds = answeredFunds(back);
+    const funds = answeredFunds(back, []);
     expect(recordOfFund(must(funds[0], "the fund"), "USD").entered_tracking).toEqual({ benchmark: "gross", gap: savedGap });
     expect(recordOfFund(must(funds[2], "the fund"), "USD").entered_tracking?.benchmark).toBe("unstated");
   });
@@ -271,7 +277,8 @@ describe("a saved fund with a gap (F-92 (a))", () => {
 
   it("from years, the mean of the years wholly typed, listing their returns; a row left half-typed is not among them", () => {
     // 2024: 24.5 − 24.9 = −0.4; 2025: 17.2 − 17.4 = −0.2; the mean −0.3
-    expect(fromYears.gap?.kind === "years" ? fromYears.gap.rows.map((r) => r.year) : null).toEqual([2024, 2025]);
+    const yearsGap = answersOf(fromYears).gap;
+    expect(yearsGap?.kind === "years" ? yearsGap.rows.map((r) => r.year) : null).toEqual([2024, 2025]);
     const g = must(recordOfFund(fromYears, "USD").entered_tracking?.gap, "the gap");
     expect(g.value).toBeCloseTo(-0.3, 12);
     expect(Object.keys((g as { computed_from?: { inputs: object } }).computed_from?.inputs ?? {})).toHaveLength(4);
@@ -279,56 +286,59 @@ describe("a saved fund with a gap (F-92 (a))", () => {
 
   it("rows that name a year twice save no gap", () => {
     const twice = typedLike(invesco, { gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }, "custom-fund-twice");
-    expect(twice.gap).toBeUndefined();
+    expect(answersOf(twice).gap).toBeUndefined();
   });
 
   it("an older entry, saved before the questions, loads unchanged", () => {
-    const { gap: _gap, indexVersion: _v, ...older } = saved;
-    expect(validCustomFunds([older])).toEqual([older]);
+    // saved before the questions: its way of following held flat, with no version and no gap; it reads back as the answers measure
+    const { measure: _measure, ...rest } = saved;
+    const older = { ...rest, tracking: answersOf(saved).tracking };
+    expect(validCustomFunds([older])).toEqual([{ ...rest, measure: { kind: "answers", tracking: answersOf(saved).tracking } }]);
   });
 
   it("a gap or a version not of the shape the panel saves is not read, and the fund is kept", () => {
-    const rows = (fromYears.gap?.kind === "years" ? fromYears.gap.rows : []) as readonly object[];
+    const yearsGap = answersOf(fromYears).gap;
+    const rows = (yearsGap?.kind === "years" ? yearsGap.rows : []) as readonly object[];
     const bad = [
       { kind: "difference", value: { ...savedGap, value: 500 } },
       { value: savedGap },
-      { ...fromReturns.gap, years: { ...savedGap, unit: "years", value: 0 } },
+      { ...answersOf(fromReturns).gap, years: { ...savedGap, unit: "years", value: 0 } },
       { kind: "years", rows: [] },
       { kind: "years", rows: [rows[0], rows[0]] },
       { kind: "years", rows: [{ ...rows[0], year: 1900 }] },
       "x",
     ];
     for (const gap of bad) {
-      const [back] = validCustomFunds([{ ...saved, gap }]);
+      const [back] = validCustomFunds([gapIn(saved, gap)]);
       expect(back?.id).toBe(saved.id);
-      expect(back?.gap).toBeUndefined();
+      expect((back ? answersOf(back) : undefined)?.gap).toBeUndefined();
     }
-    const [noVersion] = validCustomFunds([{ ...saved, indexVersion: "maybe" }]);
-    expect(noVersion?.indexVersion).toBeUndefined();
+    const [noVersion] = validCustomFunds([{ ...saved, measure: { ...saved.measure, indexVersion: "maybe" } }]);
+    expect((noVersion ? answersOf(noVersion) : undefined)?.indexVersion).toBeUndefined();
   });
 
   it("a gap below zero is kept, since a fund that trailed its index is entered with a minus", () => {
     const trailing = typedLike(invesco, { gap: -1.2, indexVersion: "net" });
-    const back = validCustomFunds([trailing])[0]?.gap;
+    const back = (validCustomFunds([trailing])[0] ? answersOf(validCustomFunds([trailing])[0]) : undefined)?.gap;
     expect(back?.kind === "difference" ? back.value.value : null).toBe(-1.2);
   });
 });
 
 describe("a gap with a problem holds the save, so nothing typed there drops out unseen", () => {
-  const draft = (more: Partial<FundDraft>): FundDraft => ({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...more });
+  const draft = (more: Partial<FundDraft>): FundDraft => ({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), ...more });
   it("a period's returns or its length typed in part, a yearly row with its year or a return missing, a year twice, returns beyond the site's bound", () => {
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: null, years: 5 } }), t, null)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: 2023, fund: null, index: 26 }] }), t, null)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: null, index: null }] }), t, null)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }), t, null)).toBe("twice");
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 10_000, index: -99, years: 1 } }), t, null)).toBe("beyond");
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: null, years: 5 } }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: 2023, fund: null, index: 26 }] }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: null, index: null }] }), t)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }), t)).toBe("twice");
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 10_000, index: -99, years: 1 } }), t)).toBe("beyond");
   });
   it("none where the gap saves as typed, or nothing of it is typed: an empty row added is no row", () => {
-    expect(gapProblemOf(draft({}), t, null)).toBeNull();
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }), t, null)).toBeNull();
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: null, fund: null, index: null }] }), t, null)).toBeNull();
+    expect(gapProblemOf(draft({}), t)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }), t)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: null, fund: null, index: null }] }), t)).toBeNull();
     // a form not asked holds nothing: returns typed in part while the form asked is the tracking difference
-    expect(gapProblemOf(draft({ gapForm: "difference", gapReturns: { fund: 60, index: null, years: null }, gap: -0.3 }), t, null)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "difference", gapReturns: { fund: 60, index: null, years: null }, gap: -0.3 }), t)).toBeNull();
   });
   it("takes a return of a long period that a factsheet prints: 45 years at 11% a year, about 10,800%, is a return the form takes (F-92 (a)'s bounds)", () => {
     const fund = (Math.pow(1.11, 45) - 1) * 100;
@@ -336,16 +346,16 @@ describe("a gap with a problem holds the save, so nothing typed there drops out 
     expect(fund).toBeLessThan(PERIOD_RETURN_MAX);
     expect(Math.pow(1.2, PERIOD_YEARS_MAX) * 100 - 100).toBeLessThan(PERIOD_RETURN_MAX);
     const saved = typedLike(invesco, { gapForm: "returns", gapReturns: { fund, index: (Math.pow(1.112, 45) - 1) * 100, years: 45 }, indexVersion: "net" }, "custom-fund-long");
-    expect(saved.gap?.kind).toBe("returns");
-    expect(validCustomFunds([saved])[0]?.gap?.kind).toBe("returns");
+    expect(answersOf(saved).gap?.kind).toBe("returns");
+    expect((validCustomFunds([saved])[0] ? answersOf(validCustomFunds([saved])[0]) : undefined)?.gap?.kind).toBe("returns");
   });
 });
 
 describe("a period of at least a year, a gap no fund has, and years that are over (F-92 (a))", () => {
   const returns = (fund: number, index: number, years: number) => typedLike(invesco, { gapForm: "returns", gapReturns: { fund, index, years }, indexVersion: "net" }, "custom-fund-returns");
-  const draftOf = (gapReturns: FundDraft["gapReturns"]): FundDraft => ({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), gapForm: "returns", gapReturns });
+  const periodDraft = (gapReturns: FundDraft["gapReturns"]): FundDraft => ({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), gapForm: "returns", gapReturns });
   // the parser's view of a saved gap: the one a year's period saves, with the returns and period put in
-  const saved = must(returns(10, 20, 2).gap, "a saved period gap") as Extract<CustomFund["gap"], { kind: "returns" }>;
+  const saved = must(answersOf(returns(10, 20, 2)).gap, "a saved period gap") as Extract<NonNullable<ReturnType<typeof answersOf>["gap"]>, { kind: "returns" }>;
   const savedAs = (fund: number, index: number, years: number) => ({ ...saved, fund: { ...saved.fund, value: fund }, index: { ...saved.index, value: index }, years: { ...saved.years, value: years } });
 
   for (const [fund, index, years, what] of [
@@ -354,35 +364,35 @@ describe("a period of at least a year, a gap no fund has, and years that are ove
   ] as const)
     it(`${what}: under a year, the form refuses the period, the draft saves no gap and a saved one is not read`, () => {
       expect(periodGap(fund, index, years)).toBeNull();
-      expect(returns(fund, index, years).gap).toBeUndefined();
-      expect(draftGapBeyond(draftOf({ fund, index, years }), t)).toBe(false);
-      const [back] = validCustomFunds([{ ...returns(10, 20, 2), gap: savedAs(fund, index, years) }]);
-      expect(back?.gap).toBeUndefined();
+      expect(answersOf(returns(fund, index, years)).gap).toBeUndefined();
+      expect(draftGapBeyond(periodDraft({ fund, index, years }), t)).toBe(false);
+      const [back] = validCustomFunds([gapIn(returns(10, 20, 2), savedAs(fund, index, years))]);
+      expect((back ? answersOf(back) : undefined)?.gap).toBeUndefined();
     });
 
   it("over a year, returns that work out beyond 100% a year either way are no gap, said under them; a gap within it is kept", () => {
     // 10,000% against −99% over a year: 101 − 0.01, a gap of 10,099 points
     expect(periodGap(10_000, -99, 1)).toBeNull();
-    expect(draftGapBeyond(draftOf({ fund: 10_000, index: -99, years: 1 }), t)).toBe(true);
-    expect(returns(10_000, -99, 1).gap).toBeUndefined();
-    expect(validCustomFunds([{ ...returns(10, 20, 2), gap: savedAs(10_000, -99, 1) }])[0]?.gap).toBeUndefined();
+    expect(draftGapBeyond(periodDraft({ fund: 10_000, index: -99, years: 1 }), t)).toBe(true);
+    expect(answersOf(returns(10_000, -99, 1)).gap).toBeUndefined();
+    expect((validCustomFunds([gapIn(returns(10, 20, 2), savedAs(10_000, -99, 1))])[0] ? answersOf(validCustomFunds([gapIn(returns(10, 20, 2), savedAs(10_000, -99, 1))])[0]) : undefined)?.gap).toBeUndefined();
     // 10% against 20% over a year: −10 points, within it
     expect(periodGap(10, 20, 1)).toBeCloseTo(-10, 12);
-    expect(draftGapBeyond(draftOf({ fund: 10, index: 20, years: 1 }), t)).toBe(false);
-    expect(returns(10, 20, 1).gap?.kind).toBe("returns");
+    expect(draftGapBeyond(periodDraft({ fund: 10, index: 20, years: 1 }), t)).toBe(false);
+    expect(answersOf(returns(10, 20, 1)).gap?.kind).toBe("returns");
   });
 
   it("year by year, a mean beyond 100% a year is no gap, and a year not over when it was typed is not among the years", () => {
     const years = (gapRows: FundDraft["gapRows"]) => typedLike(invesco, { gapForm: "years", gapRows, indexVersion: "net" }, "custom-fund-years");
-    expect(years([{ year: 2024, fund: 500, index: 10 }]).gap).toBeUndefined();
-    expect(draftGapBeyond({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), gapForm: "years", gapRows: [{ year: 2024, fund: 500, index: 10 }] }, t)).toBe(true);
+    expect(answersOf(years([{ year: 2024, fund: 500, index: 10 }])).gap).toBeUndefined();
+    expect(draftGapBeyond({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), gapForm: "years", gapRows: [{ year: 2024, fund: 500, index: 10 }] }, t)).toBe(true);
     const thisYear = Number(t.slice(0, 4));
-    expect(years([{ year: thisYear, fund: 5, index: 6 }]).gap).toBeUndefined();
-    expect(years([{ year: thisYear - 1, fund: 5, index: 6 }]).gap?.kind).toBe("years");
+    expect(answersOf(years([{ year: thisYear, fund: 5, index: 6 }])).gap).toBeUndefined();
+    expect(answersOf(years([{ year: thisYear - 1, fund: 5, index: 6 }])).gap?.kind).toBe("years");
     // a saved row of a year not over on the day its returns were typed is not read
-    const kept = must(years([{ year: thisYear - 1, fund: 5, index: 6 }]).gap, "the saved years") as Extract<CustomFund["gap"], { kind: "years" }>;
+    const kept = must(answersOf(years([{ year: thisYear - 1, fund: 5, index: 6 }])).gap, "the saved years") as Extract<NonNullable<ReturnType<typeof answersOf>["gap"]>, { kind: "years" }>;
     const row = must(kept.rows[0], "the row");
-    expect(validCustomFunds([{ ...returns(10, 20, 2), gap: { ...kept, rows: [{ ...row, year: thisYear }] } }])[0]?.gap).toBeUndefined();
-    expect(validCustomFunds([{ ...returns(10, 20, 2), gap: kept }])[0]?.gap).toEqual(kept);
+    expect((validCustomFunds([gapIn(returns(10, 20, 2), { ...kept, rows: [{ ...row, year: thisYear }] })])[0] ? answersOf(validCustomFunds([gapIn(returns(10, 20, 2), { ...kept, rows: [{ ...row, year: thisYear }] })])[0]) : undefined)?.gap).toBeUndefined();
+    expect((validCustomFunds([gapIn(returns(10, 20, 2), kept)])[0] ? answersOf(validCustomFunds([gapIn(returns(10, 20, 2), kept)])[0]) : undefined)?.gap).toEqual(kept);
   });
 });

@@ -1,11 +1,12 @@
 // "השקעה במדד" on the collected data (spec §8): the founder's plan, the grid, the custom index and D27.
+import { asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { BlockedError } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
 import { accountSum, blockedReason, buildInvest, dealOnFunds, listReading, pairCosts, pairRow, indexById, knownIndices, matchKnownIndex, optionOfFund, refOfCustom, venueOfBand, type CustomIndex, doubtOf, placesOf, firstCount, phoneOnlyOf, phoneOnlyValue } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
-import { fundDraftOf, fundFromDraft, withCustomEntries } from "./custom-entries";
-import { asAnswered } from "./typed-fund-fixtures";
+import { withCustomEntries } from "./custom-entries";
+import { asAnswered, fundFromDraft, draftOf } from "./typed-fund-fixtures";
 import type { WorkbenchInputs } from "./providers";
 import { differenceOf, entered, sheetRules, type SiteValue } from "./value";
 import { ACCOUNT_LINES, FUND_LINES } from "./run-rules";
@@ -240,7 +241,7 @@ describe("invest page computation", () => {
   });
 
   it("a custom non-Israeli index shows broker costs per option and no funds; a foreign fund in Tel Aviv has none, its tax being open (F-04)", () => {
-    const c: CustomIndex = { id: "custom-nikkei", name: "ניקיי 225", added: t };
+    const c: CustomIndex = { id: "custom-nikkei", name: "ניקיי 225", added: t, years: null };
     const v = buildInvest({ bundle, index: refOfCustom(c), plan: plan() });
     expect(v.options.filter((o) => o.exists).map((o) => o.id)).toEqual(["il-tracking", "il-etf", "tase-foreign", "abroad"]);
     for (const o of v.options) {
@@ -310,8 +311,8 @@ describe("invest page computation", () => {
 
   it("prices an Israeli fund the person typed on the cautious reading of TXS-14 where the readings split, its cost before tax with no doubt or label of TXS-14 (F-04, method §13, D119)", () => {
     // a typed Israeli tracking fund on the S&P 500, on a plan whose prices rise while the dollar stands still: the two readings split
-    const typed = fundFromDraft(asAnswered({ ...fundDraftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "mixed" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-typed", "index-sp500", t);
-    const b = withCustomEntries(bundle, [typed]);
+    const typed = fundFromDraft(asAnswered({ ...draftOf(null, { buyAt: "manager", country: "IL" }), buyAt: "manager" as const, payout: "accumulating" as const, tracking: "mixed" as const, hedged: false, name: "typed", fixed: 0.1, variable: 0, trustee: 0 }), "custom-fund-typed", "index-sp500", t);
+    const b = withCustomEntries(bundle, [typed], []);
     const ix = indexById(b, "index-sp500");
     if (!ix) throw new Error("the bundle prices the S&P 500");
     const v = buildInvest({ bundle: b, index: ix, plan: plan() });
@@ -430,7 +431,7 @@ describe("invest page computation", () => {
     const sp500 = indexById(bundle, "index-sp500")!;
     // each Israeli fund's figure after tax at its best house
     const left = (fx: number) => {
-      const v = buildInvest({ bundle, index: sp500, plan: plan(), assumptions: { fxChange: fx } });
+      const v = buildInvest({ bundle, index: sp500, plan: plan(), assumptions: { fxChange: asPercent(fx) } });
       return new Map(v.options.flatMap((o) => o.funds).filter((f) => f.rec.domicile === "IL").map((f) => [f.rec.id, f.best?.valueN ?? Number.NaN]));
     };
     const [down, up] = [left(-3), left(3)];
@@ -689,7 +690,7 @@ describe("each figure of a run lists the rules of the parts its number is made o
     for (const c of cases) {
       const pc = pairCosts({ bundle, index: c.index, plan: c.p, fundId: c.fundId, providerId: c.providerId });
       if (!pc) continue;
-      const row = pairRow({ bundle, index: c.index, plan: c.p, fundId: c.fundId, providerId: c.providerId, fxChange: 0 });
+      const row = pairRow({ bundle, index: c.index, plan: c.p, fundId: c.fundId, providerId: c.providerId, fxChange: asPercent(0) });
       if (!row) throw new Error(`${c.providerId}: the pair has no run`);
       const at = `${c.index.id} ${c.fundId} ${c.providerId}`;
       const changed = row.run.rules.flatMap((r) => r.uses.filter((u) => u.changed).map((u) => ({ id: r.id, u })));
@@ -1045,7 +1046,7 @@ describe("an Israeli fund that may be measured by a principal currency (F-04, TX
     for (const f of funds.filter((x) => x.rec.tax_status.foreign_investment_fund?.value === null)) expect(f.best?.value.doubtRules, f.rec.id).toEqual(["TXS-14", ...insideEnds(f)]);
   });
   it("where the dollar moves as prices do (A-03 = A-02), both readings agree: the twins are ranked, each at the value of the fund they copy", () => {
-    const view = buildInvest({ bundle: twins, index: sp, plan: plan(), assumptions: { fxChange: 2 } });
+    const view = buildInvest({ bundle: twins, index: sp, plan: plan(), assumptions: { fxChange: asPercent(2) } });
     const was = at(view, known.rec.id).best?.valueN;
     for (const id of [named, unknown]) {
       const f = at(view, id);
@@ -1064,7 +1065,7 @@ describe("the sheet's F-133 (b) figure is the A-07 the run charged (F-133, F-92 
       const v = buildInvest({ bundle, index, plan: plan() });
       const providerId = need(v.houses.find((h) => v.options.some((o) => o.funds.some((f) => f.rec.id === fundId && f.byHouse[h.provider.id] && "valueN" in f.byHouse[h.provider.id]!)))?.provider.id, `a house that prices ${fundId}`);
       const pc = need(pairCosts({ bundle, index, plan: plan(), fundId, providerId }), `${fundId}'s costs`);
-      const row = need(pairRow({ bundle, index, plan: plan(), fundId, providerId, fxChange: 0 }), `${fundId}'s run`);
+      const row = need(pairRow({ bundle, index, plan: plan(), fundId, providerId, fxChange: asPercent(0) }), `${fundId}'s run`);
       const inputs = Object.values((pc.fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>);
       const raised = need(inputs.find((x) => x.computed_from?.formula === "F-133"), `${fundId}'s F-133 figure`);
       expect(raised.value, fundId).toBeCloseTo(need(row.run.detail.trackingGap, "the run's A-07") * 100, 3);

@@ -1,5 +1,6 @@
 // The transfer page's content (design-system 7.8, flow 26): export the saved state as a file, and load a file from
 // another device, at /transfer. Nothing leaves the device unless the person sends the file; the import changes nothing until "לטעון".
+import { shareData, writeClipboard } from "../../lib/edge";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { r3transfer as copy } from "../../copy";
 
@@ -35,7 +36,7 @@ import { IconAlert, IconCopy, IconDownload, IconFileUp, IconShare } from "../ico
 import { Num } from "../provenance";
 import { askToKeepStorage } from "../../lib/keep-storage";
 import { Button, Callout, Card, cx, PageHead, Section, SegmentedControl, Sentence, Tpl, When } from "../kit";
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, settled } from "@finance-tool/schema";
 
 type Site = { version: string; data: string };
 
@@ -164,11 +165,9 @@ function ExportHalf({ site }: { site: Site }) {
   const share = async () => {
     const { fileName, text } = build(true);
     setShareFailed(false);
-    try {
-      await navigator.share({ files: [new File([text], fileName, { type: "application/json" })], title: fileName });
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setShareFailed(true);
-    }
+    const shared = await shareData({ files: [new File([text], fileName, { type: "application/json" })], title: fileName });
+    // the person closed the share sheet: no failure
+    if (!shared.ok && shared.error.name !== "AbortError") setShareFailed(true);
   };
   const download = () => {
     const { fileName, text } = build(true);
@@ -183,14 +182,13 @@ function ExportHalf({ site }: { site: Site }) {
   };
   const copyText = async () => {
     const { text } = build(false);
-    try {
-      await navigator.clipboard.writeText(text);
-      setBlockedText(null);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
+    if (!(await writeClipboard(text)).ok) {
       setBlockedText(text);
+      return;
     }
+    setBlockedText(null);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
   const c = copy.contents;
   return (
@@ -285,13 +283,14 @@ function ImportHalf({ bounds }: { bounds: PlanBounds }) {
   const takeFile = async (f: File | undefined | null) => {
     if (!f) return;
     setUnreadable(false);
-    try {
-      setFileText({ text: await f.text(), name: f.name });
-      setPasted("");
-    } catch {
+    const read = await settled(() => f.text());
+    if (!read.ok) {
       setFileText(null);
       setUnreadable(true);
+      return;
     }
+    setFileText({ text: read.value, name: f.name });
+    setPasted("");
   };
   const load = () => {
     if (!read || !read.ok) return;

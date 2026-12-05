@@ -24,8 +24,6 @@ or the reader. When a choice comes up, pick what Rust would force.
   gives 0: parsing gives a checked value or an error, never `NaN`.
 - **A result must be used.** The outcome of a parse or a check can't be
   dropped, as with Rust's `#[must_use]` (not enforced yet: stage 5).
-- **Expected failures are values** (Modules, below), as Rust's `Result`
-  is. Throwing is only for a broken promise (not enforced yet: stage 2).
 - **No hidden choices.** No default argument makes a financial decision
   silently. The caller passes it. Rust has no default arguments, so it
   forces the same.
@@ -119,14 +117,11 @@ or the reader. When a choice comes up, pick what Rust would force.
     means exactly the same as never having it.
     `exactOptionalPropertyTypes` turns on once its fixes land (not
     enforced yet: stages 3 and 4).
-  - **A domain value has its own type, made only by its parser:** an ISIN,
-    a Tel Aviv security number, a year, a currency, a fraction and a
-    percent (0.25 and 25), a yearly and a monthly rate, an ISO date, a fund
-    or rule id. The brand is not exported, so the one way to get one is
-    the function that checks it (Zod `.brand()` where a schema parses
-    it); a small helper sets it again after arithmetic. Raw strings and
-    numbers stop where they come in. An ordinary amount stays a `number`
-    (not enforced yet: stage 2).
+  - **A domain value has its own type.** Still to get one: an ISIN, a Tel
+    Aviv security number, a year and a fund id; the percent formatters and
+    a fund's yearly gaps still take a bare number (not enforced yet). Raw
+    strings and numbers stop where they come in. An ordinary amount and a
+    rule id stay plain (the validator checks rule ids).
   - **Parse once, where input enters.** What a person types, pastes or
     saved is parsed into those types at the edge, and code behind the
     edge never re-checks raw text.
@@ -193,8 +188,6 @@ or the reader. When a choice comes up, pick what Rust would force.
   caller, move that code back into the caller.
 - **An expected outcome is a value, not an exception:** a blocked rule, a
   missing figure, an entry that doesn't parse.
-  - Throw only on a broken invariant, with a message naming it (not
-    enforced yet: stage 2).
   - Re-throw with `{ cause }`.
   - Never an empty `catch`.
 - **Look before writing a helper.** The table in architecture 3.10 lists
@@ -262,9 +255,9 @@ or the reader. When a choice comes up, pick what Rust would force.
   does the same job; check web-features before using it.
 - **Within a frame, read layout first, then write.** Listeners for scroll,
   touch and wheel are passive unless they must cancel the gesture.
-- **Storage can fail.** Every access is in `try`/`catch`. A failure means
-  "not saved": the page says so and keeps working. The site asks once for
-  persistent storage (`navigator.storage.persist()`).
+- **Storage can fail.** A failure means "not saved": the page says so and
+  keeps working. The site asks once for persistent storage
+  (`navigator.storage.persist()`).
 - **Safari deletes a site's storage after seven days of use without a tap,
   click or key on it.** A site added to the Home Screen is exempt, but its
   storage is separate from Safari's and starts empty. The export file is

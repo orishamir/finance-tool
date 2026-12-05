@@ -1,11 +1,12 @@
 // What the provenance sheet shows (design-system 3.2, design-spec 1.3 and 3): a figure's source, a calculated figure's catches, a rule's
 // card, a term's card, an open question, a statement math proves, and the cards the rules page lays out. A script apart from the figures and chips
 // (provenance.tsx `loadSheets`), fetched while the page hydrates (entry.client.tsx), so a page shows itself without waiting for it.
+import { fetchJson, writeClipboard } from "../lib/edge";
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
 import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
-import { assertNever, isOwnDocument, type RuleRecord } from "@finance-tool/schema";
+import { assertNever, isOwnDocument, settled, type RuleRecord } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FlagForm, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
@@ -220,21 +221,18 @@ function watchCardFetches(l: () => void): () => void {
  * fetched, so a page's own script carries none of it. Exported for its test.
  */
 export async function loadCardFile(id: string): Promise<CardFetch> {
-  let r: Response;
-  let body: unknown;
-  let schema: typeof import("../lib/rule-card-file");
-  try {
-    schema = await import("../lib/rule-card-file");
-    r = await fetch(`${import.meta.env.BASE_URL}${schema.ruleCardPath(id).slice(1)}`);
-    body = r.ok ? await r.json() : null;
-  } catch {
-    // the connection dropped, or the body was cut short: the card says the fetch failed, with its retry
-    return { kind: "failed" };
+  const schema = await settled(() => import("../lib/rule-card-file"));
+  if (!schema.ok) return { kind: "failed" };
+  const file = await fetchJson(`${import.meta.env.BASE_URL}${schema.value.ruleCardPath(id).slice(1)}`, schema.value.ruleCardFile);
+  if (file.ok) return { kind: "loaded", file: file.value };
+  switch (file.error.kind) {
+    // the connection dropped, the body was cut short, or the server had no file: the card says the fetch failed, with its retry
+    case "network":
+    case "status":
+      return { kind: "failed" };
+    case "shape":
+      throw new Error(`the card file of ${id} does not match its schema: ${file.error.issues.join("; ")}`);
   }
-  if (!r.ok) return { kind: "failed" };
-  const parsed = schema.ruleCardFile.safeParse(body);
-  if (!parsed.success) throw new Error(`the card file of ${id} does not match its schema`, { cause: parsed.error });
-  return { kind: "loaded", file: parsed.data };
 }
 
 /**
@@ -1605,13 +1603,10 @@ function RulePointers({ rule }: { rule: RuleRecord }) {
 function CopyCitation({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // no clipboard permission: nothing is written, nothing is claimed
-    }
+    // no clipboard permission: nothing is written, nothing is claimed
+    if (!(await writeClipboard(text)).ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
   return (
     <Button variant="quiet" flush size="sm" gap="sm" className="ms-auto" onClick={() => void copy()} aria-live="polite">
@@ -1868,13 +1863,10 @@ function CardFoot({ rule, data }: { rule: Pick<RuleRecord, "id" | "scope" | "sco
 function CitationBox({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // no clipboard permission: nothing is written, nothing is claimed
-    }
+    // no clipboard permission: nothing is written, nothing is claimed
+    if (!(await writeClipboard(text)).ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
   return (
     <button

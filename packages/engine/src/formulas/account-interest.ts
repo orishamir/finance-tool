@@ -1,6 +1,6 @@
 // What banks pay on a current account (guide page of the current account): the rate most of them pay, and the most one
 // of them pays in a year on a given balance; and the range of a one-year deposit's rate across the banks. Pure functions over published figures; the page supplies the bank records.
-import type { DepositTerms } from "@finance-tool/schema";
+import { fractionOf, type DepositTerms, type Percent } from "@finance-tool/schema";
 
 /** The answer of F-85: the rate, how many of the banks pay it, how many banks were collected, and how many of them pay anything. */
 export interface CommonRate {
@@ -81,13 +81,13 @@ export function middleIndex(count: number): number | null {
 
 /**
  * F-26 (one year at a flat balance). The most a bank pays in a year on `balance`: the rate on the first `ceiling` of it, less the tax
- * the bank withholds on the interest (TXI-08, TXI-03). `ratePct` and `taxPct` are percents; `ceiling` is null when the record prints
+ * the bank withholds on the interest (TXI-08, TXI-03). `rate` and `tax` are percents; `ceiling` is null when the record prints
  * none. No compounding and no change of balance: the figure is the ceiling of what the arrangement can pay, only to a customer who
  * meets the bank's conditions.
  */
-export function currentAccountYearlyInterest(balance: number, ratePct: number, ceiling: number | null, taxPct: number): number {
+export function currentAccountYearlyInterest(balance: number, rate: Percent, ceiling: number | null, tax: Percent): number {
   const earning = ceiling === null ? Math.max(0, balance) : Math.max(0, Math.min(balance, ceiling));
-  return earning * (ratePct / 100) * (1 - taxPct / 100);
+  return earning * fractionOf(rate) * (1 - fractionOf(tax));
 }
 
 /** A current account's printed condition on a balance (`balance_conditions`, F-26), as far as F-26 reads it: the figure's value alone. */

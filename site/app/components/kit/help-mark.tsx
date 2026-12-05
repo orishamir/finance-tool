@@ -166,10 +166,15 @@ export function KindChip(props: { kind: Exclude<ReaderKind, DatedKind> } | { kin
   );
 }
 
+/** The longest bracketed term `HeldMark` holds whole with its mark, its brackets and the space before them: one that fits a phone's line. */
+const BRACKET_HELD = 32;
+
 /** Words that end with a "?" (`mark`, a `HelpMark`): the last word and the mark on one line, so the mark never stands on a line of its own
- *  when the words wrap (a title, a label in a narrow column). */
+ *  when the words wrap (a title, a label in a narrow column). Words that end with a short term in brackets ("(Currency hedged)") hold the
+ *  whole term with the mark, so it never breaks across lines (390 px). */
 export function HeldMark({ words, mark }: { words: string; mark: ReactNode }) {
-  const cut = words.lastIndexOf(" ") + 1;
+  const bracket = words.endsWith(")") ? words.lastIndexOf(" (") : -1;
+  const cut = bracket >= 0 && words.length - bracket <= BRACKET_HELD ? bracket + 1 : words.lastIndexOf(" ") + 1;
   return (
     <>
       {words.slice(0, cut)}

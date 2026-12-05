@@ -3,6 +3,7 @@
 // address carries its organization (`/he/datasets/cma/gemelnet`), and an API address carries a dataset or resource id (or an SQL query that names one) that the table
 // below ties to an organization. A link whose dataset is in neither stays on the portal's own name, which the "portal-publisher"
 // check keeps listing until the dataset is added here with the rule-base block that names its owner.
+import { parseUrl } from "@finance-tool/schema";
 
 export interface DatasetOwner {
   readonly publisher: string;
@@ -52,12 +53,9 @@ const OWNER_OF_ID: Readonly<Record<string, keyof typeof ORGANIZATIONS>> = {
 
 /** The owner of the dataset a data.gov.il address opens, or undefined when the address names none the table knows (a portal page, an unlisted dataset). */
 export function dataGovOwner(url: string): DatasetOwner | undefined {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return undefined;
-  }
+  const parsed = parseUrl(url);
+  if (!parsed.ok) return undefined;
+  const u = parsed.value;
   if (u.host.replace(/^www\./, "") !== "data.gov.il") return undefined;
   const org = /^\/(?:he|en|ar)\/datasets\/([^/]+)\//.exec(u.pathname)?.[1];
   if (org && ORGANIZATIONS[org]) return ORGANIZATIONS[org];

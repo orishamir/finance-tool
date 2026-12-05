@@ -2,7 +2,7 @@
 // view a new run of the whole view (`buildInvest`) gives on the page's data once the fund is saved, as the save keeps it (state.ts
 // `saveCustomFund`: an edited fund keeps its id and its place among the person's funds), on everything the view holds.
 import { describe, expect, it } from "vitest";
-import { fundDraftOf, fundFromDraft, withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund } from "./custom-entries";
+import { withCustomEntries, type BuyAt, type CountryAnswer, type CustomFund } from "./custom-entries";
 import { allFunds, buildInvest, fundWayAt, indexById, refOfCustom, viewWithFund, type CustomIndex, type IndexRef, type InvestView } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
@@ -10,7 +10,7 @@ import { withDeals } from "./deal-account/bundle";
 import { data, fromHouse } from "./deal-account/plan-fixtures";
 import type { FeeDeal } from "./fee-deal/model";
 import { entered, fundOrigin } from "./value";
-import { asAnswered, withCent } from "./typed-fund-fixtures";
+import { addedIndex, asAnswered, withCent, fundFromDraft, draftOf, yearsLagging } from "./typed-fund-fixtures";
 
 const bundle = buildIndicesBundle();
 const t = bundle.today;
@@ -23,16 +23,25 @@ const sp500 = (() => {
   if (!i) throw new Error("no S&P 500");
   return i;
 })();
-/** An index the person added: every fund on it is theirs, so which one leaves the most is up to the test. */
-const added: CustomIndex = { id: "custom-nikkei", name: "ניקיי", added: t };
+/** An index the person added, with its four years: every fund on it is theirs, so which one leaves the most is up to the test. */
+const added: CustomIndex = addedIndex("custom-nikkei", "ניקיי", t);
+const addedYears = (() => {
+  if (!added.years) throw new Error("no years on the added index");
+  return added.years;
+})();
 const nikkei = refOfCustom(added);
 
 /** The id the fund panel gives the fund a draft would save, beside the person's saved funds (custom-entries.tsx). */
 const PREVIEW = "custom-fund-preview";
 
-/** A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise, with a unit price where it is bought on an exchange (`withCent`). */
-const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, index: IndexRef = sp500): CustomFund =>
-  fundFromDraft(asAnswered(withCent({ ...fundDraftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false, ...more })), id, index.id, t);
+/**
+ * A fund the person typed, accumulating and unhedged, its yearly fee 0.07% unless `more` says otherwise, with a unit price where it is
+ * bought on an exchange (`withCent`). On the index the person added it is measured by its years, each 0.2 points behind the index's.
+ */
+const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<Parameters<typeof fundFromDraft>[0]> = {}, index: IndexRef = sp500): CustomFund => {
+  const d = asAnswered(withCent({ ...draftOf(null, { buyAt, country }), buyAt, name: id, fixed: 0.07, variable: 0, trustee: 0, payout: "accumulating", tracking: "physical", hedged: false, ...more }));
+  return index.custom ? fundFromDraft({ ...d, years: yearsLagging(addedYears, 0.2) }, id, index.id, t, null, addedYears) : fundFromDraft(d, id, index.id, t);
+};
 
 /** Where the page stands: the index, the data before the person's entries, and the accounts the person saved (F-128). */
 interface Page {

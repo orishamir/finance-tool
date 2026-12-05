@@ -40,6 +40,8 @@ import {
   exchangeOfTicker,
   EFFECTIVE_RATE_PATHS,
   isUnitPriceUnit,
+  parseUrl,
+  parseJson as jsonOf,
 } from "@finance-tool/schema";
 import { dividendsOf, inTrailingYear, trailingDistributionYield } from "@finance-tool/engine";
 import { questionCodesIn, questionWordsIn, urlInBlock, type RuleBaseIds } from "./references.ts";
@@ -679,12 +681,10 @@ interface AdvertisingLike {
 const docOf = (url: string) => url.replace(/#.*$/, "").replace(/\/+$/, "");
 /** The site an address belongs to: the last three labels under .co.il and the like, else the last two (campaign.ibi.co.il is ibi.co.il). */
 function siteOf(url: string): string {
-  try {
-    const labels = new URL(url).hostname.split(".");
-    return labels.slice(/\.(co|org|gov|ac|net)\.[a-z]{2}$/.test(new URL(url).hostname) ? -3 : -2).join(".");
-  } catch {
-    return "";
-  }
+  const u = parseUrl(url);
+  if (!u.ok) return "";
+  const labels = u.value.hostname.split(".");
+  return labels.slice(/\.(co|org|gov|ac|net)\.[a-z]{2}$/.test(u.value.hostname) ? -3 : -2).join(".");
 }
 
 /**
@@ -1103,13 +1103,10 @@ const STRENGTH_RANK: Record<string, number> = { primary: 2, research: 2, institu
 const COPY_PATHS = ["btl.gov.il/Laws1/"];
 
 export function isCopyPath(url: string): boolean {
-  try {
-    const u = new URL(url);
-    const at = u.host.replace(/^www\./, "") + u.pathname;
-    return COPY_PATHS.some((p) => at.toLowerCase().startsWith(p.toLowerCase()));
-  } catch {
-    return false;
-  }
+  const u = parseUrl(url);
+  if (!u.ok) return false;
+  const at = u.value.host.replace(/^www\./, "") + u.value.pathname;
+  return COPY_PATHS.some((p) => at.toLowerCase().startsWith(p.toLowerCase()));
 }
 
 /**
@@ -1153,14 +1150,11 @@ const onHost = (host: string, list: readonly string[]) => list.some((h) => host 
  * and its rules and guidelines on content.tase.co.il stay primary.
  */
 export function isIssuerFiling(url: string): boolean {
-  try {
-    const u = new URL(url);
-    const host = u.host.toLowerCase().replace(/^www\./, "");
-    if (host === "mayafiles.tase.co.il") return true;
-    return host === "maya.tase.co.il" && /^\/(?:(?:he|en)\/)?(?:reports|rpdf)(?:\/|$)/i.test(u.pathname);
-  } catch {
-    return false;
-  }
+  const u = parseUrl(url);
+  if (!u.ok) return false;
+  const host = u.value.host.toLowerCase().replace(/^www\./, "");
+  if (host === "mayafiles.tase.co.il") return true;
+  return host === "maya.tase.co.il" && /^\/(?:(?:he|en)\/)?(?:reports|rpdf)(?:\/|$)/i.test(u.value.pathname);
 }
 
 /**
@@ -1238,13 +1232,11 @@ export function checkCitedPages(record: unknown, filePages?: ReadonlyMap<string,
 /** A link that opens a PDF: by its address, or because the document library filed the document at it as a PDF (`filePages`). */
 function isPdfUrl(url: string, filePages?: ReadonlyMap<string, number>): boolean {
   if (filePages?.has(url.replace(/#.*$/, ""))) return true;
-  try {
-    const u = new URL(url);
-    // the Reshumot gazette service serves PDFs at a document key with no `.pdf`
-    return /\.pdf$/i.test(u.pathname) || u.pathname.includes("BlobFolder") || (u.host === "free-justice.openapi.gov.il" && u.pathname.includes("/Documents/")) || (u.host === "api.justice.gov.il" && u.pathname === "/reshumot/resolver");
-  } catch {
-    return false;
-  }
+  const parsed = parseUrl(url);
+  if (!parsed.ok) return false;
+  const u = parsed.value;
+  // the Reshumot gazette service serves PDFs at a document key with no `.pdf`
+  return /\.pdf$/i.test(u.pathname) || u.pathname.includes("BlobFolder") || (u.host === "free-justice.openapi.gov.il" && u.pathname.includes("/Documents/")) || (u.host === "api.justice.gov.il" && u.pathname === "/reshumot/resolver");
 }
 
 /** Every record of data/rules/ by id (those that parse). */
@@ -1762,7 +1754,7 @@ export function checkNetDeductionRule(exposure: Pick<ExposureRecord, "id" | "us_
   if (!rule) return [`net_deduction_rule: "${id}" has no rule record under data/rules/`];
   let countries: string[];
   try {
-    countries = [...new Set(dividendsOf(exposure).parts.flatMap((p) => p.countries))];
+    countries = [...new Set(dividendsOf(exposure).parts.map((p) => p.country))];
   } catch (e) {
     return [`net_deduction_rule: the index's dividend parts do not read (${e instanceof Error ? e.message : String(e)})`];
   }
@@ -1931,11 +1923,8 @@ function listFiles(dir: string): string[] {
 }
 
 function parseJson(text: string): { value?: unknown; error?: string } {
-  try {
-    return { value: JSON.parse(text) };
-  } catch (e) {
-    return { error: `invalid JSON: ${(e as Error).message}` };
-  }
+  const r = jsonOf(text);
+  return r.ok ? { value: r.value } : { error: `invalid JSON: ${r.error.message}` };
 }
 
 function formatIssues(error: z.ZodError): string {

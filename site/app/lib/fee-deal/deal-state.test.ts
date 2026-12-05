@@ -7,6 +7,7 @@ import { dealOfAddress, packDeal } from "./link";
 import { newDeal, typed, type FeeDeal } from "./model";
 import { DEALS_KEY, dealStore, dealsDoc, readDealsDoc, reopened, savedWith, unreadDeals } from "./store";
 import { removeFeeKept } from "./undo";
+import { storeOver } from "../edge";
 
 const deal = (id: string, name = ""): FeeDeal => ({ id, name, kind: "brokerage-account", fees: [{ id: `fee-${id}`, kind: "trade", stages: [{ price: { form: "action", rate: typed(0.1) } }] }] });
 /** A deal a later site might write: a fee kind this page does not know. */
@@ -60,7 +61,7 @@ describe("a stored deal the page cannot open", () => {
   });
   it("survives an import that writes the deals", () => {
     dev.kept.set(DEALS_KEY, JSON.stringify({ version: 1, deals: [later] }));
-    expect(writeSideStores(dev.storage, { ...emptySide(), deals: [deal("deal-a")] })).toBe(true);
+    expect(writeSideStores(storeOver(dev.storage), { ...emptySide(), deals: [deal("deal-a")] })).toBe(true);
     expect(JSON.parse(dev.kept.get(DEALS_KEY)!).deals).toEqual([deal("deal-a"), later]);
   });
 });

@@ -4,17 +4,17 @@
 // is stated and goes too, since the deal reads its holding as one security (F-14, `heldBounds`).
 import { discounted, type Deal, type DealFee, type DealPrice, type DealStage, type DealThird } from "@finance-tool/engine";
 import { isForeign, readFees, type ReadFee } from "./cases";
-import { fraction, monthOf, type FeeDeal, type Price, type ReadPick, type Stage, type ThirdPrice } from "./model";
+import { monthOf, type FeeDeal, type Price, type ReadPick, type Stage, type ThirdPrice } from "./model";
 import { onAction } from "./offers/capabilities";
 import { engineBase } from "./shapes";
-import { assertNever } from "@finance-tool/schema";
+import { asPercent, assertNever, chargedOver, fractionOf } from "@finance-tool/schema";
 import { shekelsOfAgorot } from "../agorot";
 
 /** The parts a share of an action and a sum per unit share: bounds, the cap as a fraction, and the flat price where both its figures are given. */
 const actionParts = (p: Extract<Price, { form: "action" | "perUnit" }>) => ({
   ...(p.min ? { min: p.min.v } : {}),
   ...(p.max ? { max: p.max.v } : {}),
-  ...(p.cap ? { cap: fraction(p.cap.v) } : {}),
+  ...(p.cap ? { cap: fractionOf(asPercent(p.cap.v)) } : {}),
   ...(p.flat && !p.flat.amount.blank && !p.flat.upTo.blank ? { flat: { amount: p.flat.amount.v, upTo: p.flat.upTo.v } } : {}),
 });
 
@@ -25,7 +25,7 @@ function engineThird(t: ThirdPrice): DealThird {
   const bounds = t.form === "perAction" ? {} : { ...(t.min ? { min: t.min.v } : {}), ...(t.max ? { max: t.max.v } : {}) };
   switch (t.form) {
     case "action":
-      return { kind: "action", rate: fraction(t.rate.v), ...bounds, ...(t.min || t.max ? currencyOf(t.currency) : {}) };
+      return { kind: "action", rate: fractionOf(asPercent(t.rate.v)), ...bounds, ...(t.min || t.max ? currencyOf(t.currency) : {}) };
     case "perUnit":
       return { kind: "perUnit", amount: t.amount.v, ...bounds, ...currencyOf(t.currency) };
     case "perAction":
@@ -45,7 +45,7 @@ export function enginePrice(p: Price): DealPrice {
   const base = basePrice(p);
   if (!onAction(p)) return base;
   const withThird: DealPrice = p.third?.price ? ({ ...base, third: engineThird(p.third.price) } as DealPrice) : base;
-  return p.discount ? discounted(withThird, fraction(p.discount.pct.v), !!p.discount.alsoMin) : withThird;
+  return p.discount ? discounted(withThird, fractionOf(asPercent(p.discount.pct.v)), !!p.discount.alsoMin) : withThird;
 }
 
 function basePrice(p: Price): DealPrice {
@@ -53,7 +53,7 @@ function basePrice(p: Price): DealPrice {
     case "free":
       return { kind: "free" };
     case "action":
-      return { kind: "action", rate: fraction(p.rate.v), ...actionParts(p), ...(p.min || p.max || p.flat ? currencyOf(p.currency) : {}) };
+      return { kind: "action", rate: fractionOf(asPercent(p.rate.v)), ...actionParts(p), ...(p.min || p.max || p.flat ? currencyOf(p.currency) : {}) };
     case "perUnit":
       return { kind: "perUnit", amount: p.amount.v, ...actionParts(p), ...currencyOf(p.currency) };
     case "held": {
@@ -61,7 +61,7 @@ function basePrice(p: Price): DealPrice {
       const charge = (n: number) => (p.boundsEvery ? (n * p.every) / p.boundsEvery : n);
       return {
         kind: "held",
-        rate: (fraction(p.rate.v) * p.every) / p.per,
+        rate: chargedOver(fractionOf(asPercent(p.rate.v)), p.per, p.every),
         everyMonths: p.every,
         ...(p.min ? { min: charge(p.min.v) } : {}),
         ...(p.max ? { max: charge(p.max.v) } : {}),
@@ -71,7 +71,7 @@ function basePrice(p: Price): DealPrice {
     case "sum":
       return { kind: "sum", amount: p.amount.v, everyMonths: p.every };
     case "perAction":
-      return { kind: "perAction", amount: p.amount.v, ...(p.cap ? { cap: fraction(p.cap.v) } : {}), ...currencyOf(p.currency) };
+      return { kind: "perAction", amount: p.amount.v, ...(p.cap ? { cap: fractionOf(asPercent(p.cap.v)) } : {}), ...currencyOf(p.currency) };
     case "perDollar":
       return { kind: "perDollar", amount: shekelsOfAgorot(p.amount.v) };
     default:

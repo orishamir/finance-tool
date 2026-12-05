@@ -26,6 +26,7 @@ import { entered } from "./value";
 import { validCustomFunds } from "./custom-entries";
 import { readSideStores, sideCounts, type SideStores } from "./side-stores";
 import type { PlanBounds } from "./plan-bounds";
+import { storeOver } from "./edge";
 
 /** The plan numbers' bounds an import checks against, fixed here (P-05's as written on 2026-11-23: the horizon slider's 1 to 40 years, its
  *  `pct` and `age` ranges). */
@@ -411,7 +412,7 @@ describe("side stores in the export file (A32)", () => {
 
   it("reads the three keys, writes them into the file, and a second device takes them back; the same file again adds nothing", () => {
     seed(storage, device());
-    const side = readSideStores(storage);
+    const side = readSideStores(storeOver(storage));
     expect(sideCounts(side)).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
     ensureLoaded();
     saveHolding(holding("a"));
@@ -426,11 +427,11 @@ describe("side stores in the export file (A32)", () => {
     if (!r.ok) return;
     const first = applySideImport(r.preview.side, "add");
     expect(first.added).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
-    expect(readSideStores(other)).toEqual(side);
+    expect(readSideStores(storeOver(other))).toEqual(side);
     const again = applySideImport(r.preview.side, "add");
     expect(again.added).toEqual({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
     expect(again.skipped).toBe(5);
-    expect(readSideStores(other)).toEqual(side);
+    expect(readSideStores(storeOver(other))).toEqual(side);
   });
 
   it("add keeps the device's own offer and unions the ticks; replace takes the file's", () => {
@@ -440,7 +441,7 @@ describe("side stores in the export file (A32)", () => {
     expect(added.merged.offers[0]!.savedAt).toBe(day);
     expect(added.merged.playbookTicks.k).toEqual(["s1", "s9"]);
     const replaced = applySideImport(file, "replace");
-    expect(readSideStores(storage).offers[0]!.savedAt).toBe("2026-01-01");
+    expect(readSideStores(storeOver(storage)).offers[0]!.savedAt).toBe("2026-01-01");
     expect(replaced.merged.variantAssumptions).toEqual({});
   });
 
@@ -459,7 +460,7 @@ describe("side stores in the export file (A32)", () => {
     expect(r.ok && r.preview.counts).toMatchObject({ offers: 1, variants: 1, ticks: 2, ownRates: 1 });
     const none = applySideImport(null, "replace");
     expect(none.added).toEqual({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
-    expect(sideCounts(readSideStores(storage))).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
+    expect(sideCounts(readSideStores(storeOver(storage)))).toEqual({ offers: 1, variants: 1, ticks: 2, ownRates: 1, deals: 0 });
   });
 
   it("a state with only side stores is not an empty export", async () => {
@@ -493,7 +494,7 @@ describe("side stores in the export file (A32)", () => {
     expect(importedSideCount()).toBe(4);
     deleteImported();
     expect(importedSideCount()).toBe(0);
-    expect(readSideStores(storage)).toEqual({ offers: [], variantAssumptions: {}, playbookTicks: { keren: ["own"] }, ownRates: {}, deals: [] });
+    expect(readSideStores(storeOver(storage))).toEqual({ offers: [], variantAssumptions: {}, playbookTicks: { keren: ["own"] }, ownRates: {}, deals: [] });
   });
 
   it("replace leaves nothing tagged as imported", async () => {
@@ -505,7 +506,7 @@ describe("side stores in the export file (A32)", () => {
 });
 
 describe("the index page's saved state (D28)", () => {
-  const nikkei = { id: "custom-nikkei", name: "ניקיי 225", added: day };
+  const nikkei = { id: "custom-nikkei", name: "ניקיי 225", added: day, years: null };
 
   it("keeps a custom index and the current broker through the store and the export file", async () => {
     const { saveCustomIndex, setCurrentBroker, removeCustomIndex } = await import("./state");
@@ -527,11 +528,11 @@ describe("the index page's saved state (D28)", () => {
   it("saving an index already in the list keeps its place; a new one goes at the end", async () => {
     const { saveCustomIndex } = await import("./state");
     ensureLoaded();
-    const second = { id: "custom-b", name: "ב", added: day };
+    const second = { id: "custom-b", name: "ב", added: day, years: null };
     saveCustomIndex(nikkei);
     saveCustomIndex(second);
-    saveCustomIndex({ ...nikkei, region: "world" });
-    expect(getSnapshot().state.customIndices?.map((c) => [c.id, c.region])).toEqual([["custom-nikkei", "world"], ["custom-b", undefined]]);
+    saveCustomIndex({ ...nikkei, name: "ניקיי" });
+    expect(getSnapshot().state.customIndices?.map((c) => [c.id, c.name])).toEqual([["custom-nikkei", "ניקיי"], ["custom-b", "ב"]]);
   });
 
   it("leaves out a bank an earlier version 3 document marked as the person's own, and writes none back", () => {
@@ -592,7 +593,7 @@ describe("the index page's saved state (D28)", () => {
 
   it("import add keeps the device's indices and adds the file's others", () => {
     const base = emptyOf();
-    const merged = applyImport({ ...base, customIndices: [nikkei] }, { ...base, customIndices: [nikkei, { id: "custom-b", name: "ב", added: day }] }, "add", day);
+    const merged = applyImport({ ...base, customIndices: [nikkei] }, { ...base, customIndices: [nikkei, { id: "custom-b", name: "ב", added: day, years: null }] }, "add", day);
     expect(merged.state.customIndices!.map((c) => c.id)).toEqual(["custom-nikkei", "custom-b"]);
   });
 });
@@ -602,11 +603,11 @@ describe("what an import brings of the index page's own and of the plan (the tra
   const theirs = (): StateV3 => ({
     ...emptyOf(),
     inputs: { horizon_years: entered(20, "years", day), "A-01": entered(5, "pct_per_year", day) },
-    customIndices: [{ id: "custom-nikkei", name: "ניקיי", added: day }],
+    customIndices: [{ id: "custom-nikkei", name: "ניקיי", added: day, years: null }],
     customFunds: [fund("custom-fund-n", "custom-nikkei"), fund("custom-fund-s", "index-sp500")],
     broker: "leumi",
   });
-  const mine = (): StateV3 => ({ ...emptyOf(), inputs: { "A-01": entered(6, "pct_per_year", day) }, customIndices: [{ id: "custom-own", name: "שלי", added: day }], customFunds: [fund("custom-fund-own", "custom-own")] });
+  const mine = (): StateV3 => ({ ...emptyOf(), inputs: { "A-01": entered(6, "pct_per_year", day) }, customIndices: [{ id: "custom-own", name: "שלי", added: day, years: null }], customFunds: [fund("custom-fund-own", "custom-own")] });
 
   it("counts a file's custom index, its funds and its plan numbers in the preview", () => {
     const r = readImport(JSON.stringify({ format: "mekor-state", version: 3, exported: "2026-10-24T08:00:00Z", site, state: theirs() }), BOUNDS);
@@ -614,7 +615,7 @@ describe("what an import brings of the index page's own and of the plan (the tra
   });
 
   it("a file with only a custom index adds it into an empty device, and says it added it", () => {
-    const only: StateV3 = { ...emptyOf(), customIndices: [{ id: "custom-nikkei", name: "ניקיי", added: day }] };
+    const only: StateV3 = { ...emptyOf(), customIndices: [{ id: "custom-nikkei", name: "ניקיי", added: day, years: null }] };
     const r = applyImport(emptyOf(), only, "add", day);
     expect(r.added).toEqual({ holdings: 0, names: 0, inputs: 0, indices: 1, funds: 0, accounts: 0 });
     expect(r.state.customIndices).toHaveLength(1);

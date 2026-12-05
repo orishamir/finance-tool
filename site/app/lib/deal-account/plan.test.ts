@@ -2,6 +2,7 @@
 // whole price list leaves what the house's own row leaves on the same fund, so the popup's difference starts at nothing, except where
 // F-128 states it does not, each exception proven by its cause: with the cause taken out of the house's record, the two leave the same
 // (exceptions-fixtures.ts). Here on a few indices and two of the plans; plan.deals.deep.test.ts runs every index at every plan.
+import { asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { accountSum, buildInvest, dealOnFunds, dealRunOf, indexById, pairCosts, pairRow, type InvestView } from "../invest";
 import { receiptAmounts } from "../receipt";
@@ -84,6 +85,11 @@ describe("F-128 the plan sets what is bought and the channel", () => {
     expect(miss && miss.on === "missing" && miss.missing).toMatchObject({ why: "case", kind: "trade", fee: trade.id });
     expect(missingOf(missingKey({ why: "case", fee: deal.fees[0]!.id, kind: "trade" }))).toEqual({ why: "case", fee: deal.fees[0]!.id, kind: "trade" });
   });
+
+  it("reads back only the text missingKey writes: anything else, a list or not, is no missing fee", () => {
+    for (const text of ["null", "5", "{}", '"case"', "[]", '["case", "f1"]', '["why", "f1", "trade", null]', '["case", "f1", "no-such-kind", null]', "not json"]) expect(missingOf(text)).toBeNull();
+    expect(missingOf(missingKey({ why: "price", fee: "f1", kind: "trade", name: "x" }))).toEqual({ why: "price", fee: "f1", kind: "trade", name: "x" });
+  });
 });
 
 describe("F-128 a deal filled from Psagot converts a fund bought abroad at the price per dollar its row charges (F-13)", () => {
@@ -95,7 +101,7 @@ describe("F-128 a deal filled from Psagot converts a fund bought abroad at the p
     for (const ix of ["index-msci-world", "index-sp500"]) {
       const index = indexById(b, ix);
       if (!index) throw new Error(`the bundle prices ${ix}`);
-      const abroad = buildInvest({ bundle: b, index, plan: p, assumptions: { fxChange } }).options.find((o) => o.id === "abroad");
+      const abroad = buildInvest({ bundle: b, index, plan: p, assumptions: { fxChange: asPercent(fxChange) } }).options.find((o) => o.id === "abroad");
       for (const f of abroad?.funds ?? []) {
         const row = leftOn(f, "psagot");
         const dealLeft = leftOn(f, deal);
@@ -120,7 +126,7 @@ describe("F-63 Interactive Brokers converts by its automatic conversion, which c
     const index = indexById(b, "index-sp500");
     if (!named || !index) throw new Error("the plan and the index exist");
     const [, p, fxChange] = named;
-    const at = (providerId: string) => pairRow({ bundle: b, index, plan: p, fundId: "us-ivv", providerId, fxChange });
+    const at = (providerId: string) => pairRow({ bundle: b, index, plan: p, fundId: "us-ivv", providerId, fxChange: asPercent(fxChange) });
     const row = at("interactive-brokers");
     const dealRow = at(dealProviderId("deal-interactive-brokers"));
     if (!row || !dealRow) throw new Error("both rows are priced");
@@ -154,7 +160,7 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
     return p;
   });
   it.each(fewPlans)("an untouched deal leaves what its house's row leaves on every fund of these indices at %s on the deal's terms, as it is less only where a stated exception's cause is, and has a price exactly where its house's row has one", (_, p, fxChange) => {
-    const r = onPlan(s, p, fxChange);
+    const r = onPlan(s, p, asPercent(fxChange));
     expect(r.pricedApart).toEqual([]);
     expect(r.compared).toBeGreaterThan(0);
     expect(r.unexplained).toEqual([]);
