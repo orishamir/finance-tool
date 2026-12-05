@@ -1,8 +1,9 @@
-// The mark F-133 (b) and (e) put on the index page (guidelines/working.md 4.3): the "~" of a fund's whole cost beyond its fees at two ends,
-// where its gap against the net version of an index the person added with a region is read at that publisher's deduction over the
-// region's countries (`net-region`); and what the receipt's fund line charges beyond its fees, row by row (`beyondFeesOf`). The plan grid
-// runs the page over plans on added indices with typed funds; the card check opens the figures' sheets. Patterns only, never pinned
-// amounts, so a data refresh does not break them.
+// The marks F-133 (b) and (e) put on the index page (guidelines/working.md 4.3): the "~" of a fund's whole cost beyond its fees at two ends,
+// where its gap against the net version of an index the person added with a region is read at a publisher's deduction over the region's
+// countries (`net-region`); the "~" of a publisher not said, where that gap is charged the dearer of (d)'s reading and (b)'s at MSCI's and
+// S&P's deductions (`PublisherCautiousLabel`); and what the receipt's fund line charges beyond its fees, row by row (`beyondFeesOf`). The
+// plan grid runs the page over plans on added indices with typed funds; the card check opens the figures' sheets. Patterns only, never
+// pinned amounts, so a data refresh does not break them.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -40,13 +41,14 @@ const europe = (id: string, publisher: PublisherAnswer | null, yieldPct = 2.88):
 const INDICES = { msci: europe("custom-eu-msci", "msci"), sp: europe("custom-eu-sp", "sp-dji"), other: europe("custom-eu-other", "other"), unsaid: europe("custom-eu-unsaid", null), msciHigh: europe("custom-eu-msci-high", "msci", 3.5) } as const;
 type IndexName = keyof typeof INDICES;
 
-/** Funds typed on each index: a gap against the net version, one not sure of the version, one against the gross version, and one with no gap. */
+/** Funds typed on each index: a gap against the net version, one not sure of the version, one against the gross version, one with no gap, and a swap fund with no gap. */
 const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
   ["lu-net", { tracking: "physical", indexVersion: "net", gap: 0.2, country: "LU", fixed: 0.12 }],
   ["ie-net", { tracking: "physical", indexVersion: "net", gap: 0.23, country: "IE", fixed: 0.12 }],
   ["ie-unsure", { tracking: "physical", indexVersion: "unsure", gap: -0.3, country: "IE", fixed: 0.12 }],
   ["ie-gross", { tracking: "physical", indexVersion: "gross", gap: -0.3, country: "IE", fixed: 0.12 }],
   ["ie-none", { tracking: "physical", country: "IE", fixed: 0.12 }],
+  ["ie-swap", { tracking: "swap", country: "IE", fixed: 0.12 }],
 ];
 const fundsOn = (index: CustomIndex): CustomFund[] => {
   const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.12, payout: "accumulating" as const, hedged: false };
@@ -66,6 +68,10 @@ const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPri
 
 /** The "~" of a cost at two ends of an added index's net deduction: the run's label, with its ends. */
 const netRegion = (v: SiteValue) => (v.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ends] : []));
+/** The "~" of an added index's publisher not said (F-133 (e)): the run's label. */
+const unsaidMark = (v: SiteValue) => (v.labels ?? []).some((l) => l.code === "cautious" && l.publisher === "not-said");
+/** Whether the index's publisher is said as one whose deduction the site reads. */
+const saidOf = (index: IndexName) => INDICES[index].publisher === "msci" || INDICES[index].publisher === "sp-dji";
 const form = (rec: FundRecord) => rec.id.slice(rec.id.lastIndexOf("-", rec.id.lastIndexOf("-") - 1) + 1);
 /** Whether a fund's gap is read against the net version: said so, or not sure (F-92 (d)). */
 const againstNet = (rec: FundRecord) => rec.entered_tracking?.gap && rec.entered_tracking.benchmark !== "gross";
@@ -73,23 +79,39 @@ const againstNet = (rec: FundRecord) => rec.entered_tracking?.gap && rec.entered
 describe("the \"~\" of a cost at two ends of an added index's net deduction, on a grid of plans", () => {
   for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
     for (const index of Object.keys(INDICES) as IndexName[]) {
-      it(`${index}, the ${plan} plan: only a fund whose gap is read against the net version of an index whose publisher is said carries it, at every house alike`, () => {
-        const said = INDICES[index].publisher === "msci" || INDICES[index].publisher === "sp-dji";
+      it(`${index}, the ${plan} plan: only a fund whose gap is read against the net version carries it, every such fund where the publisher is said, at every house alike`, () => {
+        const said = saidOf(index);
         const runs = runsOf(viewAt(index, plan));
         expect(runs.length).toBeGreaterThan(0);
         for (const { house, rec, way } of runs) {
           const marked = netRegion(way.value).length > 0;
           // where what is left is 0 at both ends (the account takes it all) the ends leave the same, and there is no doubt to say
-          if (marked || way.valueN > 0) expect(marked, `${rec.id} at ${house}`).toBe(!!(said && againstNet(rec)));
+          if (!marked && way.valueN <= 0) continue;
+          // the publisher not said, only where the gap is charged at a publisher's reading (F-133 (e))
+          if (said || !againstNet(rec)) expect(marked, `${rec.id} at ${house}`).toBe(!!againstNet(rec));
         }
         // never on every row: the fund with no gap and the one against gross carry none
-        if (said) expect(runs.every((r) => netRegion(r.way.value).length > 0)).toBe(false);
+        expect(runs.every((r) => netRegion(r.way.value).length > 0)).toBe(false);
+      });
+      it(`${index}, the ${plan} plan: the "~" of a publisher not said is on exactly the funds whose gap is read against the net version of an index whose publisher is not said`, () => {
+        const said = saidOf(index);
+        const runs = runsOf(viewAt(index, plan));
+        for (const { house, rec, way } of runs) if (way.valueN > 0) expect(unsaidMark(way.value), `${rec.id} at ${house}`).toBe(!said && !!againstNet(rec));
+        expect(runs.every((r) => unsaidMark(r.way.value))).toBe(false);
       });
     }
   }
-  it("it follows its cause: the same fund on the same index with the publisher not said, or another, carries none and is read at (d)", () => {
+  it("it follows its cause: with the publisher not said, or another, an Irish fund against the net version is charged at a publisher's reading, its ends and all, never leaving more than with MSCI said; a Luxembourg one, whose (d) reading is dearer, at (d)'s", () => {
     for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
-      for (const index of ["other", "unsaid"] as const) for (const { rec, way } of runsOf(viewAt(index, plan))) expect(netRegion(way.value), `${rec.id} ${plan}`).toEqual([]);
+      const msci = new Map(runsOf(viewAt("msci", plan)).map((r) => [`${form(r.rec)} ${r.house}`, r.way]));
+      for (const index of ["other", "unsaid"] as const) {
+        for (const { rec, house, way } of runsOf(viewAt(index, plan))) {
+          const said = must(msci.get(`${form(rec)} ${house}`), `${form(rec)} at ${house} on MSCI's index`);
+          expect(way.valueN, `${rec.id} ${plan}`).toBeLessThanOrEqual(said.valueN + 1e-6);
+          if (form(rec) === "ie-net" || form(rec) === "ie-unsure") expect(netRegion(way.value), `${rec.id} ${plan}`).toEqual(netRegion(said.value));
+          if (form(rec) === "lu-net" && way.valueN > 0) expect([netRegion(way.value), unsaidMark(way.value)], `${rec.id} ${plan}`).toEqual([[], true]);
+        }
+      }
     }
   });
   it("its ends move where their cause moves: a higher yield raises the high end, and the low end stays at the floor for a fund that led the index", () => {
@@ -117,6 +139,8 @@ describe("the card check: the \"~\" of an added index's net deduction opens on t
     return { fundId, house: run.house, pc: must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`) };
   };
   const doubt = numbers.insideTaxDoubt["net-region"];
+  // the doubt's own last sentence, which no other doubt shares (its line is the same as a version or publisher not said's)
+  const own = must(doubt.text("", "").split(". ").at(-1), "the net-region doubt's last sentence");
   it("a fund against the net version of MSCI's index: its cost's line and what is left say both ends and why", () => {
     for (const f of ["lu-net", "ie-net", "ie-unsure"]) {
       const { pc } = pairOf("msci", f);
@@ -124,7 +148,7 @@ describe("the card check: the \"~\" of an added index's net deduction opens on t
       expect(line.computed_from?.formula, f).toBe("F-133");
       for (const v of [line, pc.left]) {
         expect(netRegion(v).length, f).toBeGreaterThan(0);
-        expect(sheetText(v), f).toContain(doubt.line());
+        expect(sheetText(v), f).toContain(own);
       }
       // nothing inside the fund beside its years (F-133 (b))
       expect(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], f).toBeUndefined();
@@ -132,11 +156,102 @@ describe("the card check: the \"~\" of an added index's net deduction opens on t
       expect(Number(line.value), f).toBeCloseTo(must(netRegion(line)[0], `${f}'s ends`).high * 100, 3);
     }
   });
-  it("a fund against gross, one with no gap, and any fund on an index whose publisher is not said: no sheet says it", () => {
-    for (const [index, f] of [["msci", "ie-gross"], ["msci", "ie-none"], ["unsaid", "ie-net"], ["other", "lu-net"]] as const) {
+  it("a fund against gross, one with no gap, and one on an index whose publisher is not said charged at (d)'s reading: no sheet says it", () => {
+    for (const [index, f] of [["msci", "ie-gross"], ["msci", "ie-none"], ["unsaid", "lu-net"], ["other", "lu-net"]] as const) {
       const { pc } = pairOf(index, f);
-      for (const v of [pc.left, pc.fund, pc.tax, ...Object.values(inputsOf(pc.fund))]) expect(sheetText(v), `${index} ${f}`).not.toContain(doubt.line());
+      for (const v of [pc.left, pc.fund, pc.tax, ...Object.values(inputsOf(pc.fund))]) expect(sheetText(v), `${index} ${f}`).not.toContain(own);
     }
+  });
+});
+
+describe("the card check: the \"~\" of a publisher not said opens on the sheet of every figure that carries it, and on no other", () => {
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+  const a07Of = (fund: SiteValue) => Object.values(inputsOf(fund)).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
+  const pairOf = (index: IndexName, form: string) => {
+    const fundId = `custom-fund-${INDICES[index].id}-${form}`;
+    const run = must(runsOf(viewAt(index, "default")).find((r) => r.rec.id === fundId), `${fundId} priced`);
+    return must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`);
+  };
+  // the doubt's own words, after the line it shares with other doubts
+  const own = numbers.publisherDoubt.text.slice(numbers.publisherDoubt.line.length + 1);
+  it("an Irish fund against the net version, or not sure of it, charged at a publisher's reading: its cost's line and what is left say it, and nothing inside the fund apart", () => {
+    for (const index of ["unsaid", "other"] as const) {
+      for (const f of ["ie-net", "ie-unsure"]) {
+        const pc = pairOf(index, f);
+        const line = must(a07Of(pc.fund), `${f}'s cost line`);
+        expect(line.computed_from?.formula, `${index} ${f}`).toBe("F-133");
+        expect(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${index} ${f}`).toBeUndefined();
+        for (const v of [line, pc.left]) {
+          expect(unsaidMark(v), `${index} ${f}`).toBe(true);
+          expect(sheetText(v), `${index} ${f}`).toContain(own);
+        }
+      }
+    }
+  });
+  it("a Luxembourg fund against the net version, charged at (d)'s reading: its inside tax and what is left say it, its lag beside it", () => {
+    for (const index of ["unsaid", "other"] as const) {
+      const pc = pairOf(index, "lu-net");
+      const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${index}'s Luxembourg fund's inside tax`);
+      for (const v of [inside, pc.left]) {
+        expect(unsaidMark(v), index).toBe(true);
+        expect(sheetText(v), index).toContain(own);
+      }
+      const lag = a07Of(pc.fund);
+      if (lag) expect(unsaidMark(lag), index).toBe(false);
+    }
+  });
+  it("a fund against gross or with no gap, and any fund on an index whose publisher is said: no sheet says it", () => {
+    for (const [index, f] of [["unsaid", "ie-gross"], ["unsaid", "ie-none"], ["other", "ie-gross"], ["msci", "ie-net"], ["msci", "lu-net"], ["sp", "ie-unsure"]] as const) {
+      const pc = pairOf(index, f);
+      for (const v of [pc.left, pc.fund, pc.tax, ...Object.values(inputsOf(pc.fund))]) {
+        expect(unsaidMark(v), `${index} ${f}`).toBe(false);
+        expect(sheetText(v), `${index} ${f}`).not.toContain(own);
+      }
+    }
+  });
+});
+
+describe("a swap fund with no gap on an added index: its publisher's deduction where it is said, the cautious end where not (F-133 (a), (e))", () => {
+  const data = { rules: {}, terms: {}, dimensions: {}, today: t };
+  const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
+  const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/&amp;/g, "&");
+  const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
+  const whyOf = (v: SiteValue) => (v.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends ? [l.ends.why] : []));
+  /** Each doubt's words after its range, which the two share. */
+  const ownOf = (why: "swap-region" | "swap-deduction-unknown") => numbers.insideTaxDoubt[why].text("", "", "region").split("הקצה שמשאיר לכם פחות. ")[1] ?? "";
+  const insideOf = (index: IndexName) => {
+    const fundId = `custom-fund-${INDICES[index].id}-ie-swap`;
+    const run = must(runsOf(viewAt(index, "default")).find((r) => r.rec.id === fundId), `${fundId} priced`);
+    const pc = must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`);
+    return { run: run.way.value, inside: must(((pc.fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>)[invest.pair.fundInputs.insideTax], `${fundId}'s inside tax`) };
+  };
+  it("on every plan, the run's \"~\" says why by whether the publisher is said, on the swap fund alone", () => {
+    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+      for (const index of Object.keys(INDICES) as IndexName[]) {
+        for (const { rec, house, way } of runsOf(viewAt(index, plan))) {
+          if (way.valueN <= 0) continue;
+          const swapWhy = whyOf(way.value).filter((w) => w === "swap-region" || w === "swap-deduction-unknown");
+          expect(swapWhy, `${rec.id} at ${house}`).toEqual(form(rec) === "ie-swap" ? [saidOf(index) ? "swap-region" : "swap-deduction-unknown"] : []);
+        }
+      }
+    }
+  });
+  it("its inside tax's sheet says whose deduction it bears where the publisher is said, and that it is not known only where it is not", () => {
+    for (const index of Object.keys(INDICES) as IndexName[]) {
+      const { inside } = insideOf(index);
+      const text = sheetText(inside);
+      const [is, isNot] = saidOf(index) ? (["swap-region", "swap-deduction-unknown"] as const) : (["swap-deduction-unknown", "swap-region"] as const);
+      expect(text, index).toContain(ownOf(is));
+      expect(text, index).not.toContain(ownOf(isNot));
+    }
+  });
+  it("its high end moves where its cause moves: a higher yield raises it", () => {
+    const high = (index: IndexName) => must((insideOf(index).inside.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends ? [l.ends] : []))[0], `${index}'s ends`).high;
+    expect(high("msciHigh")).toBeGreaterThan(high("msci"));
   });
 });
 
@@ -186,12 +301,24 @@ describe("what the receipt's fund line charges beyond its fees (`beyondFeesOf`)"
     expect(b.low).toBe(0);
     const run = runOf(DATA, INDICES.msci.id, fundId, refOfCustom(INDICES.msci));
     near(pct(b.value), run.detail.trackingGap ?? 0, fundId);
-    // on the index whose publisher is not said, the tax inside the fund and the lag apart, each as the run charges it (F-133 (d))
+    // on the index whose publisher is not said, charged at a publisher's reading, one row as with MSCI said (F-133 (e))
     const unsaidId = `custom-fund-${INDICES.unsaid.id}-ie-net`;
     const u = beyondFeesOf(DATA, must(DATA.funds.find((f) => f.id === unsaidId), unsaidId));
-    if (u.kind !== "apart") throw new Error(`${unsaidId}: ${u.kind}`);
+    if (u.kind !== "together") throw new Error(`${unsaidId}: ${u.kind}`);
     const ur = runOf(DATA, INDICES.unsaid.id, unsaidId, refOfCustom(INDICES.unsaid));
-    near(pct(u.tax), ur.detail.insideTax ?? 0, unsaidId);
-    near(pct(u.lag), Math.max(0, ur.detail.trackingGap ?? 0), unsaidId);
+    expect(ur.detail.insideTax ?? 0, unsaidId).toBe(0);
+    near(pct(u.value), ur.detail.trackingGap ?? 0, unsaidId);
+    expect(u.low, unsaidId).toBe(0);
+  });
+  it("on an added index whose publisher is not said, a fund charged at (d)'s reading has the tax inside it and the lag apart, each as the run charges it (F-133 (e))", () => {
+    for (const index of ["unsaid", "other"] as const) {
+      const fundId = `custom-fund-${INDICES[index].id}-lu-net`;
+      const b = beyondFeesOf(DATA, must(DATA.funds.find((f) => f.id === fundId), fundId));
+      if (b.kind !== "apart") throw new Error(`${fundId}: ${b.kind}`);
+      const run = runOf(DATA, INDICES[index].id, fundId, refOfCustom(INDICES[index]));
+      expect(run.detail.insideTax ?? 0, fundId).toBeGreaterThan(0);
+      near(pct(b.tax), run.detail.insideTax ?? 0, fundId);
+      near(pct(b.lag), Math.max(0, run.detail.trackingGap ?? 0), fundId);
+    }
   });
 });

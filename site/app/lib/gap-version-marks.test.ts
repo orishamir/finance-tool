@@ -302,8 +302,9 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
       }
     }
   });
-  it("on an index the person added, a typed fund holding its shares with its version not chosen: the run, its inside tax's sheet and the checklist all carry the doubt, since w alone sets the net reading dearer (F-92 (d))", () => {
-    // no net deduction is known on an added index, so A-07 is max(0, s) at either version and the net reading adds w, which the gross one does not
+  it("on an index the person added whose publisher is not said, a typed fund holding its shares with its version not chosen: the run, its cost's sheet and the checklist all carry the doubt (F-92 (d), F-133 (e))", () => {
+    // the publisher not said, the net reading charges the dearer of (d)'s w + max(0, s) and (b)'s max(0, s + D) at MSCI's and S&P's
+    // deductions: here (b)'s, 0.43 + 30% × 1.5%, above the gross reading's max(0, s), so its tax is in its cost and nothing is inside apart
     const index: CustomIndex = { id: "custom-marks-us", name: "US", added: t, region: "us", dividendYield: entered(1.5, "pct_per_year", t, invest.customEntries.fields.indexYield) };
     const draft = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.07, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap: -0.5 };
     const b = withCustomEntries(bundle, ["unsure", "net"].map((v) => fundFromDraft(asAnswered(withCent({ ...draft, indexVersion: v as FundDraft["indexVersion"], name: `added ${v}` })), `custom-fund-added-${v}`, index.id, t)), [index]);
@@ -314,10 +315,11 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
       const view = buildInvest({ bundle: b, index: ref, plan: PLANS.default });
       const house = must(Object.entries(must(allFunds(view).find((f) => f.rec.id === fundId), `${fundId} on the added index`).byHouse).find(([, w]) => "valueN" in w)?.[0], `a house that prices ${fundId}`);
       const pc = must(pairCostsKept({ bundle: b, index: ref, plan: PLANS.default, fundId, providerId: house }), `${house} prices ${fundId}`);
-      const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${fundId}'s inside tax`);
-      expect(inside.value, fundId).toBeGreaterThan(0);
-      for (const v of [pc.left, pc.tax, inside]) expect(versionMark(v), fundId).toBe(marked);
-      if (marked) expect(sheetText(inside)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
+      expect(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], fundId).toBeUndefined();
+      const cost = must(a07Of(pc.fund), `${fundId}'s cost`);
+      expect(cost.computed_from?.formula, fundId).toBe("F-133");
+      for (const v of [pc.left, pc.tax, cost]) expect(versionMark(v), fundId).toBe(marked);
+      if (marked) expect(sheetText(cost)).toContain(first(numbers.gapVersionDoubt.entered.text.slice(numbers.gapVersionDoubt.entered.line.length + 1)));
       expect(versionReadDearer(rec, ref, rulesRate(b)), fundId).toBe(marked);
     }
   });

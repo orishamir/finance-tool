@@ -209,6 +209,8 @@ export const numbers = {
    * engine's `InsideTaxWhy`, each with its kind for the reader (lib/reader-kind.ts `DoubtKind`): which countries an added index's companies
    * are in, and what a fund's holdings bear where they do not say it, are not known. `net-region`: a fund's whole cost beyond its fees by
    * its gap against the net version of an added index with a region (F-133 (b), (e)), at the two ends of what that version deducts.
+   * `swap-region`: a swap fund with no years on such an index whose publisher is said, at the two ends of what its net version deducts by
+   * that publisher's rules (F-133 (a), (e)).
    */
   insideTaxDoubt: {
     region: { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => `${insideTaxRange(low, high, parts)} זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן. ${regionRates(refused)}` },
@@ -222,8 +224,14 @@ export const numbers = {
       text: (low: string, high: string) =>
         `העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה, היא ${low} עד ${high} בשנה, והחישוב לפי ${high}, הקצה שמשאיר לכם פחות. היא תלויה במה שגרסת הנטו של המדד מנכה מהדיבידנדים, וזה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן.`,
     },
+    "swap-region": {
+      kind: "not-known",
+      line: insideTaxLine,
+      text: (low: string, high: string, parts: InsideTaxParts) =>
+        `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, והחישוב לוקח את מה שגרסת הנטו של המדד מנכה מהדיבידנדים לפי הכללים של מי שמפרסם אותו. זה תלוי באילו מדינות החברות במדד שהוספתם: האתר יודע רק את האזור שלהן.`,
+    },
     "country-no-row": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה, ולאתר אין שיעורים למדינה שבחרתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת.` },
-  } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<"net-region" | CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
+  } satisfies { region: { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts, refused: RefusedClaim) => string } } & Record<"net-region" | "swap-region" | CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
    * `GapVersionCautiousLabel`): a record's years whose documents do not state it, or a typed fund's gap whose version the person did not
@@ -233,6 +241,16 @@ export const numbers = {
     years: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. המסמכים של הקרן לא אומרים מול איזו גרסה של המדד היא נמדדת, ולכן החישוב קורא את הפער שלה בשנים שהדוחות שלה מראים מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר." },
     entered: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. לא בחרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב קורא אותו מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר. אפשר לבחור את הגרסה בעריכת הקרן." },
   } satisfies Record<"years" | "entered", { kind: DoubtKind; line: string; text: string }>,
+  /**
+   * The doubt of a figure that rests on a fund's years, or a gap entered, against the net version of an index the person added whose
+   * publisher they did not say as MSCI or S&P Dow Jones Indices (method F-133 (e), the engine's `PublisherCautiousLabel`): charged the
+   * dearer of the cost by each of those publishers' rules and the cost by the tax the fund's holdings bear beside its lag.
+   */
+  publisherDoubt: {
+    kind: "not-known",
+    line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.",
+    text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. מה שגרסת הנטו של מדד מנכה מהדיבידנדים נקבע בכללים של מי שמפרסם אותו, ולא אמרתם שהמדד שהוספתם של \u2068MSCI\u2069 או של \u2068S&P Dow Jones Indices\u2069. לכן החישוב לוקח את הגבוה מבין שתי דרכים לחשב את העלות: לפי הכללים של כל אחד מהם, ולפי המס שהקרן משלמת על הדיבידנדים ועוד הפיגור שלה אחרי המדד. אפשר לבחור את המפרסם בעריכת המדד.",
+  } satisfies { kind: DoubtKind; line: string; text: string },
   yes: "כן",
   no: "לא",
   /** values the rule records write as English words, shown in Hebrew */
@@ -1363,15 +1381,13 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
     ],
   },
   "F-133": {
-    lines: ["מה שגרסת הנטו של המדד מנכה", "הפיגור של הקרן מול גרסת הנטו"],
+    lines: ["מה שגרסת הנטו של המדד מנכה", "מה שהקרן עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה"],
     symbols: [
       ["D", "מה שגרסת הנטו של המדד מנכה מהדיבידנדים, כחלק מהמדד בשנה"],
       ["\\tau_p", "שיעור הניכוי של גרסת הנטו על הדיבידנדים של חלק במדד"],
       ["y_p", "תשואת הדיבידנד של החלק במדד"],
       ["s_p", "משקל החלק במדד"],
-      ["A_{07}", "הפיגור של הקרן מעבר לעלויות שלה, בשנה"],
       ["s", "ממוצע הפיגור של הקרן אחרי גרסת הנטו, מעבר לדמי הניהול ולשכר הנאמן שגבתה"],
-      ["w", "המס שהקרן עצמה משלמת לפי החישוב"],
     ],
   },
   "F-06": {

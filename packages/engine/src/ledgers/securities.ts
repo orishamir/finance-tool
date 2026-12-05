@@ -11,7 +11,7 @@ import { promotedDrag } from "../formulas/fund-promotion.ts";
 import { BlockedError, RecordInputError, ruleBook, type RuleBook } from "../resolver.ts";
 import { acrossReadings, denominationIndex, foreignInvestmentFundIndex, insideTaxReading, OpenReadingError, taseForeignFundIndex } from "../open-readings.ts";
 import { memoRun } from "../run-memo.ts";
-import { gapVersionNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type DenominationWhy, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
+import { gapVersionNotSaid, publisherNotSaid, RUN_RESULT_FIELDS, stampRun, readsStatedIndex, type AccountFlag, type DenominationWhy, type NotKnown, type Outcome, type RunContext, type RunResult, type ForeignInvestmentFundStatement, type TaxIndexStatement } from "../result.ts";
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, SalesDuringRun, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 import { firstFifo, indexedCost, LotQueue, lotsAsCounted, saleGain, type Lot } from "./lots.ts";
 import { dealCharges, scaled, type Charged, type DealAccount, type MonthActivity } from "./deal-account.ts";
@@ -37,7 +37,8 @@ export interface Fund {
     foreignWithholding?: number;
     /**
      * A-11 by F-107 and F-133 (`fundOf`, `insideTaxOf`): the case, the index parts it rests on, and F-133 (b)'s years. The run reads the
-     * rates from the rules; where the case has years, A-07 is F-133 (b)'s and `tracking` is not read. `foreignWithholding`, the record's
+     * rates from the rules; where the case has years, A-07 is what they charge (F-133 (b), or (e) where an added index's publisher is not
+     * said) and `tracking` is not read. `foreignWithholding`, the record's
      * own figure, stands where there is no case (F-107 (a)); years against a net index carry the fund's tax instead (F-133 (b)).
      */
     insideTax?: InsideTax;
@@ -474,7 +475,8 @@ export function securitiesStopOf(input: SecuritiesInput, ctx: RunContext): Secur
  * A-11 and A-07 as the run charges them (method F-107, F-133): the fund's case at its ends, read from the rules; with no case, the record's
  * own withholding, if any. A fund whose case has two ends, collected or typed, meets the open reading of A-11 (`insideTaxReading`): the run
  * is made at each end and the one that leaves the holder less stands (`acrossReadings`). Where the case has years against a net index, A-07
- * is F-133 (b)'s whole cost beyond the fees at that end, with A-11 0; else the drag's own.
+ * is what they charge at that end (`InsideTaxEnds.gap`): F-133 (b)'s whole cost beyond the fees, with A-11 0, or, an added index's
+ * publisher not said, the reading F-133 (e) charges; else the drag's own.
  */
 function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook, ctx: RunContext): { withheld: number; tracking: number; formulas: string[]; flags: string[] } {
   const t = d.insideTax;
@@ -500,6 +502,8 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   // F-92 (d): a gap whose index's version was not said, read at the net version; the gross reading counts the fund's tax in its gap, A-07
   // = max(0, s), which a net reading's A-07 without F-133 (b) already is. Where the two charge alike there is one figure and no doubt
   if (d.gapVersionNotSaid && netReadingDearer(t, withheld, ends.gap?.[end])) book.cautious(gapVersionNotSaid(d.gapVersionNotSaid));
+  // F-133 (e): an added index whose publisher is not said, charged the dearer of the readings it compares, where they differ
+  if (ends.publisher?.doubt) book.cautious(publisherNotSaid);
   return { withheld, tracking, formulas: ends.formulas, flags: ends.flags };
 }
 

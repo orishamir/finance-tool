@@ -119,7 +119,8 @@ export function fundOf(rec: FundRecord, kind: Fund["kind"], { distribution: dist
   const tracking = published ?? fromReports ?? get("tracking_difference_12m", "pct_per_year");
   const spread = get("median_spread", "pct_of_trade");
   const withholding = get("fund_level_withholding_drag", "pct_per_year");
-  // A-11 and F-133: the case of the tax on what the fund receives from its index, which sets F-133 (b)'s A-07 in place of F-92 (b)'s
+  // A-11 and F-133: the case of the tax on what the fund receives from its index, whose years set A-07 in place of F-92 (b)'s (F-133 (b),
+  // (e))
   const inside = insideTaxCaseOf(rec, { dividends, typed: typed === true, published: published !== undefined });
   const fromNet = inside.kind === "counted" && inside.tax.years !== undefined;
   const drag: NonNullable<Fund["drag"]> = {};

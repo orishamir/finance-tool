@@ -7,7 +7,7 @@ import type { RuleRecord, ValueObject } from "@finance-tool/schema";
 import { amountInYear, movesBy, movingYears, yearlyMoveOf } from "./formulas/indexation.ts";
 import { PERCENT_UNITS } from "./units.ts";
 import { OpenReadingError, openReadingOf, type DenominationOpenReading, type DenominationReadingId, type OpenReading, type TaxIndexOpenReading, type TaxIndexReadingId } from "./open-readings.ts";
-import { labelWeight, type DenominationWhy, type FeeType, type GapVersionCautiousLabel, type Label, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
+import { labelWeight, type DenominationWhy, type FeeType, type GapVersionCautiousLabel, type Label, type PublisherCautiousLabel, type NotKnown, type RuleLabel, type RuleUse, type RunContext, type RunPart, type TaxLine } from "./result.ts";
 
 type Strength = RuleRecord["strength"] | ValueObject["source"]["strength"];
 
@@ -123,9 +123,10 @@ export interface RuleBook {
   /**
    * Adds the site's cautious reading of a case the run settles itself, with no reading to explore: a fund's gap, its report's years or a
    * gap entered for a typed fund, against an index whose version is not said, read at the net version (method F-92 (d),
-   * `GapVersionCautiousLabel`).
+   * `GapVersionCautiousLabel`); or an added index's publisher not said, charged the dearer of the readings F-133 (e) compares
+   * (`PublisherCautiousLabel`).
    */
-  cautious(label: GapVersionCautiousLabel): void;
+  cautious(label: GapVersionCautiousLabel | PublisherCautiousLabel): void;
   /**
    * D119, F-04: the reading of a tax-index case a fund's run is made under. A fund whose own documents the site read (`notKnown` absent) is
    * run under the site's own reading (`siteReading`), with a `reading` label on the case's rule, which may be open and so is not read; the
