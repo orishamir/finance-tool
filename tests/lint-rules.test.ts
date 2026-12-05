@@ -215,6 +215,7 @@ export function allowed(s: Shape, list: readonly Shape[], h: Held, name: string)
   }
   if (name === "") return 10;
   if (h.name !== "x" || h.outcome.code !== "ok") return 11;
+  if (s.kind !== "a" && s.kind !== "b") return 12;
   if (s.kind !== "a") throw new Error("only kind a reaches here"); // finance(no-throw-statements)
   return s.n;
 }

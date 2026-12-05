@@ -242,20 +242,35 @@ const readsTag = (node) => {
   return field !== null && TAG_FIELDS.has(field);
 };
 
-/** A comparison of a tag with a written string, and whether it is a guard's: a `!==` reached through `||` alone. @typedef {{ node:
- * SyntaxNode, guard: boolean }} TagTest */
+/** A comparison of a tag with a written string, and whether it is a guard's. @typedef {{ node: SyntaxNode, guard: boolean }} TagTest */
 
-/** Each comparison of a tag with a written string in a condition, reached through `&&`, `||`, `!` and brackets. A comparison inside a call
- * or a function in the condition (`list.some((x) => x.kind === "a")`) is not this branch's. @param {SyntaxNode} node @param {boolean}
- * viaOrOnly whether the way down to `node` was through `||` alone @returns {TagTest[]} */
-const tagTests = (node, viaOrOnly) => {
+/** Whether a node compares a tag with a written string. @param {SyntaxNode} node @returns {boolean} */
+const isTagTest = (node) => {
+  const { left, right, operator = "" } = node;
+  if (node.type !== "BinaryExpression" || !["===", "!==", "==", "!="].includes(operator) || left === undefined || right === undefined) return false;
+  return (readsTag(left) && isWrittenTag(right)) || (readsTag(right) && isWrittenTag(left));
+};
+
+/** Whether a condition is tag inequalities alone joined by `&&` (`x.kind !== "a" && x.kind !== "b"`): true unless the value is one of
+ * those kinds. @param {SyntaxNode} node @returns {boolean} */
+const onlyTagInequalities = (node) => {
+  const { left, right, operator = "" } = node;
+  if (node.type === "LogicalExpression" && operator === "&&" && left !== undefined && right !== undefined) return onlyTagInequalities(left) && onlyTagInequalities(right);
+  return isTagTest(node) && operator.startsWith("!");
+};
+
+/** Each comparison of a tag with a written string in a condition, reached through `&&`, `||`, `!` and brackets, with whether it is a
+ * guard's: a `!==` reached through `||`, or through a run of tag inequalities joined by `&&`. A comparison inside a call or a function in
+ * the condition (`list.some((x) => x.kind === "a")`) is not this branch's. @param {SyntaxNode} node @param {boolean} guarding whether the
+ * way down to `node` keeps a guard @returns {TagTest[]} */
+const tagTests = (node, guarding) => {
   const { left, right, argument, operator = "" } = node;
-  if (node.type === "LogicalExpression" && left !== undefined && right !== undefined)
-    return [...tagTests(left, viaOrOnly && operator === "||"), ...tagTests(right, viaOrOnly && operator === "||")];
+  if (node.type === "LogicalExpression" && left !== undefined && right !== undefined) {
+    const keeps = guarding && (operator === "||" || onlyTagInequalities(node));
+    return [...tagTests(left, keeps), ...tagTests(right, keeps)];
+  }
   if (node.type === "UnaryExpression" && operator === "!" && argument !== undefined) return tagTests(argument, false);
-  if (node.type !== "BinaryExpression" || !["===", "!==", "==", "!="].includes(operator) || left === undefined || right === undefined) return [];
-  const tagged = (readsTag(left) && isWrittenTag(right)) || (readsTag(right) && isWrittenTag(left));
-  return tagged ? [{ node, guard: viaOrOnly && operator.startsWith("!") }] : [];
+  return isTagTest(node) ? [{ node, guard: guarding && operator.startsWith("!") }] : [];
 };
 
 /** A statement that leaves at once: `return`, `throw` or `continue`, alone or alone in a block. @param {SyntaxNode} node @returns {boolean} */
@@ -268,8 +283,9 @@ const leaves = (node) => {
 /** An `if` or a `? :` whose condition compares a tag with a written string: a branch on a kind is a `switch` on the tag, which
  * `typescript/switch-exhaustiveness-check` holds to every member, as Rust's `match` is, so a new kind fails to compile where it is not
  * handled. Two forms choose no behaviour by kind and stay: a callback that selects one kind (`list.filter((x) => x.kind === "a")`), which is
- * not a condition here; and a guard that leaves unless the value is one kind (`if (x.kind !== "a") return`, `continue` or `throw`, its tag
- * tests joined by `||` alone, with no `else`), after which the code handles that one kind only. @type {Rule} */
+ * not a condition here; and a guard that leaves unless the value is one kind or one of a few (`if (x.kind !== "a") return`, `continue` or
+ * `throw`, with no `else`: its tag tests joined by `||`, or a run of them on one value joined by `&&`), after which the code handles those
+ * kinds only. @type {Rule} */
 const kindIf = {
   meta: { type: "problem", docs: { description: "an if or a ternary on a union's tag" } },
   create: (context) => {
