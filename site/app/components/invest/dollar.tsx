@@ -208,7 +208,8 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   // the sentence's figures are worked out from the two pairs' values left, each with what its run reads (F-95)
   const worthV = (m: NonNullable<typeof money>, n: number) => {
     const u = c.pair.input(nameOf(pairs.unhedged), c.pair.colLeft), hd = c.pair.input(nameOf(pairs.hedged), c.pair.colLeft);
-    return computed(Math.round(round100(n)), "nis", "F-95", { [u]: m.figures.unhedged, [hd]: m.figures.hedged }, { today, about: c.dollar.pointAbout });
+    const w = c.dollar.taxInputs;
+    return computed(Math.round(round100(n)), "nis", "F-95", { [u]: m.figures.unhedged, [hd]: m.figures.hedged, [w.leftDown]: m.figures.down, [w.leftUp]: m.figures.up }, { today, about: c.dollar.pointAbout });
   };
   // the cases: every fund of the index in each of the two places, beside the longest pair in the other, at the longest account name, with
   // both kinds' words; a name's length in letters does not say how it wraps, so each name is laid out, not only the longest

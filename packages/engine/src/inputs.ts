@@ -59,8 +59,8 @@ export interface InstrumentTerms {
   gainTax?: SecuritiesInput["gainTax"];
   /** F-14: whether the account's member is a bank, where the custody ban on makam and money-market units binds (BRK-17). */
   memberKind?: SecuritiesInput["memberKind"];
-  /** A-03 and the currency the return is quoted in; A-03 for a foreign-investment fund's principal currency (F-04). */
-  currency?: Pick<SecuritiesInput["market"], "returnIn" | "fxChange" | "principalFxChange">;
+  /** A-03 and the currency the return is quoted in; A-03 for the index's currency of a fund bought in another (F-65) and for a foreign-investment fund's principal currency (F-04). */
+  currency?: Pick<SecuritiesInput["market"], "returnIn" | "fxChange" | "indexFxChange" | "principalFxChange">;
   /** IRA hishtalmut (F-51): the manager's balance fee and the start of the 6-year clock. */
   ira?: Omit<NonNullable<SecuritiesInput["wrapper"]>, "kind">;
   makam?: Omit<MakamInput["makam"], "yield">;
@@ -128,7 +128,7 @@ const nestedKeys: Partial<Record<keyof InstrumentTerms, string[]>> = {
   pension: ["employment", "monthlySalary", "annualIncome", "existingEmployeeRate", "employer"],
   insurance: ["rate"],
   deposit: ["termMonths", "linkage", "balanceCeiling", "exitFirstMonth", "exitEveryMonths", "termDays", "interestCalc", "interestPaidOut", "planEnd"],
-  currency: ["returnIn", "fxChange", "principalFxChange"],
+  currency: ["returnIn", "fxChange", "indexFxChange", "principalFxChange"],
   ira: ["managerFee", "clockStartMonth"],
   gainTax: ["by", "counts", "read"],
   makam: ["termMonths"],

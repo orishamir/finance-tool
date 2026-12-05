@@ -5,7 +5,7 @@
 // also names the site's own reading of the law (`TaxIndexOpenReading.siteReading`, D119), which a fund whose documents the site read is run
 // under alone, so its run never meets the case.
 import type { ProfileInput, UsedRule } from "./resolver.ts";
-import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
+import { flagKey, labelWeight, READING_LABEL_RULES, type CautiousLabel, type DenominationWhy, type FieldRole, type Flag, type InsideTaxEndsLabel, type Label, type NotKnown, type Outcome, type ResultFields, type RunContext } from "./result.ts";
 import type { YearlyMove } from "./formulas/indexation.ts";
 import { assertNever } from "@finance-tool/schema";
 
@@ -18,7 +18,12 @@ export type FallReadingId = "lower" | "hold" | "carry";
 export type TaxIndexReadingId = "principal" | "fx" | "cpi";
 /** The two ends of A-11 (method F-107, "One reading, or two ends"). */
 export type InsideTaxReadingId = "low" | "high";
-export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId;
+/**
+ * The currency whose exchange rate measures the real gain of a unit bought on a line in another currency than its index's (F-04, F-65): the
+ * line's (`line`, the run's instrument currency) or the index's (`index`, `Fund.indexCurrency`).
+ */
+export type DenominationReadingId = "line" | "index";
+export type ReadingId = FallReadingId | TaxIndexReadingId | InsideTaxReadingId | DenominationReadingId;
 
 export interface FallReading {
   id: FallReadingId;
@@ -100,7 +105,17 @@ export interface InsideTaxOpenReading extends OpenReadingBase {
   ends: InsideTaxEndsLabel;
 }
 
-export type OpenReading = FallOpenReading | TaxIndexOpenReading | InsideTaxOpenReading;
+/**
+ * The currency a unit is denominated in for TXF-03, where the line it is bought on and its index are in different currencies (F-65): met by
+ * the tax index of every such fund (`taxIndexOf`), whatever the site read of it. The rule base records a reading (the class's currency) but
+ * holds the figure to the cautious one until the question is settled, so the case names no site reading.
+ */
+export interface DenominationOpenReading extends OpenReadingBase {
+  kind: "denomination";
+  readings: readonly { id: DenominationReadingId }[];
+}
+
+export type OpenReading = FallOpenReading | TaxIndexOpenReading | InsideTaxOpenReading | DenominationOpenReading;
 
 /** The question key of A-11's two ends in a run's readings (`RunContext.readings`): one per run, since a fund has one inside tax. */
 const INSIDE_TAX_QUESTION = "A-11";
@@ -118,6 +133,7 @@ function agreementFlag(open: OpenReading): string | null {
   switch (open.kind) {
     case "fall":
     case "tax-index":
+    case "denomination":
       return readingFlag(open.question);
     case "inside-tax":
       return null;
@@ -145,6 +161,20 @@ export const foreignInvestmentFundIndex: TaxIndexOpenReading = { kind: "tax-inde
 export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ruleId: "TXF-04", question: "TXF OQ10", onSplit: "cautious", readings: [{ id: "fx" }, { id: "cpi" }], siteReading: "cpi" };
 
 /**
+ * TXF OQ34: which currency a unit bought abroad is "הנקוב במטבע חוץ" in, for TXF-03's exchange-rate index, where its class, the line it is
+ * bought on and its holdings are in different currencies, a hedged class among them (TXF-63). Nothing read settles it. Its candidates here
+ * are the line's currency and the index's: a fund the person typed names only the currency it is bought in, and a collected record its own
+ * `currency`; one typed as bought abroad, not sure where, names none, and its line's reading takes a currency held at A-03's default, the
+ * path of a line in another currency than the index's. The class's currency, the rule base's reading, is the third candidate. That a hedged
+ * class is bought in its own currency is the site's assumption (ETF-109 does not say it, and on Xetra one ISIN can trade in other
+ * currencies, ETF-130), so its class's currency is taken to be the line's; for any other fund it is the line's, the index's or one the run
+ * does not move, held at A-03's default as the line's is, so its path is one of the two and two readings cover the three. The rule base
+ * holds the figure to the gain worked out on each and the one that leaves the holder less, as F-04 does between the exchange rate and the
+ * CPI.
+ */
+export const denominationIndex: DenominationOpenReading = { kind: "denomination", ruleId: "TXF-03", question: "TXF OQ34", onSplit: "cautious", readings: [{ id: "line" }, { id: "index" }] };
+
+/**
  * The open readings the resolver knows:
  * - TXG OQ17: every amount s.120ב moves after its freeze (F-119), since s.120ב(א) adjusts them "לפי שיעור עליית המדד בשנת המס הקודמת"
  *   (TXG-09) and says nothing of a fall; met when such an amount is read for a later tax year at a falling CPI (A-02 below zero).
@@ -152,8 +182,10 @@ export const taseForeignFundIndex: TaxIndexOpenReading = { kind: "tax-index", ru
  *   (KGL-02) and says nothing of a fall; met the same way.
  * - TXS OQ26: the tax index of a foreign-investment fund (`foreignInvestmentFundIndex`, F-04).
  * - TXF OQ10: the tax index of a TASE foreign fund whose annex states none (`taseForeignFundIndex`, F-04).
- * The two tax-index cases are met only for a fund whose documents the site did not read, and take the cautious reading where their readings
- * split; the two falling-CPI cases stop.
+ * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's, or abroad on a line not said
+ *   (`denominationIndex`, F-65).
+ * The two tax-index cases are met only for a fund whose documents the site did not read, the denomination case for every fund it covers;
+ * the three take the cautious reading where their readings split. The two falling-CPI cases stop.
  * A figure linked to the CPI every 1 January of a rule not named here has no reading at a fall: the resolver stops on its rule, naming G-38.
  */
 export const openReadings: readonly OpenReading[] = [
@@ -161,6 +193,7 @@ export const openReadings: readonly OpenReading[] = [
   { kind: "fall", ruleId: "KGL-03", question: "KGL OQ15", onSplit: "stop", covers: { move: "cpi-linked", rules: ["KGL-03"] }, readings: fallReadings },
   foreignInvestmentFundIndex,
   taseForeignFundIndex,
+  denominationIndex,
 ];
 
 /**
@@ -181,13 +214,18 @@ export function openReadingOf(move: YearlyMove, ruleId: string): FallOpenReading
 
 /**
  * The label a cautious case's split puts on the run (`CautiousLabel`): A-11's two ends with why; a tax-index case's rule with what the site
- * does not know of the fund, which it is met only for.
+ * does not know of the fund, which it is met only for; the denomination case's rule with why the site holds no reading and the reading
+ * the split took (`taken`).
  */
-function cautiousLabelOf(e: OpenReadingError): CautiousLabel {
+function cautiousLabelOf(e: OpenReadingError, taken: ReadingId | undefined): CautiousLabel {
   const o = e.open;
   switch (o.kind) {
     case "inside-tax":
       return { code: "cautious", ruleId: o.ruleId, ends: o.ends };
+    case "denomination":
+      if (!e.denomination) throw new Error(`${o.question} met with no word of why the site holds no reading of its own (RuleBook.denomination)`);
+      if (taken !== "line" && taken !== "index") throw new Error(`${o.question} took no reading of its own ("${taken}")`);
+      return { code: "cautious", ruleId: o.ruleId, denomination: e.denomination, taken };
     case "tax-index":
     case "fall":
       if (!e.notKnown) throw new Error(`${o.question} takes the cautious reading only for a fund the site does not know; it was met for one it knows (RuleBook.taxIndex)`);
@@ -205,10 +243,13 @@ export class OpenReadingError extends Error {
   readonly open: OpenReading;
   /** What the site does not know of the fund the case is met for, which the label of a cautious reading carries (`CautiousLabel`). */
   readonly notKnown: NotKnown | undefined;
-  constructor(open: OpenReading, notKnown?: NotKnown) {
+  /** For TXF OQ34, why the site holds no reading of its own (`DenominationCautiousLabel`). */
+  readonly denomination: DenominationWhy | undefined;
+  constructor(open: OpenReading, notKnown?: NotKnown, denomination?: DenominationWhy) {
     super(`${open.question} (${open.ruleId}) holds this case open between readings; the run is evaluated under each (acrossReadings)`);
     this.open = open;
     this.notKnown = notKnown;
+    this.denomination = denomination;
   }
 }
 
@@ -259,9 +300,10 @@ function valueReader<R extends object>(fields: ResultFields<R>): (r: R) => numbe
  *   as the reading that stopped, as it would outside the case: the first stopped on a question or a method gap (`stoppedOnQuestion`,
  *   `stoppedOnGap`), else the first not eligible; no label, since no reading was taken;
  * - one outcome and the same value (to a billionth of the larger): the readings agree, whatever else differs (null);
- * - one outcome and different values: the lowest value stands, the first such reading where two give it alike, labelled `label`.
+ * - one outcome and different values: the lowest value stands, the first such reading where two give it alike, labelled with that
+ *   reading's label in `labels` (one per reading, in the readings' order).
  */
-function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, label: CautiousLabel): R | null {
+function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(results: readonly R[], fields: ResultFields<R>, labels: readonly CautiousLabel[]): R | null {
   const [first, ...rest] = results;
   if (!first) throw new Error("an open case has at least one reading");
   if (!rest.every((r) => sameValue(r.outcome, first.outcome))) {
@@ -270,6 +312,8 @@ function cautiousAcross<R extends { labels?: Label[]; outcome: Outcome }>(result
   const valueOf = valueReader(fields);
   if (rest.every((r) => sameValue(valueOf(r), valueOf(first)))) return null;
   const low = results.reduce((a, r) => (valueOf(r) < valueOf(a) ? r : a));
+  const label = labels[results.indexOf(low)];
+  if (!label) throw new Error(`a cautious case has a label for each of its ${results.length} readings; it has ${labels.length}`);
   return { ...low, labels: mergedLabels([low, { labels: [label] }]) };
 }
 
@@ -358,7 +402,8 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
    * What a split between the readings of the case `e` met does, decided before they are explored: under `stop`, a split makes the run with
    * the question stopping it; under `cautious`, the reading that leaves the holder less stands (`cautiousAcross`). Each gives null where the
    * readings agree. A cautious tax-index case met for a fund the site knows is a broken invariant: such a fund takes the site's reading
-   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say; A-11's two ends are met by any fund, and their label says the ends.
+   * (`RuleBook.taxIndex`), and its label would have no `notKnown` to say; A-11's two ends are met by any fund, and their label says the ends;
+   * the denomination case is met by every fund it covers, and its label says whether the law alone is open or the fund's documents too.
    */
   const splitOf = (e: OpenReadingError, chosen: ReadingChoice): ((results: readonly R[], first: R) => R | null) => {
     const q = e.open.question;
@@ -366,8 +411,8 @@ export function acrossReadings<R extends { flags: Flag[]; labels?: Label[]; rule
       case "stop":
         return (results, first) => (results.every((r) => sameResult(r, first, fields)) ? null : explore({ ...chosen, [q]: null }));
       case "cautious": {
-        const label = cautiousLabelOf(e);
-        return (results) => cautiousAcross(results, fields, label);
+        const labels = e.open.readings.map((r) => cautiousLabelOf(e, r.id));
+        return (results) => cautiousAcross(results, fields, labels);
       }
       default:
         return assertNever(e.open.onSplit);

@@ -174,7 +174,7 @@ export interface WorkbenchInput {
   /** The channel the person trades through (a line's `channel`); lines with no channel apply to every channel. */
   channel?: string;
   /** Set when the fund is quoted in a foreign currency: the FX line then applies (F-13). */
-  currency?: { code: string; startRate: number };
+  currency?: { code: string; startRate: number; dollarRate?: number };
   /**
    * F-63 (index page): shekels per one unit of a currency, by ISO code ("USD", "EUR", "GBP"), for the tariff lines set in
    * dollars, euros or pounds (per share, minimum, maximum). The site fills it from the ECB series with `crossRate` (F-84). A provider
@@ -382,6 +382,16 @@ function nis(vo: ValueObject, what: string): number {
 const USD_UNITS = new Set(["usd", "usd_per_trade"]);
 /** The currency a fixed amount of a tariff line is printed in, by its unit (F-12): one table, so a bound in any of them is converted the same way (F-84). */
 const CURRENCY_OF_UNIT: Partial<Record<ValueObject["unit"], string>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
+
+/**
+ * The run's instrument currency, with the dollar's rate beside another currency's where the run holds one (`fx`): TXF-27's threshold, in
+ * dollars, is measured at it for a US-domiciled fund (F-65).
+ */
+function runCurrency(input: Pick<WorkbenchInput, "currency" | "fx">): WorkbenchInput["currency"] {
+  const cur = input.currency;
+  const usd = cur && cur.code !== "USD" && cur.dollarRate === undefined ? input.fx?.USD : undefined;
+  return cur && usd !== undefined && usd > 0 ? { ...cur, dollarRate: usd } : cur;
+}
 
 /** Shekels per unit of a currency from the run's `fx` input; a provider that needs a rate the run lacks is "not comparable". */
 function rateOf(fx: WorkbenchInput["fx"], code: string, what: string): number {
@@ -743,8 +753,9 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
   };
 
   // FX: only a fund quoted in a foreign currency is converted (F-13).
-  if (input.currency) {
-    out.tariff.currency = input.currency;
+  const currency = runCurrency(input);
+  if (currency) {
+    out.tariff.currency = currency;
     if (entered?.fx !== undefined) {
       out.tariff.fx = entered.fx;
       if (entered.fxStanding !== undefined) out.tariff.fxStanding = entered.fxStanding;
@@ -1077,7 +1088,8 @@ function prepareDeal(input: WorkbenchInput, runFund: Fund, d: DealProvider): Rea
   const missing = dealCurrencies(account).find((c) => c !== "ILS" && c !== own && !(input.fx?.[c] !== undefined && input.fx[c]! > 0));
   if (missing) return notComparable({ code: "needs-fx-rate", detail: `the deal ${d.id} has a sum in ${missing}, and the run has no rate for it` });
   if (dealPerUnit(account) && !hasUnitPrice(runFund, own ?? null)) return notComparable({ code: "needs-share-price", detail: `the deal ${d.id} prices a trade per unit or counts a month's trading in units, and the fund's price per unit is missing` });
-  const tariff: SecuritiesInput["tariff"] = input.currency ? { currency: input.currency } : {};
+  const currency = runCurrency(input);
+  const tariff: SecuritiesInput["tariff"] = currency ? { currency } : {};
   // F-12: the open questions the deal's prices rest on are flagged on its run, as a house's lines' are
   const built: TariffBuild = { tariff, linesUsed: [], lineSources: [], noLine: [], notModelled: [], averagesApplied: 0, strengths: [], flags: [...new Set(account.flags ?? [])], standingAside: [] };
   const rates = Object.fromEntries(Object.entries(input.fx ?? {}).filter(([c]) => c !== own));
@@ -1153,7 +1165,8 @@ export function stoppedBeforeComparing(runs: readonly Pick<RunResult, "outcome">
 export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): ProviderWorkbench {
   const runFund = fundForRun(input);
   const plan = planOf(input, runFund);
-  const bare: SecuritiesInput["tariff"] = input.currency ? { currency: input.currency } : {};
+  const currency = runCurrency(input);
+  const bare: SecuritiesInput["tariff"] = currency ? { currency } : {};
   const horizon = input.goal.months;
   const noneT = runSecurities(plan(bare, horizon), ctx);
   const none12 = runSecurities(plan(bare, 12), ctx);

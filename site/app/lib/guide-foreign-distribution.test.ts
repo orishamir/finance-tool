@@ -31,6 +31,15 @@ describe("a distributing foreign fund in Tel Aviv as the guides' fund", () => {
     if (run.kind === "ok") expect(run.labels.some((l) => l.ruleId === "TXF-08")).toBe(false);
   });
 
+  it("is never one bought in another currency than its index's: the guides name it among what is missing rather than run it (F-65)", () => {
+    // an Irish S&P 500 fund's record given a euro currency, bought abroad on its dollar index
+    const ie = loadFunds().find((f) => f.id === "ie00b5bmr087");
+    if (!ie) throw new Error("ie00b5bmr087's record");
+    const euro = { ...ie, currency: "EUR" };
+    const built = buildInstrumentTerms(BRK, "securities", { fund: euro.id, tariff: "leumi" }, { fees: loadFees(), funds: [euro], deposits: [], rules: loadRules(), today: runDate });
+    expect("missing" in built && built.missing.some((m) => m.includes("F-65"))).toBe(true);
+  });
+
   it("runs one whose form is not known on the site's reading of TXF-08", () => {
     const { legal_structure: _form, ...unknown } = paying;
     const { terms, run } = timeline(unknown);

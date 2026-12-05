@@ -1,7 +1,7 @@
 // What every run returns (docs/architecture.md 3.4): numbers with the formulas, rules, labels and flags
 // behind them. The engine returns codes, never Hebrew text; the site maps codes to copy.
 import type { RuleRecord, ValueObject } from "@finance-tool/schema";
-import type { ReadingChoice } from "./open-readings.ts";
+import type { DenominationReadingId, ReadingChoice } from "./open-readings.ts";
 import type { ProfileInput, UsedRule } from "./resolver.ts";
 import type { Fund } from "./ledgers/securities.ts";
 
@@ -180,7 +180,30 @@ export interface RuleLabel {
  * whose own documents the site read takes its own reading and meets no such case (D119). A-11's two ends (method F-107) are met by any fund
  * whose case has them, and say both ends and why.
  */
-export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel;
+export type CautiousLabel = TaxIndexCautiousLabel | InsideTaxCautiousLabel | GapVersionCautiousLabel | DenominationCautiousLabel;
+
+/**
+ * TXF OQ34's cautious reading (method F-65): which currency a unit bought on a line in another currency than its index's is denominated in
+ * for TXF-03. The rule base holds the figure to the cautious one until the law is settled, so every such fund meets the case, a fund whose
+ * documents the site read too. `denomination`: why the site holds no reading of its own (`DenominationWhy`); `taken`, the reading the run
+ * took, the line's currency or the index's, which a page says the figure rests on.
+ */
+export interface DenominationCautiousLabel {
+  code: "cautious";
+  ruleId: string;
+  denomination: DenominationWhy;
+  taken: DenominationReadingId;
+  notKnown?: never;
+  ends?: never;
+  version?: never;
+}
+
+/**
+ * Why TXF OQ34 holds a fund's figure to its cautious reading: the law alone (`law`, a collected fund); the law and the fund's own documents,
+ * of which the site read none (`documents`, a fund the person typed, whose class's currency is not known); or those and the currency it is
+ * bought in, which the person did not say (`line-not-said`, a fund bought abroad, not sure where).
+ */
+export type DenominationWhy = "law" | "documents" | "line-not-said";
 
 /** A tax-index case's cautious reading, met for a fund the site does not know (`notKnown`). */
 export interface TaxIndexCautiousLabel {
@@ -189,6 +212,7 @@ export interface TaxIndexCautiousLabel {
   notKnown: NotKnown;
   ends?: never;
   version?: never;
+  denomination?: never;
 }
 
 /** A-11 at two ends (method F-107), met for any fund whose case has them: its two ends and why, which the figure's doubt says. */
@@ -198,6 +222,7 @@ export interface InsideTaxCautiousLabel {
   ends: InsideTaxEndsLabel;
   notKnown?: never;
   version?: never;
+  denomination?: never;
 }
 
 /**
@@ -214,6 +239,7 @@ export interface GapVersionCautiousLabel {
   gap: "years" | "entered";
   notKnown?: never;
   ends?: never;
+  denomination?: never;
 }
 
 /** The label a run carries where the version of the index a fund's gap is measured against is not said (`GapVersionCautiousLabel`). */
@@ -271,7 +297,7 @@ export const labelWeight: Record<Label["code"], number> = {
  */
 export const RUN_FLAG_CODES: readonly string[] = [
   "A-30", "BANK-35", "G-03", "G-07", "G-09", "G-10", "G-12", "G-13", "G-14", "G-16", "G-20", "G-21", "G-23", "G-27", "G-32",
-  "G-34", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
+  "G-34", "G-39", "KGL-OQ15", "PEN-08", "PEN-OQ7", "PF-13", "PF-OQ18", "TXF-21", "TXF-22", "TXF-27", "TXF-OQ10", "TXF-OQ29", "TXF-OQ30", "TXF-OQ34", "TXF-OQ7", "TXG-OQ17", "TXK-06", "TXK-26", "TXK-OQ7",
   "TXP-03", "TXP-11", "TXP-OQ20", "TXS-18", "TXS-OQ24", "TXS-OQ26",
 ];
 

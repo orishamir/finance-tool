@@ -5,9 +5,9 @@
 import { rankByValue } from "./rank";
 import { gershayim } from "./format";
 import { BlockedError, comparedGapOf, countedTaxEnds, gapVersionNotSaid, gapShortfall, type ComparedGap, listingChangesRun, openReadings, type AccountKind, type DealRun, withRunMemo, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, beforeTax, calendarMonthOf, waitingReal, paidInAsEntered, dividendsOf, gapFromNet, insideTaxCaseOf, insideTaxEnds, netReadingDearer, acceptedRate, heldBasisOf, dividendPartsOf, placeBearsNothing, placeCountries, type CompanyCountry, type FundCountry, type InsideTax, type RateOf, buildTariff, comparedYears, costByWho, countsCurrentAccount, gapToIndex, sumFees, variableForwardYears, providerWorkbench, isTie, securitiesBlockedBy, securitiesStopOf, tieThreshold, type ComparedProvider, type FeeLine, type Flag, type Label, type LayeredRun, type NotComparableProvider, type ProviderRow, type SecuritiesStop, type TariffBuild } from "@finance-tool/engine";
-import { assertNever, exchangeOfTicker, fundExchange, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
-import { invest as copy } from "../copy";
-import { addedIndexCurrency, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
+import { assertNever, exchangeOfTicker, fundExchange, isoCurrency, isShekel, type ExposureRecord, type FeesSnapshot, type FundExchange, type FundRecord } from "@finance-tool/schema";
+import { currencyWord, invest as copy } from "../copy";
+import { abroadLines, addedIndexCurrency, currencyNotSaid, customFundGaps, isCustomFund, kindNotKnown, unitPriceMissing, type AddedIndexCurrency, type FundKind } from "./custom-entries";
 import { dealProviderOf, houseSnap, isDealProviderId } from "./deal-account/bundle";
 import { feeIdsOf, missingOf } from "./deal-account/plan";
 import { feeNameOf } from "./fee-deal/part-words";
@@ -17,7 +17,7 @@ import { dividendsOfTyped, type BearsNothing, type IndexFacts } from "./index-re
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
-import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type SiteLabel, type SiteValue, type Strength } from "./value";
+import { computed, fundOrigin, houseOrigin, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type ExchangeLabel, type FlagIn, type LineChosen, type SiteLabel, type SiteValue, type Strength } from "./value";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 import { joinNames, scopeCompanies } from "./scope";
@@ -209,6 +209,8 @@ export interface FundNotPriced {
   reason: Reason;
   /** Where the fund is bought on the reading whose reason this is (`Priced.listing`), which a deal's run is read for (`dealRunOf`). */
   listing?: DealRun["listing"];
+  /** The currency it is bought in on that reading, where its lines differ in it (`lineCurrency`). */
+  currency?: string;
   /** A sourced fact says the house does not sell this kind of fund ("not possible there"). */
   availability?: Availability;
   /**
@@ -249,6 +251,8 @@ export interface WayPrice {
   venue: Venue | null;
   /** Where the fund is bought on the reading priced (`Priced.listing`), which a deal's run is read for (`dealRunOf`). */
   listing?: DealRun["listing"];
+  /** The currency it is bought in on that reading, where its lines differ in it (`lineCurrency`). */
+  currency?: string;
   /**
    * What the account's fees take over the horizon, before the tax they save (F-91 on F-63), real shekels: the receipt's fees. In whole units
    * the account's part also holds what the cash waiting for a unit did (F-109), which is not a fee and is left out here, as the receipt
@@ -270,6 +274,24 @@ export interface WayPrice {
   profileUsed: ComparedProvider["run"]["profileUsed"];
 }
 
+/**
+ * F-65: a fund in a foreign currency other than its index's, by how its run moves its value (the engine's `Fund.indexCurrency`):
+ * `follows-index`, bought on a line in that currency and not neutralising its index's, moves with its index's currency like any unhedged
+ * fund on the index, its conversion charged in its own currency; `hedged`, a class that neutralises its index's currency into its own
+ * (ETF-109 for an Irish UCITS, the site's assumption for another), moves with its own. Either way its tax is measured on the currency that leaves the holder less (TXF OQ34, TXF-63). `own`, one
+ * on an index in shekels, moves with its own currency (F-04), which F-65 holds a known limitation, `currency` null where the person did not
+ * say it and the run stands another in (`currencyNotSaid`), so nothing names a currency they never entered. `line-not-said`, a fund the
+ * person typed as bought abroad, not sure where, whose index's currency stands in for the one it is bought in: it may be bought in another,
+ * so its tax is measured the same way; unhedged (`moves` "index") it moves with its index's currency, and a hedged class (`moves` "line") with its own, not
+ * known. Only `follows-index` and an unhedged `line-not-said` take a difference across the dollar (F-94). `currency` is the fund's own,
+ * `index` its index's.
+ */
+export type OtherCurrency =
+  | { kind: "follows-index"; currency: string; index: string }
+  | { kind: "hedged"; currency: string; index: string }
+  | { kind: "own"; currency: string | null }
+  | { kind: "line-not-said"; index: string; moves: "index" | "line" };
+
 export interface FundWay {
   rec: FundRecord;
   name: string;
@@ -283,7 +305,10 @@ export interface FundWay {
   /** `availability`: a sourced fact says the house does not sell this kind of fund ("not possible there"); any other reason is "no data". */
   byHouse: Record<string, WayPrice | FundNotPriced>;
   reason?: Reason;
-  currencyMismatch: boolean;
+  /** F-65: the fund is in a foreign currency other than its index's, and how its value moves for it (`OtherCurrency`); null where it is not. */
+  otherCurrency: OtherCurrency | null;
+  /** F-04, F-65: the currency A-03 moves in the fund's run, which F-94's dollar bound sets (`a03CurrencyOf`); null where it moves none or the fund has no run. */
+  a03: string | null;
   /** F-109: the fund is bought in whole units and its record holds no unit price, so it is priced by amount and its row says so. */
   noUnitPrice: boolean;
 }
@@ -461,9 +486,15 @@ const listingOfPlace = (place: Place): Listing | undefined => (place.at === "lis
 const readsEachExchange = (place: Place): boolean => place.at === "any-exchange" || place.at === "unknown-exchange";
 
 interface Spec {
+  /**
+   * F-65: the fund was typed as bought abroad, not sure where, and this is one of the lines it could be on (`linesOf`), each house pricing it
+   * on the one that leaves the least at the plan's own A-03; at another, the line it is priced on there (`lineOfPair`). Its value says how
+   * the line was chosen (`LineChosen`), and its figures say so as they say an exchange not known (`exchangeReading`).
+   */
+  lineNotSaid?: LineChosen;
   fund: Parameters<typeof providerWorkbench>[0]["fund"];
-  market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; principalFxChange?: number };
-  currency?: { code: string; startRate: number };
+  market: { grossReturn: number; returnIn?: "instrument" | "nis"; fxChange?: number; indexFxChange?: number; principalFxChange?: number };
+  currency?: { code: string; startRate: number; dollarRate?: number };
   cls: string;
   place: Place;
 }
@@ -937,20 +968,25 @@ const paysOut = (spec: Spec): boolean => !!(spec.fund as { distribution?: unknow
  * the document naming it a foreign-investment fund, behind the principal currency the site's reading runs it on, D119).
  */
 const statementsOf = (row: ComparedProvider) => row.run.statements ?? [];
-/** F-65: the site's cautious reading of where a fund whose exchange is not known is bought, on ETF-95: no rule fixes where it lists. */
-const EXCHANGE_READING: ExchangeLabel = { code: "unknown-exchange", ruleId: "ETF-95", account: true };
+/**
+ * F-65: the site's cautious reading of where a fund whose exchange is not known is bought, on ETF-95: no rule fixes where it lists; `chosen`,
+ * how the line the figure is read on was chosen (`LineChosen`).
+ */
+const exchangeReading = (chosen: LineChosen): ExchangeLabel => ({ code: "unknown-exchange", ruleId: "ETF-95", account: true, chosen });
 /**
  * The run's labels, which a figure that rests on its tax carries: a cautious reading among them makes the figure's doubt (`readingDoubtOf`),
  * the site's own reading of an open tax index its sheet's tag (D119). For a fund whose exchange is not known, the site's cautious reading of
- * its exchange too (`ExchangeLabel`, F-65): the run is the one on the exchange that leaves the least, so what it leaves and its tax rest on it.
+ * its exchange too (`ExchangeLabel`, F-65): the run is the one on the line its spec says was chosen (`Spec.lineNotSaid`; a spec on either
+ * exchange alone is priced on the one that leaves the least in its own run), so what it leaves and its tax rest on it.
  */
-const labelsOf = (row: ComparedProvider, spec: Spec): SiteLabel[] => (spec.place.at === "unknown-exchange" ? [...row.run.labels, EXCHANGE_READING] : row.run.labels);
+const labelsOf = (row: ComparedProvider, spec: Spec): SiteLabel[] => (spec.place.at === "unknown-exchange" || spec.lineNotSaid ? [...row.run.labels, exchangeReading(spec.lineNotSaid ?? "least")] : row.run.labels);
 /**
  * Whether a figure before the exit tax carries a run's label: every one but those on the rule of an open tax index (TXS OQ26 and TXF OQ10,
- * F-04), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag of theirs.
+ * F-04; TXF OQ34, F-65), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag
+ * of theirs.
  */
 const beforeExitTax = (l: Label): boolean => !TAX_INDEX_RULES.has(l.ruleId);
-const TAX_INDEX_RULES = new Set(openReadings.filter((o) => o.kind === "tax-index").map((o) => o.ruleId));
+const TAX_INDEX_RULES = new Set(openReadings.filter((o) => o.kind === "tax-index" || o.kind === "denomination").map((o) => o.ruleId));
 
 /** What one engine run reads, for the sheet of a figure that comes out of it (`inputsOfRun`). */
 interface RunReads {
@@ -1482,10 +1518,17 @@ function exposureOf(ctx: Ctx, rec: FundRecord) {
   }
 }
 
-function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } | { reason: Reason } {
+/**
+ * A fund's run inputs. `line`: one of the lines a fund typed as bought abroad, not sure where, could be on (`linesOf`): its record read in
+ * that currency, its exchange still not said, so the engine runs a line in another currency than its index's as a `candidate` whose figure
+ * says the line was not said (F-65), and bought on that exchange, or on either (`exchange` null).
+ */
+function fundSpec(ctx: Ctx, typedRec: FundRecord, line?: { exchange: Venue | null; currency: string }): { spec: Spec; other: OtherCurrency | null; a03: string | null } | { reason: Reason } {
+  const rec: FundRecord = line ? { ...typedRec, currency: line.currency } : typedRec;
   const exposure = exposureOf(ctx, rec);
-  const subject = subjectOf(ctx.bundle, rec.id);
-  if (!subject) return { reason: { code: "fund-type" } };
+  const found = subjectOf(ctx.bundle, rec.id);
+  if (!found) return { reason: { code: "fund-type" } };
+  const subject = line ? { ...found, record: rec, currency: line.currency } : found;
   // a fund the person typed: what they left unsaid is named, never filled in
   const gap = isCustomFund(rec) ? (customFundGaps(rec, optionOfFund(rec, ctx.bundle.exposures.find((e) => e.id === rec.exposure_id)))[0] ?? null) : null;
   if (gap) return { reason: { code: gap } };
@@ -1494,7 +1537,7 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   if (rec.hedged === true && !comparedGapOf(rec) && typeof rec.fees.tracking_difference_12m?.value !== "number") return { reason: { code: isCustomFund(rec) ? "no-hedge-entered" : "no-hedge-record" } };
   const run = fundRun(subject, exposure, ctx.plan.grossReturn, ctx.assumptions, ctx.bundle.fx);
   if ("kind" in run) return { reason: run.kind === "need-rate" ? { code: "need-rate", currency: run.currency } : run.kind === "need-yield" ? { code: "need-yield" } : { code: "fund-type" } };
-  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: placeOf(rec, subject.instrumentClass) };
+  const spec: Spec = { fund: run.fund, market: run.market, ...(run.currency ? { currency: run.currency } : {}), cls: subject.instrumentClass, place: line?.exchange ? { at: "listed", listing: line.exchange } : placeOf(rec, subject.instrumentClass) };
   // a fund whose tax rests on an open rule is listed with the reason and no rank (F-04); a fund whose tax index is an open reading (TXS OQ26,
   // TXF OQ10) computes, on the site's reading where the site read its documents (D119), else on the reading that leaves less where they
   // split, and a foreign fund's distribution on the site's reading that it is a dividend (F-20, D85)
@@ -1503,9 +1546,27 @@ function fundSpec(ctx: Ctx, rec: FundRecord): { spec: Spec; mismatch: boolean } 
   if (stop) {
     return { reason: { code: "rule-open", ruleId: stop.ruleId, ...(stop.question ? { question: stop.question } : {}) } };
   }
-  // as the engine flags it (E4): a fund in a foreign currency other than its index's; a shekel fund on a dollar index is the usual case, not a mismatch
-  const mismatch = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
-  return { spec, mismatch };
+  return { spec, other: otherCurrencyOf(rec, exposure, spec.fund.indexCurrency), a03: a03CurrencyOf(spec, rec, exposure) };
+}
+
+/**
+ * F-65: what a fund's row says of a foreign currency other than its index's (`OtherCurrency`), from its record and its run's index currency
+ * (`ic`): a line not said, on the stand-in or a candidate, names none; a known one names its own; a fund with none whose own currency is
+ * foreign on an index in another moves with its own. A shekel fund on a dollar index is the usual case, not one.
+ */
+function otherCurrencyOf(rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined, ic: Spec["fund"]["indexCurrency"]): OtherCurrency | null {
+  const differs = !!exposure && !isShekel(rec.currency) && rec.currency !== exposure.currency;
+  if (!ic) return differs ? { kind: "own", currency: currencyNotSaid(rec) ? null : rec.currency } : null;
+  switch (ic.line) {
+    case "not-said":
+    case "candidate":
+      return { kind: "line-not-said", index: ic.code, moves: ic.moves };
+    case "known":
+      if (!differs) return null;
+      return ic.moves === "index" ? { kind: "follows-index", currency: rec.currency, index: ic.code } : { kind: "hedged", currency: rec.currency, index: ic.code };
+    default:
+      return assertNever(ic.line);
+  }
 }
 
 /**
@@ -1563,14 +1624,15 @@ const numberOf = (rec: FundRecord) => rec.identifiers.tase_number ?? rec.identif
 
 /** One fund of an option at every house (F-63, F-65): its price at each house that sells it, or why it has none, and its cheapest ranked house. */
 function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
-  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), currencyMismatch: false, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
+  const base = { rec, name: nameOf(rec), number: numberOf(rec), option, kind: kindOfFund(rec, option), otherCurrency: null, a03: null, noUnitPrice: unitPriceMissing(rec, option), byHouse: {} as FundWay["byHouse"] };
   const fs = fundSpec(ctx, rec);
-  const venue = option === "abroad" ? venueOfFund(rec) : null;
   // the houses that sell this fund: the kind, and where a house sells it fund by fund, the fund itself (BRK-38)
   const sells = ctx.snaps.filter((s) => sellsFund(s, option, rec));
   if ("reason" in fs) return { ...base, reason: fs.reason };
-  // the fund at every house that sells it, the exchange it trades on for a fund abroad
-  const got = sells.length ? priceMany(ctx, fs.spec, option, sells, venue) : new Map<string, Priced>();
+  const lined = linesOf(ctx, rec, fs, option);
+  if ("reason" in lined) return { ...base, reason: lined.reason };
+  // the fund at every house that sells it, the exchange it trades on for a fund abroad, on the line that leaves the least where it has several
+  const got = sells.length ? priceLines(ctx, lined.lines, option, sells) : new Map<string, LinePriced>();
   const ways: WayPrice[] = [];
   let failure: Reason | undefined;
   for (const s of ctx.snaps) {
@@ -1590,18 +1652,84 @@ function fundWayOf(ctx: Ctx, rec: FundRecord, option: OptionId): FundWay {
       continue;
     }
     const p = got.get(s.id)!;
+    const currency = lineCurrency(p);
     if (p.kind === "ok") {
-      const w = wayPrice(ctx, p, s.id, nameOf(rec), rec.id, fs.spec);
+      const w = { ...wayPrice(ctx, p, s.id, nameOf(rec), rec.id, p.spec), ...(currency ? { currency } : {}) };
       base.byHouse[s.id] = w;
       ways.push(w);
     } else {
-      base.byHouse[s.id] = { providerId: s.id, reason: p.reason, ...(p.listing ? { listing: p.listing } : {}) };
+      base.byHouse[s.id] = { providerId: s.id, reason: p.reason, ...(p.listing ? { listing: p.listing } : {}), ...(currency ? { currency } : {}) };
       failure ??= p.reason;
     }
   }
   const best = rankByValue(ways, (w) => w.valueN)[0];
-  return { ...base, currencyMismatch: fs.mismatch, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
+  return { ...base, otherCurrency: fs.other, a03: fs.a03, ...(best ? { best } : failure ? { reason: failure } : { reason: { code: "no-applicable-line", detail: "no broker" } }) };
 }
+
+/** One line a fund is priced on, and the exchange that limits its readings (`priceMany`'s `fundVenue`). */
+type Line = { spec: Spec; venue: Venue | null };
+
+/**
+ * F-65: the lines a fund is priced on. A fund the person typed as bought abroad, not sure where (`exchange` "unknown"), could be on exactly
+ * the lines the panel's answers abroad name (`abroadLines`): a spec for each currency they name, on the one exchange they name it on, or on
+ * either where they name it on both (`Place` "unknown-exchange"); in the currency standing in for the one it is bought in (its index's)
+ * on either exchange that is its own spec. Saying less must never leave more than saying any of them at the plan's A-03, so each house
+ * prices it on the line that leaves the least, fees and tax together (`priceLines`). A line in euros away from A-03 = 0 holds a sum printed
+ * in dollars at its start rate (F-12, F-13, F-103), a known simplification the answer Europe in euros carries too, measured against the
+ * truth, not against another answer. Any other fund has its one line.
+ */
+function linesOf(ctx: Ctx, rec: FundRecord, fs: { spec: Spec }, option: OptionId): { lines: [Line, ...Line[]] } | { reason: Reason } {
+  const own: Line = { spec: fs.spec, venue: option === "abroad" ? venueOfFund(rec) : null };
+  if (rec.exchange !== "unknown") return { lines: [own] };
+  const named = new Map<string, Venue[]>();
+  for (const l of abroadLines()) named.set(l.currency, [...(named.get(l.currency) ?? []), l.exchange]);
+  const lines: Line[] = [];
+  for (const [currency, exchanges] of named) {
+    const either = EXCHANGES.every((v) => exchanges.includes(v));
+    const exchange = either ? null : exchanges[0];
+    if (exchange === undefined || (!either && exchanges.length > 1)) throw new Error(`abroadLines names ${currency} on ${exchanges.join(", ")}: a line is on one exchange or on each`);
+    if (either && currency === isoCurrency(rec.currency)) {
+      lines.push({ spec: { ...fs.spec, lineNotSaid: "least" }, venue: null });
+      continue;
+    }
+    const other = fundSpec(ctx, rec, { exchange, currency });
+    if ("reason" in other) return { reason: other.reason };
+    lines.push({ spec: { ...other.spec, lineNotSaid: "least" }, venue: exchange });
+  }
+  const [first, ...rest] = lines;
+  if (!first) throw new Error("abroadLines names no line abroad");
+  return { lines: [first, ...rest] };
+}
+
+/** A house's price on the line it is priced on (`priceLines`), with that line's spec and currency. */
+type LinePriced = Priced & { spec: Spec; venue: Venue | null };
+
+/**
+ * Each house's price over a fund's lines (`linesOf`): the line that leaves the least; a house with no price on one of them has none (as a
+ * fund of no known exchange has none where one exchange is not priced, `leastOf`), with that line's reason.
+ */
+function priceLines(ctx: Ctx, lines: readonly Line[], option: OptionId, snaps: FeesSnapshot[]): Map<string, LinePriced> {
+  const each = lines.map((l) => ({ l, got: priceMany(ctx, l.spec, option, snaps, l.venue) }));
+  const out = new Map<string, LinePriced>();
+  for (const s of snaps) {
+    let best: LinePriced | null = null;
+    for (const { l, got } of each) {
+      const p = got.get(s.id);
+      if (!p) continue;
+      const at: LinePriced = { ...p, spec: l.spec, venue: p.kind === "ok" ? p.venue : l.venue };
+      if (p.kind === "fail") {
+        best = at;
+        break;
+      }
+      if (!best || (best.kind === "ok" && p.row.real < best.row.real)) best = at;
+    }
+    if (best) out.set(s.id, best);
+  }
+  return out;
+}
+
+/** The currency a house's price was read in where the fund's lines differ in it (`priceLines`): what a deal's run is read for (`dealRunOf`). */
+const lineCurrency = (p: LinePriced): string | undefined => (p.spec.lineNotSaid ? (p.spec.currency?.code ?? undefined) : undefined);
 
 /** An option's funds' order: by what each leaves at its best account, those with no price last. */
 const byBest = (a: FundWay, b: FundWay): number => (b.best?.valueN ?? -Infinity) - (a.best?.valueN ?? -Infinity);
@@ -1816,21 +1944,49 @@ export interface PairCosts {
 /** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
 export const PAID_IN_CAVEAT = { id: "A-04", ...copy.pair.paidInCaveat } as const satisfies Caveat;
 
-/** One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. */
-function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }) {
+/**
+ * One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. `at`: the
+ * plan at its own A-03 (the list's), where `ctx` runs another (F-94's bounds, F-95's points).
+ */
+function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }, at: Ctx = ctx) {
   const rec = ctx.bundle.funds.find((f) => f.id === a.fundId);
   const s = ctx.snaps.find((x) => x.id === a.providerId);
   if (!rec || !s) return null;
   const option = optionOfFund(rec, a.index.exposure ?? undefined);
   if (!sellsFund(s, option, rec)) return null;
-  const fs = fundSpec(ctx, rec);
-  if ("reason" in fs) return null;
-  const venue = option === "abroad" ? venueOfFund(rec) : null;
+  const found = fundSpec(ctx, rec);
+  if ("reason" in found) return null;
+  const lined = linesOf(ctx, rec, found, option);
+  if ("reason" in lined) return null;
+  const line = lineOfPair(ctx, at, rec, option, s, lined.lines);
+  if (!line) return null;
+  const fs = { ...found, spec: line.spec };
   const price = (spec: Spec) => {
-    const p = priceMany(ctx, spec, option, [s], venue).get(s.id);
+    const p = priceMany(ctx, spec, option, [s], line.venue).get(s.id);
     return p && p.kind === "ok" ? p.row : null;
   };
   return { rec, s, fs, price };
+}
+
+/**
+ * F-65, F-94, F-95: the line a pair is read on, of a fund's lines run at `ctx`'s A-03 (`lines`): where it could be on several, the one the house
+ * prices it on at the plan's own A-03 (`at`, `priceLines`), on the exchange its price there is on, so every A-03 a figure of the pair is at
+ * reads that one line, as the list's row does at the plan's. Null where the fund has no such line at the plan's A-03.
+ */
+function lineOfPair(ctx: Ctx, at: Ctx, rec: FundRecord, option: OptionId, s: FeesSnapshot, lines: readonly [Line, ...Line[]]): Line | null {
+  if (lines.length === 1) return lines[0];
+  const found = at === ctx ? null : fundSpec(at, rec);
+  if (found && "reason" in found) return null;
+  const base = found ? linesOf(at, rec, found, option) : { lines };
+  if ("reason" in base) return null;
+  const got = priceLines(at, base.lines, option, [s]).get(s.id);
+  const line = got && lines[base.lines.findIndex((l) => l.spec === got.spec)];
+  if (!got || !line) return null;
+  // a line on either exchange (`Place` "unknown-exchange") is read on the one its price at the plan's A-03 is on
+  const listing = got.kind === "ok" ? got.listing : undefined;
+  const listed = line.spec.place.at === "unknown-exchange" && listing && listing !== "tase" ? { spec: { ...line.spec, place: { at: "listed" as const, listing } }, venue: listing } : line;
+  // at an A-03 other than the plan's, that line is the plan's, not the least of its lines there, and its figures say so
+  return (ctx.assumptions.fxChange ?? 0) === (at.assumptions.fxChange ?? 0) ? listed : { ...listed, spec: { ...listed.spec, lineNotSaid: "plan" } };
 }
 
 /** `pairCosts`, kept per data and plan object: the receipt and the lists' fund parts price the same pair on the same plan, once. */
@@ -1851,11 +2007,13 @@ export function pairCostsKept(a: InvestArgs & { fundId: string; providerId: stri
  * (all its own costs) before the tax they save, the fund measured with no account so it is the same at every account, and the
  * state what remains (the tax paid, with the growth a tax paid along the way would have earned). The parts add up to
  * `base − left`, base being the deposits grown at the plan's return with no cost and no tax, the same for every way on the
- * plan: so the gap in what is left between two ways is the gap in their costs. Null when the account cannot price the fund.
+ * plan: so the gap in what is left between two ways is the gap in their costs. Null when the account cannot price the fund. `fxChange`: an
+ * A-03 other than the plan's (F-95's points), the pair read on the line it is on at the plan's (`lineOfPair`).
  */
-export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }): PairCosts | null {
-  const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
-  const pair = pairOf(ctx, a);
+export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; fxChange?: number }): PairCosts | null {
+  const planCtx = makeCtx(a.bundle, a.plan, a.assumptions);
+  const ctx = a.fxChange === undefined ? planCtx : makeCtx(a.bundle, a.plan, { ...a.assumptions, fxChange: a.fxChange });
+  const pair = pairOf(ctx, a, planCtx);
   if (!pair) return null;
   const { rec, s, fs, price } = pair;
   const row = price(fs.spec);
@@ -1975,14 +2133,14 @@ export function fundWayAt(a: InvestArgs & { fundId: string; houses?: readonly st
  * null where the fund does not run. A fund bought abroad whose exchange is not known is bought where the deal's price on it was read,
  * `listing` (`DealOnPlan.listing`, or the fund's `byHouse` entry at the deal): where it is priced, or the reading whose reason its row gives.
  */
-export function dealRunOf(a: InvestArgs & { fundId: string; listing?: DealRun["listing"] }): DealRun | null {
+export function dealRunOf(a: InvestArgs & { fundId: string; listing?: DealRun["listing"]; currency?: string }): DealRun | null {
   const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
   const rec = ctx.bundle.funds.find((f) => f.id === a.fundId);
   if (!rec) return null;
   const fs = fundSpec(ctx, rec);
   if ("reason" in fs) return null;
   const { spec } = fs;
-  return { instrumentClass: spec.cls, listing: listingOfPlace(spec.place) ?? a.listing, currency: spec.currency?.code ?? null, distributes: !!(spec.fund as { distribution?: unknown }).distribution, fx: ctx.fx };
+  return { instrumentClass: spec.cls, listing: listingOfPlace(spec.place) ?? a.listing, currency: a.currency ?? spec.currency?.code ?? null, distributes: !!(spec.fund as { distribution?: unknown }).distribution, fx: ctx.fx };
 }
 
 /**
@@ -2005,8 +2163,10 @@ export type DealOnPlan =
       left: (n: number, about: string) => SiteValue;
       /** Where the fund is bought on the reading priced (`Priced.listing`), which the deal's run is read for (`dealRunOf`). */
       listing?: DealRun["listing"];
+      /** The currency it is bought in on that reading, where its lines differ in it (`lineCurrency`), which the deal's run is read for too. */
+      currency?: string;
     }
-  | { kind: "fail"; reason: NotComparable | Reason; /** Where the fund is bought on the reading whose reason this is; absent where the fund does not run. */ listing?: DealRun["listing"] };
+  | { kind: "fail"; reason: NotComparable | Reason; /** Where the fund is bought on the reading whose reason this is; absent where the fund does not run. */ listing?: DealRun["listing"]; currency?: string };
 
 /**
  * One deal account priced on one fund of the plan, alone (F-128): the popup that edits the deal reads it as the person types, where the
@@ -2031,12 +2191,19 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
       out.set(fundId, { kind: "fail", reason: fs.reason });
       continue;
     }
-    const got = priceMany(ctx, fs.spec, option, [s], option === "abroad" ? venueOfFund(rec) : null).get(s.id);
-    if (!got) continue;
-    if (got.kind === "fail") {
-      out.set(fundId, { kind: "fail", reason: got.reason, listing: got.listing });
+    const lined = linesOf(ctx, rec, fs, option);
+    if ("reason" in lined) {
+      out.set(fundId, { kind: "fail", reason: lined.reason });
       continue;
     }
+    const got = priceLines(ctx, lined.lines, option, [s]).get(s.id);
+    if (!got) continue;
+    const currency = lineCurrency(got);
+    if (got.kind === "fail") {
+      out.set(fundId, { kind: "fail", reason: got.reason, listing: got.listing, ...(currency ? { currency } : {}) });
+      continue;
+    }
+    const spec = got.spec;
     const ids = got.row.account ? feeIdsOf(got.row.account.deal) : undefined;
     const byFee: Record<string, number> = {};
     for (const x of got.row.byFee ?? []) {
@@ -2044,7 +2211,7 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
       if (id !== undefined) byFee[id] = (byFee[id] ?? 0) + x.costBeforeTax;
     }
     const row = got.row;
-    const reads: RunReads = { house: s.id, fund: fundId, spec: fs.spec, row, profileUsed: row.run.profileUsed };
+    const reads: RunReads = { house: s.id, fund: fundId, spec, row, profileUsed: row.run.profileUsed };
     // a fee of the deal is what was paid on it carried to the horizon (F-128, F-91 `carriedParts`), with what the fees leave together apart,
     // as the pair's receipt lists it; what is left is the whole run
     const deal = ctx.bundle.deals?.byId[s.id];
@@ -2065,14 +2232,14 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
         computed(n, "nis", "F-128", inputsOfRun(ctx, { ...reads, tax }), {
           today: ctx.bundle.today,
           ...(tax === "after"
-            ? { rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row).filter((f) => !onFee(f)), labels: labelsOf(row, fs.spec) }
-            : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(fs.spec))), flags: row.run.flags.filter((f) => fee !== undefined && f.account?.charge !== undefined && f.account.charge === kind(fee)), labels: row.run.labels.filter(beforeExitTax) }),
+            ? { rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row).filter((f) => !onFee(f)), labels: labelsOf(row, spec) }
+            : { rules: rulesOf(row, carriedParts(ACCOUNT_LINES, paysOut(spec))), flags: row.run.flags.filter((f) => fee !== undefined && f.account?.charge !== undefined && f.account.charge === kind(fee)), labels: row.run.labels.filter(beforeExitTax) }),
           origin,
           about,
         }),
         fromAccount,
       );
-    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: row.run.dealReach ?? [], figure: of(undefined), left: of("after"), listing: got.listing });
+    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: row.run.dealReach ?? [], figure: of(undefined), left: of("after"), listing: got.listing, ...(currency ? { currency } : {}) });
   }
   return out;
 }
@@ -2127,10 +2294,13 @@ export function hasKinds(view: InvestView): boolean {
 
 type PairValueArgs = InvestArgs & { fundId: string; providerId: string; fxChange: number; tracking?: number };
 
-/** One pair's run at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given. */
+/**
+ * One pair's run at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given, on the line the pair is on at
+ * the plan's own A-03 (`lineOfPair`).
+ */
 function pairRun(a: PairValueArgs) {
   const ctx = makeCtx(a.bundle, a.plan, { ...a.assumptions, fxChange: a.fxChange });
-  const pair = pairOf(ctx, a);
+  const pair = pairOf(ctx, a, makeCtx(a.bundle, a.plan, a.assumptions));
   if (!pair) return null;
   let spec = pair.fs.spec;
   if (a.tracking !== undefined) {
@@ -2156,20 +2326,67 @@ export function pairValue(a: PairValueArgs): number | null {
   return pairRun(a)?.row.real ?? null;
 }
 
-/** The fund's value moves with the dollar's change (A-03, F-04): a fund in a foreign currency, or a shekel fund on a foreign index that does not neutralise it. */
-function movesWithDollar(ctx: Ctx, rec: FundRecord): boolean {
-  const exposure = exposureOf(ctx, rec);
-  return !isShekel(rec.currency) || (rec.hedged !== true && !!exposure && !isShekel(exposure.currency));
+/**
+ * F-04, F-65: the currency A-03 moves in a fund's run (`fundRun`), so the one F-94's dollar bound sets: the index's for a fund bought in
+ * another currency that follows it; the line's for a hedged class on a line known or a candidate's (`linesOf`), and none for one on the
+ * stand-in of a currency not said; else
+ * the fund's own where it is in a foreign currency, which on an index the person added is the currency they said it is bought in, standing
+ * in for the index's (`exposureOf`); for a shekel fund, its index's where that is foreign and the fund does not neutralise it; else none. The
+ * dollar's range moves a figure as the dollar's only where it is the dollar.
+ */
+function a03CurrencyOf(spec: Spec, rec: FundRecord, exposure: Pick<ExposureRecord, "currency"> | undefined): string | null {
+  const ic = spec.fund.indexCurrency;
+  if (ic?.moves === "index") return ic.code;
+  if (ic) {
+    switch (ic.line) {
+      case "known":
+      case "candidate":
+        return spec.currency?.code ?? null;
+      case "not-said":
+        return null;
+      default:
+        return assertNever(ic.line);
+    }
+  }
+  if (spec.market.returnIn === "instrument") return spec.currency?.code ?? isoCurrency(rec.currency);
+  return rec.hedged !== true && exposure && !isShekel(exposure.currency) ? exposure.currency : null;
 }
 
 /**
  * The same as a figure, with what its run reads (F-65): `dollarChange` is the A-03 figure the run is at (P-02's bound), listed where the
- * fund moves with the dollar (a hedged fund's run does not read it, F-04).
+ * dollar is the currency A-03 moves in its run (`a03CurrencyOf`; a hedged fund's run does not read it, F-04); beside it, for a fund bought in another currency than its
+ * index's that moves with the index's, the currency it is bought in held still (F-94: its A-03 at 0, F-94 stating it); on the stand-in of a
+ * line not said, whose conversion follows the index's currency, the currency its gain is measured against held still, only where its figure
+ * is on the reading that holds it still.
  */
 export function pairValueFigure(a: PairValueArgs & { about: string; dollarChange?: SiteValue | null }): SiteValue | null {
   const r = pairRun(a);
   if (!r) return null;
-  const extra: Record<string, SiteValue> = a.dollarChange && movesWithDollar(r.ctx, r.rec) ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
+  const extra: Record<string, SiteValue> = a.dollarChange && a03CurrencyOf(r.spec, r.rec, exposureOf(r.ctx, r.rec)) === "USD" ? { [copy.kinds.dollarChangeInput]: a.dollarChange } : {};
+  const ic = r.spec.fund.indexCurrency;
+  // a line not said runs in its index's currency, so a currency is held still only on the reading of TXF OQ34 that holds one, the one its
+  // gain is measured against, and only where the figure is on that reading (`DenominationCautiousLabel.taken`); a candidate line in another
+  // currency holds its own still in its run, as a known line does
+  const heldTaken = r.row.run.labels.some((l) => l.code === "cautious" && l.denomination !== undefined && l.taken === "line");
+  if (a.dollarChange && ic?.moves === "index") {
+    // the currency it is bought in, by name where the person said it; not said, on the stand-in or a candidate line, the words name none
+    const held = ((): { input: string; about: string } | null => {
+      switch (ic.line) {
+        case "known": {
+          const word = r.spec.currency ? currencyWord(r.spec.currency.code) : null;
+          return word ? { input: copy.kinds.heldStillInput(word), about: copy.kinds.heldStillAbout(word) } : copy.kinds.heldStillNotSaid;
+        }
+        case "candidate":
+          return copy.kinds.heldStillNotSaid;
+        // on the stand-in its conversion follows the index's currency, and only its tax index holds still
+        case "not-said":
+          return heldTaken ? copy.kinds.heldTaxIndexNotSaid : null;
+        default:
+          return assertNever(ic.line);
+      }
+    })();
+    if (held) extra[held.input] = computed(0, "pct_per_year", "F-94", {}, { today: r.ctx.bundle.today, about: held.about });
+  }
   return valueFigure(r.ctx, r.row, { house: a.providerId, fund: a.fundId, spec: r.spec, row: r.row }, a.about, extra);
 }
 
@@ -2246,8 +2463,12 @@ export interface KindMoney {
   /** Value left on a steady dollar with the shortfall the reports give. */
   unhedged: number;
   hedged: number;
-  /** The same two as figures (F-65), with what their runs read: the figures F-95's sentence is worked out from. */
-  figures: { unhedged: SiteValue; hedged: SiteValue };
+  /**
+   * The same two as figures (F-65), with what their runs read, and the unhedged pair's with the dollar a point down and a point up (`down`,
+   * `up`): the figures F-95's sentence is worked out from. A pick bought in another currency than its index's, or abroad not sure where,
+   * is run a point from 0 on F-65's cautious tax index, whose doubt those two carry.
+   */
+  figures: { unhedged: SiteValue; hedged: SiteValue; down: SiteValue; up: SiteValue };
   /** What a point a year is worth in value left: of the dollar, either way from 0, and of the hedged fund's shortfall, either way from the reports (F-95). */
   worth: { low: number; high: number };
   /** The share of a difference between the two that goes to tax (F-95), in percent, with the four figures it is worked out from; null where
@@ -2257,15 +2478,16 @@ export interface KindMoney {
 
 /** F-95's sentence on the plan, over two pairs, one of each kind. */
 export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; providerId: string }; hedged: { fundId: string; providerId: string } }): KindMoney | null {
-  const u = (fx: number) => pairValue({ ...a, ...a.unhedged, fxChange: fx });
-  const figure = (p: { fundId: string; providerId: string }) => {
+  // a point either way from 0 is an A-03 the run is at, which its figure lists as it lists P-02's bound (F-94)
+  const step = (fx: number) => computed(fx, "pct_per_year", "F-95", {}, { today: a.bundle.today, about: copy.dollar.pointStepAbout(fx > 0) });
+  const figure = (p: { fundId: string; providerId: string }, fxChange = 0) => {
     const rec = a.bundle.funds.find((f) => f.id === p.fundId);
-    return pairValueFigure({ ...a, ...p, fxChange: 0, about: rec ? nameOf(rec) : p.fundId });
+    return pairValueFigure({ ...a, ...p, fxChange, about: rec ? nameOf(rec) : p.fundId, ...(fxChange !== 0 ? { dollarChange: step(fxChange) } : {}) });
   };
-  const uFig = figure(a.unhedged), hFig = figure(a.hedged);
-  const u0 = (uFig?.value as number | undefined) ?? null, uDown = u(-1), uUp = u(1);
+  const uFig = figure(a.unhedged), hFig = figure(a.hedged), downFig = figure(a.unhedged, -1), upFig = figure(a.unhedged, 1);
+  const u0 = (uFig?.value as number | undefined) ?? null, uDown = (downFig?.value as number | undefined) ?? null, uUp = (upFig?.value as number | undefined) ?? null;
   const h0 = (hFig?.value as number | undefined) ?? null;
-  if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig) return null;
+  if (u0 === null || uDown === null || uUp === null || h0 === null || !uFig || !hFig || !downFig || !upFig) return null;
   const steps = [u0 - uDown, uUp - u0];
   const rec = a.bundle.funds.find((f) => f.id === a.hedged.fundId);
   const reported = rec ? comparedGapOf(rec) : null;
@@ -2278,7 +2500,7 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
     if (less !== null) steps.push(less - h0);
   }
   // tax on a difference: the unhedged pair with the dollar a point up and a point down
-  const at = (fx: number) => pairCosts({ ...a, ...a.unhedged, fundId: a.unhedged.fundId, providerId: a.unhedged.providerId, assumptions: { ...a.assumptions, fxChange: fx } });
+  const at = (fx: number) => pairCosts({ ...a, ...a.unhedged, fxChange: fx });
   const cDown = at(-1), cUp = at(1);
   const leftGap = cDown && cUp ? (cUp.left.value as number) - (cDown.left.value as number) : 0;
   const taxGap = cDown && cUp ? (cUp.tax.value as number) - (cDown.tax.value as number) : 0;
@@ -2287,7 +2509,7 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
     cDown && cUp && leftGap + taxGap > 0 && taxGap > 0
       ? computed(Math.round((taxGap / (leftGap + taxGap)) * 100), "pct", "F-95", { [w.leftDown]: cDown.left, [w.leftUp]: cUp.left, [w.taxDown]: cDown.tax, [w.taxUp]: cUp.tax }, { today: a.bundle.today, about: copy.dollar.taxAbout })
       : null;
-  return { unhedged: u0, hedged: h0, figures: { unhedged: uFig, hedged: hFig }, worth: { low: Math.min(...steps), high: Math.max(...steps) }, taxShare };
+  return { unhedged: u0, hedged: h0, figures: { unhedged: uFig, hedged: hFig, down: downFig, up: upFig }, worth: { low: Math.min(...steps), high: Math.max(...steps) }, taxShare };
 }
 
 /** P-01 as the page reads it: the share of the larger value below which two pairs are a tie (F-80). */
