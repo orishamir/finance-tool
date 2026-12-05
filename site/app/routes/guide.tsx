@@ -28,9 +28,12 @@ import { abroadView } from "../lib/abroad";
 import { feeYear, ruleFigure, type SiteValue } from "../lib/value";
 import { generalOnly, isGeneral } from "../lib/scope";
 import { productOffered } from "../lib/fee-deal/offers/offer";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 const providentIds = ["kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
 const isProvidentFamily = (id: string) => providentIds.includes(id);
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader({ params }: Route.LoaderArgs) {
   // a product whose guide is part of another's (D123) has no page of its own

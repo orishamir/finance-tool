@@ -108,10 +108,10 @@ export function GovernmentBondVisual({ data, today, question }: VisualProps) {
               <Num value={v.price} />
             </Stat>
             <Stat label={copy.bond.figures.change}>
-              <Num value={v.change} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />
+              <Num value={v.change} display={(n) => fmt.signedPct(n, { upTo: 1 })} />
             </Stat>
             <Stat label={copy.bond.figures.makam} tone="alt">
-              <Num value={v.makam} display={(n) => fmt.signedPct(Math.round(n * 10) / 10)} />
+              <Num value={v.makam} display={(n) => fmt.signedPct(n, { upTo: 1 })} />
             </Stat>
           </StatRow>
           <GainBars

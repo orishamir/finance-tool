@@ -38,7 +38,7 @@ export function KerenHishtalmutVisual(props: VisualProps) {
  */
 const partText = (sign: 1 | -1 | 0, compact: boolean) => (v: number) => {
   const n = Math.abs(v);
-  if (sign === 0) return compact ? fmt.number(Math.round(n)) : fmt.nisWhole(n);
+  if (sign === 0) return compact ? fmt.decimals(n, 0, { isolate: false }) : fmt.nisWhole(n);
   return compact ? fmt.signedNumber(sign * n, 0) : fmt.signedNisWhole(sign * n);
 };
 
@@ -533,7 +533,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
       <div className="flex flex-col gap-3">
         {slice && leftValue && ownValue && paidShown && (
           <StatRow cols={2}>
-            <StatTile label={<>{head.at} <InputSlot><bdi>{shownYear}</bdi></InputSlot></>} size="figure" note={<span>{head.times.before} <Num value={ratioOf([story.bar.left, leftValue], [paidShown.name, paidShown.value], "F-96", { today, about: story.about.times })} display={(v) => fmt.number(Math.round(Number(v) * 10) / 10)} /> {isEmployee ? head.times.afterBoth : head.times.after} (<Num value={paidShown.value} display={fmt.nisWhole} />)</span>}>
+            <StatTile label={<>{head.at} <InputSlot><bdi>{shownYear}</bdi></InputSlot></>} size="figure" note={<span>{head.times.before} <Num value={ratioOf([story.bar.left, leftValue], [paidShown.name, paidShown.value], "F-96", { today, about: story.about.times })} display={(v) => fmt.decimals(Number(v), { upTo: 1 }, { isolate: false })} /> {isEmployee ? head.times.afterBoth : head.times.after} (<Num value={paidShown.value} display={fmt.nisWhole} />)</span>}>
               <Num value={leftValue} display={fmt.nisWhole} />
             </StatTile>
             {secondCard}
@@ -548,7 +548,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
           axis={story.yearName}
           valueAxis={story.chartLine}
           {...(stripNote ? { note: stripNote } : {})}
-          amount={(net, isPicked) => (isPicked ? fmt.number(Math.round(net / 100) / 10) : fmt.number(Math.round(net / 1000)))}
+          amount={(net, isPicked) => fmt.decimals(net / 1000, isPicked ? { upTo: 1 } : 0, { isolate: false })}
           before={
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[1px] bg-chart-pile-tax" />

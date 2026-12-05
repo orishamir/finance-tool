@@ -4,7 +4,10 @@ import { limitedBondFund as copy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { End, Compare, Risks, Tax, What, Who, termIds } from "../content/guide/limited-bond-fund";
 import { ProseGuide } from "../components/guide/prose-guide";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { proseGuideData } = await import("../lib/prose-guide.server");

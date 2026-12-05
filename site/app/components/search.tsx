@@ -2,27 +2,14 @@
 // or on the first page is itself the field, and the results open under it. One body for both. The field is in every page's
 // first view; the matching and the results list (search-results.tsx) are a script of their own, fetched while the page hydrates
 // (entry.client.tsx) or, should that fail, when a search opens, so a page shows itself without waiting for them.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { search as searchCopy, site } from "../copy";
-import type { SearchEntry, SearchTexts } from "../lib/search";
+import { readyValue, searchIndexFile, searchTextsFile, type FileFetch, type FileLoad, type SearchEntry, type SearchTexts } from "../lib/search-files";
 import { IconClose, IconSearch } from "./icons";
 import { Sheet } from "./Sheet";
-import { cx, SearchField } from "./kit";
+import { Button, cx, SearchField } from "./kit";
 import { MQ, useMedia } from "../lib/hooks";
-
-let indexPromise: Promise<SearchEntry[]> | null = null;
-function loadIndex(): Promise<SearchEntry[]> {
-  if (!indexPromise) indexPromise = fetch(`${import.meta.env.BASE_URL}search-index.json`).then((r) => r.json() as Promise<SearchEntry[]>);
-  return indexPromise;
-}
-
-/** The second file (rule texts, term meanings, parameter rationales), fetched after the index; a failure leaves the name search as it is. */
-let textsPromise: Promise<SearchTexts> | null = null;
-function loadTexts(): Promise<SearchTexts> {
-  if (!textsPromise) textsPromise = loadIndex().then(() => fetch(`${import.meta.env.BASE_URL}search-texts.json`).then((r) => r.json() as Promise<SearchTexts>));
-  return textsPromise;
-}
 
 /** A module fetched once, at its first need, and kept; a failed fetch (the connection dropped) is tried again at the next need. */
 function lazyModule<T>(load: () => Promise<T>): { now: () => T | null; get: () => Promise<T> } {
@@ -47,7 +34,7 @@ const results = lazyModule(() => import("./search-results"));
 /** Starts fetching the results code and the index: on a pointer down or a focus on a search, before its tap opens it. */
 export function preloadSearch(): void {
   results.get().catch(() => undefined);
-  loadIndex().catch(() => undefined);
+  void searchIndexFile.start();
 }
 
 /** A lazy module once `active` is true (null until it is in). */
@@ -72,27 +59,49 @@ function saveData(): boolean {
   return Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 }
 
+/** Where a file's fetch stands, starting it once `active` is true (again, after a failure, each time `active` turns true). */
+function useFile<T>(file: FileFetch<T>, active: boolean): FileLoad<T> {
+  // the server never fetches, so its snapshot is the one the browser starts from
+  const load = useSyncExternalStore(file.watch, file.now, file.now);
+  useEffect(() => {
+    if (active) void file.start();
+  }, [file, active]);
+  return load;
+}
+
+/** Fetches whichever of the two files failed, the index first. */
+function retrySearch(): void {
+  if (searchIndexFile.now().kind === "failed") void searchIndexFile.start();
+  else if (searchTextsFile.now().kind === "failed") void searchTextsFile.start();
+}
+
 /** The index once `active` is true (it is fetched at the first need, then kept), and the texts right after it. */
-export function useSearchIndex(active: boolean, text: string): { index: SearchEntry[] | null; texts: SearchTexts | null } {
-  const [index, setIndex] = useState<SearchEntry[] | null>(null);
-  const [texts, setTexts] = useState<SearchTexts | null>(null);
+export function useSearchIndex(active: boolean, text: string): { index: FileLoad<SearchEntry[]>; texts: FileLoad<SearchTexts>; retry: () => void } {
+  const index = useFile(searchIndexFile, active);
   const m = useLazy(matching, active);
-  useEffect(() => {
-    if (!active) return;
-    loadIndex().then(setIndex).catch(() => setIndex([]));
-  }, [active]);
-  const wantTexts = active && index !== null && m !== null && (!saveData() || m.contentWords(m.normalize(text)).length >= 2);
-  useEffect(() => {
-    if (!wantTexts) return;
-    loadTexts().then(setTexts).catch(() => undefined);
-  }, [wantTexts]);
-  return { index, texts };
+  const wantTexts = active && index.kind === "ready" && m !== null && (!saveData() || m.contentWords(m.normalize(text)).length >= 2);
+  const texts = useFile(searchTextsFile, wantTexts);
+  return { index, texts, retry: retrySearch };
+}
+
+/** A file of the search that failed to come: a plain line that says which, and a button that fetches it again. */
+export function SearchFailed({ which, retry }: { which: "index" | "texts"; retry: () => void }): ReactNode {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <p role="status" className="text-sm">
+        {which === "index" ? searchCopy.failed : searchCopy.textsFailed}
+      </p>
+      <Button variant="quiet" flush size="sm" onClick={retry}>
+        {searchCopy.retry}
+      </Button>
+    </div>
+  );
 }
 
 /** The results code once `active`, and what the text finds with it. */
-function useFound(active: boolean, index: SearchEntry[] | null, texts: SearchTexts | null, text: string) {
+function useFound(active: boolean, index: FileLoad<SearchEntry[]>, texts: FileLoad<SearchTexts>, text: string) {
   const r = useLazy(results, active);
-  const found = useMemo(() => (r ? r.findHits(index, texts, text) : null), [r, index, texts, text]);
+  const found = useMemo(() => (r ? r.findHits(readyValue(index), readyValue(texts), text) : null), [r, index, texts, text]);
   return { r, found, hits: found?.hits ?? [] };
 }
 
@@ -107,13 +116,29 @@ function Waiting({ text }: { text: string }) {
   return null;
 }
 
+/**
+ * What a search shows under its field: that the index failed, with its retry, in place of any answer (an index that is not in finds
+ * nothing, and "nothing found" would be wrong); otherwise the results, under a line that the texts failed when they did; or, while the
+ * results code is on its way, the hint. Exported for its test.
+ */
+export function SearchAnswer({ text, setText, index, texts, retry, results: r, found }: { text: string; setText: (t: string) => void; index: FileLoad<SearchEntry[]>; texts: FileLoad<SearchTexts>; retry: () => void; results: typeof import("./search-results") | null; found: import("./search-results").Found | null }): ReactNode {
+  if (index.kind === "failed") return <SearchFailed which="index" retry={retry} />;
+  if (!r || !found) return <Waiting text={text} />;
+  return (
+    <>
+      {texts.kind === "failed" && <SearchFailed which="texts" retry={retry} />}
+      <r.SearchBody text={text} setText={setText} found={found} />
+    </>
+  );
+}
+
 /** The phone search: a bottom sheet with its own field. */
 export function SearchSheet({ open, onClose, anchor, seed }: { open: boolean; onClose: () => void; anchor: HTMLElement | null; seed: string }) {
   const id = useId();
   const [text, setText] = useState(seed);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { index, texts } = useSearchIndex(open, text);
+  const { index, texts, retry } = useSearchIndex(open, text);
   const { r, found, hits } = useFound(open, index, texts, text);
   // each opening, and each new seed, starts the field from the seed
   const [seeded, setSeeded] = useState({ seed, open });
@@ -141,7 +166,7 @@ export function SearchSheet({ open, onClose, anchor, seed }: { open: boolean; on
         </h2>
         <SearchField label={searchCopy.label} labelHidden inputRef={inputRef} value={text} onChange={(v) => setText(v)} placeholder={site.searchPlaceholder} clearLabel={searchCopy.clear} />
       </form>
-      {r && found ? <r.SearchBody text={text} setText={setText} found={found} /> : <Waiting text={text} />}
+      <SearchAnswer text={text} setText={setText} index={index} texts={texts} retry={retry} results={r} found={found} />
     </Sheet>
   );
 }
@@ -163,7 +188,7 @@ export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: str
   const panelId = useId();
   const navigate = useNavigate();
   const location = useLocation();
-  const { index, texts } = useSearchIndex(open && desktop, text);
+  const { index, texts, retry } = useSearchIndex(open && desktop, text);
   const { r, found, hits } = useFound(open && desktop, index, texts, text);
   // a move to another page or place closes the results
   const place = `${location.pathname}${location.hash}`;
@@ -259,8 +284,8 @@ export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: str
         </div>
       </form>
       {panelOpen && (
-        <div id={panelId} className="absolute inset-e-0 top-full mt-2 z-(--z-popover) w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-4 flex flex-col gap-3">
-          {r && found ? <r.SearchBody text={text} setText={setText} found={found} /> : <Waiting text={text} />}
+        <div id={panelId} className="absolute inset-e-0 top-full mt-2 z-(--z-popover) w-[min(30rem,calc(100vw-2rem))] max-h-[70dvh] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-lg p-4 flex flex-col gap-3">
+          <SearchAnswer text={text} setText={setText} index={index} texts={texts} retry={retry} results={r} found={found} />
         </div>
       )}
     </div>

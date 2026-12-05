@@ -9,6 +9,9 @@ import { pageMeta } from "../lib/page-meta";
 import { PageShell } from "../components/shell";
 import { PageHead, TextLink } from "../components/kit";
 import { shelfIds, type ShelfId } from "../lib/rule-shelves";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export function loader({ params }: Route.LoaderArgs) {
   const shelf = params.shelf as ShelfId;

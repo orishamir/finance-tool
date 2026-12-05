@@ -24,7 +24,7 @@ export function AbroadYears({ v }: { v: SiteValue }) {
 /** A number in digits, the line's own words around it (an age, "פי 3"); a half as "½" ("59½"). */
 export function AbroadFigure({ v }: { v: SiteValue }) {
   const n = numberOf(v);
-  const text = n % 1 === 0.5 ? `${fmt.number(Math.floor(n))}½` : fmt.number(n);
+  const text = n % 1 === 0.5 ? `${fmt.number(n - 0.5)}½` : fmt.number(n);
   return <Num value={{ ...v, written: text }} display={text} />;
 }
 

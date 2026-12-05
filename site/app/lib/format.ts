@@ -184,8 +184,9 @@ export const fmt = {
   nisRough: (v: number) => {
     const a = Math.abs(v);
     const unit = a >= 100 ? 10 ** (Math.floor(Math.log10(a)) - 1) : 1;
-    const rough = Math.round(v / unit) * unit;
-    return `\u2067${Math.abs(rough) >= 1e4 ? fmt.compactNis(Math.round(v / 1e3) * 1e3) : fmt.nisWhole(rough)}\u2069`;
+    // rounded on the size, the sign put back after: a half rounds away from zero on both sides, as Intl rounds every other figure
+    const rough = Math.sign(v) * Math.round(a / unit) * unit;
+    return `\u2067${Math.abs(rough) >= 1e4 ? fmt.compactNis(Math.sign(v) * Math.round(a / 1e3) * 1e3) : fmt.nisWhole(rough)}\u2069`;
   },
   /** A shekel amount in billions, always with two decimals: `19.14 מיליארד ₪`. */
   nisBillions,

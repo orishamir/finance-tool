@@ -1,6 +1,6 @@
 // The search index (architecture 3.5): built at build time over wrapper names, the regulator's fund names
 // and the glossary terms, and served as a static file the search sheet fetches once.
-import type { SearchEntry } from "../lib/search";
+import type { SearchEntry } from "../lib/search-files";
 import { companyPath, documentsPath, guideFolds, guidePath, rulesPath, trackBrowserPath, trackPath } from "../lib/site-paths";
 
 /** Each page's own list of the terms its content ships, by page id. */

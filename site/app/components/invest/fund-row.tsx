@@ -117,7 +117,7 @@ export const gapToPick = (name: string, value: SiteValue, pick: PickSide, today:
 /** A priced row's figure: its difference from the pair in the receipt, signed, + or −, not in words. */
 export function gapCell(gap: SiteValue) {
   const n = typeof gap.value === "number" ? gap.value : 0;
-  return figureCell(null, <Num animate value={gap} display={(v) => (Math.round(v) === 0 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n);
+  return figureCell(null, <Num animate value={gap} display={(v) => (Math.abs(v) < 0.5 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n);
 }
 
 /** A row of the other kind's figure: its difference over the dollar's range, in place of one amount; what the range is, the head of those rows says. */

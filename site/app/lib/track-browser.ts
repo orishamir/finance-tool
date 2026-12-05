@@ -396,6 +396,6 @@ export function tracksPhrase(k: number): string {
 
 /** An amount in NIS millions as the page writes it: "19.14 מיליארד ₪" from a thousand million up (`fmt.nisBillions`), else "850 מיליון ₪". */
 export function assetsText(millions: number): string {
-  return millions >= 1000 ? fmt.nisBillions(millions * 1e6) : `${fmt.number(Math.round(millions))} ${t.assets.million}`;
+  return millions >= 1000 ? fmt.nisBillions(millions * 1e6) : `${fmt.decimals(millions, 0, { isolate: false })} ${t.assets.million}`;
 }
 

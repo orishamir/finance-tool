@@ -5,6 +5,9 @@ import { r3transfer as copy, site } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { Breadcrumb, PageShell } from "../components/shell";
 import { TransferPanel } from "../components/transfer/panel";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { exportSiteInfo, loadParameters, today } = await import("../lib/data.server");

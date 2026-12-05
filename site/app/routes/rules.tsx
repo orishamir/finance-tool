@@ -11,7 +11,8 @@ import { rulesFront as copy, scopeWords, sourceBlock, system, topicName } from "
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
 import { StrengthLabel, type RuleUses } from "../components/provenance";
 import { RuleCard, RuleDetail, SlottedText, TopMatch } from "../components/provenance-sheets";
-import { useSearchIndex } from "../components/search";
+import { SearchFailed, useSearchIndex } from "../components/search";
+import { readyValue } from "../lib/search-files";
 import { PageShell } from "../components/shell";
 import { Sheet } from "../components/Sheet";
 import { IconAll, IconArrowBack, IconChevronDown, IconLock } from "../components/icons";
@@ -29,12 +30,15 @@ import { moveAddress, useAddressSearch, useHash } from "../lib/address";
 import { hashId } from "../lib/address-hash";
 import type { RuleRecord } from "@finance-tool/schema";
 import type { RuleHead } from "../lib/rule-card-file";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 /** A rule's title for a list: the record's Hebrew title or text; never the English working title (the topic's Hebrew name stands in). */
 function listTitle(r: Parameters<typeof ruleTitle>[0] & { il_finance_file: string }, slots: SlotSource): string {
   const t = ruleTitle(r, slots);
   return t.english ? topicName(r.il_finance_file) : t.text;
 }
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { loadChecklistRows, loadPinnedRules, loadPublishersHe, loadRules, loadProducts, today } = await import("../lib/data.server");
@@ -392,7 +396,9 @@ export default function Rules() {
 
   // ---- what a search found
   const claim = filters.q.trim();
-  const { index, texts } = useSearchIndex(focused || !!claim, claim);
+  const { index: indexLoad, texts: textsLoad, retry: retrySearch } = useSearchIndex(focused || !!claim, claim);
+  const index = readyValue(indexLoad);
+  const texts = readyValue(textsLoad);
   const found = useMemo(() => {
     if (!claim || !index) return null;
     let hits = searchEntries(index, claim, texts).filter((h) => isRuleKind(h.entry.kind));
@@ -668,8 +674,9 @@ export default function Rules() {
                 }
               />
               <div id={panelId("claim")} role="tabpanel" aria-labelledby={tabId("claim", claimTab)} className="flex flex-col gap-4 min-w-0">
+                {claim && textsLoad.kind === "failed" && <SearchFailed which="texts" retry={retrySearch} />}
                 {!found && !idHit ? (
-                  <RecordsStatus broken={false} />
+                  indexLoad.kind === "failed" ? <SearchFailed which="index" retry={retrySearch} /> : <RecordsStatus broken={false} />
                 ) : nothing ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-sm text-muted-foreground" role="status">{copy.claim.nothing}</p>
