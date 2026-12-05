@@ -12,6 +12,7 @@ import { feesOffered } from "./offers/offer";
 import type { ProductFacts } from "./offers/rules";
 import { CAPACITY } from "./offers/capacity";
 import { linkText, openQueryLink, queryD, queryLink, throughLink } from "./link-fixtures";
+import { storeOver } from "../edge";
 
 const src: Sourced = { url: "https://www.example.org/tariff.pdf", title: "Tariff", publisher: "Bank", strength: "institution", checked: "2026-10-01", effectiveFrom: "2026-01-01" };
 
@@ -294,9 +295,9 @@ describe("the saved deals", () => {
     expect(m.skipped).toBe(1);
     const store = new Map<string, string>();
     const s = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
-    expect(writeSideStores(s, m.merged)).toBe(true);
+    expect(writeSideStores(storeOver(s), m.merged)).toBe(true);
     expect(JSON.parse(store.get(DEALS_KEY)!).version).toBe(1);
-    expect(readSideStores(s).deals).toEqual(m.merged.deals);
+    expect(readSideStores(storeOver(s)).deals).toEqual(m.merged.deals);
   });
   it("is kept under the key the device already holds, whatever the page's address, so the deals a person saved still open", () => {
     expect(DEALS_KEY).toBe("mekor.v2.fee-deals");

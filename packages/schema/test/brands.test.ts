@@ -37,6 +37,20 @@ describe("the units' brands (packages/schema/src/brands.ts)", () => {
     expect(parseIsoDate("2026-1-05").ok).toBe(false);
   });
 
+  it("read a year below 100 as written, not as a year of the 1900s", () => {
+    expect(parseIsoDate("0099-12-31")).toEqual({ ok: true, value: "0099-12-31" });
+    expect(parseIsoDate("0000-02-29")).toEqual({ ok: true, value: "0000-02-29" });
+    // 1900 had no 29 February, and neither had the year 1
+    expect(parseIsoDate("0001-02-29").ok).toBe(false);
+  });
+
+  it("check a number the code worked out at birth: a NaN or an infinity panics rather than becoming a percent, a fraction or a rate", () => {
+    expect(() => asPercent(Number.NaN)).toThrow(/finite/);
+    expect(() => asFraction(Number.POSITIVE_INFINITY)).toThrow(/finite/);
+    expect(() => perYear(Number.NaN)).toThrow(/finite/);
+    expect(() => isoDateOn(new Date("not a date"))).toThrow(/Invalid Date/);
+  });
+
   it("read a currency's code as ISO 4217, the shekel's NIS as ILS, and refuse what is not three letters", () => {
     expect(parseCurrency("usd")).toEqual({ ok: true, value: "USD" });
     expect(parseCurrency("NIS")).toEqual({ ok: true, value: "ILS" });

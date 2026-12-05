@@ -11,8 +11,8 @@
 // The export file (`StateFile`) is this document with a header; the import checks it before anything changes.
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { mapResult, parseJson, valueObject, type Result, type ValueObject, type WrapperId } from "@finance-tool/schema";
-import { readStorage, removeStorage, storeOf, writeStorage } from "./edge";
+import { mapResult, parseJson, valueObject, type Result, type Thrown, type ValueObject, type WrapperId } from "@finance-tool/schema";
+import { storeOf, storeOver, type Store } from "./edge";
 import type { CustomIndex } from "./invest";
 import { parseIndexPlace, parsePublisher } from "./index-region";
 import { validCustomBrokers, validCustomFunds, type CustomBroker, type CustomFund, type SavedFund } from "./custom-entries";
@@ -378,9 +378,7 @@ export interface Snapshot {
   external: number;
 }
 
-type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
-
-let storage: Storage | null | undefined;
+let storage: Store | null | undefined;
 let snap: Snapshot = { status: "loading", ready: false, saved: true, state: emptyState(), external: 0 };
 /** With storage unavailable the state still crosses pages within the visit. */
 let memory: StateV3 | null = null;
@@ -393,7 +391,7 @@ let edited = false;
 let listening = false;
 const listeners = new Set<() => void>();
 
-function theStorage(): Storage | null {
+function theStorage(): Store | null {
   if (storage !== undefined) return storage;
   const local = storeOf("local");
   storage = local.ok ? local.value : null;
@@ -401,8 +399,8 @@ function theStorage(): Storage | null {
 }
 
 /** For tests: replaces the device storage and forgets everything read. */
-export function resetStore(s?: Storage | null) {
-  storage = s === undefined ? undefined : s;
+export function resetStore(s?: Parameters<typeof storeOver>[0] | null) {
+  storage = s === undefined || s === null ? s : storeOver(s);
   snap = { status: "loading", ready: false, saved: true, state: emptyState(), external: 0 };
   memory = null;
   readOnly = false;
@@ -439,8 +437,8 @@ export function useStateStore(): Snapshot {
 }
 
 /** What the store keeps under `key`: nothing, text that is not JSON (no `value`), or the JSON; or why the store can't be read. */
-function readJson(s: Storage, key: string): Result<{ present: boolean; value?: unknown }, Error> {
-  return mapResult(readStorage(s, key), (raw) => {
+function readJson(s: Store, key: string): Result<{ present: boolean; value?: unknown }, Thrown> {
+  return mapResult(s.get(key), (raw) => {
     if (raw === null) return { present: false };
     const v = parseJson(raw);
     return v.ok ? { present: true, value: v.value } : { present: true };
@@ -448,7 +446,7 @@ function readJson(s: Storage, key: string): Result<{ present: boolean; value?: u
 }
 
 /** Removes the v1 keys once the document that replaces them is written: whether the store let it. */
-const removeV1Keys = (s: Storage): boolean => [V1_INPUTS, V1_GOALS, V1_UNCAT].every((k) => removeStorage(s, k).ok);
+const removeV1Keys = (s: Store): boolean => [V1_INPUTS, V1_GOALS, V1_UNCAT].every((k) => s.remove(k).ok);
 
 function listen() {
   if (listening || typeof window === "undefined") return;
@@ -520,7 +518,7 @@ export function ensureLoaded(): Snapshot {
     const migrated = migrateV1({ inputs: inputs.value.value, goals: goals.value.value, uncatalogued: uncat.value.value });
     if (migrated) {
       // the v1 keys are removed only after the document is written
-      if (writeStorage(s, STATE_KEY, JSON.stringify(migrated)).ok && removeV1Keys(s)) set({ ready: true, status: "ok", state: migrated });
+      if (s.set(STATE_KEY, JSON.stringify(migrated)).ok && removeV1Keys(s)) set({ ready: true, status: "ok", state: migrated });
       else {
         set({ ready: true, status: "unavailable", saved: false, state: migrated });
         memory = migrated;
@@ -549,7 +547,7 @@ export function flush(force = false): boolean {
     if (snap.saved) set({ saved: false });
     return false;
   }
-  if (writeStorage(s, STATE_KEY, JSON.stringify(snap.state)).ok && removeV1Keys(s)) {
+  if (s.set(STATE_KEY, JSON.stringify(snap.state)).ok && removeV1Keys(s)) {
     if (!snap.saved) set({ saved: true });
     if (edited) askToKeepStorage();
     return true;
@@ -796,11 +794,11 @@ export function nextExportName(date = isoToday(), remember = true): string {
   const s = theStorage();
   if (!s) return exportFileName(date, 1);
   // the counter is a convenience: a store that can't be read or written counts from 1
-  const raw = readStorage(s, EXPORTS_KEY);
+  const raw = s.get(EXPORTS_KEY);
   const json = raw.ok && raw.value ? parseJson(raw.value) : null;
   const rec = json?.ok === true ? exportCount.safeParse(json.value) : null;
   const n = rec?.success === true && rec.data.date === date ? rec.data.n + 1 : 1;
-  if (remember) writeStorage(s, EXPORTS_KEY, JSON.stringify({ date, n }));
+  if (remember) s.set(EXPORTS_KEY, JSON.stringify({ date, n }));
   return exportFileName(date, n);
 }
 
@@ -966,11 +964,11 @@ export function applySideImport(file: SideStores | null, mode: "add" | "replace"
   if (file && st) {
     // "add" records what it added (on top of earlier imports); "replace" makes the file's items the device's own, untagged like holdings
     // the record is a convenience: a store that refuses it leaves the side items to the undo
-    if (mode === "replace") removeStorage(st, IMPORTED_SIDE_KEY);
+    if (mode === "replace") st.remove(IMPORTED_SIDE_KEY);
     else if (sideTotal(r.addedItems) > 0) {
       const prev = readImportedSide(st);
       const all = mergeSide(prev, r.addedItems, "add").merged;
-      writeStorage(st, IMPORTED_SIDE_KEY, JSON.stringify(all));
+      st.set(IMPORTED_SIDE_KEY, JSON.stringify(all));
     }
   }
   return { ...r, written };

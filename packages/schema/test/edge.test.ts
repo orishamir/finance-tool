@@ -6,7 +6,9 @@ describe("the edges that read text (packages/schema/src/edge.ts)", () => {
     expect(parseJson('{"a":[1,null]}')).toEqual({ ok: true, value: { a: [1, null] } });
     const broken = parseJson('{"a":');
     expect(broken.ok).toBe(false);
-    expect(!broken.ok && broken.error).toBeInstanceOf(SyntaxError);
+    expect(!broken.ok && broken.error.name).toBe("SyntaxError");
+    // the failure is plain data: a copy to the worker reads the same
+    expect(structuredClone(broken)).toEqual(broken);
   });
 
   it("read an absolute address, and refuse a relative one or none", () => {
@@ -31,8 +33,8 @@ describe("the edges that read text (packages/schema/src/edge.ts)", () => {
     const thrown = await settled((): Promise<number> => {
       throw new TypeError("not a function");
     });
-    expect(!thrown.ok && thrown.error).toBeInstanceOf(TypeError);
+    expect(!thrown.ok && thrown.error).toEqual({ name: "TypeError", message: "not a function" });
     const odd = await settled(() => Promise.reject("words"));
-    expect(!odd.ok && odd.error.message).toBe("words");
+    expect(!odd.ok && odd.error).toEqual({ name: "thrown", message: "words" });
   });
 });

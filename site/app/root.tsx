@@ -11,7 +11,7 @@ import { pagePreview, site, system } from "./copy";
 import { pageMeta, type MetaPlace } from "./lib/page-meta";
 import { useIsoLayoutEffect } from "./lib/hooks";
 import { hashId } from "./lib/address-hash";
-import { readStorage, storeOf, writeStorage } from "./lib/edge";
+import { storeOf } from "./lib/edge";
 import { andThen, parseJson } from "@finance-tool/schema";
 import { z } from "zod";
 import { keepDataOnSamePath } from "./lib/revalidate";
@@ -54,7 +54,7 @@ const SCROLL_KEY = "mekor.scroll";
 const keptPositions = z.record(z.string(), z.number());
 const positions: Record<string, number> = {};
 // private mode, or text that is not JSON: positions then live only until reload
-const keptText = andThen(storeOf("session"), (s) => readStorage(s, SCROLL_KEY));
+const keptText = andThen(storeOf("session"), (s) => s.get(SCROLL_KEY));
 const keptJson = keptText.ok ? parseJson(keptText.value ?? "{}") : null;
 const kept = keptJson?.ok === true ? keptPositions.safeParse(keptJson.value) : null;
 if (kept?.success === true) Object.assign(positions, kept.data);
@@ -62,7 +62,7 @@ const persist = () => {
   const keys = Object.keys(positions);
   for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete positions[k];
   // as above: a tab that keeps nothing keeps the positions until reload
-  andThen(storeOf("session"), (s) => writeStorage(s, SCROLL_KEY, JSON.stringify(positions)));
+  andThen(storeOf("session"), (s) => s.set(SCROLL_KEY, JSON.stringify(positions)));
 };
 
 /**

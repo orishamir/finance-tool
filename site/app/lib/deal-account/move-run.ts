@@ -5,7 +5,7 @@
 // that cannot become a deal stays in the saved state, and the indices page says which and why.
 import { andThen, parseJson } from "@finance-tool/schema";
 import { useEffect, useState } from "react";
-import { readStorage, storeOf } from "../edge";
+import { storeOf } from "../edge";
 import type { CustomBroker } from "../custom-entries";
 import { DEALS_KEY, dealStore, parseDeals } from "../fee-deal/store";
 import { readDeal, type FeeDeal } from "../fee-deal/model";
@@ -18,7 +18,7 @@ import { dealOfTypedAccount, MoveGap, movedDealId, withMoved, type MoveContext, 
 
 /** The ids of the deals the device holds, read back from where the store wrote them. */
 function storedDealIds(): Set<string> {
-  const raw = andThen(storeOf("local"), (s) => readStorage(s, DEALS_KEY));
+  const raw = andThen(storeOf("local"), (s) => s.get(DEALS_KEY));
   const doc = raw.ok && raw.value ? parseJson(raw.value) : null;
   return new Set(doc?.ok === true ? parseDeals(doc.value).map((d) => d.id) : []);
 }

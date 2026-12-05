@@ -780,7 +780,7 @@
    "packages/schema/src/collections/parameters.ts": 5,
    "site/app/components/deposits/browser.tsx": 1,
    "site/app/components/deposits/grid.tsx": 1,
-   "site/app/components/guide-signature/current-account.tsx": 4,
+   "site/app/components/guide-signature/current-account.tsx": 3,
    "site/app/components/guide-signature/government-bond.tsx": 2,
    "site/app/components/guide-signature/keren-hishtalmut.tsx": 3,
    "site/app/components/guide-signature/kit.tsx": 2,

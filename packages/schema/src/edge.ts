@@ -6,51 +6,58 @@
  */
 import { err, ok, type Result } from "./result.ts";
 
-/** What was thrown, as an Error: JavaScript lets anything be thrown, and a caller reads one shape. */
-const failure = (thrown: unknown): Error => (thrown instanceof Error ? thrown : new Error(String(thrown)));
+/** What a call threw, as plain data that a copy keeps whole: its name (`SyntaxError`, `QuotaExceededError`, `AbortError`) and its words. */
+export type Thrown = { readonly name: string; readonly message: string };
+
+/** What was thrown, read as `Thrown`: JavaScript lets anything be thrown, an Error or not. */
+export const thrown = (e: unknown): Thrown => (e instanceof Error ? { name: e.name, message: e.message } : { name: "thrown", message: String(e) });
 
 /** Text read as JSON: the value, `unknown` until a schema parses it, or the parser's error. */
-export function parseJson(text: string): Result<unknown, Error> {
+export function parseJson(text: string): Result<unknown, Thrown> {
   try {
     const value: unknown = JSON.parse(text);
     return ok(value);
   } catch (e) {
-    return err(failure(e));
+    return err(thrown(e));
   }
 }
 
 /** Text read as an absolute address, or why it is not one. */
-export function parseUrl(text: string): Result<URL, Error> {
+export function parseUrl(text: string): Result<URL, Thrown> {
   try {
     return ok(new URL(text));
   } catch (e) {
-    return err(failure(e));
+    return err(thrown(e));
   }
 }
 
 /** An address's part with its escapes read (`decodeURIComponent`), or why it is not one: a lone `%` or a broken sequence. */
-export function decodeComponent(text: string): Result<string, Error> {
+export function decodeComponent(text: string): Result<string, Thrown> {
   try {
     return ok(decodeURIComponent(text));
   } catch (e) {
-    return err(failure(e));
+    return err(thrown(e));
   }
 }
 
 /** A whole address with its escapes read (`decodeURI`), or why it is not one. */
-export function decodeAddress(text: string): Result<string, Error> {
+export function decodeAddress(text: string): Result<string, Thrown> {
   try {
     return ok(decodeURI(text));
   } catch (e) {
-    return err(failure(e));
+    return err(thrown(e));
   }
 }
 
-/** A promise's outcome as a `Result`: what it resolved to, or what it rejected with. A step that throws before it settles is its rejection. */
-export const settled = <T>(start: () => Promise<T>): Promise<Result<T, Error>> =>
+/**
+ * A promise's outcome as a `Result`: what it resolved to, or what it rejected with. `start` runs on the next microtask, so a step that
+ * throws before its promise settles is its rejection too. A call the browser allows only in a tap's own turn (the clipboard, the share
+ * sheet) goes through the site's edge instead, which starts it at once (site/app/lib/edge.ts).
+ */
+export const settled = <T>(start: () => Promise<T>): Promise<Result<T, Thrown>> =>
   Promise.resolve()
     .then(start)
     .then(
       (value) => ok(value),
-      (e: unknown) => err(failure(e)),
+      (e: unknown) => err(thrown(e)),
     );

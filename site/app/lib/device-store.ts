@@ -5,7 +5,7 @@
 // TODO(state v3): the keys of this store belong inside `mekor.v3.state` (design-spec 16.5); merge when lib/state.ts is free.
 import { andThen, parseJson } from "@finance-tool/schema";
 import { useSyncExternalStore } from "react";
-import { readStorage, storeOf, writeStorage } from "./edge";
+import { storeOf } from "./edge";
 import { askToKeepStorage } from "./keep-storage";
 
 export interface DeviceSnapshot<T> {
@@ -57,7 +57,7 @@ export function deviceStore<T>(key: string, empty: T, parse: (raw: unknown) => T
     listeners.forEach((l) => l());
   };
   const read = (): DeviceSnapshot<T> => {
-    const raw = andThen(storeOf("local"), (s) => readStorage(s, key));
+    const raw = andThen(storeOf("local"), (s) => s.get(key));
     if (!raw.ok) return { value: empty, ready: true, writable: false };
     return { value: raw.value ? parse(jsonOr(raw.value)) : parsesMissing ? parse(null) : empty, ready: true, writable: true };
   };
@@ -85,7 +85,7 @@ export function deviceStore<T>(key: string, empty: T, parse: (raw: unknown) => T
   };
   const set = (next: T) => {
     ensure();
-    const writable = andThen(storeOf("local"), (s) => writeStorage(s, key, JSON.stringify(serialize(next)))).ok;
+    const writable = andThen(storeOf("local"), (s) => s.set(key, JSON.stringify(serialize(next)))).ok;
     emit({ value: next, ready: true, writable });
     if (writable && holds === "made") askToKeepStorage();
   };

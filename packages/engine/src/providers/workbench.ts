@@ -2,7 +2,7 @@
 // level (D4). Built on F-08 (`runSecurities`), F-61's building blocks (`withoutFeeLine`, `feeLines`) and F-80's
 // tie test. No I/O: the fee
 // snapshots (`data/fees/`) arrive as data.
-import { feesSnapshot, invariant, asPercent, fractionOf, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
+import { feesSnapshot, invariant, fractionOf, parsePercent, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
 import { coverageLine } from "../compare/coverage.ts";
 import { isTie, relativeGap } from "../compare/ranking.ts";
 import type { CoverageLine, Reason } from "../compare/types.ts";
@@ -369,8 +369,9 @@ const periodMonths = { month: 1, quarter: 3, year: 12 } as const;
 
 function pct(vo: ValueObject, unit: ValueObject["unit"], what: string): number {
   if (vo.unit !== unit) throw new RecordInputError(`${what}: unit is ${vo.unit}, expected ${unit}`);
-  if (typeof vo.value !== "number") throw new Unusable("line-without-value", `${what} has no value`);
-  return fractionOf(asPercent(vo.value));
+  const p = typeof vo.value === "number" ? parsePercent(vo.value) : null;
+  if (p?.ok !== true) throw new Unusable("line-without-value", `${what} has no value`);
+  return fractionOf(p.value);
 }
 
 function nis(vo: ValueObject, what: string): number {

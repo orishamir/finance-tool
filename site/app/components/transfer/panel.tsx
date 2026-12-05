@@ -1,6 +1,6 @@
 // The transfer page's content (design-system 7.8, flow 26): export the saved state as a file, and load a file from
 // another device, at /transfer. Nothing leaves the device unless the person sends the file; the import changes nothing until "לטעון".
-import { writeClipboard } from "../../lib/edge";
+import { shareData, writeClipboard } from "../../lib/edge";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { r3transfer as copy } from "../../copy";
 
@@ -165,9 +165,9 @@ function ExportHalf({ site }: { site: Site }) {
   const share = async () => {
     const { fileName, text } = build(true);
     setShareFailed(false);
-    const shared = await settled(() => navigator.share({ files: [new File([text], fileName, { type: "application/json" })], title: fileName }));
+    const shared = await shareData({ files: [new File([text], fileName, { type: "application/json" })], title: fileName });
     // the person closed the share sheet: no failure
-    if (!shared.ok && !(shared.error instanceof DOMException && shared.error.name === "AbortError")) setShareFailed(true);
+    if (!shared.ok && shared.error.name !== "AbortError") setShareFailed(true);
   };
   const download = () => {
     const { fileName, text } = build(true);

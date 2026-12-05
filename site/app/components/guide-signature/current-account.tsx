@@ -5,13 +5,12 @@
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { asPercent } from "@finance-tool/schema";
 import { guideSignature as copy, kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { useHash } from "../../lib/address";
 import { p05Value } from "../../lib/engine";
 import { accountAxis, accountFact, bankYearlyMax, brokenCondition, currentAccountModel, fact, payingBanks, silentBanks, type AccountCondition, type SignatureData } from "../../lib/guide-signature";
-import { differenceOf, type SiteValue } from "../../lib/value";
+import { differenceOf, percentValue, type SiteValue } from "../../lib/value";
 import { rulesOfRun } from "../../lib/run-rules";
 import type { WorthFactRow } from "../guide/worth-knowing";
 import { AxisLabels, ChartLegend, ChartTip, cx, Disclosure, HelpMark, PrintedText, InputSlot, pickDim, Sentence, Stat, StatRow, Swatch, TableCols, Tag, tickFade, useChartPick, useFadingTicks, useGlidingNumbers, useGlidingRows, useWidth, useYearZoom, YearLabels, ZoomBar, ZoomBrush, ticksOn, When, yearTicksIn, MixedName } from "../kit";
@@ -64,6 +63,7 @@ export function CurrentAccountVisual({ data, today, question }: VisualProps) {
   const commonCount = fact(data, "commonCount");
   const bankCount = fact(data, "bankCount");
   const tax = fact(data, "taxRate");
+  const taxPct = percentValue(tax);
   const years = Math.max(1, Math.round(inputs.years));
   const model = useMemo(() => currentAccountModel(data, { balance: inputs.amount, years, bankId: null }), [data, inputs.amount, years]);
   const foldRef = useRef<HTMLDetailsElement>(null);
@@ -189,7 +189,7 @@ export function CurrentAccountVisual({ data, today, question }: VisualProps) {
               <tbody className="block md:table-row-group">
                 {paying.map((b, row) => {
                   const broken = brokenCondition(b, inputs.amount);
-                  const yearly = tax && !broken ? figure(bankYearlyMax(b, inputs.amount, asPercent(Number(tax.value))), "nis", "F-26", { [copy.account.inputs.rate]: b.rate, ...(b.ceiling ? { [copy.account.inputs.ceiling]: b.ceiling } : {}), [copy.account.balance]: balanceValue, [copy.account.inputs.tax]: tax }, today, copy.account.about.maxYear) : null;
+                  const yearly = tax && taxPct !== null && !broken ? figure(bankYearlyMax(b, inputs.amount, taxPct), "nis", "F-26", { [copy.account.inputs.rate]: b.rate, ...(b.ceiling ? { [copy.account.inputs.ceiling]: b.ceiling } : {}), [copy.account.balance]: balanceValue, [copy.account.inputs.tax]: tax }, today, copy.account.about.maxYear) : null;
                   return (
                     <tr key={b.id} className={cx("flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-border py-3 md:table-row")}>
                       <td className="md:table-cell md:py-3 md:pe-4 md:align-top flex-1 min-w-32">

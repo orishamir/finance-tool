@@ -10,6 +10,7 @@
  */
 import type { z } from "zod";
 import { isoCurrency } from "./currency.ts";
+import { invariant } from "./panic.ts";
 import { err, ok, type Result } from "./result.ts";
 
 declare const percentBrand: unique symbol;
@@ -42,19 +43,33 @@ export const parseFraction = (n: number): Result<Fraction, string> => (Number.is
 export const percentField = (field: z.ZodNumber): z.core.$ZodBranded<z.ZodNumber, typeof percentBrand> => field.brand<typeof percentBrand>();
 
 /**
- * A number the code already holds as a percent (a checked record's figure in a `pct` unit, a sum or a difference of percents), named so:
- * the brand set again after arithmetic. A number from outside goes through `parsePercent`; a fraction becomes a percent by `percentOf`.
+ * A number the code already holds as a percent (a record's figure its schema checked, a sum or a difference of percents), named so: the
+ * brand set again after arithmetic, checked at birth as Rust's `Percent::new(x).unwrap()` is, so a NaN or an infinity panics here rather
+ * than reaching a page. A number from outside goes through `parsePercent` and its error is handled; a fraction becomes a percent by
+ * `percentOf`.
  */
-export const asPercent = (n: number): Percent => n as Percent;
+export function asPercent(n: number): Percent {
+  invariant(Number.isFinite(n), `a percent the code worked out is a finite number, not ${n}`);
+  return n as Percent;
+}
 
 /** A number the code already holds as a fraction (the engine's share, rate or change), named so: the brand set again after arithmetic. */
-export const asFraction = (n: number): Fraction => n as Fraction;
+export function asFraction(n: number): Fraction {
+  invariant(Number.isFinite(n), `a fraction the code worked out is a finite number, not ${n}`);
+  return n as Fraction;
+}
 
 /** A number the code holds as a fraction a year (A-01's return, A-02's inflation, a yield), named so where it meets a monthly step. */
-export const perYear = (n: number): YearlyRate => n as YearlyRate;
+export function perYear(n: number): YearlyRate {
+  invariant(Number.isFinite(n), `a rate a year is a finite number, not ${n}`);
+  return n as YearlyRate;
+}
 
 /** A number the code holds as a fraction a month, named so: what a monthly step (F-02, F-07) gives. */
-export const perMonth = (n: number): MonthlyRate => n as MonthlyRate;
+export function perMonth(n: number): MonthlyRate {
+  invariant(Number.isFinite(n), `a rate a month is a finite number, not ${n}`);
+  return n as MonthlyRate;
+}
 
 /** A percent as a fraction: 25 → 0.25. */
 export const fractionOf = (p: Percent): Fraction => (p / 100) as Fraction;
@@ -82,7 +97,9 @@ export function parseIsoDate(text: string): Result<IsoDate, string> {
   const m = ISO_DATE.exec(text);
   if (!m) return err(`${text} is not written YYYY-MM-DD`);
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const day = new Date(Date.UTC(y, mo - 1, d));
+  // `setUTCFullYear` reads a year below 100 as it is written, where `Date.UTC` would read 0099 as 1999
+  const day = new Date(0);
+  day.setUTCFullYear(y, mo - 1, d);
   return day.getUTCFullYear() === y && day.getUTCMonth() === mo - 1 && day.getUTCDate() === d ? ok(text as IsoDate) : err(`${text} is not on the calendar`);
 }
 
@@ -94,5 +111,7 @@ export function parseCurrency(code: string): Result<Currency, string> {
 }
 
 /** The calendar date a clock shows, on its own calendar (`getFullYear`, not the UTC date), so a date stamped after midnight is today's. */
-export const isoDateOn = (now: Date): IsoDate =>
-  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}` as IsoDate;
+export function isoDateOn(now: Date): IsoDate {
+  invariant(!Number.isNaN(now.getTime()), "a clock's date is a date, not an Invalid Date");
+  return `${String(now.getFullYear()).padStart(4, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}` as IsoDate;
+}

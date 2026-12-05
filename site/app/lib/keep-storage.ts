@@ -4,19 +4,19 @@
 // it is asked once per load. The browser's answer changes nothing on the page: the export file stays the backup.
 
 import { andThen } from "@finance-tool/schema";
-import { readStorage, storeOf, writeStorage } from "./edge";
+import { storeOf } from "./edge";
 
 /** The device's note that the site has asked; a flag outside the saved state, never exported. */
 const ASKED_KEY = "mekor.v2.storage-asked";
 let askedThisLoad = false;
 
 function askedBefore(): boolean {
-  const read = andThen(storeOf("local"), (s) => readStorage(s, ASKED_KEY));
+  const read = andThen(storeOf("local"), (s) => s.get(ASKED_KEY));
   return read.ok && read.value !== null;
 }
 
 function noteAsked(): void {
-  const wrote = andThen(storeOf("local"), (s) => writeStorage(s, ASKED_KEY, "1"));
+  const wrote = andThen(storeOf("local"), (s) => s.set(ASKED_KEY, "1"));
   // the device keeps nothing: asked again on the next load, where there is a saved edit or an export again
   if (!wrote.ok) console.error(wrote.error);
 }

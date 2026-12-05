@@ -231,7 +231,7 @@ export async function loadCardFile(id: string): Promise<CardFetch> {
     case "status":
       return { kind: "failed" };
     case "shape":
-      throw new Error(`the card file of ${id} does not match its schema`, { cause: file.error.cause });
+      throw new Error(`the card file of ${id} does not match its schema: ${file.error.issues.join("; ")}`);
   }
 }
 

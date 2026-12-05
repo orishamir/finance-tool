@@ -5,7 +5,7 @@
 // and the page says one could not be opened.
 import { andThen } from "@finance-tool/schema";
 import { deviceStore } from "../device-store";
-import { readStorage, storeOf, writeStorage } from "../edge";
+import { storeOf } from "../edge";
 import { readDeal, sameContent, type FeeDeal } from "./model";
 
 export const DEALS_KEY = "mekor.v2.fee-deals";
@@ -96,14 +96,14 @@ export const OPEN_KEY = "mekor.v2.fee-deal-open";
 
 /** The id of the deal last on screen on this device, or null (none kept, or the device keeps nothing). */
 export function lastOpenId(): string | null {
-  const read = andThen(storeOf("local"), (s) => readStorage(s, OPEN_KEY));
+  const read = andThen(storeOf("local"), (s) => s.get(OPEN_KEY));
   return read.ok ? read.value : null;
 }
 
 /** Keeps `id` as the deal on screen on this device; a device that keeps nothing keeps nothing. */
 export function rememberOpen(id: string): void {
   // private mode or a full disk keeps nothing: a reload opens the deal last saved
-  andThen(storeOf("local"), (s) => writeStorage(s, OPEN_KEY, id));
+  andThen(storeOf("local"), (s) => s.set(OPEN_KEY, id));
 }
 
 /** The saved deal a page opens with no address: the one last on screen (`lastOpenId`), else the one last saved. */
