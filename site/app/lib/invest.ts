@@ -1915,8 +1915,11 @@ export interface PairCosts {
 /** The deposits' caveat: the monthly deposit rises with prices each month (A-04 "constant real", F-05), which the plan's card says once. */
 export const PAID_IN_CAVEAT = { id: "A-04", ...copy.pair.paidInCaveat } as const satisfies Caveat;
 
-/** One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. */
-function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }) {
+/**
+ * One account and one fund on a plan, ready to price; null when the account does not sell the fund or the fund cannot be run. `at`: the
+ * plan at its own A-03 (the list's), where `ctx` runs another (F-94's bounds, F-95's points).
+ */
+function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: string }, at: Ctx = ctx) {
   const rec = ctx.bundle.funds.find((f) => f.id === a.fundId);
   const s = ctx.snaps.find((x) => x.id === a.providerId);
   if (!rec || !s) return null;
@@ -1924,17 +1927,35 @@ function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: stri
   if (!sellsFund(s, option, rec)) return null;
   const found = fundSpec(ctx, rec);
   if ("reason" in found) return null;
-  // the line the house prices it on, where it could be on several (`linesOf`): every figure of the pair is read on that one
   const lined = linesOf(ctx, rec, found, option);
   if ("reason" in lined) return null;
-  const at = priceLines(ctx, lined.lines, option, [s]).get(s.id);
-  const line = (at && lined.lines.find((l) => l.spec === at.spec)) ?? lined.lines[0];
+  const line = lineOfPair(ctx, at, rec, option, s, lined.lines);
+  if (!line) return null;
   const fs = { ...found, spec: line.spec };
   const price = (spec: Spec) => {
     const p = priceMany(ctx, spec, option, [s], line.venue).get(s.id);
     return p && p.kind === "ok" ? p.row : null;
   };
   return { rec, s, fs, price };
+}
+
+/**
+ * F-65, F-94, F-95: the line a pair is read on, of a fund's lines run at `ctx`'s A-03 (`lines`): where it could be on several, the one the house
+ * prices it on at the plan's own A-03 (`at`, `priceLines`), on the exchange its price there is on, so every A-03 a figure of the pair is at
+ * reads that one line, as the list's row does at the plan's. Null where the fund has no such line at the plan's A-03.
+ */
+function lineOfPair(ctx: Ctx, at: Ctx, rec: FundRecord, option: OptionId, s: FeesSnapshot, lines: readonly [Line, ...Line[]]): Line | null {
+  if (lines.length === 1) return lines[0];
+  const found = at === ctx ? null : fundSpec(at, rec);
+  if (found && "reason" in found) return null;
+  const base = found ? linesOf(at, rec, found, option) : { lines };
+  if ("reason" in base) return null;
+  const got = priceLines(at, base.lines, option, [s]).get(s.id);
+  const line = got && lines[base.lines.findIndex((l) => l.spec === got.spec)];
+  if (!got || !line) return null;
+  // a line on either exchange (`Place` "unknown-exchange") is read on the one its price at the plan's A-03 is on
+  const listing = got.kind === "ok" ? got.listing : undefined;
+  return line.spec.place.at === "unknown-exchange" && listing && listing !== "tase" ? { spec: { ...line.spec, place: { at: "listed", listing } }, venue: listing } : line;
 }
 
 /** `pairCosts`, kept per data and plan object: the receipt and the lists' fund parts price the same pair on the same plan, once. */
@@ -1955,11 +1976,13 @@ export function pairCostsKept(a: InvestArgs & { fundId: string; providerId: stri
  * (all its own costs) before the tax they save, the fund measured with no account so it is the same at every account, and the
  * state what remains (the tax paid, with the growth a tax paid along the way would have earned). The parts add up to
  * `base − left`, base being the deposits grown at the plan's return with no cost and no tax, the same for every way on the
- * plan: so the gap in what is left between two ways is the gap in their costs. Null when the account cannot price the fund.
+ * plan: so the gap in what is left between two ways is the gap in their costs. Null when the account cannot price the fund. `fxChange`: an
+ * A-03 other than the plan's (F-95's points), the pair read on the line it is on at the plan's (`lineOfPair`).
  */
-export function pairCosts(a: InvestArgs & { fundId: string; providerId: string }): PairCosts | null {
-  const ctx = makeCtx(a.bundle, a.plan, a.assumptions);
-  const pair = pairOf(ctx, a);
+export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; fxChange?: number }): PairCosts | null {
+  const planCtx = makeCtx(a.bundle, a.plan, a.assumptions);
+  const ctx = a.fxChange === undefined ? planCtx : makeCtx(a.bundle, a.plan, { ...a.assumptions, fxChange: a.fxChange });
+  const pair = pairOf(ctx, a, planCtx);
   if (!pair) return null;
   const { rec, s, fs, price } = pair;
   const row = price(fs.spec);
@@ -2240,10 +2263,13 @@ export function hasKinds(view: InvestView): boolean {
 
 type PairValueArgs = InvestArgs & { fundId: string; providerId: string; fxChange: number; tracking?: number };
 
-/** One pair's run at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given. */
+/**
+ * One pair's run at a dollar change `fxChange` (percent a year, A-03), A-07 replaced by `tracking` when given, on the line the pair is on at
+ * the plan's own A-03 (`lineOfPair`).
+ */
 function pairRun(a: PairValueArgs) {
   const ctx = makeCtx(a.bundle, a.plan, { ...a.assumptions, fxChange: a.fxChange });
-  const pair = pairOf(ctx, a);
+  const pair = pairOf(ctx, a, makeCtx(a.bundle, a.plan, a.assumptions));
   if (!pair) return null;
   let spec = pair.fs.spec;
   if (a.tracking !== undefined) {
@@ -2418,7 +2444,7 @@ export function kindMoney(a: InvestArgs & { unhedged: { fundId: string; provider
     if (less !== null) steps.push(less - h0);
   }
   // tax on a difference: the unhedged pair with the dollar a point up and a point down
-  const at = (fx: number) => pairCosts({ ...a, ...a.unhedged, fundId: a.unhedged.fundId, providerId: a.unhedged.providerId, assumptions: { ...a.assumptions, fxChange: fx } });
+  const at = (fx: number) => pairCosts({ ...a, ...a.unhedged, fxChange: fx });
   const cDown = at(-1), cUp = at(1);
   const leftGap = cDown && cUp ? (cUp.left.value as number) - (cDown.left.value as number) : 0;
   const taxGap = cDown && cUp ? (cUp.tax.value as number) - (cDown.tax.value as number) : 0;

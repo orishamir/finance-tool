@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { FundExchange, FundRecord } from "@finance-tool/schema";
 import { draftWithPlace, fundDraftOf, fundFromDraft, fundsAsRead, recordOfFund, validCustomFunds, withCustomEntries, type BuyAt, type CustomFund, type CountryAnswer } from "./custom-entries";
-import { buildInvest, dealOnPlan, dollarBound, pairCosts, pairValueFigure, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
+import { buildInvest, dealOnPlan, dollarBound, pairCosts, pairValue, pairValueFigure, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
 import { invest as copy, numbers } from "../copy";
 import { leftOf } from "../components/invest/receipt";
 import type { SiteValue } from "./value";
@@ -219,6 +219,31 @@ describe("a fund typed abroad with neither its exchange nor its country (F-65)",
     expect(priced.length).toBeGreaterThan(3);
     expect(priced.some((at) => at.units !== null)).toBe(true);
     expect(w.noUnitPrice).toBe(false);
+  });
+});
+
+describe("a pair on a fund typed abroad with neither its exchange nor its country is read at every dollar change on the line its house prices it on at the plan's (F-65, F-94, F-95)", () => {
+  const funds = [typed("europe", 100, "unsure"), typedEur(100, "unsure"), typed(null, 100, "unsure")];
+  const b = withCustomEntries(bundle, funds);
+  const ix = indexOf(b);
+  const [europe, euro, unsure] = funds.map((f) => f.id) as [string, string, string];
+  /** What the pair at Psagot leaves at a dollar change, the plan's own A-03 `plan03` unless 0. */
+  const at = (fundId: string, fxChange: number, plan03 = 0) => must(pairValue({ bundle: b, index: ix, plan, fundId, providerId: "psagot", fxChange, ...(plan03 ? { assumptions: { fxChange: plan03 } } : {}) }), `${fundId} at ${fxChange}%`);
+  const costsAt = (fundId: string, fxChange: number) => must(pairCosts({ bundle: b, index: ix, plan, fundId, providerId: "psagot", fxChange }), `${fundId}'s costs`).left.value as number;
+
+  it("on a steady dollar Psagot prices it on the euro line; a point down, where Europe's dollar line leaves less, it is still read on the euro line", () => {
+    // the premise: the euro line leaves the least on a steady dollar, Europe's dollar line a point down
+    expect(at(euro, 0)).toBeLessThan(at(europe, 0));
+    expect(at(europe, -1)).toBeLessThan(at(euro, -1));
+    expect(near(at(unsure, 0), at(euro, 0))).toBe(true);
+    expect(near(at(unsure, -1), at(euro, -1))).toBe(true);
+    // F-95's tax share reads the pair's costs a point from 0 on the same line
+    expect(near(costsAt(unsure, -1), costsAt(euro, -1))).toBe(true);
+  });
+
+  it("with the plan's dollar a point down, where it is priced on Europe's dollar line, a steady dollar reads that line too", () => {
+    expect(near(at(unsure, -1, -1), at(europe, -1, -1))).toBe(true);
+    expect(near(at(unsure, 0, -1), at(europe, 0, -1))).toBe(true);
   });
 });
 
