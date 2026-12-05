@@ -129,7 +129,7 @@ function linkWords(a: AddressDeal | null): string | null {
  * The deal on screen, in the shared editor (editor.tsx): under the bar the notices, the columns with the strip of what the deal is about,
  * and the reading, which opens with the picks it is read for.
  */
-function Deal({ data, today, saved, writable, address }: { data: FeesData; today: string; saved: readonly FeeDeal[]; writable: boolean; address: AddressDeal | null }) {
+export function Deal({ data, today, saved, writable, address }: { data: FeesData; today: string; saved: readonly FeeDeal[]; writable: boolean; address: AddressDeal | null }) {
   const first = useOpenedDeal(address, saved, today);
   // what the link the page opened from, or one pasted since, did not open: it stands until it is closed or another deal opens
   const [linkNote, setLinkNote] = useState<string | null>(() => linkWords(address));
@@ -222,6 +222,8 @@ function Deal({ data, today, saved, writable, address }: { data: FeesData; today
         blocked={link.blocked}
         onDismiss={() => setSaid(null)}
       />
+      {/* the deal under the bar in one boundary, the toolbox at a phone's foot among it, so a deal that breaks shows one notice; the
+          reading has its own inside (`DealReading`), so a reading that throws leaves the editor standing */}
       <DealPanel resetKey={deal.id} onSetAside={() => open(newDeal(null))}>
         {ed.picker}
         {ed.columns(
@@ -238,34 +240,32 @@ function Deal({ data, today, saved, writable, address }: { data: FeesData; today
           ),
         )}
         {ed.menus}
-      </DealPanel>
-      {views?.reading && (
-        <Section id={READING_ID} title={copy.reading}>
-          {picks && (
-            <div className="mb-4">
-              <ReadForBand
-                lead={picks.title}
-                note={picks.line}
-                picks={pickItems(picks.things, ed.onPick)}
-              />
-            </div>
-          )}
-          {/* the chart's chosen period belongs to the deal it was chosen on: another deal starts from its own */}
-          <DealReading
-            key={deal.id}
-            input={views.reading}
-            saved={ed.saves}
-            fx={data.fx}
-            none={ed.none}
-            unitPrice={ed.unitPrice}
-            onUnitPrice={ed.onUnitPrice}
-            left={views.left}
-            foreign={ed.countedRead.engine.foreign}
-          />
-        </Section>
-      )}
-      {/* the toolbox where it has no column, pinned to the foot of the screen, keeps its room at the end of the document */}
-      <DealPanel resetKey={deal.id} onSetAside={() => open(newDeal(null))}>
+        {views?.reading && (
+          <Section id={READING_ID} title={copy.reading}>
+            {picks && (
+              <div className="mb-4">
+                <ReadForBand
+                  lead={picks.title}
+                  note={picks.line}
+                  picks={pickItems(picks.things, ed.onPick)}
+                />
+              </div>
+            )}
+            {/* the chart's chosen period belongs to the deal it was chosen on: another deal starts from its own */}
+            <DealReading
+              key={deal.id}
+              input={views.reading}
+              saved={ed.saves}
+              fx={data.fx}
+              none={ed.none}
+              unitPrice={ed.unitPrice}
+              onUnitPrice={ed.onUnitPrice}
+              left={views.left}
+              foreign={ed.countedRead.engine.foreign}
+            />
+          </Section>
+        )}
+        {/* the toolbox where it has no column, pinned to the foot of the screen, keeps its room at the end of the document */}
         {ed.footSheet}
       </DealPanel>
     </FeeLinksProvider>
