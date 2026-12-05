@@ -28,11 +28,11 @@ type Key = "map" | "sens" | "hedge" | "stairs";
  * The map's card and panel: the map of the fund and plan it was worked out for, while the next one is worked out; where no account is ranked
  * with the fund, why; and before the first map comes, the card in its place with its question and no answer yet, and the panel kept for it.
  */
-export function mapTab(mapRun: ReturnType<typeof useAccountMap>, view: InvestView, pick: Pick, bundle: IndicesBundle): (TabCard & { key: "map"; panel: () => ReactNode }) | null {
+export function mapTab(mapRun: ReturnType<typeof useAccountMap>, view: InvestView, pick: Pick): (TabCard & { key: "map"; panel: () => ReactNode }) | null {
   if (mapRun === null) return null;
   if (mapRun === "waiting") return { key: "map", question: c.before.map.question, answer: "\u00a0", note: "\u00a0", panel: () => <MapWaitingPanel /> };
   const { answer, on, held } = mapRun;
-  return { ...mapCard(answer, view, bundle, pick.house, held), key: "map", panel: () => (answer.kind === "map" ? <AccountMapPanel view={view} bundle={on.bundle} house={pick.house} map={answer.map} on={on} /> : <NoMapPanel />) };
+  return { ...mapCard(answer, view, pick.house, held), key: "map", panel: () => (answer.kind === "map" ? <AccountMapPanel view={view} bundle={on.bundle} house={pick.house} map={answer.map} on={on} /> : <NoMapPanel />) };
 }
 
 /** The hedged-or-not card: what the plan's pair of one kind leaves more than the other's; where the plan has no such figure (no pair of
@@ -75,7 +75,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   if (!pick || !pc || !verdict || changes === "waiting") return null;
 
   const tabs: (TabCard & { key: Key; panel: () => ReactNode })[] = [];
-  const map = mapTab(mapRun, view, pick, bundle);
+  const map = mapTab(mapRun, view, pick);
   if (map) tabs.push(map);
   if (changes) {
     const { run, held } = changes;
