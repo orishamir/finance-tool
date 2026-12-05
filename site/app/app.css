@@ -239,6 +239,13 @@
   translate: none;
 }
 
+/* A "?" on a field's label line (`HelpMark`, `tap-wide`) stands over the field's 6 px gap above its box: centred on the mark, its 44 px
+   area would reach 6 px into the box, which is drawn after it and takes those 6 px, leaving 38. Lifted by the gap, the area ends at the
+   box's top edge and keeps its 44. Outside the layers, so it wins over the `tap-wide` utility's own placing. */
+.field-label .help-mark::after {
+  translate: 0 calc(-50% - 6px);
+}
+
 /* An in-page anchor (a section, a card or a row an address or a link scrolls to): it stops clear of the sticky header, which is 56 px
    tall on a phone and 64 px from lg, with room above it. Every anchor uses this one margin (kit ratchet). */
 @utility anchor-target {

@@ -50,8 +50,10 @@
 //   grip     on the fee page's deal at 390 as a touch phone, with a fee open, a grip (kit/lift.tsx `Grip`) whose tap area is under 44 px
 //            wide or tall where a finger lands, or that covers the middle of another control within reach (2026-11-21: the grips drew
 //            20 px wide and reached 21 px).
-//   form     the indices page's add-an-index panel with a name typed, at 1440 and 390: a box, a button or a choice drawn over another,
-//            or the panel scrolling sideways (the four year fields ran over each other's ± at 1440, and past the sheet at 390).
+//   form     the indices page's add-an-index panel with a name typed, then the fund panel on the index it saves, at 1440 and 390: a
+//            box, a button or a choice drawn over another, the panel scrolling sideways (the four year fields ran over each other's ± at
+//            1440, and past the sheet at 390), and a "?" on a field's label line that a finger finds under 44 × 44 px (the box under the
+//            line took 6 px of the fee's and the launch year's).
 //   id       an id that more than one element of the page carries, at every width: an address's #id lands on the first only (a list
 //            drawn twice, beside the content and in a phone's sheet; a card listed under two companies).
 //   input    on the kit page, the kit's pieces as a hand uses them, with keys, a mouse and a finger: number fields as they are typed in,
@@ -317,12 +319,12 @@ async function linesCheck() {
 }
 
 /**
- * form: the add-an-index panel of the indices page (`IndexPanel`, "בחירת מדד", then "מדד אחר"), with a name typed, at 1440 and 390: a box,
- * a button or a choice drawn over another, or the panel scrolling sideways, its content wider than it (the four year fields running over
- * each other's ± at 1440, and at 390 past the sheet with every ± off screen). Returns each issue with where and at what width it was seen.
+ * form: the add-an-index panel of the indices page (`IndexPanel`, "בחירת מדד", then "מדד אחר"), with a name typed, then the fund panel
+ * its save opens, at 1440 and 390 (`formIssues`). Returns each issue with where and at what width it was seen.
  */
 async function formsCheck() {
   const where = "the index page's add-an-index panel";
+  const fundWhere = "the fund panel on an added index";
   const found = [];
   for (const width of /** @type {const} */ ([1440, 390])) {
     /** @type {import("playwright").BrowserContext} */
@@ -334,14 +336,28 @@ async function formsCheck() {
     await page.locator("dialog[open] input:visible").first().fill("MSCI Europe");
     await page.evaluate(settled);
     for (const detail of await page.evaluate(formIssues)) found.push({ where, width, detail });
+    // the index given, its fund panel opens: its fields' "?" marks among its pieces
+    const panel = page.locator("dialog[open]").first();
+    await panel.locator('[role=radio][aria-label="יורו"]:visible').click();
+    // the four calendar years before this one, as the form asks them (index-years.ts `yearsAsked`)
+    const last = new Date().getFullYear() - 1;
+    for (const year of [last, last - 1, last - 2, last - 3]) {
+      await panel.getByLabel(String(year), { exact: true }).fill("10");
+      await page.keyboard.press("Tab");
+    }
+    await panel.locator("button:visible", { hasText: /^שמירה והוספת קרן על המדד$/ }).click();
+    await page.locator("dialog[open]").getByText("שנת ההשקה").first().waitFor();
+    await page.evaluate(settled);
+    for (const detail of await page.evaluate(formIssues)) found.push({ where: fundWhere, width, detail });
     await ctx.close();
   }
   return found;
 }
 
 /**
- * In the page: what is wrong with the open panel's layout, each in words. Two pieces are compared only within one layer: the panel's
- * footer stays at the sheet's foot (sticky) over what scrolls under it, by design.
+ * In the page: what is wrong with the open panel's layout, each in words: a box, a button or a choice drawn over another, the panel
+ * scrolling sideways or a piece running past its edge, and a field label's "?" under 44 × 44 px. Two pieces are compared only within one
+ * layer: the panel's footer stays at the sheet's foot (sticky) over what scrolls under it, by design.
  */
 function formIssues() {
   /**
@@ -378,6 +394,20 @@ function formIssues() {
     }
   const panel = d.getBoundingClientRect();
   for (const x of items) if (x.r.right > panel.right + 1 || x.r.left < panel.left - 1) out.push(`"${x.name}" runs past the panel's edge`);
+  // each "?" on a field's label line brought into view: where a finger lands on it, up, down and to each side of its middle, it is 44 px
+  // both ways (the field's box, drawn after it just under the line, takes what its area reaches into)
+  for (const mark of d.querySelectorAll(".field-label button.help-mark")) {
+    mark.scrollIntoView({ block: "center" });
+    const r = mark.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hits = (/** @type {number} */ dx, /** @type {number} */ dy) => mark.contains(document.elementFromPoint(x + dx, y + dy));
+    if (!hits(0, 0)) continue;
+    const reach = (/** @type {number} */ dx, /** @type {number} */ dy) => [...Array(40).keys()].findIndex((n) => !hits(dx * (n + 1), dy * (n + 1)));
+    const tall = reach(0, -1) + reach(0, 1) + 1;
+    const wide = reach(-1, 0) + reach(1, 0) + 1;
+    if (tall < 44 || wide < 44) out.push(`"${mark.getAttribute("aria-label") ?? "?"}" takes a finger over ${wide} × ${tall} px, under 44`);
+  }
   return out;
 }
 
