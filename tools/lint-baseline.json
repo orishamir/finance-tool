@@ -85,7 +85,7 @@
    "site/app/lib/side-stores.ts": 1,
    "site/app/lib/sources.ts": 3,
    "site/app/lib/stairs.ts": 1,
-   "site/app/lib/state.ts": 12,
+   "site/app/lib/state.ts": 10,
    "site/app/lib/track-browser.ts": 1
   },
   "types": {
