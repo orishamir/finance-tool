@@ -1282,7 +1282,7 @@ function raisedGap(bundle: Pick<IndicesBundle, "exposures" | "rules" | "today">,
   const own = ruleRates(bundle);
   const ownEnds = countedTaxEnds(c.tax, own.rate, deduction);
   for (const id of ownEnds.cites) own.cite(id);
-  // where what the fund holds or where it is registered is not said, w at two ends, the run ranks the dearest (F-133 (b)): its high end
+  // where a record does not say how the fund follows its index, or a typed fund holds the shares of another country, w at two ends, the run ranks the dearest (F-133 (b)): its high end
   const counted = ownEnds.high;
   const parts = partInputs(exposure, c.tax);
   const provider = netRuleProvider(bundle, netRule);

@@ -450,7 +450,7 @@ const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number =>
  * A fund at the cautious end (F-107, `cautious`): 0, a price that holds the dividends before tax, and the most the rules allow it, the
  * greater of the swap's side (F-133's `D` where the index's net deduction is known, else the highest domestic rate) and, where it may hold
  * the shares, F-107 (b)'s rate for the dearest row it may be. The rule of its open case: the net index's, or TXF-53's, for a futures or a
- * swap fund; the dearest row's for one that may hold the shares. A fund that holds the shares of a country not known runs on the rows alone
+ * swap fund; the dearest row's for one that may hold the shares. A fund of another country that holds the shares runs on the rows alone
  * (`otherCountryEnds`).
  */
 function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
@@ -480,14 +480,14 @@ type RowEnds = ReturnType<typeof heldEnds> & { fund: FundCountry };
 const dearestOf = (rows: readonly RowEnds[]): RowEnds | undefined => rows.reduce<RowEnds | undefined>((a, r) => (!a || r.high > a.high ? r : a), undefined);
 
 /**
- * A fund that holds the shares whose country is not one F-107 (b) has a row for, or not said (`rowsOfOtherCountry`): the least and the greatest of
+ * A fund of another country, one F-107 (b) has no row for, that holds the shares (`rowsOfOtherCountry`): the least and the greatest of
  * the rows' accepted rates, each row's ends as a fund of that country that holds them would bear (a region's both), ranked at the greatest.
  * Every row's open questions stand on the figure, as a region's countries' do; its cautious label names the dearest row's rule, whose rate
  * it is ranked at. Where every row gives the same, it is one figure and no doubt.
  */
 function otherCountryEnds(t: InsideTax, rows: readonly RowEnds[]): InsideTaxEnds {
   const dearest = dearestOf(rows);
-  if (!dearest) throw new Error("F-107: a fund of a country not said is read over the rows its kind allows, and it was given none");
+  if (!dearest) throw new Error("F-107: a fund of another country is read over the rows its kind allows, and it was given none");
   const low = Math.min(...rows.map((r) => r.low));
   const high = dearest.high;
   return {
@@ -556,9 +556,10 @@ export function insideTaxEnds(t: InsideTax, rate: RateOf): InsideTaxEnds {
 }
 
 /**
- * F-133 (b)'s `w` for a fund with years against a net index that does not say what it holds or where it is registered (`yearsBasisOf`): each
- * row's accepted rate as a fund of that country that holds the shares bears it; a way not said runs from 0, a swap's or a futures fund's,
- * to the dearest row; the shares of a country not said from the least row to the dearest. Ranked at the dearest, since the cost
+ * F-133 (b)'s `w` for a fund with years against a net index whose way of following is not recorded (a collected record) or that holds the
+ * shares of another country (a typed fund) (`yearsBasisOf`): each row's accepted rate as a fund of that country that holds the shares bears
+ * it; a way not recorded runs from 0, a swap's or a futures fund's, to the dearest row; the shares of another country from the least row
+ * to the dearest. Ranked at the dearest, since the cost
  * `max(w, s + D)` only rises with `w`. Where the two ends are the same it is one figure, and where both are 0 nothing is counted beside
  * the years (a US fund that pays out, on US companies, TXF-56).
  */

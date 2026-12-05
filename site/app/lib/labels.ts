@@ -761,7 +761,7 @@ function countedLabel(t: InsideTax, rate: RateOf, rec: FundRecord, gap: Compared
       return netLabel(b.statement, rec);
     case "held":
       return held;
-    // at the cautious end its two ends differ where its high end is above 0, but for a fund that holds the shares of a country not said,
+    // at the cautious end its two ends differ where its high end is above 0, but for a fund of another country that holds the shares,
     // whose rows may all bear the same: one figure, as a fund that holds them
     case "cautious":
       return b.why === "country-no-row" ? held : "tax-fund-dividend-range";

@@ -181,8 +181,7 @@ export const denominationIndex: DenominationOpenReading = { kind: "denomination"
  *   (KGL-02) and says nothing of a fall; met the same way.
  * - TXS OQ26: the tax index of a foreign-investment fund (`foreignInvestmentFundIndex`, F-04).
  * - TXF OQ10: the tax index of a TASE foreign fund whose annex states none (`taseForeignFundIndex`, F-04).
- * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's, or abroad on a line not said
- *   (`denominationIndex`, F-65).
+ * - TXF OQ34: the currency of the tax index of a fund bought on a line in another currency than its index's (`denominationIndex`, F-65).
  * The two tax-index cases are met only for a fund whose documents the site did not read, the denomination case for every fund it covers;
  * the three take the cautious reading where their readings split. The two falling-CPI cases stop.
  * A figure linked to the CPI every 1 January of a rule not named here has no reading at a fall: the resolver stops on its rule, naming G-38.
