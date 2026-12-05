@@ -39,7 +39,7 @@ describe("the draft with the page filled in", () => {
   const years = indexYearsOf(t, [20, 9, 16, -9.5]);
   it("fills each answer read, the line abroad where the listings leave one, and the fund's return in each of the index's years, counted", () => {
     const { draft, read } = draftWithPaste(draftOf(null, { buyAt: null, country: null }, false, years), readPastedPage(isharesEurope), years);
-    expect([draft.name, draft.fixed, draft.hedged, draft.payout, draft.country, draft.buyAt, draft.inception]).toEqual(["iShares Core MSCI Europe UCITS ETF EUR (Acc)", 0.12, false, "accumulating", "IE", "europe-eur", "2009-09-25"]);
+    expect([draft.name, draft.fixed, draft.hedged, draft.payout, draft.country, draft.buyAt, draft.launched]).toEqual(["iShares Core MSCI Europe UCITS ETF EUR (Acc)", 0.12, false, "accumulating", "IE", "europe-eur", "2009"]);
     expect(draft.years).toEqual([{ year: 2025, fund: 20.07 }, { year: 2024, fund: 8.84 }, { year: 2023, fund: 16.15 }, { year: 2022, fund: -9.42 }]);
     // name, fee, hedge, payout, country, where bought, launch date, and the years as one
     expect(read).toBe(8);

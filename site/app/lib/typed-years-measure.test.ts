@@ -14,7 +14,7 @@ const years = indexYearsOf(t, [20, 9, 16, -9.5]);
 const index: CustomIndex = { id: "custom-europe", name: "MSCI Europe", added: t, years };
 const onAdded: FundContext = { others: [], id: "custom-fund-new", indexId: index.id, on: { kind: "years", index: years }, asksHedge: true, today: t, before: null };
 /** An Irish fund bought in Europe in euros on the added index, its years in euros, launched in 2010, trailing the index by 0.3 points a year. */
-const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3), yearsCurrency: "EUR" };
+const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3), yearsCurrency: "EUR", launched: "2010" };
 
 function saved(d: FundDraft): CustomFund {
   const r = parseFund(d, onAdded);
@@ -75,6 +75,29 @@ describe("a document read in is measured as the panel measures (`validCustomFund
   it("years held with no index years beside them read back as a fund to check", () => {
     const { against: _against, ...rest } = json.measure;
     const [back] = validCustomFunds([{ ...json, measure: rest }]);
+    expect(back && "incomplete" in back).toBe(true);
+  });
+});
+
+describe("the year the fund was launched is an answer for every fund on an index the person added, pasted or typed", () => {
+  it("not given, a save asks for it, an Israeli fund typed by hand alike", () => {
+    expect(parseFund({ ...whole, launched: "" }, onAdded)).toEqual({ kind: "missing", missing: ["launched-none"] });
+    const israeli: FundDraft = { ...whole, buyAt: "tase", country: "IL", number: "1159250", variable: 0, trustee: 0, unitPrice: { value: 1000, unit: "agorot" }, launched: "" };
+    expect(parseFund(israeli, onAdded)).toEqual({ kind: "missing", missing: ["launched-none"] });
+  });
+  it("launched in or after the index's first year: no four full years, its own blocked shape", () => {
+    expect(parseFund({ ...whole, launched: "2022" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2022 } });
+    expect(parseFund({ ...whole, launched: "2021" }, onAdded).kind).toBe("complete");
+  });
+  it("the paste fills it from the page's launch date", () => {
+    const { draft } = draftWithPaste({ ...whole, launched: "" }, readPastedPage(xtrackersEurope), years);
+    expect(draft.launched).toBe("2007");
+  });
+  it("a saved fund keeps it, and one read in launched within its index's years reads back as a fund to check", () => {
+    const fund = saved(whole);
+    expect(fund.measure.kind === "years" ? fund.measure.launched : null).toBe(2010);
+    const json = JSON.parse(JSON.stringify(fund)) as Record<string, unknown> & { measure: Record<string, unknown> };
+    const [back] = validCustomFunds([{ ...json, measure: { ...json.measure, launched: 2023 } }]);
     expect(back && "incomplete" in back).toBe(true);
   });
 });

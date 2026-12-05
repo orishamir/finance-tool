@@ -57,7 +57,7 @@ const yearsOn = (page: Page) => page.customs.find((c) => c.id === page.index.id)
 /** A draft on `page`: on an index the person added, with its years, each 0.2 points behind the index's. */
 const onPage = <D extends FundDraft>(d: D, page: Page): D => {
   const years = yearsOn(page);
-  return years ? { ...d, years: yearsLagging(years, 0.2), yearsCurrency: years.currency } : d;
+  return years ? { ...d, years: yearsLagging(years, 0.2), yearsCurrency: years.currency, launched: "2000" } : d;
 };
 
 const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));

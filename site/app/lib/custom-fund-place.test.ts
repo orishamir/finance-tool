@@ -368,7 +368,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
 
   it("before the hedge is answered, the labels under the checklist say nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = addedIndex("custom-nikkei", "ניקיי", t);
-    const draft = { ...answeredAt("europe-eur", "IE", { years: yearsLagging(must(added.years, "its years"), 0.2), yearsCurrency: "EUR" }), hedged: null };
+    const draft = { ...answeredAt("europe-eur", "IE", { years: yearsLagging(must(added.years, "its years"), 0.2), yearsCurrency: "EUR", launched: "2000" }), hedged: null };
     const ids = panelStateOf(draft, refOfCustom(added), t, bundle).labels.map((x) => x.label.id);
     expect(ids).not.toContain("currency-bought");
     expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, bundle).labels.map((x) => x.label.id)).toContain("currency-bought");

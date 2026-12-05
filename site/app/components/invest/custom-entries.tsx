@@ -845,7 +845,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
       {pasteAsked && (
         <Step n={2} done={readCount !== null && readCount > 0} title={asked(c.steps.paste, c.pasteWhere)}>
           <PasteField label={c.steps.paste} value={pasted} onChange={paste} placeholder={c.paste} />
-          {block?.kind === "young" ? <BlockLine block={block} kind="young" /> : readCount !== null && <p className={readCount > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{readCount > 0 ? c.pasteRead(readCount) : c.pasteNone}</p>}
+          {readCount !== null && <p className={readCount > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{readCount > 0 ? c.pasteRead(readCount) : c.pasteNone}</p>}
         </Step>
       )}
       <Step n={pasteAsked ? 3 : 2} done={fundDone} title={c.steps.fund}>
@@ -963,6 +963,12 @@ function YearsQuestion({ id, draft, set, index, block, held }: { id: string; dra
   const setYear = (row: { year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
     <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{held && <p className="text-xs text-destructive">{c.errors["years-none"]}</p>}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
+      {index && (
+        <div className="flex flex-col gap-1.5">
+          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} dir="ltr" />
+          <BlockLine block={block} kind="young" />
+        </div>
+      )}
       {index && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{c.yearsCurrencyAsk}</span>

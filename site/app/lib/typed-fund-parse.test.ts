@@ -14,7 +14,7 @@ const t = "2026-12-05";
 const years = indexYearsOf(t, [20, 9, 16, -9.5]);
 const onAdded: FundContext = { others: [], id: "custom-fund-new", indexId: "custom-europe", on: { kind: "years", index: years }, asksHedge: true, today: t, before: null };
 /** An Irish fund bought in Europe in euros on the added index, every answer given, trailing the index by 0.3 points a year. */
-const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3), yearsCurrency: "EUR" };
+const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3), yearsCurrency: "EUR", launched: "2009" };
 
 describe("the one parse of a fund's draft on an index the person added", () => {
   it("with every answer it is the fund, measured by its four years, with no way of following asked", () => {
@@ -43,10 +43,11 @@ describe("why a fund can't be added: its own shape, with no fund", () => {
     // on a collected index a hedged fund is measured by its gap, as before
     expect(blockOf({ ...whole, hedged: true }, { kind: "answers" })).toBeNull();
   });
-  it("launched after the index's first year began, as its page says: no four full years", () => {
-    expect(parseFund({ ...whole, inception: "2023-03-01" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2023 } });
-    expect(blockOf({ ...whole, inception: "2022-01-01" }, onAdded.on)).toBeNull();
-    expect(blockOf({ ...whole, inception: "2009-09-25" }, onAdded.on)).toBeNull();
+  it("launched in or after the index's first year: no four full years", () => {
+    expect(parseFund({ ...whole, launched: "2023" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "young", launched: 2023 } });
+    // a year alone can't say a fund launched on the first day of the index's first year has all of it, so that year blocks too
+    expect(blockOf({ ...whole, launched: "2022" }, onAdded.on)).toEqual({ kind: "young", launched: 2022 });
+    expect(blockOf({ ...whole, launched: "2009" }, onAdded.on)).toBeNull();
   });
   it("registered in another country and paying out: what that country withholds from each distribution is not known", () => {
     const other = { ...whole, country: "other" as const, payout: "distributing" as const, yield: 1.3, perYear: 4 as const };

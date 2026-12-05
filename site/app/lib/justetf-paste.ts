@@ -135,7 +135,7 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
     perYear: payout === "distributing" ? take(p.perYear, d.perYear) : d.perYear,
     country: take(p.country, d.country),
     buyAt: take(buyAt, d.buyAt),
-    inception: take(p.inception, d.inception),
+    launched: take(p.inception === null ? null : p.inception.slice(0, 4), d.launched),
     years,
     // the page does not say in text which currency its returns are shown in (its switch above them is not in the copied text), so years it
     // fills leave that answer to the person (method F-92 (a))
