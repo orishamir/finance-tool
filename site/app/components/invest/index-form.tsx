@@ -75,8 +75,8 @@ export function fundKindName(funds: readonly FundCountry[]): string {
 
 /**
  * A fund-country group's line in the reach, one short line: one figure, as the run carries it (`insideTaxFigure`), with its sources and
- * open questions, a 0 among them; a 0 with nothing open, whose countries' tax falls on the fund's distribution to the holder, with that
- * behind its "?"; or a region's two ends, ranked by the high end, which is the run's figure with its "~", and why behind its "?", which opens
+ * open questions, a 0 among them; a 0 with nothing open, plain (a country that withholds nothing from the fund, an index that pays no
+ * dividend), or, where its countries' tax falls on the fund's distribution to the holder, with that behind its "?"; or a region's two ends, ranked by the high end, which is the run's figure with its "~", and why behind its "?", which opens
  * the rules the group's rows read.
  */
 function heldLine(g: AddedReach): ReachLine {
@@ -89,7 +89,8 @@ function heldLine(g: AddedReach): ReachLine {
     const tail = ` ${w.perYear}`;
     const text = `${lead}${pct(g.low)}${tail}`;
     if (g.figure) return { id, text, state: "done", figure: { lead, value: g.figure, tail, name } };
-    if (!g.atDistribution) throw new Error(`F-107: ${g.funds.join(", ")}'s 0 has no figure and no country whose tax falls on the distribution`);
+    // a 0 with nothing open and no figure: drawn without a mark, or with why where its countries' tax falls on the distribution
+    if (!g.atDistribution) return { id, text, state: "done" };
     return { id, text, state: "done", help: { about: name, text: w.atDistributionWhy(g.atDistribution.countries.map((x) => c.countries[x])), rules: g.atDistribution.rules } };
   }
   if (!g.refused || !g.figure) throw new Error(`F-107: ${g.funds.join(", ")}'s two ends are not a region's`);

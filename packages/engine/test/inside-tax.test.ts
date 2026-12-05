@@ -7,6 +7,7 @@ import {
   dividendsOf,
   fundOf,
   gapFromNet,
+  heldCaseOf,
   heldDividendTax,
   INSIDE_TAX_ROWS,
   insideTaxEnds,
@@ -52,6 +53,23 @@ const rate: RateOf = (rule, figure) => {
   const v = rules.find((r) => r.id === rule)?.figures?.[figure] as { value: number } | undefined;
   if (!v) throw new Error(`no figure ${rule} ${figure}`);
   return v.value / 100;
+};
+/**
+ * F-107 (b)'s table as docs/method.md prints it, as a rate: what a test of the logic runs on, so that a refresh of data/rules/ never moves
+ * it. The site's tests hold the same table (site/app/lib/method-rates-fixtures.ts).
+ */
+const METHOD_TABLE: Record<string, Record<string, number>> = {
+  "TXF-53": { us: 30, uk: 0, ch: 35, fr: 25, de: 26.375, nl: 15, jp: 15.315, ca: 25 },
+  "TXF-16": { irish_fund_us_dividend_treaty_rate: 15 },
+  "TXF-54": { ch_accepted: 15, fr_accepted: 0, de_accepted: 15 },
+  "TXF-55": { fr_accepted: 0, de_accepted: 15 },
+  "TXF-56": { us: 0, ch: 15, fr_treaty: 15, de_accepted: 15, jp_treaty: 10, ca_treaty: 15 },
+  "TXF-57": { us_accepted: 25, ch_accepted: 15, fr_accepted: 0, de_accepted: 15 },
+};
+const methodRate: RateOf = (rule, figure) => {
+  const v = METHOD_TABLE[rule]?.[figure];
+  if (v === undefined) throw new Error(`the method's table has no ${rule} ${figure}`);
+  return v / 100;
 };
 /** The method's worked index parts (F-107, F-133): MSCI USA's 1.13% on MSCI World's 72.77% and ACWI's 64.63%, the S&P 500 whole. */
 const worldUs = [{ countries: ["us"] as const, yield: 0.0113, weight: 0.7277 }];
@@ -106,18 +124,22 @@ describe("F-107 the tax a fund bears on what it receives from its index", () => 
     for (const f of ["ireland", "luxembourg", "us", "israel"] as const) for (const r of ["europe", "world"] as const) expect(region(f, r).low, `${f} ${r}`).toBe(0);
     // the claim accepted at both ends, each claim's question stands on the figure: an Israeli fund on the world, the US row's and Canada's
     expect(region("israel", "world").flags).toEqual(expect.arrayContaining(["TXS-OQ24", "TXF-OQ30", "TXF-OQ29"]));
+  });
+  it("says where a refused claim leaves a region's fund more than the high end, on the method's table: an Irish, an Israeli or a US fund, never a Luxembourg one", () => {
     // a refused claim leaves the fund more than the high end where a claim held open is below a domestic rate above it (TXF-53): France's
     // 25% and Germany's 26.375% over a US fund's 15%, Switzerland's 35% over an Irish or Israeli fund's 15% or 25%; never for a Luxembourg
     // fund, whose high end is Switzerland's 35%, above every domestic rate it claims below (France's, Germany's)
     const labelOf = (fund: "ireland" | "luxembourg" | "us" | "israel", r: keyof typeof REGION_COUNTRIES) => {
       const t: InsideTax = { basis: { kind: "held", fund, ends: "both" }, parts: [{ countries: REGION_COUNTRIES[r], yield: 0.03, weight: 1 }] };
-      return insideTaxEndsLabel(t, insideTaxEnds(t, rate), rate);
+      return insideTaxEndsLabel(t, insideTaxEnds(t, methodRate), methodRate);
     };
     for (const r of ["europe", "world"] as const) {
       for (const f of ["ireland", "us", "israel"] as const) expect(labelOf(f, r), `${f} ${r}`).toMatchObject({ why: "region", refused: "above-high" });
       expect(labelOf("luxembourg", r), r).toMatchObject({ why: "region", refused: "within-high" });
     }
-    expect(rate("TXF-53", "ch")).toBeGreaterThan(Math.max(rate("TXF-53", "fr"), rate("TXF-53", "de")));
+    expect(methodRate("TXF-53", "ch")).toBeGreaterThan(Math.max(methodRate("TXF-53", "fr"), methodRate("TXF-53", "de")));
+    // and the cells' ownership holds on the live rules too: every rate the table names is a figure of its rule
+    for (const [rule, figures] of Object.entries(METHOD_TABLE)) for (const f of Object.keys(figures)) expect(() => rate(rule, f), `${rule} ${f}`).not.toThrow();
   });
   it("reads an added index of one country read as that country's cell: Japan at a 2% yield, Luxembourg and Irish funds 15.315% × y, a US fund 10% × y, its claim accepted", () => {
     const japan: AddedDividends = { source: "added", place: { country: "jp" }, yield: 0.02 };
@@ -678,5 +700,73 @@ describe("the run", () => {
     expect(run.detail.insideTax).toBe(0);
     expect(run.detail.trackingGap).toBeCloseTo(s + D, 12);
     expect(run.formulas).toContain("F-133");
+  });
+});
+
+describe("an index that pays no dividend (method F-107, a yield typed as 0)", () => {
+  const typed = { withholding: null, publishedGap: false, tracksNet: false, typed: true };
+  const noYears = { net: null, gross: false };
+  const places = [...Object.keys(REGION_COUNTRIES).map((region) => ({ region: region as keyof typeof REGION_COUNTRIES })), ...(["uk", "ch", "fr", "de", "nl", "jp", "ca"] as const).map((country) => ({ country }))];
+  it("has nothing to tax, however the fund follows it and wherever it is registered: 0, one figure, no question open on it", () => {
+    for (const place of places) {
+      const zero: AddedDividends = { source: "added", place, yield: 0 };
+      for (const domicile of ["IE", "LU", "US", "IL", "unknown"]) {
+        for (const replication of ["physical", "swap", "futures", "mixed", null] as const) {
+          const c = insideTaxOf({ ...typed, domicile, replication, distribution: "distributing" }, zero, noYears);
+          const what = `${JSON.stringify(place)} ${domicile} ${replication}`;
+          expect(c, what).toMatchObject({ kind: "counted", tax: { basis: { kind: "no-dividends" } } });
+          if (c.kind !== "counted") continue;
+          const e = insideTaxEnds(c.tax, rate);
+          expect([e.low, e.high, e.open, e.flags], what).toEqual([0, 0, undefined, []]);
+        }
+      }
+      // a US fund that keeps its income stays not counted, for its own reasons (TXF-50)
+      expect(insideTaxOf({ ...typed, domicile: "US", replication: "physical", distribution: "accumulating" }, zero, noYears), JSON.stringify(place)).toEqual({ kind: "not-counted", why: "us-keeps" });
+    }
+  });
+  it("is the case the index form shows for each fund country, at a 0 yield and at another (`heldCaseOf`, as `insideTaxOf` reads it)", () => {
+    for (const place of places) {
+      for (const y of [0, 0.02]) {
+        const d: AddedDividends = { source: "added", place, yield: y };
+        for (const [domicile, fund] of [["IE", "ireland"], ["LU", "luxembourg"], ["US", "us"], ["IL", "israel"]] as const) {
+          const c = insideTaxOf({ ...typed, domicile, replication: "physical", distribution: "distributing" }, d, noYears);
+          expect(c, `${JSON.stringify(place)} ${y} ${fund}`).toEqual({ kind: "counted", tax: heldCaseOf(fund, [{ countries: "region" in place ? REGION_COUNTRIES[place.region] : [place.country], yield: y, weight: 1 }]) });
+        }
+      }
+    }
+  });
+});
+
+describe("what a refused claim does to a region's high end, read with no record (`RuleBook.glance`)", () => {
+  const europe: AddedDividends = { source: "added", place: { region: "europe" }, yield: 0.03 };
+  const irish = { ...ishares, tracking_record: undefined, id: "irish-on-europe" };
+  const runOn = (c: ReturnType<typeof context>) =>
+    runSecurities(
+      {
+        goal: { amountNow: 20_000, monthly: 500, months: 120 },
+        market: { grossReturn: 0.07, inflation: 0.025, returnIn: "instrument", fxChange: 0 },
+        fund: fundOf(irish, "foreign-fund", { dividends: europe, typed: true }).fund,
+        tariff: { buy: { rate: 0.001, min: 5 }, sell: { rate: 0.001, min: 5 }, currency: { code: "USD", startRate: 3.7 } },
+        profile: {},
+      },
+      c,
+    );
+  // an Irish fund on Europe reads the UK's and the Netherlands' own rates (TXF-53) for its ends, and only looks at France's, Germany's and
+  // Switzerland's, the rates where its claims there are refused
+  const looked = ["fr", "de", "ch"];
+  it("names none of the rates it only looks at among the run's inputs", () => {
+    const run = runOn(ctx);
+    const own = must(run.rules.find((r) => r.id === "TXF-53"), "TXF-53 among the run's rules");
+    expect(own.figures.map((f) => f.name)).toEqual(expect.arrayContaining(["uk", "nl"]));
+    for (const name of looked) {
+      expect(own.figures.map((f) => f.name), name).not.toContain(name);
+      for (const u of own.uses) expect(u.figures, `${name} on ${u.part}`).not.toContain(name);
+    }
+    expect(run.labels).toContainEqual(expect.objectContaining({ code: "cautious", ruleId: "TXF-54", ends: expect.objectContaining({ why: "region", refused: "above-high" }) }));
+  });
+  it("does not stop the run on a rate it only looks at that is past its date", () => {
+    const stale = rules.map((r) => (r.id === "TXF-53" ? { ...r, figures: { ...r.figures, ch: { ...(r.figures?.ch as object), effective_to: "2000-01-01" } } } : r)) as typeof rules;
+    const run = runOn(context(stale));
+    expect(run.nominal).toBeCloseTo(runOn(ctx).nominal, 9);
   });
 });

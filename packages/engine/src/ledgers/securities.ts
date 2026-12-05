@@ -447,7 +447,8 @@ function insideTaxDrag(d: NonNullable<Fund["drag"]>, fund: Fund, book: RuleBook,
   let withheld = ends.low;
   if (ends.low !== ends.high) {
     if (!ends.open) throw new Error("A-11 has two ends and no rule that holds them open");
-    const label = insideTaxEndsLabel(t, ends, (rule, figure) => book.peek.rate(rule, figure));
+    // what a refused claim does to the high end moves no number: glanced at, so no input of the run names the rates it looks at
+    const label = insideTaxEndsLabel(t, ends, (rule, figure) => book.glance(rule, figure));
     if (!label) throw new Error("A-11 has two ends and no rule that holds them open");
     const open = insideTaxReading(ends.open.rule, label);
     const choice = ctx.readings?.[open.question];

@@ -7,10 +7,11 @@ import { renderToString } from "react-dom/server";
 import { COMPANY_COUNTRIES } from "@finance-tool/engine";
 import { buildIndicesBundle } from "../../lib/providers.server";
 import { INDEX_REGIONS, ONE_COUNTRIES, type IndexFacts } from "../../lib/index-region";
-import { entered, ruleFigure } from "../../lib/value";
+import { entered, ruleFigure, type SiteValue } from "../../lib/value";
 import { fmt } from "../../lib/format";
 import type { CustomIndex } from "../../lib/invest";
 import { help, invest as copy, kit } from "../../copy";
+import { METHOD_RATES, withMethodRates } from "../../lib/method-rates-fixtures";
 import { IndexPanel, indexPlace, indexSaveOf, reachOf, type IndexDraft } from "./index-form";
 
 const bundle = buildIndicesBundle();
@@ -23,6 +24,16 @@ const rateOf = (rule: string, figure: string): number => {
   if (typeof v !== "number") throw new Error(`${rule} ${figure}`);
   return v / 100;
 };
+/** The bundle with F-107 (b)'s rates as the method prints them (`withMethodRates`): what a case that rests on one cell's rate runs on. */
+const fixed = { ...bundle, rules: withMethodRates(bundle.rules) };
+/** A rate of the method's table, as a fraction. */
+const methodRate = (rule: string, figure: string): number => {
+  const v = METHOD_RATES[rule]?.[figure];
+  if (v === undefined) throw new Error(`${rule} ${figure}`);
+  return v / 100;
+};
+/** The rules a figure's inputs cite. */
+const inputRules = (v: SiteValue | undefined): string[] => Object.values((v?.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => x.rule_ids ?? []);
 /** What a line says behind its "?", as text. */
 const helpOf = (x: { help?: { text: string } } | undefined): string => x?.help?.text ?? "";
 /** A fraction of the fund a year as its figure shows it: to the thousandth of a percent where it has one (F-107's worked 0.30630% reads 0.306%). */
@@ -168,13 +179,17 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
   });
 
   it("one country whose rate for some funds is 0 on a claim held open, France's companies: each such line shows its 0 as the run's figure, with its source and its question, and funds stand together only where their questions are the same (F-107, A-11 (3))", () => {
-    const { items } = reachOf(bundle, { region: "country", country: "fr", dividendYield: y31 });
+    // on the method's table, France's cell for an Irish, a Luxembourg and an Israeli fund is 0 on a claim held open (F-107 (b))
+    const { items } = reachOf(fixed, { region: "country", country: "fr", dividendYield: y31 });
     // an Irish and a Luxembourg fund: France's exemption read for them, held open by TXF-OQ29 (TXF-54, TXF-55)
     const luIe = items.find((x) => x.id === "held-luxembourg-ireland");
-    expect(rateOf("TXF-54", "fr_accepted")).toBe(0);
+    expect(methodRate("TXF-54", "fr_accepted")).toBe(0);
     expect(luIe?.figure?.value.value).toBe(0);
     expect(luIe?.figure?.value.flags).toEqual(["TXF-OQ29"]);
     expect(luIe?.figure?.value.rulesUsed?.map((r) => r.id)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
+    // its inputs are every row's rates, each with its own rule, and one rate on one part is no longer worked as one formula
+    expect(inputRules(luIe?.figure?.value)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
+    expect(luIe?.figure?.value.computed_from?.working).toBeUndefined();
     // an Israeli fund: the same 0, its claim held open by TXF-OQ30, on its own line
     const il = items.find((x) => x.id === "held-israel");
     expect(il?.figure?.value.value).toBe(0);
@@ -183,19 +198,54 @@ describe("what a fund on the index can be counted for, as the form is typed (F-1
   });
 
   it("one country whose rate for two funds is the same on claims held open by the same question, Germany's companies: their one line cites both rows' rules (TXF-54, TXF-55)", () => {
-    const { items } = reachOf(bundle, { region: "country", country: "de", dividendYield: y31 });
+    const { items } = reachOf(fixed, { region: "country", country: "de", dividendYield: y31 });
+    expect(methodRate("TXF-54", "de_accepted")).toBe(methodRate("TXF-55", "de_accepted"));
     const luIe = items.find((x) => x.id === "held-luxembourg-ireland");
     expect(luIe?.figure?.value.flags).toEqual(["TXF-OQ29"]);
     expect(luIe?.figure?.value.rulesUsed?.map((r) => r.id)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
+    // a rate both rows read under one name is one input citing both rules
+    expect(inputRules(luIe?.figure?.value)).toEqual(expect.arrayContaining(["TXF-54", "TXF-55"]));
   });
 
   it("a US fund that pays out, on US companies: 0 inside it, since the US tax falls on its distribution to the holder and is credited, which its \"?\" says and opens (TXF-56, TXF-41, F-20)", () => {
-    const us = reachOf(bundle, { region: "us", dividendYield: y31 }).items.find((x) => x.id === "held-us");
-    expect(rateOf("TXF-56", "us")).toBe(0);
+    const us = reachOf(fixed, { region: "us", dividendYield: y31 }).items.find((x) => x.id === "held-us");
+    expect(methodRate("TXF-56", "us")).toBe(0);
     expect(us?.text).toBe(`${copy.indexForm.reach.heldUs}: 0% בשנה`);
     expect(us?.figure).toBeUndefined();
     expect(helpOf(us)).toBe(copy.indexForm.reach.atDistributionWhy([copy.indexForm.countries.us]));
     expect(us?.help?.rules).toEqual(expect.arrayContaining(["TXF-56", "TXF-41"]));
+  });
+
+  it("a yield typed as 0 has nothing to tax: every place with a rule draws each fund kind's 0 with no figure, no open question and no mark (F-107, `no-dividends`)", () => {
+    const y0 = entered(0, "pct_per_year", t);
+    const places: IndexFacts[] = [{ region: "us" }, { region: "europe" }, { region: "world" }, ...ONE_COUNTRIES.map((country) => ({ region: "country" as const, country }))];
+    for (const place of places) {
+      const facts = { ...place, dividendYield: y0 };
+      const what = JSON.stringify(place);
+      for (const data of [bundle, fixed]) {
+        const { items, standing } = reachOf(data, facts);
+        const held = items.filter((x) => x.id.startsWith("held-"));
+        if (items.some((x) => x.id === "untaxed")) continue;
+        expect(held.length, what).toBeGreaterThan(0);
+        for (const x of held) {
+          expect(x.text, `${what} ${x.id}`).toMatch(/: 0% בשנה$/);
+          expect(x.figure, `${what} ${x.id}`).toBeUndefined();
+          expect(x.help, `${what} ${x.id}`).toBeUndefined();
+          expect(x.state, `${what} ${x.id}`).toBe("done");
+        }
+        expect(standing, what).toBe("counted");
+      }
+      const html = renderToString(createElement(IndexPanel, { headId: "h", index: { id: "custom-zero", name: "x", added: t, ...facts }, customs: [], data: fixed, fundsOn: 0, writable: true, onSave: () => undefined, onCancel: () => undefined }));
+      expect(html, what).not.toMatch(/data-catch-mark/);
+    }
+  });
+
+  it("a 0 with nothing open and no country whose tax falls on the distribution is drawn as a plain line: a settled cell read as 0, a US fund on Switzerland's companies", () => {
+    const zero = { ...fixed, rules: withMethodRates(bundle.rules).map((r) => (r.id === "TXF-56" ? { ...r, figures: { ...r.figures, ch: { ...(r.figures?.ch as object), value: 0 } } } : r)) } as typeof fixed;
+    const us = reachOf(zero, { region: "country", country: "ch", dividendYield: y31 }).items.find((x) => x.id === "held-us");
+    expect(us?.text).toBe(`${copy.indexForm.reach.heldUs}: 0% בשנה`);
+    expect(us?.figure).toBeUndefined();
+    expect(us?.help).toBeUndefined();
   });
 
   it("with no yield or no place, says what to enter, and that until then nothing is counted", () => {

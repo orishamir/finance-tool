@@ -27,6 +27,7 @@ import type { WorkbenchInputs } from "./providers";
 import { validCustomIndices } from "./state";
 import { ONE_COUNTRIES } from "./index-region";
 import { withCent } from "./typed-fund-fixtures";
+import { METHOD_RATES, withMethodRates } from "./method-rates-fixtures";
 import { entered, ruleFigure, type SiteValue } from "./value";
 import { fmt } from "./format";
 
@@ -37,6 +38,8 @@ const gapsOf = (f: CustomFund) => {
 };
 
 const bundle = buildIndicesBundle();
+/** The bundle with F-107 (b)'s rates as the method prints them (`withMethodRates`): what a case that rests on one cell's rate runs on. */
+const fixed = { ...bundle, rules: withMethodRates(bundle.rules) };
 /** The labels as the page reads them for a typed fund. */
 const dividendTaxLabel = (rec: FundRecord, index: IndexRef) => dividendTaxLabelOn(rec, index, rulesRate(bundle));
 const fundLabels = (rec: FundRecord, index: IndexRef, option: Parameters<typeof fundLabelsOn>[2]) => fundLabelsOn(rec, index, option, rulesRate(bundle));
@@ -194,15 +197,16 @@ describe("a fund bought in euros runs in euros (F-65, F-84, F-109)", () => {
 
 describe("what the person says of an index they added feeds F-107, and the label says what is not counted", () => {
   const irish = (indexId: string) => fundAt("europe-usd", "IE", { tracking: "physical" }, indexId, `custom-fund-on-${indexId}`);
-  const run = (index: CustomIndex) => {
+  const run = (index: CustomIndex, on: typeof bundle = bundle) => {
     const f = irish(index.id);
-    const b = withCustomEntries(bundle, [f], [index]);
+    const b = withCustomEntries(on, [f], [index]);
     const ref = refOfCustom(index);
     const rec = must(b.funds.at(-1), "the record");
     const w = must(fundWayAt({ bundle: b, index: ref, plan, fundId: f.id }), "the fund");
     const [house, at] = must(priced(w)[0], "a priced house");
     const inputs = at.value.computed_from?.inputs as Record<string, SiteValue>;
-    return { label: dividendTaxLabel(rec, ref), labels: fundLabels(rec, ref, "abroad"), inputs, valueN: at.valueN, house };
+    const rate = rulesRate(on);
+    return { label: dividendTaxLabelOn(rec, ref, rate), labels: fundLabelsOn(rec, ref, "abroad", rate), inputs, valueN: at.valueN, house, flags: at.value.flags ?? [] };
   };
   const words = copy.pair.fundInputs;
   const yieldTyped = entered(1.5, "pct_per_year", t, copy.customEntries.fields.indexYield);
@@ -275,17 +279,37 @@ describe("what the person says of an index they added feeds F-107, and the label
     expect(tax.labels ?? []).toEqual([]);
   });
 
-  it("an added index of France's companies: an Irish fund holding the shares bears France's 0 on its claim, held open by TXF OQ29, so its run's figure is that 0 with its flag and source, and its label says the tax is counted, never nothing (F-107 (b), A-11 (3))", () => {
-    const r = run({ id: "custom-cac40", name: "CAC 40", added: t, region: "country", country: "fr", dividendYield: europeYield });
-    const [fr] = ratesOf([["TXF-54", "fr_accepted"]]);
-    expect(fr).toBe(0);
-    expect(r.label).toBe("tax-fund-dividend");
-    expect(r.labels.map((l) => l.id)).toContain("tax-fund-dividend");
+  it("an added index of France's companies: an Irish fund holding the shares bears France's 0 on its claim, held open by TXF OQ29, so its run's figure is that 0 with its flag and source, and its label says the 0 is counted on the claim's being accepted, opening its row's rules (F-107 (b), A-11 (3))", () => {
+    // on the method's table, France's cell for an Irish fund is 0 where its claim is accepted, 25% where it is refused
+    const r = run({ id: "custom-cac40", name: "CAC 40", added: t, region: "country", country: "fr", dividendYield: europeYield }, fixed);
+    expect(METHOD_RATES["TXF-54"]?.fr_accepted).toBe(0);
+    expect(r.label).toBe("tax-fund-dividend-claim-open");
+    const chip = must(r.labels.find((l) => l.id === "tax-fund-dividend-claim-open"), "the label of a 0 on a claim held open");
+    // never that the fund pays the tax and the calculation counts it: the 0 rests on the claim's being accepted
+    expect(chip.explain).not.toBe(label("tax-fund-dividend").explain);
+    expect(chip.explain).toContain("מניח");
+    // its "?" opens the fund's own row and the country's own rate, never another row's
+    expect("rules" in chip.rests ? chip.rests.rules : []).toEqual(expect.arrayContaining(["TXF-54", "TXF-53"]));
+    for (const other of ["TXF-55", "TXF-56", "TXF-57", "TXF-16"]) expect("rules" in chip.rests ? chip.rests.rules : [], other).not.toContain(other);
     const tax = must(r.inputs[words.insideTax], "F-107's figure");
     expect(tax.value).toBe(0);
     expect(tax.flags).toEqual(["TXF-OQ29"]);
     expect(tax.rulesUsed?.map((x) => x.id)).toContain("TXF-54");
     expect(tax.labels ?? []).toEqual([]);
+  });
+
+  it("a yield typed as 0 has nothing to tax: no figure, no open question and no label, on one country whose claim is held open at 0 or above it, and on a region (F-107, `no-dividends`)", () => {
+    const y0 = entered(0, "pct_per_year", t, copy.customEntries.fields.indexYield);
+    for (const place of [{ region: "country", country: "fr" }, { region: "country", country: "jp" }, { region: "europe" }, { region: "world" }] as const) {
+      for (const on of [bundle, fixed]) {
+        const r = run({ id: `custom-zero-${"country" in place ? place.country : place.region}`, name: "x", added: t, ...place, dividendYield: y0 }, on);
+        const what = JSON.stringify(place);
+        expect(r.label, what).toBeNull();
+        expect(r.labels.some((l) => l.id.startsWith("tax-fund-dividend")), what).toBe(false);
+        expect(r.inputs[words.insideTax], what).toBeUndefined();
+        expect(r.flags.filter((f) => /^TX[FS]-OQ/.test(f)), what).toEqual([]);
+      }
+    }
   });
 
   // the place whose every country's own rate is 0 is found from the rule files, never named
@@ -795,15 +819,16 @@ describe("the tax at two ends on an index the person added, said once on the ind
   it("the card check: a region fund's inside tax opens on its sheet with both ends and the region as why, as its chip did", () => {
     const [europe] = INDICES;
     if (!europe) throw new Error("the Europe index");
-    const b = withCustomEntries(bundle, fundsOn(europe), [europe]);
+    // on the method's table, so what a refused claim does to each row's high end does not move with a refresh of the rules
+    const b = withCustomEntries(fixed, fundsOn(europe), [europe]);
     const view = buildInvest({ bundle: b, index: refOfCustom(europe), plan: must(PLANS.small, "the small plan") });
     const data = { rules: {}, terms: {}, dimensions: {}, today: t };
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
     const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     const sheetText = (v: SiteValue) => words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data: data as never, headId: "h", descId: "d" })))));
     // the region's own words, whatever the two ends: each country at the rate F-107 (b) counts for the fund's row, and whether a refused
-    // claim leaves it more than the high end, which it does for every row but Luxembourg's, whose high end is Switzerland's 35%, above
-    // every domestic rate it claims below (TXF-53, TXF-55)
+    // claim leaves it more than the high end, which on the method's table it does for every row but Luxembourg's, whose high end is
+    // Switzerland's 35%, above every domestic rate it claims below (TXF-53, TXF-55)
     const refusedOf = { ie: "above-high", lu: "within-high", il: "above-high", "us-pays": "above-high" } as const;
     const regionWords = (refused: "above-high" | "within-high") => numbers.insideTaxDoubt.region.text("", "", "region", refused).split("האזור שלהן. ")[1] ?? "";
     expect(regionWords("above-high")).not.toBe(regionWords("within-high"));
@@ -823,7 +848,8 @@ describe("the tax at two ends on an index the person added, said once on the ind
 
   it("the card check: on France's companies, a fund whose 0 is a claim held open opens its inside tax of 0 on its sheet with that question (F-107, A-11 (3))", () => {
     const france = must(INDICES.find((x) => x.country === "fr"), "the France index");
-    const b = withCustomEntries(bundle, fundsOn(france), [france]);
+    // on the method's table, whose France cell for these rows is 0 on a claim held open
+    const b = withCustomEntries(fixed, fundsOn(france), [france]);
     const view = buildInvest({ bundle: b, index: refOfCustom(france), plan: must(PLANS.small, "the small plan") });
     const data = { rules: {}, terms: {}, dimensions: {}, today: t };
     const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };

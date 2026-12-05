@@ -53,11 +53,12 @@ const insideTaxRange = (low: string, high: string, parts: InsideTaxParts): strin
 
 /**
  * What both ends of a region's range take for each of its countries (method F-107): the rate F-107 (b) counts for the fund's row, a lower
- * rate where the rule base holds the fund's claim to one open, taken as accepted, else the country's own rate (TXF-53); then what a refused
- * claim does to the high end (`RefusedClaim`). The figure's "~" sheet and the index form's "?" say it alike.
+ * rate where the rule base read one for that row (a claim it holds open taken as accepted), else the country's own rate (TXF-53), a treaty
+ * not read among them; then what a refused claim does to the high end (`RefusedClaim`). The figure's "~" sheet and the index form's "?" say
+ * it alike.
  */
 const regionRates = (refused: RefusedClaim): string =>
-  `בשני הקצוות דיבידנד מכל מדינה מאבד את השיעור שהחישוב לוקח לקרן כזו: שיעור מופחת, אם הקרן יכולה לבקש אותו, בהנחה שהמדינה מקבלת את הבקשה, ואחרת השיעור הרגיל של המדינה. ${refused === "above-high" ? "אם מדינה לא מקבלת את הבקשה, הקרן יכולה לשלם יותר מהקצה הגבוה." : "גם אם מדינה בטווח לא מקבלת את הבקשה, הקרן לא משלמת עליה יותר מהקצה הגבוה."}`;
+  `בשני הקצוות דיבידנד מכל מדינה מאבד את השיעור שהחישוב לוקח לקרן כזו: שיעור מופחת, איפה שהאתר קרא כזה לקרן כזו, ואחרת השיעור הרגיל של המדינה. כשהשיעור המופחת תלוי בבקשה של הקרן, החישוב מניח שהמדינה מקבלת אותה. ${refused === "above-high" ? "אם מדינה לא מקבלת את הבקשה, הקרן יכולה לשלם יותר מהקצה הגבוה." : "גם אם מדינה בטווח לא מקבלת את הבקשה, הקרן לא משלמת עליה יותר מהקצה הגבוה."}`;
 
 /** What the tax inside a fund at two ends does to the reader's money in one short sentence (`DoubtPart.line`). */
 const insideTaxLine = (parts: InsideTaxParts): string =>
@@ -4611,10 +4612,13 @@ export const invest = {
       rangeWhy: (least: { country: string; rate: string | null }, most: { country: string; rate: string }, refused: RefusedClaim) =>
         `האתר לא יודע כמה מהמדד בכל מדינה, ולכן המס על הדיבידנדים בתוך הקרן הוא טווח: דיבידנד מ${least.country} ${least.rate === null ? "לא מאבד כלום" : `מאבד ${least.rate}`} בתוך הקרן, ומ${most.country} ${most.rate}. ${regionRates(refused)} החישוב והסדר ברשימה לפי הקצה הגבוה, שמשאיר לכם פחות. מס על דיבידנדים ממדינות שהאתר עוד לא קרא את השיעורים שלהן לא בטווח.`,
       /**
-       * Behind a line of 0 whose countries' tax falls not inside the fund but on its distribution to the holder, credited in Israel (F-107
-       * (b)'s cell `atDistribution`: a US fund on US companies, TXF-56, TXF-41, F-20).
+       * Behind a line of 0 whose countries' tax falls not inside the fund but on its distribution to the holder (F-107 (b)'s cell
+       * `atDistribution`: a US fund on US companies), TXF-56's reading, which no source states in words; credited in Israel up to the
+       * Israeli tax on that distribution (TXF-41, F-20); without a W-8BEN the US may withhold 30%, whose excess is not credited against the tax
+       * on that distribution (TXF-13, F-20).
        */
-      atDistributionWhy: (countries: string[]) => `דיבידנד מ${countries.join(" ומ")} לא מאבד דבר בתוך קרן כזו: מס ההכנסה שם מנוכה מהחלוקה של הקרן לכם, ויש עליו זיכוי ממס ההכנסה שלכם בישראל.`,
+      atDistributionWhy: (countries: string[]) =>
+        `לפי קריאה של האתר, דיבידנד מ${countries.join(" ומ")} לא מאבד דבר בתוך קרן כזו: מס ההכנסה שם מנוכה מהחלוקה של הקרן לכם. הוא מזוכה ממס ההכנסה שלכם בישראל עד גובה המס בישראל על החלוקה. בלי טופס \u2068W-8BEN\u2069 ארצות הברית יכולה לנכות 30%, ומה שמעבר למס בישראל לא מזוכה על החלוקה הזו.`,
       /** Where no rule reaches the index's place: Israeli companies, or another place (G-44). */
       none: "המס על הדיבידנדים בתוך הקרנות על המדד",
       noneWhy: {
@@ -5914,6 +5918,7 @@ export const invest = {
     "currency-many": { text: (ccy: string) => `חשיפה ל${ccy} ולמטבעות נוספים`, explain: (ccy: string) => `ערך הקרן עולה ויורד עם שער ה${ccy} מול השקל, ועם המטבעות האחרים שבמדד, כי המדד מחושב ב${ccy} מתוך מניות בכמה מטבעות.` },
     "tax-currency": { text: "מס גם על שינויי המטבע", explain: "ביחידות שקליות של קרן ישראלית שאינה קרן נאמנות להשקעות חוץ, הרווח הריאלי נמדד מול מדד המחירים לצרכן, ולכן גם עליית המטבע שבתוך הרווח ממוסה." },
     "tax-currency-unknown": { text: "מס רווחי הון על המטבע: לא ידוע", explain: "האתר לא יודע אם הקרן הזו היא קרן נאמנות להשקעות חוץ. בקרן כזו הרווח הריאלי נמדד מול שער המטבע העיקרי שלה, אם תקנות מ־2003 שקובעות זאת עדיין בתוקף, וגם זה לא ידוע. בקרן אחרת הוא נמדד מול מדד המחירים לצרכן. המטבע העיקרי נקבע בתשקיף, והאתר לוקח במקומו את המטבע שהמדד מחושב בו. האתר מחשב את שתי הדרכים, וכשהן נותנות מס רווחי הון שונה, מציג את זו שמשאירה פחות כסף." },
+    "tax-fund-dividend-claim-open": { text: "מס דיבידנד בקרן: 0 אם יאושר", explain: "החישוב לוקח 0: הקרן לא משלמת מס על הדיבידנדים מהחברות שבמדד אם המדינה שלהן מקבלת את בקשת הקרן לשיעור מופחת, והחישוב מניח שהיא מקבלת. אם המדינה לא מקבלת את הבקשה, הקרן משלמת את השיעור הרגיל של המדינה, והעלות שלה גבוהה ממה שמוצג כאן. המס הזה הוא עלות של הקרן ולא מזוכה בישראל: זו קריאה של האתר." },
     "tax-fund-dividend": { text: "מס דיבידנד בתוך הקרן", explain: "הקרן משלמת מס על הדיבידנדים מהחברות שבמדד, בשיעור שתלוי במדינה שבה היא רשומה ובמדינה של כל חברה. החישוב כולל אותו. המס הזה הוא עלות של הקרן ולא מזוכה בישראל: פקודת מס הכנסה מזכה רק מס זר ששילם תושב ישראל, ואת המס הזה שילמה הקרן. זו קריאה של האתר, גם בקרן שרשומה בבורסה בתל אביב וגם בקרן שנקנית בחו״ל." },
     /**
      * A fund with yearly records against a net index whose deduction is known: its tax counted through its years (F-133 (b)). Its words, and
