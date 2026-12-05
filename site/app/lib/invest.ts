@@ -14,7 +14,7 @@ import { feeNameOf } from "./fee-deal/part-words";
 import { freeConversionWay } from "./fee-deal/templates";
 import { aliasRows } from "./search-aliases";
 import { netRuleProvider } from "./labels";
-import { ADDED_INDEX_PREFIX, type IndexYears } from "./index-years";
+import { ADDED_INDEX_PREFIX, isAddedIndexId, type IndexYears } from "./index-years";
 import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
@@ -1292,11 +1292,13 @@ function enteredGapFigure(bundle: GapBundle, rec: FundRecord, gap: ComparedGap &
   const w = copy.pair.fundInputs;
   const entered = rec.entered_tracking?.gap;
   if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_tracking`);
-  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
+  // a fund on an index the person added: its gap is worked out from the years they entered, not a tracking difference they typed
+  const fromYears = isAddedIndexId(rec.exposure_id);
+  const inputs: Record<string, SiteValue> = { [fromYears ? w.yearsGap : w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
   const raised = raisedGap(bundle, rec);
   const value = raised
     ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL", gap.said), ...raisedLabels(rec, gap, raised) })
-    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: w.beyondEnteredAbout(rec.domicile === "IL") });
+    : computed(Math.round(a07 * 100 * 1000) / 1000, "pct_per_year", "F-92", inputs, { today: bundle.today, about: fromYears ? w.beyondYearsAbout(rec.domicile === "IL") : w.beyondEnteredAbout(rec.domicile === "IL") });
   return { label: w.beyond([], rec.domicile === "IL"), value };
 }
 

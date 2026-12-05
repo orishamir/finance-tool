@@ -6,6 +6,8 @@ import { answeredFunds, parseFund, validCustomFunds, waitingFunds, withCustomEnt
 import { draftWithPaste, readPastedPage } from "./justetf-paste";
 import { xtrackersEurope } from "./justetf-paste-fixtures";
 import { buildIndicesBundle } from "./providers.server";
+import { reportGapFigure } from "./invest";
+import { invest as copy } from "../copy";
 import { draftOf, indexYearsOf, yearsLagging } from "./typed-fund-fixtures";
 import type { CustomIndex } from "./invest";
 
@@ -114,5 +116,31 @@ describe("an added index's years are in euros or dollars, so no fund on it says 
     const json = { ...JSON.parse(JSON.stringify(saved(whole))), shekelIndex: true };
     const [back] = validCustomFunds([json]);
     expect(back && "shekelIndex" in back).toBe(false);
+  });
+});
+
+describe("the sheets say what was entered and what the figure is", () => {
+  const bundle = buildIndicesBundle();
+  const fund = saved(whole);
+  const b = withCustomEntries(bundle, [fund], [index]);
+  const rec = b.funds.find((f) => f.id === fund.id);
+  it("the gap from the years is the fund's return less the index's, after every cost, the management fee among them", () => {
+    const gap = rec?.entered_tracking?.gap;
+    // the fund trailed the index by 0.3 a year: G = −0.3, below zero
+    expect(gap?.value).toBeCloseTo(-0.3, 9);
+    expect(copy.customEntries.fields.gapFromIndexYears).toContain("תשואת הקרן פחות תשואת המדד");
+    expect(copy.customEntries.fields.gapFromIndexYears).toContain("דמי הניהול");
+  });
+  it("A-07's sheet names the years entered, never a tracking difference entered", () => {
+    const figure = rec ? reportGapFigure(b, rec) : null;
+    const inputs = Object.keys(figure?.value.computed_from?.inputs ?? {});
+    expect(inputs).toContain(copy.pair.fundInputs.yearsGap);
+    expect(inputs).not.toContain(copy.pair.fundInputs.enteredGap);
+    expect(figure?.value.about).not.toContain("הפרש העקיבה שהזנתם");
+  });
+  it("the years' \"?\" asks for the return with the distributions, from any source, and says the cost is the lag less the fee", () => {
+    const text = copy.customEntries.where.years.text;
+    expect(text).toContain("כולל החלוקות");
+    expect(text).toContain("פחות דמי הניהול");
   });
 });

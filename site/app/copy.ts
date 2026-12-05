@@ -5104,7 +5104,7 @@ export const invest = {
       /** On an index the person added: the fund's and the index's gross return in each of its years, and the gap worked out from them (F-92 (a), F-133 (c)). */
       yearFund: (year: number) => `תשואת הקרן ב־${year}`,
       yearIndex: (year: number) => `תשואת המדד בגרסת הברוטו ב־${year}`,
-      gapFromIndexYears: "מה שהקרן עולה מעבר לדמי הניהול, בשנה: הממוצע של תשואת המדד בגרסת הברוטו פחות תשואת הקרן בכל אחת מארבע השנים, כולל המס על הדיבידנדים בתוך הקרן",
+      gapFromIndexYears: "הפער של הקרן מהמדד, בשנה: הממוצע של תשואת הקרן פחות תשואת המדד בגרסת הברוטו בכל אחת מארבע השנים. התשואה של הקרן היא אחרי כל העלויות שלה, דמי הניהול והמס על הדיבידנדים בתוכה ביניהן. מינוס: הקרן פיגרה אחרי המדד",
       /** The fund's years: the column heads. */
       yearsYear: "שנה",
       yearsFund: "כמה הקרן עלתה או ירדה",
@@ -5129,7 +5129,7 @@ export const invest = {
        * does with it, and where justETF prints it (its "Returns" table, a row a calendar year; its currency switch at the top, which sets the
        * currency of every figure on the page).
        */
-      years: { about: "כמה הקרן עלתה או ירדה בכל שנה", text: "התשואה של הקרן בכל שנה, אחרי כל העלויות שלה. החישוב משווה אותה לשנים של המדד: מה שהקרן פיגרה אחריו בממוצע הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה, ופיגור מתחת לאפס נספר כאפס. איפה מוצאים: ב־justETF, בטבלה Returns, בשורות של השנים הקלנדריות. קודם העבירו את המטבע בראש הדף למטבע של המדד, כדי שהשנים של הקרן ושל המדד יהיו באותו מטבע. מזינים את המספרים כמו שהם, עם מינוס בשנה שהקרן ירדה." },
+      years: { about: "כמה הקרן עלתה או ירדה בכל שנה", text: "התשואה הכוללת של הקרן בכל שנה, כולל החלוקות שלה, כאילו הושקעו בה מחדש, אחרי כל העלויות שלה. לא תשואת המחיר לבד: בקרן שמחלקת דיבידנד היא חסרה את החלוקות, והחישוב היה סופר אותן פעמיים. החישוב משווה אותה לשנים של המדד: הפיגור הממוצע אחרי המדד, פחות דמי הניהול שהקרן גובה היום, הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה. עלות מתחת לאפס נספרת כאפס. איפה מוצאים: ב־justETF, בטבלה Returns, בשורות של השנים הקלנדריות. justETF כותב שם שהתשואות כוללות את החלוקות. העבירו קודם את המטבע בראש הדף למטבע של המדד, ובחרו למעלה באיזה מטבע הזנתם. ממקור אחר, הזינו את התשואה הכוללת, עם החלוקות. מזינים את המספרים כמו שהם, עם מינוס בשנה שהקרן ירדה." },
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
       payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס על הדיבידנד בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס רווחי הון משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
       yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
@@ -5203,7 +5203,7 @@ export const invest = {
       tracking: "איך הקרן עוקבת אחרי המדד? (Replication)",
       indexVersion: "מול איזו גרסה של המדד הקרן נמדדת? (Benchmark)",
       hedged: "האם הקרן מנטרלת את שער המטבע? (Currency hedged)",
-      years: "כמה הקרן עלתה או ירדה בכל שנה? (Returns)",
+      years: "כמה הקרן עלתה או ירדה בכל שנה, כולל החלוקות? (Returns)",
     },
     buyGroups: { israel: "בישראל", abroad: "בחו״ל" },
     /** Where the fund is bought (F-65): the exchange and the currency it is bought in. */
@@ -5527,6 +5527,9 @@ export const invest = {
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
       enteredGap: "הפרש העקיבה שהזנתם, בשנה",
+      /** A fund on an index the person added: its gap worked out from the years they entered (custom-entries.ts `measureYears`). */
+      yearsGap: "הפער מהמדד לפי השנים שהזנתם, בשנה",
+      beyondYearsAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הברוטו של המדד לפי השנים שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. המס על הדיבידנדים בתוך הקרן כבר בפיגור הזה. הקדמה על המדד נספרת כאפס`,
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
       /** F-133 (f): the same, where the net version's deduction is what it took off in those years, from the index's gross return the person entered. */
       beyondNetMeasuredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הנטו של המדד לפי התשואות שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו הורידה מהדיבידנדים באותן שנים, לפי תשואת הברוטו של המדד שהזנתם. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
