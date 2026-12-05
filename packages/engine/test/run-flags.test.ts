@@ -21,7 +21,7 @@ describe("RUN_FLAG_CODES", () => {
       // tally.flag("G-21"), tally.flag(cond ? "G-34" : "G-16", m), tally.flag(code), tally.accountFlag("G-32", m, …): each call's whole argument list
       for (const m of text.matchAll(/\.(?:flag|accountFlag)\(/g)) {
         let depth = 1;
-        let i = m.index! + m[0].length;
+        let i = m.index + m[0].length;
         const start = i;
         for (; i < text.length && depth > 0; i++) depth += text[i] === "(" ? 1 : text[i] === ")" ? -1 : 0;
         const args = text.slice(start, i - 1);

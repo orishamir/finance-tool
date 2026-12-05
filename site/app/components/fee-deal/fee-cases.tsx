@@ -337,7 +337,7 @@ export function FeeCases({
   /** Whether head `key` of thing `t` may be renamed: one value, in the person's words (`canRename`). */
   const renamable = (t: number, key: string) => {
     const v = soleValue(key);
-    return v !== null && !!fee.by[t] && canRename(fee.by[t]!, v);
+    return v !== null && !!fee.by[t] && canRename(fee.by[t], v);
   };
   /** A head's double-click, where its value may be renamed. */
   const renameOn = (t: number, key: string) => (renamable(t, key) ? { onRename: () => setRenaming({ t, key }) } : {});
@@ -458,13 +458,13 @@ export function FeeCases({
     const s = c.slot;
     const currency = (x: string | null) => (x === null ? s.otherCurrency : (copy.panel.currencies[x] ?? x));
     return [
-      { label: `${s.ownPlace}: ${s[own.place]}`, onPick: () => undefined, then: (["israel", "abroad"] as const).map((p) => ({ label: s[p]!, onPick: () => onFee(setOwnPlace(fee, t, own.name, { place: p })) })) },
+      { label: `${s.ownPlace}: ${s[own.place]}`, onPick: () => undefined, then: (["israel", "abroad"] as const).map((p) => ({ label: s[p], onPick: () => onFee(setOwnPlace(fee, t, own.name, { place: p })) })) },
       { label: `${s.ownCurrency}: ${currency(own.currency)}`, onPick: () => undefined, then: BOUND_CURRENCIES.map((x) => ({ label: currency(x), onPick: () => onFee(setOwnPlace(fee, t, own.name, { currency: x })) })) },
     ];
   };
   /** A copy's name, "<value> (עותק)", its value cut first so the whole is no longer than a name may be. */
   const copyName = (words: string) => lw.copyName.replace("{name}", words.slice(0, NAME_MAX - (lw.copyName.length - "{name}".length)).trim());
-  const stepName = (r: CaseRowView, t: number) => (r.bounds[t] ? stepText(r.bounds[t]!) : whenText(r.when[t]!));
+  const stepName = (r: CaseRowView, t: number) => (r.bounds[t] ? stepText(r.bounds[t]) : whenText(r.when[t]!));
   /** A head's value of thing `t` in words: its first case's, or, for a value no case names, the thing's own (`unnamed`). */
   const headWhen = (h: Head, t: number): WhenWords => (h.cases[0] ? byCase.get(h.cases[0])!.when[t]! : band.unnamed[t]![h.key]!);
   /** A head's value as plain words: a range's step as its bounds, any other value as its words. */
@@ -664,7 +664,7 @@ export function FeeCases({
   };
   /** The undo line of a cell stretched back: where it left, and what it took there ("מניות בלונדון · בסניף: המקרה הוסר."). */
   const shrunk = (off: readonly string[], row: PartRow | typeof WHOLE) =>
-    lw.shrunk.replace("{where}", off.map((id) => caseText(byCase.get(id)!.when)).join(", ")).replace("{what}", row === WHOLE ? c.caseRemoved : lw.part[row]!);
+    lw.shrunk.replace("{where}", off.map((id) => caseText(byCase.get(id)!.when)).join(", ")).replace("{what}", row === WHOLE ? c.caseRemoved : lw.part[row]);
   const lit = (rowKey: string, from: number, span: number) => !!reach && reach.row === rowKey && from + span - 1 >= reach.from && from <= reach.to;
   /** While a knob is pulled over a cell that is not its own: lit, with the price it would take there. */
   const fillAt = (rowKey: string, from: number, span: number) => (lit(rowKey, from, span) && reach!.base !== from ? { lit: true, fill: reach!.fill } : {});
@@ -788,7 +788,7 @@ export function FeeCases({
       ...missingSaid(shown),
       grip: grip(l, `${lw.grip.cell}${words}`, [], { name: words, place: "outside" }),
       ...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l), removeLabel: binWords(`${words}${sep}${c.everyCase.where}`) } : {}),
-      ...copyable(`${EVERY}:${row}`, l as Extract<Lifted, { k: "cell" }>),
+      ...copyable(`${EVERY}:${row}`, l),
     };
   });
   // "+ חלק לכל המקרים", for a fee of two cases or more: the toolbox opens on every case of the fee
@@ -917,7 +917,7 @@ export function FeeCases({
                   ...missingSaid(parts),
                   ...(lift.binTakes(cl) ? { onRemove: () => lift.onBin(cl), removeLabel: binWords(caseText(r.when)) } : {}),
                   zone: (el: ReactNode) => zone([caseTarget(id)], `case:${id}`, el),
-                  ...copyable(`case:${id}`, cl as Extract<Lifted, { k: "cell" }>),
+                  ...copyable(`case:${id}`, cl),
                 },
               ];
             }),
@@ -958,8 +958,8 @@ export function FeeCases({
               ...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l), removeLabel: binWords(`${words}${sep}${whenText(byCase.get(row.cases[0]!)!.when[0]!)}`) } : {}),
               ...fillAt(lineKey, cell.from, cell.span),
               ...(ww ? { whole: ww } : {}),
-              zone: (el: ReactNode) => zone([l as LiftTarget, caseTarget(cell.cases[0]!)], `${lineKey}:${cell.from}`, el),
-              ...copyable(`${lineKey}:${cell.from}`, l as Extract<Lifted, { k: "cell" }>),
+              zone: (el: ReactNode) => zone([l, caseTarget(cell.cases[0]!)], `${lineKey}:${cell.from}`, el),
+              ...copyable(`${lineKey}:${cell.from}`, l),
             };
           }),
         };
@@ -1090,7 +1090,7 @@ export function FeeCases({
                 ...(lift.binTakes(cl) ? { onRemove: () => lift.onBin(cl), removeLabel: binWords(caseText(r.when)) } : {}),
                 ...(ww ? { whole: ww } : {}),
                 zone: (el: ReactNode) => zone([target, caseTarget(cell.case!)], cell.case!, el),
-                ...copyable(`case:${cell.case}`, cl as Extract<Lifted, { k: "cell" }>),
+                ...copyable(`case:${cell.case}`, cl),
               };
             }),
           };
@@ -1135,7 +1135,7 @@ export function FeeCases({
                     const r = byCase.get(id)!;
                     // a case carried onto another's row swaps with it, as on the grid
                     const cl: Lifted = { k: "cell", fee: fee.id, cases: [id], row: WHOLE, along: 1 };
-                    return <div key={id}>{bandRow(r, caseWords([r.when[1]!], r.mine, band.things, r.bounds), cl, `${lw.grip.cell}${caseText(r.when)}`, { name: lw.name.case.replace("{name}", caseText(r.when)), also: [cl as LiftTarget] })}</div>;
+                    return <div key={id}>{bandRow(r, caseWords([r.when[1]!], r.mine, band.things, r.bounds), cl, `${lw.grip.cell}${caseText(r.when)}`, { name: lw.name.case.replace("{name}", caseText(r.when)), also: [cl] })}</div>;
                   });
                 const col = g.columns[cell.from]!;
                 const p = emptyPlace(row, col);

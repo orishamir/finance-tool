@@ -425,7 +425,7 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
   const keys = [...s.matchAll(/^ {2}(\w+):/gm)];
   const spans: [number, number][] = [];
   if (keys.length) {
-    const part = Object.fromEntries(keys.map((m, i) => [m[1]!, [m.index!, keys[i + 1]?.index ?? s.length] as [number, number]]));
+    const part = Object.fromEntries(keys.map((m, i) => [m[1]!, [m.index, keys[i + 1]?.index ?? s.length] as [number, number]]));
     for (const k of [...SECTION_ORDER.filter((k) => k in part), ...Object.keys(part).filter((k) => !SECTION_ORDER.includes(k))]) spans.push(part[k]!);
   } else spans.push([0, s.length]);
   const rank = (at: number) => spans.findIndex(([a, b]) => at >= a && at < b) * 1e7 + at;
@@ -566,7 +566,7 @@ describe("the first use of a term on a page opens its card", () => {
       const id = p.slice(p.indexOf("/") + 1);
       const own = rows.filter((r) => (p.startsWith("guide/") ? r.wrapper_ids : r.exposure_ids)?.includes(id)).map((r) => r.he);
       const listed = new Set([...termIdsIn(code(src).replace(/<(?:Term|HelpMark)\b[^>]*>/g, "")), ...own]);
-      const visual = files[p] ? code(read(files[p]!)) : "";
+      const visual = files[p] ? code(read(files[p])) : "";
       const marked = new Set(termIdsIn(`${code(src).replace(/termIds\s*[:=]\s*\[[^\]]*\]/g, "")} ${visual}`).filter((i) => !i.startsWith("{")));
       return [...marked].filter((i) => !listed.has(i)).map((i) => `${p}: ${i}`);
     });

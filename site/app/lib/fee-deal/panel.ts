@@ -122,7 +122,7 @@ function withChooser(fee: Fee, p: Price, parts: OpenPart[]): { parts: OpenPart[]
   const on = keeps(fee.kind, p.form, "currency") ? CHOOSER_ON.find((id) => parts.some((x) => x.id === id)) : undefined;
   if (!on) return { parts, chooser: null };
   const marked = parts.map((x) => (x.id === on ? { ...x, chooser: true as const, fields: x.fields.map((f) => (f.figure === "rate" ? f : { ...f, bare: true as const })) } : x));
-  return { parts: marked, chooser: { currency: sumCurrency(fee.kind, p) as BoundCurrency, plain: anySourced(p) } };
+  return { parts: marked, chooser: { currency: sumCurrency(fee.kind, p), plain: anySourced(p) } };
 }
 
 /** A part the toolbox added that still asks for what it needs, at the place it was added (places.ts). */

@@ -1085,7 +1085,7 @@ function prepareDeal(input: WorkbenchInput, runFund: Fund, d: DealProvider): Rea
   const account = d.account({ instrumentClass: input.instrumentClass, listing: input.listing, currency: input.currency?.code ?? null, distributes: !!runFund.distribution, fx: input.fx });
   if ("unpriced" in account) return notComparable({ code: "deal-unpriced", detail: account.unpriced });
   const own = input.currency?.code;
-  const missing = dealCurrencies(account).find((c) => c !== "ILS" && c !== own && !(input.fx?.[c] !== undefined && input.fx[c]! > 0));
+  const missing = dealCurrencies(account).find((c) => c !== "ILS" && c !== own && !(input.fx?.[c] !== undefined && input.fx[c] > 0));
   if (missing) return notComparable({ code: "needs-fx-rate", detail: `the deal ${d.id} has a sum in ${missing}, and the run has no rate for it` });
   if (dealPerUnit(account) && !hasUnitPrice(runFund, own ?? null)) return notComparable({ code: "needs-share-price", detail: `the deal ${d.id} prices a trade per unit or counts a month's trading in units, and the fund's price per unit is missing` });
   const currency = runCurrency(input);

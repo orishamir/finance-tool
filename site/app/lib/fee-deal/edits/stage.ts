@@ -2,7 +2,7 @@
 // price's end, a change of price added, moved or taken away, a sale priced apart. A fee whose price changes by things (F-114) keeps its prices in its
 // cases: these take the case they edit (`caseId`; a fee with cases is edited in its first case where none is named).
 import { held } from "../limits";
-import { hasCases, pricedOf, pricesOn, sameContent, type Case, type Fee, type MonthKey, type Price, type Priced, type Side, type SlimFee, type Stage } from "../model";
+import { hasCases, pricedOf, pricesOn, sameContent, type Case, type Fee, type MonthKey, type Price, type Priced, type Side, type Stage } from "../model";
 
 // ---------------------------------------------------------------- a fee's prices over time, whole or in a case
 
@@ -10,7 +10,7 @@ import { hasCases, pricedOf, pricesOn, sameContent, type Case, type Fee, type Mo
 function editPriced<F extends Fee>(fee: F, caseId: string | undefined, fn: (x: Priced) => Priced): F {
   if (!hasCases(fee)) {
     const { stages, sale } = fn(fee);
-    const { sale: _s, ...rest } = fee as SlimFee;
+    const { sale: _s, ...rest } = fee;
     return { ...rest, stages, ...(sale ? { sale } : {}) } as F;
   }
   const target = pricedOf(fee, caseId) as Case;

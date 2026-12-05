@@ -73,7 +73,7 @@ type Body = { scrollHeight: number; scrollTop: number; clientHeight: number; chi
  * in it (a fold opening inside the sheet; the sign was measured after renders only), and on blocks added or removed. Returns the
  * cleanup.
  */
-export function watchMoreBelow(body: Body, set: (more: boolean) => void, env: MoreEnv = globalThis as MoreEnv): () => void {
+export function watchMoreBelow(body: Body, set: (more: boolean) => void, env: MoreEnv = globalThis): () => void {
   const check = () => set(moreBelow(body));
   body.addEventListener("scroll", check, { passive: true });
   const sizes = env.ResizeObserver ? new env.ResizeObserver(check) : null;

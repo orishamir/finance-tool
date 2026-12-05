@@ -192,7 +192,7 @@ export function onceLead(fee: CasesFee, t: number): string {
   const b = fee.by[t]!;
   const def = CONDITIONS[b.kind].values;
   const any = fee.cases.some((c) => c.when[t] === "any");
-  const named = (v: string) => fee.cases.some((c) => Array.isArray(c.when[t]) && (c.when[t] as string[]).includes(v));
+  const named = (v: string) => fee.cases.some((c) => Array.isArray(c.when[t]) && c.when[t].includes(v));
   const own = "own" in b && b.own ? b.own.map((o) => o.name) : [];
   const every = any || def.kind === "range" || (def.kind === "list" ? [...def.ids, ...own].every(named) : thingValues(fee, t).every(named));
   return copy.cases.onceLead.replace("{any}", every ? copy.cases.any[b.kind]! : copy.cases.everyCase.where);
@@ -210,7 +210,7 @@ export const firstCase = (fee: Fee): string | undefined => (hasCases(fee) ? fee.
  */
 function whenIn(fee: CasesFee, w: When, t: number, today: string): string {
   const words = whenWords(fee, w, t, today);
-  if (words.figure) return `${words.lead ?? ""}${amountWords(formatValue(words.figure.value as number, words.figure.unit))}`;
+  if (words.figure) return `${words.lead ?? ""}${amountWords(formatValue(words.figure.value, words.figure.unit))}`;
   const text = words.text ?? "";
   if (words.any) return text;
   const lead = copy.unpriced.inSentence[fee.by[t]!.kind] ?? "";

@@ -414,7 +414,7 @@ describe("sources on copies", () => {
     // a yearly rate, then a monthly one: the same number is another price (F-110, F-111)
     expect(carried(held(0.1, 12), held(0.1, 1), "rate")).toBe(0.1);
     // a held share charged every year, then every quarter
-    expect(carried(held(0.1, 12), held(0.1, 12, { every: 3 } as Partial<Price>), "rate")).toBe(0.1);
+    expect(carried(held(0.1, 12), held(0.1, 12, { every: 3 }), "rate")).toBe(0.1);
     // a later price without a part the one before holds is said whole, and takes no edit
     const withMin = (rate: number, min?: number): Price => ({ form: "action", rate: listed(rate), ...(min !== undefined ? { min: listed(min) } : {}) });
     const action2 = (a: Price, b: Price) => {

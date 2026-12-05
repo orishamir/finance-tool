@@ -407,7 +407,7 @@ function Unassigned({ rows }: { rows: CompanyData["unassigned"] }) {
                   ))}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {catalogue.seenAt} {u.where} <NumAfter lead={catalogue.seenOn} value={u.seen as SiteValue} />
+                  {catalogue.seenAt} {u.where} <NumAfter lead={catalogue.seenOn} value={u.seen} />
                 </span>
               </li>
             ))}

@@ -791,7 +791,7 @@ export function relaxedHits(index: SearchEntry[], texts: SearchTexts | null | un
   const docs = texts ? textDocs(texts) : null;
   const rules = index.filter((e) => isRuleKind(e.kind));
   const wf = words.map(forms);
-  const has = (e: SearchEntry, f: string[]) => f.some((x) => entryTokens(e).forms.has(x)) || (docs?.get(e.key ?? "")?.forms ? f.some((x) => docs!.get(e.key!)!.forms.has(x)) : false);
+  const has = (e: SearchEntry, f: string[]) => f.some((x) => entryTokens(e).forms.has(x)) || (docs?.get(e.key ?? "")?.forms ? f.some((x) => docs.get(e.key!)!.forms.has(x)) : false);
   const idf = wf.map((f) => {
     const df = rules.filter((e) => has(e, f)).length;
     return df === 0 ? 0 : Math.log(1 + rules.length / df);

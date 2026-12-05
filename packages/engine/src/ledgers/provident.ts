@@ -412,8 +412,8 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
       // F-119: the self-employed benefited amount of the new tax year
       benefitedLeft = hish?.employment === "self-employed" ? onDeposit.inYear(taxYearOf(m, first)).peek.amount("TXH-08", "self_employed_benefited") : benefitedYearly;
     }
-    if (m === 1) deposit(grossDeposits[0]!, 0, C[0]!);
-    if (m <= goal.months && due(m)) deposit(grossDeposits[m]!, m, C[m]!);
+    if (m === 1) deposit(grossDeposits[0]!, 0, C[0]);
+    if (m <= goal.months && due(m)) deposit(grossDeposits[m]!, m, C[m]);
 
     const { rate, extended } = feeForMonth(fees.balance, fees.discount, minDiscountMonths, m, endsBy);
     discountExtended ||= extended;

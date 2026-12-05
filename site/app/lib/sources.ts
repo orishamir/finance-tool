@@ -61,9 +61,9 @@ type FigureValue = { source: { url: string; title: string; publisher: string; st
 function figureValues(figures: RuleRecord["figures"] | undefined): FigureValue[] {
   const out: FigureValue[] = [];
   for (const f of Object.values(figures ?? {})) {
-    if (Array.isArray(f)) for (const b of f) out.push(b.up_to as FigureValue, b.rate as FigureValue);
+    if (Array.isArray(f)) for (const b of f) out.push(b.up_to, b.rate);
     else if ("by_tax_year" in f) out.push(...(Object.values(f.by_tax_year) as FigureValue[]));
-    else out.push(f as FigureValue);
+    else out.push(f);
   }
   return out;
 }
@@ -189,7 +189,7 @@ export const withoutCodes = (title: string): string => title.replace(/\s*\((?:(?
  * ("מסמך של החברה", "עמוד של הרשות"); the link's host. The English working title is never shown (F1 and F4). */
 export function shownTitle(title: string, url: string, kind?: string): { text: string; host: boolean } {
   if (isHebrewTitle(title)) return { text: hebrewCitation(withoutCodes(title)), host: false };
-  const word = kind ? (documentsCopy.kinds as Record<string, string>)[kind] : undefined;
+  const word = kind ? documentsCopy.kinds[kind] : undefined;
   if (word) return { text: word, host: false };
   return { text: hostOf(url) ?? title, host: !!hostOf(url) };
 }

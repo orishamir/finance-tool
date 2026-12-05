@@ -26,7 +26,7 @@ export function feeName(kind: FeeKindId, own?: string, house?: string): string {
 }
 
 /** A sum as plain words, isolated left to right inside Hebrew and never wrapped apart (`amountWords`), as its unit writes it (a whole sum without cents, "100 $"). */
-export const sumText = (v: SiteValue): string => amountWords(formatValue(v.value as number, v.unit));
+export const sumText = (v: SiteValue): string => amountWords(formatValue(v.value, v.unit));
 
 /**
  * A fee's name, with its stretch of sizes where it is one step of a fee read across sizes (F-115): "המרת מטבע, עד 100 ₪", "המרת מטבע, מעל

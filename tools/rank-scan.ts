@@ -11,7 +11,7 @@ import { buildIndicesBundle } from "../site/app/lib/providers.server";
 import * as inv from "../site/app/lib/invest";
 import { entered } from "../site/app/lib/value";
 
-const out = process.argv[2]!;
+const out = process.argv[2];
 const only = process.argv.slice(3);
 const bundle = buildIndicesBundle();
 const t = bundle.today;

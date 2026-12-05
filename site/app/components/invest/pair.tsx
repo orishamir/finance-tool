@@ -456,8 +456,8 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
   // the index by the name the fund's own document prints, so the gap says what it is measured against
   const bench = rec.tracking_record.benchmark;
   for (const y of rec.tracking_record.years) {
-    inputs[c.kinds.gapInputFund(y.year)] = ownBy({ ...(td as SiteValue), value: y.fund_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
-    inputs[c.kinds.gapInputBenchmark(bench.name, y.year)] = ownBy({ ...(td as SiteValue), value: y.tracking_pct, unit: "pct", notes: undefined } as SiteValue, rec.manager);
+    inputs[c.kinds.gapInputFund(y.year)] = ownBy({ ...(td as SiteValue), value: y.fund_pct, unit: "pct", notes: undefined }, rec.manager);
+    inputs[c.kinds.gapInputBenchmark(bench.name, y.year)] = ownBy({ ...(td as SiteValue), value: y.tracking_pct, unit: "pct", notes: undefined }, rec.manager);
   }
   // the document that says the index is net or gross: its own source, else the record's (the same report), at its page; the same report as
   // the years' is cited once for all three (one citation per sheet); another document, at its page
@@ -466,7 +466,7 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
   if (read) {
     // a version read from the printed returns (F-92 (e)) is the site's calculation, not a document's statement: its input is the fund it
     // was set beside, whose own document names its net version, a company's statement of its own fund on its own date
-    const said = ownBy({ ...(td as SiteValue), value: c.kinds.gapKindWord.net, unit: "text", source: atPage(read.source, read.page), checked: read.checked, notes: undefined } as SiteValue, read.manager);
+    const said = ownBy({ ...(td as SiteValue), value: c.kinds.gapKindWord.net, unit: "text", source: atPage(read.source, read.page), checked: read.checked, notes: undefined }, read.manager);
     inputs[c.kinds.gapInputKind] = { ...computed(0, "text", "F-92", { [c.kinds.gapInputReadFrom]: said }, { today }), value: c.kinds.gapKindRead[read.dividends] };
   } else {
     const doc = bench.source ?? rec.tracking_record.source;
@@ -520,7 +520,7 @@ export function GapCell({ rec, today }: { rec: FundWay["rec"]; today: string }) 
     return (
       <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
         <span className="font-semibold">
-          <Num value={e.gap as SiteValue} display={fmt.signedPct(numberOf(e.gap) ?? 0, 2)} />
+          <Num value={e.gap} display={fmt.signedPct(numberOf(e.gap) ?? 0, 2)} />
         </span>
         <span className="text-xs text-muted-foreground whitespace-nowrap">{c.kinds.gapEnteredWord[e.benchmark]}</span>
       </span>

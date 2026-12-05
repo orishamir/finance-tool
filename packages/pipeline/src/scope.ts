@@ -84,6 +84,7 @@ interface ScopedRule {
   scope?: string;
   scope_institutions?: { id: string; name_he: string }[];
   scope_settle?: string;
+  dimensions?: string[];
   sources?: { url: string; title: string; title_he?: string; kind: string; strength: string }[];
   derived_from?: string[];
   examples?: string[];
@@ -265,7 +266,7 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
     for (const [dim, refs] of Object.entries((rec as { company_terms?: Record<string, CompanyTermRef[]> } | undefined)?.company_terms ?? {})) {
       for (const ref of refs) {
         const id = companyTermRule(ref);
-        const r = rules.get(id) as (ScopedRule & { dimensions?: string[] }) | undefined;
+        const r = rules.get(id);
         if (!r) report(file, `company_terms.${dim}: ${id} has no record under data/rules/`);
         else if (r.scope === "general") report(file, `company_terms.${dim}: ${id} is general; cite it in rule_ids, company_terms holds companies' own terms`);
         else if (!(r.dimensions ?? []).includes(dim)) report(file, `company_terms.${dim}: ${id} does not carry the dimension ${dim}`);

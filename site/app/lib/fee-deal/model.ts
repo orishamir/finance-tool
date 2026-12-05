@@ -367,7 +367,7 @@ export const pricesFrom = (stages: readonly Stage[], from: MonthKey): Stage[] =>
  * Whether every price of a fee (or a case) from `from` on states one (`pricePriced`): a fee with a price not yet given there is left out
  * of the reading. A price that has passed by `from` does not count, given or not. A fee with cases states its prices where every case does.
  */
-export const feePriced = (f: Fee | Priced, from: MonthKey): boolean => ("cases" in f && f.cases ? f.cases.every((c) => feePriced(c, from)) : stagesPriced(f as Priced, from));
+export const feePriced = (f: Fee | Priced, from: MonthKey): boolean => ("cases" in f && f.cases ? f.cases.every((c) => feePriced(c, from)) : stagesPriced(f, from));
 
 const stagesPriced = (x: Priced, from: MonthKey): boolean => [x.stages, ...(x.sale ? [x.sale] : [])].every((st) => pricesFrom(st, from).every((s) => pricePriced(s.price)));
 
@@ -661,7 +661,7 @@ export function stagesInOrder(stages: readonly Stage[]): boolean {
  * Whether every price of a fee (or a case) can be read (F-110): the screen leaves a fee whose prices are not in order out of the reading
  * until they are. A fee with cases is in order where every case is.
  */
-export const feeInOrder = (f: Fee | Priced): boolean => ("cases" in f && f.cases ? f.cases.every(feeInOrder) : stagesInOrder(f.stages!) && (!f.sale || stagesInOrder(f.sale)));
+export const feeInOrder = (f: Fee | Priced): boolean => ("cases" in f && f.cases ? f.cases.every(feeInOrder) : stagesInOrder(f.stages) && (!f.sale || stagesInOrder(f.sale)));
 
 function readStages(raw: unknown, kind: FeeKindId): Stage[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > STAGES_MAX) return null;
@@ -670,7 +670,7 @@ function readStages(raw: unknown, kind: FeeKindId): Stage[] | null {
     if (!isRec(s)) return null;
     const price = readPrice(s.price, kind);
     if (!price || (s.until !== undefined && !(typeof s.until === "string" && MONTH.test(s.until)))) return null;
-    out.push(s.until === undefined ? { price } : { price, until: s.until as string });
+    out.push(s.until === undefined ? { price } : { price, until: s.until });
   }
   // prices out of order are kept as typed: a deal is saved while it is edited, and the reading leaves such a fee out (`feeInOrder`)
   return out;
@@ -766,7 +766,7 @@ function readWhen(raw: unknown, by: By): When | null {
     if (namesPlaces(by)) return LIST_IDS[by.kind].includes(v) || !!by.own?.some((o) => o.name === v);
     return true;
   };
-  return raw.every(ok) ? (raw as string[]) : null;
+  return raw.every(ok) ? raw : null;
 }
 
 /** A case of a fee with things `by`: its id, a value per thing, the person's track mark where the fee changes by track, and its prices. */
@@ -844,7 +844,7 @@ function readFee(raw: unknown): Fee | null {
     cases.push(x);
   }
   // a deal saved before a thing kept its values has them from its cases, in the order the page showed them (`withNamed`)
-  return withNamed({ id: raw.id, kind, ...name, ...readRank(raw.rank), ...readHouse(raw.house), by, cases } as CasesFee);
+  return withNamed({ id: raw.id, kind, ...name, ...readRank(raw.rank), ...readHouse(raw.house), by, cases });
 }
 
 /** The reading's picks: each a thing's key and a value, no key twice; a pick of what is bought with its place and currency, both or neither. */
@@ -906,7 +906,7 @@ export const readLinkedDeal = (raw: unknown): { deal: FeeDeal; left: FeeLeftOut[
 function readDealParts(raw: unknown, leaveFees: boolean): { deal: FeeDeal; left: FeeLeftOut[] } | null {
   if (!isRec(raw) || typeof raw.id !== "string" || !ID.test(raw.id) || !str(raw.name, NAME_MAX)) return null;
   if (raw.kind !== null && !isProductId(raw.kind)) return null;
-  const kind = raw.kind as ProductId | null;
+  const kind = raw.kind;
   if (!Array.isArray(raw.fees) || raw.fees.length > FEES_MAX) return null;
   const fees: Fee[] = [];
   const left: FeeLeftOut[] = [];

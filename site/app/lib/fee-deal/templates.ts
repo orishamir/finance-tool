@@ -440,13 +440,13 @@ function valuesOf(l: Line, own: OwnValues, bank: boolean): string[] {
     } else if (a === "mutual_fund_units") {
       const o = l.band !== null && l.applies_to.every((x) => x === a) ? own.funds(l) : null;
       out.add(o ? o.name : CLASS_VALUE[a]!);
-    } else if (CLASS_VALUE[a]) out.add(CLASS_VALUE[a]!);
+    } else if (CLASS_VALUE[a]) out.add(CLASS_VALUE[a]);
     else if (a === "foreign_securities") {
       const venue = venueOf(l.band);
       (venue === "elsewhere-but" ? ["europe", own.abroad(l).name] : (venue ?? ["us", "europe", "world"])).forEach((x) => out.add(x));
     }
   }
-  for (const x of l.excludes ?? []) if (CLASS_VALUE[x]) out.delete(CLASS_VALUE[x]!);
+  for (const x of l.excludes ?? []) if (CLASS_VALUE[x]) out.delete(CLASS_VALUE[x]);
   return [...out];
 }
 
@@ -531,7 +531,7 @@ function feeOfRaws(kind: FeeKindId, first: "what" | "held" | "currency", raws: r
   for (const x of priced) {
     let cell = cells.find((c) => c.line === x.line && c.track === x.track && c.group === group(x.value));
     if (!cell) cells.push((cell = { line: x.line, track: x.track, group: group(x.value), channels: new Set(), values: new Set() }));
-    (x.channel === null ? channels : [x.channel]).forEach((c) => cell!.channels.add(c));
+    (x.channel === null ? channels : [x.channel]).forEach((c) => cell.channels.add(c));
     cell.values.add(x.value);
   }
   // each list thing keeps the values its cases name (`withNamed`, below)
@@ -806,7 +806,7 @@ export function houseTemplateRead(snap: FeesSnapshot, unavailable: readonly Line
       // a line whose price another line of the fee charges alike on the rest of what the house sells: the fee holds it once
       for (const l of made.merged) if (!left.some((x) => x.lineId === l.id && x.why === "same-price")) leave(l, "same-price");
       // a flat price for a small action is filled as the first size of the action, and a conversion's steps by size as its sizes (fold-flat.ts)
-      const priceAt = (id: string | null) => (made.fee.stages ?? (made.fee as Omit<CasesFee, "id">).cases.find((c) => c.id === id)?.stages)?.[0]?.price;
+      const priceAt = (id: string | null) => (made.fee.stages ?? made.fee.cases.find((c) => c.id === id)?.stages)?.[0]?.price;
       fees.push(foldFlat(made.fee, (id) => {
         const l = made.lineOf(id);
         return l ? sizeStepsOf(kind, l, id === null ? made.fee.stages?.[0]?.price : priceAt(id), ownName) : null;
@@ -1002,7 +1002,7 @@ export function templateOf(deal: FeeDeal, id: string, data: Pick<FeesData, "hous
 }
 
 /** A template's fee as a fee of the deal, with its id; a fee with cases is a fresh copy, so two deals filled from one template share nothing. */
-const asFee = (f: TemplateFee, id: string): Fee => ({ ...structuredClone(f), id }) as Fee;
+const asFee = (f: TemplateFee, id: string): Fee => ({ ...structuredClone(f), id });
 
 /**
  * A deal filled from a template: each fee the template has replaces the deal's fee of that kind (keeping its place and id) or is added

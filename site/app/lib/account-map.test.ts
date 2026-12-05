@@ -34,7 +34,7 @@ function need<T>(x: T | null | undefined, what: string): T {
 /** The field's reading at node (i, j): its first account, and how far ahead. */
 function nodeAt(map: AccountMap, i: number, j: number) {
   const k = j * map.field.cols + i;
-  return { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? NaN };
+  return { first: map.accounts[map.field.first[k] ?? -1], ahead: map.field.ahead[k] ?? Number.NaN };
 }
 const xOf = (map: AccountMap, i: number) => (map.max.amount * i) / (map.field.cols - 1);
 const yOf = (map: AccountMap, j: number) => map.bottom + ((map.max.monthly - map.bottom) * j) / (map.field.rows - 1);
@@ -99,7 +99,7 @@ describe("the account map (F-131)", () => {
     // more from 562.5 ₪
     expect(map.changes.amount.band).toBeCloseTo(17_135.7, -2);
     expect(map.changes.amount.even).toBeCloseTo(29_333.3, -2);
-    expect(Math.abs((map.changes.monthly.band ?? NaN) - 309.7)).toBeLessThan(1);
+    expect(Math.abs((map.changes.monthly.band ?? Number.NaN) - 309.7)).toBeLessThan(1);
     expect(map.changes.monthly.even).toBeCloseTo(562.5, 0);
   });
 
@@ -242,7 +242,7 @@ describe("the account map (F-131)", () => {
     const got = mapOf(slow, { amount: 10_000, monthly: 300 });
     expect(got.switches.monthly).toBeNull();
     expect(got.changes.monthly.band).toBeCloseTo(447.0, 0);
-    expect(Math.abs((got.changes.monthly.even ?? NaN) - 1125)).toBeLessThan(1);
+    expect(Math.abs((got.changes.monthly.even ?? Number.NaN) - 1125)).toBeLessThan(1);
     expect(got.max.monthly).toBe(2000);
     // up today's amount at 300 ₪ a month, B leaves 0.015 a − 480 more than A's 0.98 a + 29,820: A is θ ahead to 16,628.1 ₪ (330.9 ≥ 0.0199 a),
     // B leaves more from 32,000 ₪, and clearly from 62,513.7 ₪ (0.015 a − 480 ≥ 0.005 (0.995 a + 29,340)), past five times the plan
@@ -323,7 +323,7 @@ describe("the account map (F-131)", () => {
     for (let i = 0; i <= n; i++) {
       const a = (wide.max.amount * i) / n;
       const k = wide.edge.first[i] ?? -1;
-      const ahead = wide.edge.ahead[i] ?? NaN;
+      const ahead = wide.edge.ahead[i] ?? Number.NaN;
       if (a > 0 && a < 29_000) expect([wide.accounts[k], ahead >= 0.95], `${a}`).toEqual(["a", true]);
       if (a > 61_000) expect([wide.accounts[k], ahead >= 0.95], `${a}`).toEqual(["b", true]);
       if (a > 32_000 && a < 57_000) expect(ahead, `${a}`).toBeLessThan(1);
@@ -550,7 +550,7 @@ function expectWindowTrue(w: WindowMap, accounts: Record<string, (a: number, m: 
         if (around.some((n) => n.first !== want.first || Math.abs(n.ahead - want.ahead) > 0.15)) continue;
         checked++;
         const k = j * f.cols + i;
-        const got = { first: w.accounts[f.first[k] ?? -1], ahead: f.ahead[k] ?? NaN };
+        const got = { first: w.accounts[f.first[k] ?? -1], ahead: f.ahead[k] ?? Number.NaN };
         if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${x}, ${y}): ${got.first} ${got.ahead} against ${want.first} ${want.ahead}`);
       }
   };

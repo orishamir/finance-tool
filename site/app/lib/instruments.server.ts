@@ -474,7 +474,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
         // page writes it (pricedVariable): a percent of that year from the report's table at its page, the fund manager's own figure
         const years = (variableForwardYears(t.years, t.variable_rate_since) ?? []).filter((y) => y.fees_charged);
         const source = { ...t.source, ...(t.fees_page ? { page: t.fees_page, locator_he: investCopy.kinds.gapPage(t.fees_page) } : {}) };
-        for (const y of years) inputs[investCopy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...(listed as SiteValue), value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" } as SiteValue, rec.manager);
+        for (const y of years) inputs[investCopy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...(listed as SiteValue), value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
         feeValues.fundVariable = computed(forward * 100, "pct_per_year", "F-92", inputs, { today: src.today, about: investCopy.kinds.variablePricedAbout(years.map((y) => y.year)) });
       }
     }
@@ -521,12 +521,12 @@ function buildMoneyMarketTariff(wrapperId: string, src: InstrumentSources, missi
 
 /** The figures of a tariff's redemption line, for the terms block (F-24). */
 function redemptionValues(l: FeeLine): Record<string, SiteValue> {
-  const out: Record<string, SiteValue> = { redeemRate: { ...l.rate } as SiteValue };
-  if (l.min && isNum(l.min)) out.redeemMin = { ...l.min } as SiteValue;
-  if (l.max && isNum(l.max)) out.redeemMax = { ...l.max } as SiteValue;
+  const out: Record<string, SiteValue> = { redeemRate: { ...l.rate } };
+  if (l.min && isNum(l.min)) out.redeemMin = { ...l.min };
+  if (l.max && isNum(l.max)) out.redeemMax = { ...l.max };
   if (l.flat_up_to) {
-    out.redeemFlat = { ...l.flat_up_to.amount } as SiteValue;
-    out.redeemFlatUpTo = { ...l.flat_up_to.up_to } as SiteValue;
+    out.redeemFlat = { ...l.flat_up_to.amount };
+    out.redeemFlatUpTo = { ...l.flat_up_to.up_to };
   }
   return out;
 }

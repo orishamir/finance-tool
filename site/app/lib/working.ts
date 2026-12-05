@@ -167,8 +167,9 @@ export function withValues(tex: string, working: FormulaWorking, inputs: Record<
       continue;
     }
     const values = valuesOf(f.symbol);
-    if (!values || values.length !== 1) return null;
-    out += right.slice(i, f.at) + values[0];
+    const only = values?.[0];
+    if (only === undefined || values?.length !== 1) return null;
+    out += right.slice(i, f.at) + only;
     i = f.at + f.symbol.length;
   }
   out += right.slice(i);

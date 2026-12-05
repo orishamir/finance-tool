@@ -1436,7 +1436,7 @@ function cutWords() {
     for (let p = el.parentElement; p && p.tagName !== "MAIN"; p = p.parentElement) {
       const cs = getComputedStyle(p);
       const filled = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent";
-      if (filled || parseFloat(cs.borderInlineStartWidth) > 0 || parseFloat(cs.borderInlineEndWidth) > 0 || cs.overflowX !== "visible") return p;
+      if (filled || Number.parseFloat(cs.borderInlineStartWidth) > 0 || Number.parseFloat(cs.borderInlineEndWidth) > 0 || cs.overflowX !== "visible") return p;
     }
     return null;
   };
@@ -1500,7 +1500,7 @@ function wideTerms() {
     const col = columnOf(el);
     if (!col || scrolls(el)) continue;
     const cs = getComputedStyle(col);
-    const column = col.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const column = col.clientWidth - Number.parseFloat(cs.paddingLeft) - Number.parseFloat(cs.paddingRight);
     const width = el.getBoundingClientRect().width;
     if (width <= column + 1) continue;
     const text = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
@@ -1661,13 +1661,13 @@ function pokes() {
     if (!["auto", "scroll"].includes(cs.overflowX) || cs.scrollbarWidth === "none" || !el.checkVisibility() || el.scrollLeft !== 0 || el.scrollWidth <= el.clientWidth) continue;
     const rtl = cs.direction === "rtl";
     const r = el.getBoundingClientRect();
-    const start = rtl ? r.right - parseFloat(cs.borderRightWidth) : r.left + parseFloat(cs.borderLeftWidth);
+    const start = rtl ? r.right - Number.parseFloat(cs.borderRightWidth) : r.left + Number.parseFloat(cs.borderLeftWidth);
     let reach = 0;
     for (const d of el.querySelectorAll("*")) {
       const b = d.getBoundingClientRect();
       if (b.width || b.height) reach = Math.max(reach, rtl ? start - b.left : b.right - start);
     }
-    const by = Math.round(el.scrollWidth - (reach + parseFloat(rtl ? cs.paddingLeft : cs.paddingRight)));
+    const by = Math.round(el.scrollWidth - (reach + Number.parseFloat(rtl ? cs.paddingLeft : cs.paddingRight)));
     if (by < 1) continue;
     const cls = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean).slice(0, 3).join(".") : "";
     const id = el.id || `${el.tagName.toLowerCase()}${cls ? "." + cls : ""}`;

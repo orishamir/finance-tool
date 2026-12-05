@@ -221,7 +221,7 @@ for (const r of rows) {
       guide_ids.push(...gs);
       if (!ws.length && !es.length && !gs.length) count(droppedGuide, w);
     } else if (places.has(w)) where.push(w);
-    else if (WHERE_MAP[w]) where.push(WHERE_MAP[w]!);
+    else if (WHERE_MAP[w]) where.push(WHERE_MAP[w]);
     else count(droppedWhere, w);
   }
   if (!r.source) {

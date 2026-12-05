@@ -85,7 +85,7 @@ describe("a rule text with slots", () => {
     expect(plain).not.toContain(missingSlot);
     // the title read from the text, and the citation that opens with it
     expect(ruleTitle(slotted, source).text).toBe(plain.split(". ")[0]);
-    const first = pickSources(slotted as unknown as SourcedRule)[0];
+    const first = pickSources(slotted)[0];
     if (!first) throw new Error("TXA-30 has a source");
     const [view] = sourceView([first]);
     if (!view) throw new Error("TXA-30's source has a view");

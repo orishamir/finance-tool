@@ -117,9 +117,9 @@ describe("one undo for a change that loses something", () => {
     expect(standing(removed.undo, { ...removed.deal, id: "deal-b" })).toBe(false);
     expect(standing(removed.undo, d)).toBe(false);
     const chain = removeChangeKept(d, "fee-custody", "buy", 0, null)!;
-    expect(standing(chain.undo!, removeFeeKept(chain.deal, "fee-custody", null)!.deal)).toBe(false);
+    expect(standing(chain.undo, removeFeeKept(chain.deal, "fee-custody", null)!.deal)).toBe(false);
     const sale = removeChangeKept({ ...d, fees: [{ ...(d.fees[0] as SlimFee), sale: [{ price: { form: "free" }, until: "2027-01" }, { price: { form: "action", rate: typed(0.3) } }] }] }, "fee-trade", "sell", 0, null)!;
-    expect(standing(sale.undo!, updateFee(sale.deal, "fee-trade", (f) => setSaleApart(f, false)))).toBe(false);
+    expect(standing(sale.undo, updateFee(sale.deal, "fee-trade", (f) => setSaleApart(f, false)))).toBe(false);
   });
 });
 
@@ -149,7 +149,7 @@ describe("an undo stands while the part it puts back into is as its change left 
     const three = updateFee(d, "fee-custody", (f) => splitAt(f, "buy", "2030-01"));
     const cut = removeChangeKept(three, "fee-custody", "buy", 0, null)!;
     const moved = updateFee(cut.deal, "fee-custody", (f) => setUntil(f, "buy", 0, "2029-06"));
-    expect(standing(cut.undo!, moved)).toBe(false);
+    expect(standing(cut.undo, moved)).toBe(false);
     expect(undo(moved, cut.undo!, null)).toBeNull();
   });
   it("a fill: not once the fee filled has been edited since", () => {
@@ -167,7 +167,7 @@ describe("an undo stands while the part it puts back into is as its change left 
     const fill = fillFeeKept(d, "fee-trade", house, data, null)!;
     expect(standing(fill.undo, elsewhere(fill.deal))).toBe(true);
     const chain = removeChangeKept(d, "fee-custody", "buy", 0, null)!;
-    expect(standing(chain.undo!, elsewhere(chain.deal))).toBe(true);
+    expect(standing(chain.undo, elsewhere(chain.deal))).toBe(true);
     const removed = removeFeeKept(d, "fee-custody", null)!;
     expect(standing(removed.undo, elsewhere(removed.deal))).toBe(true);
   });
@@ -312,7 +312,7 @@ describe("a price put in another form from the toolbox", () => {
     expect(r.deal.fees[0]!.cases![1]!.stages[0]!.price).toEqual({ form: "free" });
     expect(r.deal.fees[0]!.cases![0]).toEqual(d.fees[0]!.cases![0]);
     expect(undoWords(r.undo!, names, data)).toBe("המחיר עכשיו חינם, והמינימום והמקסימום באחוזים הוסרו.");
-    expect(standing(r.undo!, r.deal)).toBe(true);
+    expect(standing(r.undo, r.deal)).toBe(true);
     expect(undo(r.deal, r.undo!, null)!.deal).toEqual(d);
     expect(formBack(r.undo, r.deal, "fee-trade", "perUnit", "c2", 0)).toBe(true);
     // another charge, another price, another side or another case starts afresh
@@ -374,7 +374,7 @@ describe("an undo through a move of its own fee", () => {
         kind: "trade",
         by: [{ kind: "channel", values: ["a", "b", "c", "d"] }],
         cases: ["a", "b", "c", "d"].map((v, k) => ({ id: `case-${v}`, when: [[v]], stages: [{ price: { form: "action", rate: typed(0.1 * (k + 1)) } }] })),
-      } as FeeDeal["fees"][number],
+      },
     ],
   });
   it("still stands after a column of that fee is moved, and puts the case back keeping the move", () => {

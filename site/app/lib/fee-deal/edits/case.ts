@@ -1,6 +1,6 @@
 // The changes the fee page makes to what a fee's price changes by (F-114), each a pure function from a fee to the next: a thing added or
 // taken away, a case made, copied or taken away, a case's values, and a range's tops and steps.
-import { blankPrice, byRank, copiedPriced, hasCases, isList, isRange, namesPlaces, newCaseId, pickKey, retyped, sameContent, spansWithout, thingValues, typed, withNamed, type By, type Case, type CasesFee, type Fee, type OwnPlace, type Priced, type SlimFee, type When } from "../model";
+import { blankPrice, byRank, copiedPriced, hasCases, isList, isRange, namesPlaces, newCaseId, pickKey, retyped, sameContent, spansWithout, thingValues, typed, withNamed, type By, type Case, type CasesFee, type Fee, type OwnPlace, type Priced, type When } from "../model";
 import { capacity } from "../offers/capacity";
 import { WHAT_VALUES } from "../shapes";
 import { caseFor } from "@finance-tool/engine";
@@ -35,7 +35,7 @@ export interface ThingAnswers {
 /** The thing to add that a question's answers make, as the conditions registry says its values are named; null where a range has no top or unit. */
 export function newBy(kind: ByKind, a: ThingAnswers): NewBy | null {
   if (isRangeKind(kind)) return a.top === null || !a.unit ? null : { kind, unit: a.unit, top: a.top };
-  if (CONDITIONS[kind].values.kind === "own") return { kind, label: a.label, values: a.values } as NewBy;
+  if (CONDITIONS[kind].values.kind === "own") return { kind, label: a.label, values: a.values };
   if (isPlaceKind(kind)) return { kind, values: a.values, ...(a.own.length ? { own: a.own.filter((o) => a.values.includes(o.name)) } : {}) };
   return { kind, values: a.values } as NewBy;
 }
@@ -106,7 +106,7 @@ export function addBy(fee: Fee, n: NewBy): Fee {
     }),
   );
   const { stages: _s, sale: _sale, ...head } = fee;
-  return held(fee, { ...head, by: [...(fee.by ?? []), made.by], cases } as CasesFee);
+  return held(fee, { ...head, by: [...(fee.by ?? []), made.by], cases });
 }
 
 /**
@@ -151,7 +151,7 @@ export function removeBy(fee: Fee, t: number): Fee {
   if (fee.by.length === 1) {
     const one = merged(fee.cases, keptOf(fee.cases));
     const { by: _b, cases: _c, ...head } = fee;
-    return { ...head, stages: one.stages, ...(one.sale ? { sale: one.sale } : {}) } as SlimFee;
+    return { ...head, stages: one.stages, ...(one.sale ? { sale: one.sale } : {}) };
   }
   const kept = mergedWithout(fee, t).map((g) => {
     const c = keptOf(g);
@@ -199,7 +199,7 @@ function fits(b: By, w: When): boolean {
  * leaves it as it is.
  */
 export function setWhen(fee: Fee, caseId: string, t: number, when: When): Fee {
-  if (!hasCases(fee) || !fee.by[t] || !fits(fee.by[t]!, when)) return fee;
+  if (!hasCases(fee) || !fee.by[t] || !fits(fee.by[t], when)) return fee;
   // the case's prices now hold for another value, which the list may price otherwise: its figures become the person's
   return held(fee, withNamed({ ...fee, cases: fee.cases.map((c) => (c.id === caseId && !sameContent(c.when[t], when) ? asNew({ ...c, when: c.when.map((w, j) => (j === t ? when : w)) }) : c)) }));
 }
@@ -225,7 +225,7 @@ export function setMine(fee: Fee, caseId: string, on: boolean): Fee {
   const c = fee.cases.find((x) => x.id === caseId);
   const track = c?.when[t];
   if (t < 0 || !c || !Array.isArray(track)) return fee;
-  const same = (x: Case) => Array.isArray(x.when[t]) && (x.when[t] as string[]).some((v) => track.includes(v));
+  const same = (x: Case) => Array.isArray(x.when[t]) && x.when[t].some((v) => track.includes(v));
   return { ...fee, cases: fee.cases.map(({ mine: _m, ...x }) => (on && same({ ...x }) ? { ...x, mine: true as const } : x)) };
 }
 
@@ -286,7 +286,7 @@ export function setStep(fee: Fee, caseId: string, t: number, upTo: number | null
  * by other cases already, so the grid's order stays). A value that does not fit the thing, or a case the fee does not have, leaves it as it is.
  */
 export function addCaseAt(fee: Fee, fromId: string, t: number, when: When): Fee {
-  if (!hasCases(fee) || !fee.by[t] || !fits(fee.by[t]!, when)) return fee;
+  if (!hasCases(fee) || !fee.by[t] || !fits(fee.by[t], when)) return fee;
   const from = fee.cases.find((c) => c.id === fromId);
   if (!from) return fee;
   const { rank: _r, ...made } = asNew(copyOf(from, from.when.map((w, k) => (k === t ? when : w))));
@@ -326,7 +326,7 @@ export function addValuesAt(fee: Fee, t: number, values: readonly string[], own:
   const w = before === undefined ? null : (JSON.parse(before) as When);
   const at = Array.isArray(w) && w.some((v) => had.includes(v)) ? Math.min(...w.filter((v) => had.includes(v)).map((v) => had.indexOf(v))) : had.length;
   const kept = [...had.slice(0, at), ...fresh, ...had.slice(at)];
-  return held(fee, { ...next, by: next.by.map((x, j) => (j === t && isList(x) ? { ...x, values: kept } : x)) as By[] });
+  return held(fee, { ...next, by: next.by.map<By>((x, j) => (j === t && isList(x) ? { ...x, values: kept } : x)) });
 }
 
 /**
@@ -342,8 +342,8 @@ export function renameValue(fee: Fee, t: number, from: string, to: string): Fee 
   const swap = (w: When): When => (Array.isArray(w) ? w.map((v) => (v === from ? name : v)) : w);
   return {
     ...fee,
-    by: fee.by.map((x, j) => (j === t && isList(x) ? { ...x, values: x.values.map((v) => (v === from ? name : v)), ...(namesPlaces(x) && x.own ? { own: x.own.map((o) => (o.name === from ? { ...o, name } : o)) } : {}) } : x)) as By[],
-    cases: fee.cases.map((c) => (Array.isArray(c.when[t]) && (c.when[t] as string[]).includes(from) ? { ...c, when: c.when.map((w, j) => (j === t ? swap(w) : w)) } : c)),
+    by: fee.by.map<By>((x, j) => (j === t && isList(x) ? { ...x, values: x.values.map((v) => (v === from ? name : v)), ...(namesPlaces(x) && x.own ? { own: x.own.map((o) => (o.name === from ? { ...o, name } : o)) } : {}) } : x)),
+    cases: fee.cases.map((c) => (Array.isArray(c.when[t]) && c.when[t].includes(from) ? { ...c, when: c.when.map((w, j) => (j === t ? swap(w) : w)) } : c)),
   };
 }
 
@@ -381,7 +381,7 @@ export function setTop(fee: Fee, t: number, k: number, v: number): Fee {
  * values and one none names, a range's steps; the split thing (`t` in `next`; new where `added`) taken out of `fee`'s sets.
  */
 function readsAlike(fee: CasesFee, next: CasesFee, split: string, t: number, added: boolean): boolean {
-  const values = next.by.map((b, j): (string | number)[] => (isRange(b) ? Array.from({ length: b.tops.length + 1 }, (_, k) => k) : ["", ...new Set(next.cases.flatMap((c) => (Array.isArray(c.when[j]) ? (c.when[j] as string[]) : [])))]));
+  const values = next.by.map((b, j): (string | number)[] => (isRange(b) ? Array.from({ length: b.tops.length + 1 }, (_, k) => k) : ["", ...new Set(next.cases.flatMap((c) => (Array.isArray(c.when[j]) ? c.when[j] : [])))]));
   const before = fee.cases.map(condsOf);
   const after = next.cases.map(condsOf);
   const sets = values.reduce<(string | number)[][]>((acc, vs) => acc.flatMap((a) => vs.map((v) => [...a, v])), [[]]);

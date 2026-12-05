@@ -126,7 +126,7 @@ export function inCapUnit(p: Price, unit: FeeCap["unit"], cap: number): { x: num
 const withoutThird = (p: ChargedPrice): ChargedPrice => {
   if (!onAction(p) || !p.third) return p;
   const { third: _t, ...rest } = p;
-  return rest as ChargedPrice;
+  return rest;
 };
 
 /** F-113's answer for one price, or `other-form` where the price is typed in a form the cap's unit does not state. */

@@ -491,7 +491,7 @@ function ratesOf(fx: NonNullable<IndicesBundle["fx"]>): Record<string, number> {
 }
 
 function makeCtx(bundle: IndicesBundle, plan: WorkbenchInputs, assumptions: FundAssumptions = {}): Ctx {
-  const theta = ((bundle.p01 as unknown as { value: { value: number } }).value.value as number) / 100;
+  const theta = ((bundle.p01 as unknown as { value: { value: number } }).value.value) / 100;
   return { bundle, plan, fx: bundle.fx ? ratesOf(bundle.fx) : {}, theta, snaps: providersOfInvest(bundle), assumptions };
 }
 
@@ -558,7 +558,7 @@ function runSlot(ctx: Ctx, spec: Spec, items: { s: FeesSnapshot; cand: Cand }[])
     fx: ctx.fx,
     theta: ctx.theta,
     // a deal the person saved is priced by the deal itself (F-128), beside the price lists
-    deals: list.flatMap((x) => { const d = dealProviderOf(ctx.bundle, x.s as BundleSnapshot, { currentAccounts: ctx.plan.currentAccounts ?? false }); return d ? [d] : []; }),
+    deals: list.flatMap((x) => { const d = dealProviderOf(ctx.bundle, x.s, { currentAccounts: ctx.plan.currentAccounts ?? false }); return d ? [d] : []; }),
     providers: list.filter((x) => accountKindOf(ctx, x.s) === "price-list").map((x) => {
       // an account built on a house (F-101): the house's own list tariff for this fund and reading, with the group's and the person's prices over
       // it. No page puts one in the bundle: the branch stays as the move tests' oracle, what a typed account left before its move into a deal
@@ -1045,7 +1045,7 @@ function ruleRates(bundle: Pick<IndicesBundle, "rules" | "today">): { rate: Rate
   const ruleOf = (id: string) => {
     const rule = bundle.rules.find((x) => x.id === id);
     if (!rule) throw new Error(`F-107: no rule ${id}`);
-    rules.set(rule.id, rule.strength as Strength);
+    rules.set(rule.id, rule.strength);
     return rule;
   };
   const rate: RateOf = (id, figure) => {
@@ -1073,10 +1073,10 @@ type PartSource = ReturnType<typeof exposureOf> | Pick<IndexFacts, "dividendYiel
 
 function partInputs(exposure: PartSource, t: InsideTax): Record<string, SiteValue> {
   const w = copy.pair.fundInputs;
-  if (exposure && "dividendYield" in exposure && exposure.dividendYield) return { [w.indexYield]: exposure.dividendYield as SiteValue };
+  if (exposure && "dividendYield" in exposure && exposure.dividendYield) return { [w.indexYield]: exposure.dividendYield };
   const us = exposure && "us_dividends" in exposure ? exposure.us_dividends : undefined;
   if (!us || t.parts.length === 0) return {};
-  return { [w.usYield]: us.yield as SiteValue, ...(us.weight ? { [w.usWeight]: us.weight as SiteValue } : {}) };
+  return { [w.usYield]: us.yield, ...(us.weight ? { [w.usWeight]: us.weight } : {}) };
 }
 
 /**
@@ -1327,7 +1327,7 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
     const measured = rec.entered_tracking?.deduction;
     const ends = insideTaxEnds(c, rulesRate(bundle));
     if (!measured || !ends.gap) throw new Error(`F-133 (f): ${rec.id} is charged at a deduction measured from the index's returns, and its record holds none`);
-    return { value: ends.gap.high, inputs: { [w.netDeduction]: measured as SiteValue }, rules: [], provider: null, measured: true, labels: [] };
+    return { value: ends.gap.high, inputs: { [w.netDeduction]: measured }, rules: [], provider: null, measured: true, labels: [] };
   }
   // an added index whose publisher is not said is charged its dearest publisher's reading, named as that and not as one publisher's rule:
   // its label and the rules it cites come from its own case, which compares every publisher's (F-133 (e)), read without listing what it
@@ -1355,7 +1355,7 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
 /** A figure of a fund's annual report (a year's return, its index's, a fee it charged), from the report at its page: the fund's own document (D31). */
 export function reportFigure(rec: FundRecord, value: number, page: number | null | undefined): SiteValue {
   const t = rec.tracking_record!;
-  return ownBy({ ...(rec.fees.fixed_management as SiteValue), value, unit: "pct", source: { ...t.source, ...(page ? { page, locator_he: copy.kinds.gapPage(page) } : {}) }, checked: t.checked, notes: undefined, state: "sourced" } as SiteValue, rec.manager);
+  return ownBy({ ...(rec.fees.fixed_management as SiteValue), value, unit: "pct", source: { ...t.source, ...(page ? { page, locator_he: copy.kinds.gapPage(page) } : {}) }, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
 }
 
 /**
@@ -1423,7 +1423,7 @@ export function reportGapFigure(bundle: GapBundle, rec: FundRecord): { label: st
   const readRules = (gap.read?.rule_ids ?? []).map((id) => {
     const r = bundle.rules.find((x) => x.id === id);
     if (!r) throw new Error(`F-92 (e): ${rec.id}'s version rests on ${id}, which has no record`);
-    return { id, strength: r.strength as Strength };
+    return { id, strength: r.strength };
   });
   const value = raised
     ? computed(Math.round(raised.value * 100 * 1000) / 1000, ys.length === 1 ? "pct" : "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today, rules: [...raised.rules, ...readRules], about: w.beyondNetAbout(ys, raised.provider, israeli, fees, gap.said), ...raisedLabels(rec, gap, raised) })
@@ -1451,7 +1451,7 @@ function enteredGapFigure(bundle: GapBundle, rec: FundRecord, gap: ComparedGap &
   const w = copy.pair.fundInputs;
   const entered = rec.entered_tracking?.gap;
   if (!entered) throw new Error(`F-92 (a): ${rec.id}'s entered gap comes from its entered_tracking`);
-  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered as SiteValue, ...listedFeeInputs(rec) };
+  const inputs: Record<string, SiteValue> = { [w.enteredGap]: entered, ...listedFeeInputs(rec) };
   const raised = raisedGap(bundle, rec);
   const value = raised
     ? computed(Math.round(raised.value * 100 * 1000) / 1000, "pct_per_year", "F-133", { ...inputs, ...raised.inputs }, { today: bundle.today, rules: raised.rules, about: raised.measured ? w.beyondNetMeasuredAbout(rec.domicile === "IL") : w.beyondNetEnteredAbout(raised.provider, rec.domicile === "IL", gap.said), ...raisedLabels(rec, gap, raised) })
@@ -2372,7 +2372,7 @@ export function pricedVariable(rec: FundRecord, today: string): { value: SiteVal
   const source = { ...t.source, ...(t.fees_page ? { page: t.fees_page, locator_he: copy.kinds.gapPage(t.fees_page) } : {}) };
   const inputs: Record<string, SiteValue> = {};
   // each year's figure as the fund part's sheet writes it (fundInputs): a percent of that year, read from the report
-  for (const y of at) inputs[copy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...like, value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" } as SiteValue, rec.manager);
+  for (const y of at) inputs[copy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...like, value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
   const years = at.map((y) => y.year);
   return { value: computed(Math.round(mean * 1000) / 1000, "pct_per_year", "F-92", inputs, { today, about: copy.kinds.variablePricedAbout(years) }), years };
 }

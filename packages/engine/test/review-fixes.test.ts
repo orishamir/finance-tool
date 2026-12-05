@@ -7,6 +7,7 @@ import {
   BlockedError,
   beneficiaryRelief,
   deductionValue,
+  endValue,
   exitTax,
   fundOf,
   runPension,
@@ -429,10 +430,18 @@ it("a taxable fund's distributions, exempt to the holder, add nothing to the sur
 
 describe("an open rule at exit lists the wrapper with its pre-tax value (B3)", () => {
   it("securities", () => {
-    const open = rules.map((r) => (r.id === "TXS-09" ? ({ ...r, strength: "open", figures: undefined } as RuleRecord) : r));
+    const open = rules.map((r): RuleRecord => (r.id === "TXS-09" ? { ...r, strength: "open", figures: undefined } : r));
     const r = runSecurities(fund({ fund: { kind: "israeli-fund" }, market: { grossReturn: 0.06, inflation: 0.02 } }), context(open));
     expect(r.outcome).toEqual({ code: "listed-not-ranked", reason: "TXS-09" });
     expect(r.taxAtExit).toBe(0);
+    // its pre-tax value is no end value: the run's end value is the rule it is listed on, and the same run with the rule settled gives its own
+    expect(endValue(r)).toEqual({ kind: "blocked", ruleId: "TXS-09" });
+    const settled = runSecurities(fund({ fund: { kind: "israeli-fund" }, market: { grossReturn: 0.06, inflation: 0.02 } }), context(rules));
+    expect(endValue(settled)).toEqual({ kind: "settled", nominal: settled.nominal, real: settled.real });
+  });
+
+  it("a study fund still locked at the horizon (B3) has its end value, at its first lawful exit", () => {
+    expect(endValue({ nominal: 1000, real: 900, outcome: { code: "listed-not-ranked", reason: "B3", untilMonth: 72 } })).toEqual({ kind: "settled", nominal: 1000, real: 900 });
   });
 
   it("study fund with an excess, when the real base is not stated", () => {

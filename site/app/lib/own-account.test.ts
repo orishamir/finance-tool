@@ -1,6 +1,6 @@
 // An account built on a house (F-101): the starting points a house offers, the tariff built in layers (the house's list tariff, the group's
 // values, the person's own), and a price for a time through the page's own run. The expected figures are printed by tests/golden/expected_own_account.py from the data files and the fee formulas alone.
-import { providerWorkbench, type ComparedProvider, type SecuritiesInput } from "@finance-tool/engine";
+import { providerWorkbench, type ComparedProvider } from "@finance-tool/engine";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { validCustomBrokers, type CustomBroker } from "./custom-entries";
@@ -220,10 +220,10 @@ describe("the starting points a house offers", () => {
 describe("the tariff built in layers (F-101)", () => {
   const plan = { amountNow: 1, monthly: 0, years: 1, grossReturn: 0, inflation: 0, age: null, income: null } as unknown as WorkbenchInputs;
   const reading = listReading(bundle, mercantile, "il-etf", plan)!;
-  const list = reading.built.tariff as SecuritiesInput["tariff"];
+  const list = reading.built.tariff;
   const run = reading.run;
   const leumiReading = listReading(bundle, leumi, "il-etf", plan)!;
-  const leumiList = leumiReading.built.tariff as SecuritiesInput["tariff"];
+  const leumiList = leumiReading.built.tariff;
   const unwrap = (x: ReturnType<typeof layeredTariff>) => {
     if ("unusable" in x) throw new Error("unusable");
     return x;
@@ -253,7 +253,7 @@ describe("the tariff built in layers (F-101)", () => {
     const discount = house("discount");
     const dStudent = point("סטודנטים לתואר ראשון", startingPointsOf(discount));
     const dReading = listReading(bundle, discount, "il-etf", plan)!;
-    const dList = dReading.built.tariff as SecuritiesInput["tariff"];
+    const dList = dReading.built.tariff;
     const dAccount = (over: Over = {}) => accountAt(discount, dStudent, over, "custom-broker-discount");
     expect(dStudent.group!.currentAccount?.exemptMonths).toBe(48);
     const counted = { ...dList, currentAccount: 5.9 };
@@ -305,8 +305,8 @@ describe("the tariff built in layers (F-101)", () => {
     const line = { rate: 0.003, min: 24, in: "instrument" as const };
     const usdRun = { fx: { USD: 3.7 }, instrumentClass: "foreign_securities", currency: { code: "USD", startRate: 3.7 }, sharePrice: undefined };
     expect(groupTrade(line, { flat: 7, currency: "USD" } as never, usdRun)).toEqual({ ...line, flatUpTo: { amount: 7, upTo: Infinity } });
-    expect(groupTrade(line, { flat: 20 } as never, usdRun)).toEqual({ ...line, flatUpTo: { amount: 20, upTo: Infinity }, sumIn: { flatUpTo: "nis" } });
-    expect(groupTrade(line, { rate_pct: 0.1, max: 50 } as never, usdRun)).toEqual({ ...line, rate: 0.001, max: 50, sumIn: { max: "nis" } });
+    expect(groupTrade(line, { flat: 20 }, usdRun)).toEqual({ ...line, flatUpTo: { amount: 20, upTo: Infinity }, sumIn: { flatUpTo: "nis" } });
+    expect(groupTrade(line, { rate_pct: 0.1, max: 50 }, usdRun)).toEqual({ ...line, rate: 0.001, max: 50, sumIn: { max: "nis" } });
   });
   it("lays the person's values over the group's, a yearly custody percent as a quarter of it a quarter, and holds them for the whole plan", () => {
     const b = accountOn(STUDENT, { tradeMin: 12, custodyPct: 0.4 });

@@ -137,7 +137,7 @@ export function findLinks(line: string, defs: Record<string, string>, skipped: s
       const close = line.indexOf("]", j + 2);
       const ref = close < 0 ? "" : line.slice(j + 2, close).toLowerCase();
       if (close >= 0 && defs[ref]) {
-        links.push({ start: i, end: close + 1, title, url: defs[ref]! });
+        links.push({ start: i, end: close + 1, title, url: defs[ref] });
         i = close + 1;
       } else {
         skipped.push(`unresolved reference [${title}][${ref}]`);
@@ -213,7 +213,7 @@ interface StrengthHit {
   end: number;
 }
 function strengthHits(text: string): StrengthHit[] {
-  return [...text.matchAll(STRENGTH_RE)].map((m) => ({ word: m[1]!.toLowerCase(), note: m[2] ?? "", index: m.index!, end: m.index! + m[0].length }));
+  return [...text.matchAll(STRENGTH_RE)].map((m) => ({ word: m[1]!.toLowerCase(), note: m[2] ?? "", index: m.index, end: m.index + m[0].length }));
 }
 
 const CHECKED_RE = /checked (\d{4}-\d{2}-\d{2})/;
@@ -447,7 +447,7 @@ function straightSpans(s: string): { at: number; text: string }[] {
       if (depth++ === 0) start = i + 1;
     } else if (depth > 0 && --depth === 0) out.push({ at: start, text: s.slice(start, i) });
   }
-  return depth === 0 ? out : [...s.matchAll(/"([^"]+)"/g)].map((m) => ({ at: m.index!, text: m[1]! }));
+  return depth === 0 ? out : [...s.matchAll(/"([^"]+)"/g)].map((m) => ({ at: m.index, text: m[1]! }));
 }
 
 /** The words of a link's own text fragment (`#:~:text=…`), lower-cased: the words the link was cut to land on, which are the document's. */
@@ -487,7 +487,7 @@ export function findQuote(segment: string, url = ""): string | undefined {
   // the spans are cut, so "ק״ת 7469, התשע״ה" yields no quote "ת 7469, התשע" (BANK-07, 2026-11-12); it comes back as gershayim, as it
   // always has (ק"ת is written ק״ת in a quote)
   const masked = segment.replace(/(?<=[א-ת])["״](?=[א-ת])/g, "\uE001");
-  const spans = [...straightSpans(masked), ...[...masked.matchAll(/“([^”]+)”|״([^״]+)״/g)].map((m) => ({ at: m.index!, text: m[1] ?? m[2] ?? "" }))]
+  const spans = [...straightSpans(masked), ...[...masked.matchAll(/“([^”]+)”|״([^״]+)״/g)].map((m) => ({ at: m.index, text: m[1] ?? m[2] ?? "" }))]
     .sort((a, b) => a.at - b.at)
     .map(({ text: x }) => x.replace(/\uE000/g, '"').replace(/\uE001/g, "״").trim())
     .filter((x) => x.length >= 8 && x.length <= 240 && !/\.\.\.|…/.test(x));

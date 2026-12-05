@@ -81,7 +81,7 @@ const RUNS: { side: Place; run: DealRun }[] = OPTION_IDS.flatMap((o) => {
   const foreign = cls === "foreign_securities";
   // a fund abroad is bought on one of the two exchanges, its own or each in turn where it is not known (F-65, F-128)
   const listings: DealRun["listing"][] = foreign ? ["us", "europe"] : ["tase"];
-  return listings.map((listing) => ({ side: (foreign ? "abroad" : "israel") as Place, run: { instrumentClass: cls, listing, currency: null, distributes: false, fx: {} } }));
+  return listings.map((listing) => ({ side: (foreign ? "abroad" : "israel"), run: { instrumentClass: cls, listing, currency: null, distributes: false, fx: {} } }));
 });
 
 /** The case of each fee the plan reads for some fund on a side (`null`: a fee whose price changes by nothing), by fee id. */
@@ -129,7 +129,7 @@ function withPriced<T extends Priced>(c: T, x: Priced): T {
 const eachPrice = (x: Priced, fn: (p: Price) => Price): Priced => ({ stages: x.stages.map((s) => ({ ...s, price: fn(s.price) })), ...(x.sale ? { sale: x.sale.map((s) => ({ ...s, price: fn(s.price) })) } : {}) });
 
 /** The thing of a fee that says where what is bought or held is bought (what is bought for a trade, what is held for custody). */
-const placeKindOf = (kind: FeeKindId): PlaceKind | null => (conditionsFor(kind).find((k) => isPlaceKind(k)) as PlaceKind | undefined) ?? null;
+const placeKindOf = (kind: FeeKindId): PlaceKind | null => conditionsFor(kind).find(isPlaceKind) ?? null;
 
 /** Where a value of a fee's place thing is bought: the site's own values', or a value of the house's own words with its place. */
 function placeOf(fee: CasesFee, t: number, value: string): Place | null {
@@ -176,7 +176,7 @@ const isAction = (p: Price): p is ActionLike => p.form === "action" || p.form ==
 function asRate(p: ActionLike, rate: Num): Extract<Price, { form: "action" }> {
   const { form: _f, flat: _fl, discount: _d, ...rest } = p as ActionLike & { flat?: unknown; discount?: unknown };
   const { rate: _r, amount: _a, ...parts } = rest as typeof rest & { rate?: Num; amount?: Num };
-  return { ...parts, form: "action", rate } as Extract<Price, { form: "action" }>;
+  return { ...parts, form: "action", rate };
 }
 
 /** F-101's group trade price over the list's (`groupTrade`), as a deal's price. */
@@ -197,7 +197,7 @@ function groupTrade(p: Price, v: GroupPriceValue, n: (v: number) => Num): Price 
     const { currency: _c, inTrade: _i, ...base } = asRate(p, n(v.rate_pct ?? 0));
     if (v.per_share_cents !== undefined) {
       const { rate: _r, ...rest } = base;
-      return { ...rest, form: "perUnit", amount: n(v.per_share_cents / 100), ...bounds, ...curField(v.currency ?? "USD") } as Price;
+      return { ...rest, form: "perUnit", amount: n(v.per_share_cents / 100), ...bounds, ...curField(v.currency ?? "USD") };
     }
     return { ...base, ...bounds, ...curField(curOut), ...(curOut === listCur && "inTrade" in p && p.inTrade ? { inTrade: p.inTrade } : {}) };
   }
@@ -326,7 +326,7 @@ function inShekels(p: Price, fx: Readonly<Record<string, number>>): Price {
     // the price's only sum, and the price's sums are no longer in the trade's currency
     const { inTrade: _t, currency: _c, min: _m, ...rest } = p as Extract<Price, { form: "action" | "perUnit" | "perAction" }> & { min?: Num };
     if (["max", "amount", "flat"].some((k) => (rest as Record<string, unknown>)[k])) throw new MoveGap("trade-currency", "a typed minimum beside bounds printed in the trade's currency");
-    return rest as Price;
+    return rest;
   }
   const cur = currencyOf(p);
   if (cur === "ILS") return p;
@@ -480,7 +480,7 @@ function onlySold(fee: Fee, places: readonly Place[]): Fee {
     return keep.length ? [{ ...c, when: c.when.map((x, k) => (k === t ? keep : x)) }] : [];
   });
   if (cases.length === 0) return addBy({ id: f.id, kind: f.kind, ...(f.house ? { house: f.house } : {}), stages: [{ price: { form: "action", rate: blankFigure() } }] }, { kind: "what", values: sideValues });
-  const by = f.by.map((b, k) => (k === t && isList(b) ? { ...b, values: b.values.filter((v) => values.includes(v)) } : b)) as CasesFee["by"];
+  const by = f.by.map<CasesFee["by"][number]>((b, k) => (k === t && isList(b) ? { ...b, values: b.values.filter((v) => values.includes(v)) } : b));
   return { ...f, by, cases };
 }
 

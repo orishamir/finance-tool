@@ -95,7 +95,7 @@ describe("what keeps two runs apart", () => {
     expect(memoRun("k", ctx, { a: 1 }, c.run)).toBe(base);
   });
   it("NaN, the infinities, null, 0 and -0, undefined and a missing field, and a string written like one of them", () => {
-    const keys = [NaN, Infinity, -Infinity, null, 0, -0, "~NaN", "~u", "NaN"].map((v) => runKey({ v }));
+    const keys = [Number.NaN, Infinity, -Infinity, null, 0, -0, "~NaN", "~u", "NaN"].map((v) => runKey({ v }));
     keys.push(runKey({ v: undefined }), runKey({}));
     expect(new Set(keys).size).toBe(keys.length);
   });

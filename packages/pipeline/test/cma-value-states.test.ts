@@ -203,7 +203,7 @@ describe("the stored files", () => {
     for (const [dataset, period] of [["gemelnet", "2026-09"], ["gemelnet", "2026-10"], ["pensia-net", "2026-09"], ["pensia-net", "2026-10"]] as const) {
       for (const f of readCmaFile(cmaDir, dataset, period).funds) {
         for (const group of [f.fees, f.holdings ?? {}, f.yields ?? {}]) {
-          for (const [k, v] of Object.entries(group) as [string, { notes?: string } | undefined][]) {
+          for (const [k, v] of Object.entries<{ notes?: string } | undefined>(group)) {
             const n = v?.notes ?? "";
             if (/\([A-Z]+-\d+\)|\d{4}-\d{2}|נקראת|נקראות|נפתח/.test(n)) bad.push(`${dataset}@${period} ${f.fund_id} ${k}: ${n}`);
           }

@@ -37,7 +37,7 @@ const FIGURE_PART = Object.fromEntries(PART_IDS.filter((id) => !isFormPart(id)).
 export function buildPrice(kind: FeeKindId, spec: PriceSpec): Price {
   let p = putPart(kind, { form: "free" }, FORM_PART[spec.form], true);
   const fields = { ...(spec.per ? { per: spec.per } : {}), ...(spec.every ? { every: spec.every } : {}), ...(spec.boundsEvery ? { boundsEvery: spec.boundsEvery } : {}), ...(spec.currency ? { currency: spec.currency } : {}) };
-  p = { ...p, ...fields } as Price;
+  p = { ...p, ...fields };
   for (const [figure, n] of Object.entries(spec.figures) as [Figure, Num][]) {
     const part = FIGURE_PART[figure];
     if (part) {

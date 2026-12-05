@@ -80,7 +80,7 @@ describe("a standing-order line the house's documents do not show the customer c
     for (const l of snap.lines) if (l.id === "massad-standing-order-tase-direct") l.not_ranked = { reason_he: "x", source: { url: "https://example.org", title: "x", checked: "2026-11-10", quote: "x" } };
     return snap;
   };
-  const build = (snap: unknown, channel: string) => buildTariff({ instrumentClass: "mutual_fund_units", channel, wrapper: "brokerage-account" } as Omit<WorkbenchInput, "fund">, { snapshot: snap as never, level: "list" }, snap as never);
+  const build = (snap: unknown, channel: string) => buildTariff({ instrumentClass: "mutual_fund_units", channel, wrapper: "brokerage-account" } as Omit<WorkbenchInput, "fund">, { snapshot: snap, level: "list" }, snap as never);
   it("is never the price of a monthly purchase: the regular line prices every order, and the line is named as set aside", () => {
     const b = build(marked(), "direct");
     expect(b.tariff.buyStanding).toBeUndefined();

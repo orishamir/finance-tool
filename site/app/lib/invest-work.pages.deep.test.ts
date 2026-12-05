@@ -24,7 +24,7 @@ describe("the account map's prices are kept between maps (F-131, lib/map-surface
     work.map(bundle, { index, plan: at(10_000), fund });
     const kept = mapCache().points;
     const moved = work.map(bundle, { index, plan: at(12_000), fund });
-    const slider = (key: string) => p05Range(bundle.p05, "sliders", key)?.max ?? NaN;
+    const slider = (key: string) => p05Range(bundle.p05, "sliders", key)?.max ?? Number.NaN;
     // afresh, counting the points it reads
     const read = new Set<string>();
     const price = leftWith(bundle, index, at(12_000), fund);
@@ -45,7 +45,7 @@ describe("a window the person moved the map to is worked out on the map's prices
     const answer = work.map(bundle, { index, plan: at(20_000), fund });
     if (answer.kind !== "map") throw new Error("missing: the S&P 500's map");
     const { max } = answer.map;
-    const slider = (key: string) => p05Range(bundle.p05, "sliders", key)?.max ?? NaN;
+    const slider = (key: string) => p05Range(bundle.p05, "sliders", key)?.max ?? Number.NaN;
     const ask = { order: providersOfInvest(bundle).map((s) => s.id), theta: tieShareOf(bundle), plan: { amount: 20_000, monthly: plan.monthly }, reach: { amount: slider("amount_now"), monthly: slider("monthly_deposit") } };
     // the plan's own window prices nothing new
     const kept = mapCache().points;

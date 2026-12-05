@@ -11,7 +11,7 @@ const MOVABLE = "[data-liftable], [data-flip]";
 export function motionMs(token = "--duration-base"): number {
   if (typeof window === "undefined") return 0;
   const v = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const n = parseFloat(v);
+  const n = Number.parseFloat(v);
   return Number.isFinite(n) ? (v.endsWith("ms") ? n : v.endsWith("s") ? n * 1000 : n) : 0;
 }
 
@@ -30,7 +30,7 @@ export function measure(scope: ParentNode = document): Map<HTMLElement, DOMRect>
  * Slides every movable thing from where it stood in `before` (`measure`) to where it stands now. A thing inside another that moved slides
  * by its own move alone, the other carrying it. A thing not in `before` fades in, where `fadeIn` asks it.
  */
-export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = document as ParentNode, fadeIn = false, ms = motionMs() } = {}): void {
+export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = document, fadeIn = false, ms = motionMs() }: { scope?: ParentNode; fadeIn?: boolean; ms?: number } = {}): void {
   if (ms <= 0) return;
   const ease = easing();
   const now = [...scope.querySelectorAll<HTMLElement>(MOVABLE)];

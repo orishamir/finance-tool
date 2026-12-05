@@ -76,6 +76,11 @@ export function figure(value: number, unit: SiteValue["unit"], formula: string, 
   return computed(value, unit, formula, inputs, { today, about, rules, ...(flags.length ? { flags } : {}), ...(labels.length ? { labels: [...labels] } : {}) });
 }
 
+/** A computed value of a visual that an open rule left without a number (a run listed on it before its exit tax, `endValue`). */
+export function blockedFigure(unit: SiteValue["unit"], formula: string, inputs: Record<string, SiteValue>, today: string, about: string, ruleId: string): SiteValue {
+  return computed(null, unit, formula, inputs, { today, about, blockedBy: ruleId });
+}
+
 /**
  * What a bundle's run reads from its terms: each fee line, the term and every other number the guide's terms block names, under that
  * block's name (a regulator's average with its year), as the timeline lists them, and the direct expenses. A figure from the run lists

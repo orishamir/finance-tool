@@ -81,7 +81,7 @@ describe("the words a rule states (Ruled)", () => {
 
 describe("an open question's sheet", () => {
   const sheet = (data: object, id: string, at = "/") =>
-    renderToString(createElement(MemoryRouter, { initialEntries: [at] }, createElement(SheetContent, { item: { kind: "question", id }, data: { rules: {}, terms: {}, dimensions: {}, today: "2026-11-28", ...data } as never, headId: "h", descId: "d" })))
+    renderToString(createElement(MemoryRouter, { initialEntries: [at] }, createElement(SheetContent, { item: { kind: "question", id }, data: { rules: {}, terms: {}, dimensions: {}, today: "2026-11-28", ...data }, headId: "h", descId: "d" })))
       .replace(/<!-- -->/g, "")
       .replace(/<[^>]+>/g, " ");
   it("every question reaches the pages with its status, a question answered in part among them, Hebrew lines or not", async () => {

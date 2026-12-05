@@ -5,7 +5,7 @@ import type { Route } from "./+types/track";
 import { catalogue, cmaAbout, companies as companiesCopy, company as companyCopy, feePageLink, guide as guideCopy, pagePreview, trackBrowser, track as copy } from "../copy";
 import { pageMeta } from "../lib/page-meta";
 import { feeLabel } from "../components/decoder/fees";
-import { DimensionChecklist, checklistMark, type ChecklistRowView } from "../components/guide/sections";
+import { DimensionChecklist, checklistMark } from "../components/guide/sections";
 import { IconDrillIn } from "../components/icons";
 import { IdRef, Num, NumAfter, OwnCompanyPage } from "../components/provenance";
 import { childFeeHelp } from "../components/tracks/list";
@@ -64,7 +64,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const checklist = wrapper
     ? loadChecklistRows().map((row) => {
         const carrying = cited.filter((r) => r.dimensions.includes(row.id) && ours(r)).map((r) => r.id);
-        return { id: row.id, name: row.name, explanation: row.explanation, ...checklistMark(wrapper.dimensions[row.id]), rules: carrying } as ChecklistRowView;
+        return { id: row.id, name: row.name, explanation: row.explanation, ...checklistMark(wrapper.dimensions[row.id]), rules: carrying };
       })
     : [];
   const fees = loadCmaFees().get(track.fundId)!;
@@ -247,7 +247,7 @@ export default function TrackPage() {
                       ))}
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      {catalogue.seenAt} {n.where} <NumAfter lead={catalogue.seenOn} value={n.seen as SiteValue} />
+                      {catalogue.seenAt} {n.where} <NumAfter lead={catalogue.seenOn} value={n.seen} />
                     </span>
                   </li>
                 ))}

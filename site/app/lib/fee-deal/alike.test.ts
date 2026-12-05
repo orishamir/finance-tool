@@ -5,9 +5,9 @@ import { heldAlike, saidWhole } from "./alike";
 import { slimParts } from "./case-words";
 import type { Num, Price, Sourced } from "./core";
 
-const src: Sourced = { url: "https://example.org/list.pdf", title: "t", publisher: "p", strength: "institution", checked: "2026-11-01", own: "בית" } as Sourced;
+const src: Sourced = { url: "https://example.org/list.pdf", title: "t", publisher: "p", strength: "institution", checked: "2026-11-01", own: "בית" };
 const listed = (v: number, s: Sourced = src): Num => ({ v, src: s });
-const action = (rate: Num, min?: Num, extra: object = {}): Price => ({ form: "action", rate, ...(min ? { min } : {}), ...extra }) as Price;
+const action = (rate: Num, min?: Num, extra: object = {}): Price => ({ form: "action", rate, ...(min ? { min } : {}), ...extra });
 const held = (rate: Num, per: number, every: number): Price => ({ form: "held", rate, per, every }) as Price;
 
 describe("a later price holding a part alike", () => {

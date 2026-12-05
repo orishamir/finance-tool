@@ -119,7 +119,7 @@ export function returnRows(page: string): { fund: number[][]; index: number[][];
     .map((l) => (l.replace(/^\s*[A-Za-z][A-Za-z ]*?(?=\s+[-−\d])/, "").match(num) ?? []).slice(0, years).map(toNum))
     .filter((r) => r.length >= 2);
   if (rows.length < 2) return null;
-  const pad = (r: number[]) => [...Array<number>(years - r.length).fill(NaN), ...r];
+  const pad = (r: number[]) => [...Array<number>(years - r.length).fill(Number.NaN), ...r];
   return { fund: [pad(rows[0]!)], index: [pad(rows[1]!)], israeli: false };
 }
 
@@ -197,7 +197,7 @@ export function vanguardAnnualReturns(text: string): Map<number, { fund: number;
   const lists = (data as { performancefees?: { totalReturns?: { annualReturn?: { annualReturns?: { item?: Item[] }[] } } } })?.performancefees?.totalReturns?.annualReturn?.annualReturns;
   const items = lists?.length === 1 ? lists[0]?.item : undefined;
   if (!Array.isArray(items)) return null;
-  const pct = (s: string) => (/^-?\d+(?:\.\d+)?%$/.test(s) ? Number(s.slice(0, -1)) : NaN);
+  const pct = (s: string) => (/^-?\d+(?:\.\d+)?%$/.test(s) ? Number(s.slice(0, -1)) : Number.NaN);
   return new Map(items.map((x) => [Number(x.year), { fund: pct(x.totalRtn), index: pct(x.benchmarkTotalRtn) }]));
 }
 

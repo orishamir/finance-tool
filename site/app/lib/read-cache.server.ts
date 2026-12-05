@@ -84,15 +84,15 @@ export function readTextCached(path: string): string {
 
 const raw = new Map<string, Entry<unknown>>();
 
-/** A JSON file as it stands (no schema), read once while it is unchanged; frozen. */
-export function readJsonCached<T = unknown>(path: string): T {
+/** A JSON file as it stands (no schema), read once while it is unchanged; frozen; `unknown`, since nothing has checked its shape. */
+export function readJsonCached(path: string): unknown {
   const hit = raw.get(path);
-  if (hit && !watching) return hit.value as T;
+  if (hit && !watching) return hit.value;
   const mtime = recordMtime(path);
-  if (hit && hit.mtime === mtime) return hit.value as T;
+  if (hit && hit.mtime === mtime) return hit.value;
   const value = deepFreeze(withShownSources(withFragments(JSON.parse(readFileSync(path, "utf8")) as unknown, path)));
   raw.set(path, { mtime, value });
-  return value as T;
+  return value;
 }
 
 const parsed = new WeakMap<z.ZodType, Map<string, Entry<unknown>>>();

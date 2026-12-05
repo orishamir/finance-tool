@@ -817,7 +817,7 @@ describe("a sum on the page", () => {
     expect(shown(v(2400.4, "nis", "computed"))).toBe("2,400 ₪");
   });
   it("a flat price's sum shows whole, and a whole sum a price list prints shows without cents, as the list writes it", () => {
-    const upTo = (x: ReturnType<typeof v>) => upToDisplay(x)(x.value as number) ?? formatValue(x.value as number, x.unit, x.state);
+    const upTo = (x: ReturnType<typeof v>) => upToDisplay(x)(x.value as number) ?? formatValue(x.value, x.unit, x.state);
     expect(upTo(v(50, "usd", "entered"))).toBe("50 $");
     expect(upTo(v(8, "usd", "sourced"))).toBe("8 $");
     expect(upTo(v(35, "usd", "sourced"))).toBe("35 $");

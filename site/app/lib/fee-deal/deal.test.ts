@@ -61,15 +61,15 @@ describe("the deal as the engine reads it", () => {
   it("turns typed percents into fractions in one place, a held rate per charge", () => {
     const e = engineDeal(account());
     expect(e.foreign).toBe(true);
-    expect(e.fees[0]!.stages![0]!.price).toEqual({ kind: "action", rate: 0.0025, min: 15 });
-    expect(e.fees[1]!.stages!).toEqual([{ price: { kind: "free" }, until: { y: 2028, m: 3 } }, { price: { kind: "held", rate: 0.004, everyMonths: 12 } }]);
+    expect(e.fees[0]!.stages[0]!.price).toEqual({ kind: "action", rate: 0.0025, min: 15 });
+    expect(e.fees[1]!.stages).toEqual([{ price: { kind: "free" }, until: { y: 2028, m: 3 } }, { price: { kind: "held", rate: 0.004, everyMonths: 12 } }]);
     const quarterly = engineDeal({ ...newDeal("brokerage-account"), fees: [{ id: "f", kind: "custody", stages: [{ price: { form: "held", rate: typed(0.4), per: 12, every: 3 } }] }] });
-    expect(quarterly.fees[0]!.stages![0]!.price).toMatchObject({ kind: "held", everyMonths: 3 });
-    expect((quarterly.fees[0]!.stages![0]!.price as { rate: number }).rate).toBeCloseTo(0.001, 12);
+    expect(quarterly.fees[0]!.stages[0]!.price).toMatchObject({ kind: "held", everyMonths: 3 });
+    expect((quarterly.fees[0]!.stages[0]!.price as { rate: number }).rate).toBeCloseTo(0.001, 12);
   });
   it("carries a bound's currency only with a bound typed", () => {
     const fx = (price: Price) =>
-      engineDeal({ ...newDeal("brokerage-account"), fees: [{ id: "f", kind: "fx", stages: [{ price }] }] }).fees[0]!.stages![0]!.price;
+      engineDeal({ ...newDeal("brokerage-account"), fees: [{ id: "f", kind: "fx", stages: [{ price }] }] }).fees[0]!.stages[0]!.price;
     expect(fx({ form: "action", rate: typed(0.2), currency: "USD" })).toEqual({ kind: "action", rate: 0.002 });
     expect(fx({ form: "action", rate: typed(0.2), min: typed(3), currency: "USD" })).toEqual({ kind: "action", rate: 0.002, min: 3, currency: "USD" });
   });
@@ -120,7 +120,7 @@ describe("a price not given yet", () => {
 
   it("starts a new fee blank, which is not a price of zero", () => {
     const fee = newFee("trade");
-    expect(fee.stages![0]!.price).toEqual({ form: "action", rate: { v: 0, blank: true } });
+    expect(fee.stages[0]!.price).toEqual({ form: "action", rate: { v: 0, blank: true } });
     expect(feePriced(fee, "2026-11")).toBe(false);
     expect(feePriced({ ...fee, stages: [{ price: { form: "action", rate: typed(0) } }] }, "2026-11")).toBe(true);
     expect(feePriced({ ...fee, stages: [{ price: { form: "free" } }] }, "2026-11")).toBe(true);

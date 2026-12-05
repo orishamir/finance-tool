@@ -25,7 +25,7 @@ export function enteredPlan(bundle: Pick<IndicesBundle, "p05" | "today">, releas
   const age = released.age !== null && !boundProblem(bounds.age, released.age) ? released.age : null;
   // each is a field's value on the page, its default or what the reader typed: a plain number wherever it shows
   const val = (key: "amount_now" | "monthly_deposit" | "horizon_years" | "A-01" | "A-02", unit: ValueObject["unit"], about: string) =>
-    asField(e[key] !== undefined ? enteredValue(e[key]!, unit, bundle.today, about) : asParameter(p05, inp[key]!));
+    asField(e[key] !== undefined ? enteredValue(e[key], unit, bundle.today, about) : asParameter(p05, inp[key]!));
   const amount = val("amount_now", "nis", ci.amountNow);
   const monthly = val("monthly_deposit", "nis_per_month", ci.monthly);
   const years = val("horizon_years", "years", ci.years);

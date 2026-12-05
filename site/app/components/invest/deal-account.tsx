@@ -820,7 +820,7 @@ export function NotMovedLines() {
 
 /** A part's words, its figures in their number states (a figure typed in the entered ink, a figure from a price list sourced). Not a kit piece: it reads the deal's part words (`PartWords`), which only a deal has. */
 function PartSaid({ words: p }: { words: PartWords }) {
-  const fig = (v: SiteValue) => <Num value={v} display={amountWords(formatValue(v.value as number, v.unit))} />;
+  const fig = (v: SiteValue) => <Num value={v} display={amountWords(formatValue(v.value, v.unit))} />;
   return (
     <>
       {p.lead}
@@ -858,7 +858,7 @@ function DealFeeWords({ read, feeId }: { read: DealRead; feeId: string }) {
               <PartSaid words={x.words} />
             </span>
           ))}
-          {fee.stages[k]!.until && k < stages.length - 1 && ` ${w.ticket.until(monthDots(fee.stages[k]!.until!))}`}
+          {fee.stages[k]!.until && k < stages.length - 1 && ` ${w.ticket.until(monthDots(fee.stages[k]!.until))}`}
         </span>
       ))}
       {picked.length > 0 && ` · ${w.ticket.by}${picked.join(", ")}`}
