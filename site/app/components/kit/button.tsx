@@ -97,3 +97,16 @@ export function LinkButton({ to, children, className, variant = "secondary", onC
     </Link>
   );
 }
+
+/**
+ * A button that opens a page of another site in a new tab (a fund's page on justETF, an index's factsheet): `Button`'s outline face, its
+ * words ending in "↗", which the caller's words carry. Use `LinkButton` for a page of the site. It sits at the start of its column at its
+ * own width, and its words wrap rather than spill where a name in them is long.
+ */
+export function OutLinkButton({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cx("inline-flex self-start items-center justify-center min-h-target px-4 py-1.5 rounded-md border border-input bg-card text-foreground text-balance hover:bg-accent", className)}>
+      {children}
+    </a>
+  );
+}

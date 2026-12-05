@@ -769,3 +769,21 @@ export function SelectField({ label, options, value, onChange, none, help, mark,
     </div>
   );
 }
+
+/**
+ * A box to paste a page's text into (a fund's page on justETF), left to right as the page is, three lines high, its words held in small
+ * muted type since they are read, not reread. `label` names it where no heading over it does; under it, what was read of it (`hint`).
+ */
+export function PasteField({ label, value, onChange, placeholder, hint }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <textarea id={id} dir="ltr" rows={3} value={value} placeholder={placeholder} aria-label={label} aria-describedby={hint ? `${id}-hint` : undefined} autoComplete="off" spellCheck={false} onChange={(e) => onChange(e.target.value)} className="w-full rounded-md border border-input bg-card px-3 py-2 text-xs text-muted-foreground placeholder:text-muted-foreground" />
+      {hint && (
+        <span id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
