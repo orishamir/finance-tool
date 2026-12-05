@@ -73,4 +73,11 @@ describe("the form as drawn", () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain(encodeURIComponent('"MSCI Europe" factsheet gross'));
   });
+  it("the search's words are one run in the button, so the space before the name stays and they wrap as one sentence", () => {
+    const html = draw({ id: "custom-msci-europe", name: "MSCI Europe", added: t, years: null });
+    const inner = /<a [^>]*target="_blank"[^>]*>(.*?)<\/a>/.exec(html.replaceAll("<!-- -->", ""))?.[1] ?? "";
+    // the button is a flex box: each child is a box of its own, its edge spaces dropped, so the words are one child
+    expect(inner).toMatch(/^<span>[^<]*<span[^>]*>.*<\/span>[^<]*<\/span>$/);
+    expect(inner).toContain(`${c.search.before} <span`);
+  });
 });

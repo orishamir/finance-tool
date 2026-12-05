@@ -134,8 +134,11 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
           </Step>
           <Step n={2} done={!missing.includes("years-none") && !missing.includes("currency-none")} title={helped(c.steps.years, c.yearsWhere)}>
             {draft.name.trim() !== "" && <OutLinkButton href={searchUrl(draft.name)}>
-                {c.search.before} <span className="whitespace-nowrap"><MixedName>{draft.name.trim()}</MixedName></span>
-                {c.search.after}
+                {/* one run of words: the button lays each child out as its own box, which would drop the space before the name */}
+                <span>
+                  {c.search.before} <span className="whitespace-nowrap"><MixedName>{draft.name.trim()}</MixedName></span>
+                  {c.search.after}
+                </span>
               </OutLinkButton>}
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">{c.currency}</span>
