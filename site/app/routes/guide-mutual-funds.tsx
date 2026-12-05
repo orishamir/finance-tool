@@ -7,9 +7,12 @@ import { Cost, Kinds, Safety, Tax, Trade, What, termIds } from "../content/guide
 import { RelatedProducts } from "../components/guide/sections";
 import { ProseGuide } from "../components/guide/prose-guide";
 import { guidePath, INDICES_PATH } from "../lib/site-paths";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 /** The guides this page leads on to: the money-market funds, the limited-period bond fund and the account the units are held in. */
 const relatedIds = ["money-market-fund-daily", "money-market-fund-renewable", "brokerage-account"];
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const [{ proseGuideData }, { loadProducts }] = await Promise.all([import("../lib/prose-guide.server"), import("../lib/data.server")]);

@@ -9,6 +9,9 @@ import { CompanyTabs, DEPOSITS_PLACE } from "../components/decoder/company-tabs"
 import { Ruled } from "../components/provenance";
 import { PageShell } from "../components/shell";
 import { PageHead } from "../components/kit";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { buildDepositBrowser, depositBrowserRuleIds } = await import("../lib/deposit-browser.server");

@@ -7,7 +7,8 @@ import { useHash } from "../lib/address";
 import { hashId } from "../lib/address-hash";
 import { inBackground } from "../lib/background";
 import { companyPath } from "../lib/site-paths";
-import { useLoaderData, useLocation, useNavigate, type ShouldRevalidateFunctionArgs } from "react-router";
+import { useLoaderData, useLocation, useNavigate } from "react-router";
+import { keepDataOnSamePath } from "../lib/revalidate";
 import type { Route } from "./+types/company";
 import { brands as brandsCopy, catalogue, companies as companiesCopy, company as copy, companyPage as w, pagePreview, r4catalogue } from "../copy";
 import { pageMeta } from "../lib/page-meta";
@@ -166,9 +167,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 }
 
 /** The product, the kind and the order are in the query: changing them keeps the page's data (it is all loaded). */
-export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
-  return currentUrl.pathname === nextUrl.pathname ? false : defaultShouldRevalidate;
-}
+export const shouldRevalidate = keepDataOnSamePath;
 
 export function meta({ loaderData: data, location }: Route.MetaArgs) {
   const name = data?.kind === "institution" ? data.institution.name : data?.name;

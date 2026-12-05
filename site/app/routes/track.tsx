@@ -17,12 +17,15 @@ import { trackLabels } from "../lib/track-labels";
 import { CHILD_SAVINGS, HELP_TERMS, trackProductIds } from "../lib/track-browser";
 import { capsFromAge } from "../lib/company-page";
 import { fmt } from "../lib/format";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 /** F-87 and F-88 for one track; null when its data file has no amounts. */
 function exposureOf(h: Holdings | undefined, period: string, today: string): ExposureShares | null {
   const template = holdingsTemplate([h], period, today);
   return exposureShares(compactHoldings(h, template), template, period, today);
 }
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader({ params }: Route.LoaderArgs) {
   const { loadChecklistRows, loadCma, loadCmaFees, loadCmaHoldings, loadRules, loadTerms, loadWrappers, namedShipment, today } = await import("../lib/data.server");

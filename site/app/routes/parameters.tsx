@@ -11,6 +11,7 @@ import { mostlyHebrew } from "../lib/source-label";
 import { fieldLabel, unitText } from "../lib/parameter-labels";
 import { parameterPageRoutes, parameterPages } from "../lib/parameter-pages";
 import type { SiteValue } from "../lib/value";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 interface Entry {
   path: string;
@@ -29,6 +30,8 @@ function walk(node: unknown, path: string[], out: Entry[]) {
   if (Array.isArray(node)) node.forEach((n, i) => walk(n, [...path, String(i)], out));
   else if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) walk(v, [...path, k], out);
 }
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { loadHomeGuideDoor, loadParameters, today } = await import("../lib/data.server");

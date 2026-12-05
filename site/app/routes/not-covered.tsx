@@ -11,6 +11,9 @@ import { Disclosure, DocLink, LinkButton, PageHead, RowList, Section, Tpl, fill,
 import type { GraduationStatusView } from "../lib/graduation.server";
 import type { NotCoveredRow } from "../lib/data.server";
 import { sourceLabel } from "../lib/source-label";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { loadOpenQuestions, loadRules, namedShipment, today } = await import("../lib/data.server");

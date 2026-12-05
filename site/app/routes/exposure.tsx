@@ -12,6 +12,9 @@ import { PageShell } from "../components/shell";
 import { Card, GoLink, RowArrow, Tag, cx, gershayim } from "../components/kit";
 import { exposureContent } from "../content/exposure";
 import { ruleFigure, type SiteValue } from "../lib/value";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader({ params }: Route.LoaderArgs) {
   // D6: makam and the government bonds are the security's own page

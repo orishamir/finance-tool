@@ -8,6 +8,9 @@ import { assertNever } from "@finance-tool/schema";
 import { guideList, inIndexChipOrder, type GuideEntry, type GuideGroup } from "../lib/guide-list";
 import { PageShell } from "../components/shell";
 import { Card, ChipList, cx, gershayim, keepIndexWhole, PageHead, RowArrow, RowList, Section } from "../components/kit";
+import { keepDataOnSamePath } from "../lib/revalidate";
+
+export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader() {
   const { today } = await import("../lib/data.server");

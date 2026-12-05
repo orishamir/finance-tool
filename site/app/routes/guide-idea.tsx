@@ -8,6 +8,7 @@ import { gershayim } from "../components/kit";
 import { ideaGuideIds, type IdeaGuideId } from "../lib/idea-guides";
 import { ideaContent } from "../content/guide/ideas";
 import { IdeaGuide } from "../components/guide/idea-guide";
+import { keepDataOnSamePath } from "../lib/revalidate";
 
 /**
  * The idea guide a route pattern is for (`guide/<id>`, routes.ts): its last part. Every pattern routes.ts gives this file is an idea
@@ -21,6 +22,8 @@ function ideaOf(pattern: string): IdeaGuideId {
 }
 
 // the pattern, not the request's address: the pre-rendered page's data file is fetched at /guide/<id>.data, whose last part is no id
+export const shouldRevalidate = keepDataOnSamePath;
+
 export async function loader({ pattern }: Route.LoaderArgs) {
   const { ideaGuideData } = await import("../lib/idea-guide.server");
   return ideaGuideData(ideaOf(pattern));
