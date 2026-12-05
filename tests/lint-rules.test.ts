@@ -404,18 +404,39 @@ describe("the hook that lints each file an agent edits (tools/lint-hook.mjs)", (
 });
 
 describe("the brands finance/brand-assertion holds (.oxlintrc.json)", () => {
-  /** Every type a source file brands, by the module that declares it: a type exported over a `unique symbol` declared in its file. */
+  /**
+   * The types a source text brands: a type exported over a `unique symbol` declared in the text (its alias written on one line or many),
+   * and a type exported as what a zod schema with a brand gives (`const isin = z.string().brand<"Isin">()`, then
+   * `export type Isin = z.infer<typeof isin>`).
+   */
+  const brandsOf = (text: string): string[] => {
+    const symbols = [...text.matchAll(/declare const (\w+): unique symbol/g)].map((m) => m[1] ?? "");
+    const schemas = [...text.matchAll(/(?:const|let|var) (\w+)\s*(?::[^=]*)?=[^;]*?\.brand\s*<[^>]*>\s*\(\s*\)/g)].map((m) => m[1] ?? "");
+    return [...text.matchAll(/^export type (\w+)(?:<[^=]*>)?\s*=([^;]*);/gm)]
+      .filter(([, , body = ""]) => symbols.some((s) => body.includes(`typeof ${s}`) || body.includes(`[${s}]`)) || schemas.some((s) => new RegExp(`z\\.(?:infer|output|input)<\\s*typeof ${s}\\s*>`).test(body)))
+      .map(([, name = ""]) => name);
+  };
+
+  /** Every type a source file brands, by the module that declares it. */
   const declared = (): Record<string, string> => {
     const files = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "packages", "site/app"], { cwd: ROOT, encoding: "utf8" }).stdout.split("\n");
     const out: Record<string, string> = {};
-    for (const file of files.filter((f) => /^(?:packages\/[^/]+\/src|site\/app)\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
-      const text = readFileSync(join(ROOT, file), "utf8");
-      const symbols = [...text.matchAll(/declare const (\w+): unique symbol/g)].map((m) => m[1] ?? "");
-      for (const m of text.matchAll(/^export type (\w+) = ([^;]*);/gm))
-        if (symbols.some((s) => (m[2] ?? "").includes(`typeof ${s}`) || (m[2] ?? "").includes(`[${s}]`))) out[m[1] ?? ""] = file;
-    }
+    for (const file of files.filter((f) => /^(?:packages\/[^/]+\/src|site\/app)\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f)))
+      for (const name of brandsOf(readFileSync(join(ROOT, file), "utf8"))) out[name] = file;
     return out;
   };
+
+  it("finds a brand whose type is written on many lines, and one a zod schema sets by a name, and not a type over neither", () => {
+    const text = `declare const rateBrand: unique symbol;
+export type Rate = number &
+  z.core.$brand<typeof rateBrand>;
+const isin = z.string().regex(/^IL/).brand<"Isin">();
+export type Isin = z.infer<typeof isin>;
+export type Plain = z.infer<typeof other>;
+export type Count = number;
+`;
+    expect(brandsOf(text)).toEqual(["Rate", "Isin"]);
+  });
 
   it("names every brand a module declares, each to the module that declares it, and no other", () => {
     const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8").replace(/^\s*\/\/.*$/gm, "")) as { rules: Record<string, unknown> };
