@@ -1290,7 +1290,7 @@
    "site/app/components/home/body.tsx": 3,
    "site/app/components/invest/account-map.tsx": 10,
    "site/app/components/invest/before.tsx": 2,
-   "site/app/components/invest/custom-entries.tsx": 29,
+   "site/app/components/invest/custom-entries.tsx": 28,
    "site/app/components/invest/deal-account.tsx": 20,
    "site/app/components/invest/dollar.tsx": 25,
    "site/app/components/invest/editors.tsx": 6,

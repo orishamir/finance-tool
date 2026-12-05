@@ -382,13 +382,38 @@ export function unitPriceDate(fund: SavedFund | null, d: FundDraft, today: strin
  * field's "?" stands before its box), else its first button, focused and brought to the middle of what scrolls, clear of a phone's bar at
  * its foot (`NeedBar`).
  */
-function goToQuestion(id: string) {
+function goToQuestion(id: string): void {
   const at = document.getElementById(id);
   const answers = at?.tagName === "P" ? at.nextElementSibling : at;
-  // a box before any button: a field's "?" stands before its box, and the box is what is to fill
-  const control = answers?.querySelector<HTMLElement>("input, select") ?? answers?.querySelector<HTMLElement>("button");
+  // an empty box first, then any box before any button: a field's "?" stands before its box, and the box is what is to fill
+  const boxes = [...(answers?.querySelectorAll<HTMLInputElement>("input") ?? [])];
+  const control = boxes.find((x) => x.value === "") ?? answers?.querySelector<HTMLElement>("input, select") ?? answers?.querySelector<HTMLElement>("button");
   control?.focus({ preventScroll: true });
   control?.scrollIntoView({ block: "center" });
+}
+
+/**
+ * After a save is held: the first thing the form says is wrong, in the order it is drawn, focused and brought into view. A box whose
+ * message it shows itself (`aria-invalid`), or a missing answer's message (`MissingLine`), which names the question it belongs to.
+ */
+function goToFirstMissing(form: HTMLElement | null): boolean {
+  const first = form?.querySelector<HTMLElement>('[aria-invalid="true"], [data-missing]');
+  if (!first) return false;
+  const question = first.dataset["missing"];
+  if (question === undefined) {
+    first.focus({ preventScroll: true });
+    first.scrollIntoView({ block: "center" });
+  } else goToQuestion(question);
+  return true;
+}
+
+/** What a held save asks of a question, under it, naming the question (`goToFirstMissing`). */
+function MissingLine({ text, question }: { text: string; question: string }): ReactElement {
+  return (
+    <p className="text-xs text-destructive" data-missing={question}>
+      {text}
+    </p>
+  );
 }
 
 /** The checklist with the way to its question on each item not done that the form asks, by the panel's id (`ids`). */
@@ -596,12 +621,18 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, { start: start ?? { buyAt: null, country: index.israeli ? "IL" : null }, israeliIndex: index.israeli, years: yearsOn(index) }));
   const [errors, setErrors] = useState<readonly EntryError[]>([]);
+  // the last held save, a new one each time, so the focus goes to what holds it once its messages are drawn
+  const [heldSave, setHeldSave] = useState<{ missing: readonly EntryError[] } | null>(null);
   const form = useRef<HTMLDivElement>(null);
   const world = useEditors()?.world ?? null;
   const previewDraft = useDeferredValue(draft);
   const state = panelStateOf(draft, index, today, data);
   const { labels, status, without } = state;
   const ids = useId();
+  useEffect(() => {
+    // a gap's rows naming a year twice say so in its rows, under no question: the way goes to the gap's question then
+    if (heldSave !== null && !goToFirstMissing(form.current) && heldSave.missing.includes("gap")) goToQuestion(`${ids}-gap`);
+  }, [heldSave, ids]);
   const needs = withQuestionWay(withIndexWay(withRuledNotes(state.needs), onEditIndex), ids);
   const words = statusWords(status, without, needs);
   const on = measureOn(index);
@@ -615,12 +646,14 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
         return;
       case "missing":
         setErrors(parsed.missing);
-        // a gap with a problem holds the save as a wrong field does, and the way goes to it, so nothing typed there drops out unseen
-        if (parsed.missing.includes("gap")) goToQuestion(`${ids}-gap`);
+        setHeldSave({ missing: parsed.missing });
         return;
       case "complete":
         setErrors([]);
-        if (isInvalid(form.current)) return;
+        if (isInvalid(form.current)) {
+          setHeldSave({ missing: [] });
+          return;
+        }
         return onSave(parsed.fund, again && d.buyAt !== null && d.country !== null ? { buyAt: d.buyAt, country: d.country } : null);
       default:
         return assertNever(parsed);
@@ -795,7 +828,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
   // no "0" in an empty field: an empty fee is not typed yet, not a fee of zero, and a save asks for it
   const feeMissing = errors.includes("fee-none") ? c.errors["fee-none"] : null;
   const percent = (k: "fixed" | "variable" | "trustee", label: string, mark?: ReactNode) => <NumberField label={label} mark={mark} unit="pct_per_year" value={draft[k]} isEntered={draft[k] !== null} validate={pctCheck} onCommit={(n) => set(k, n)} onReset={() => set(k, null)} externalError={draft[k] === null ? feeMissing : null} optional />;
-  const held = (e: EntryError) => errors.includes(e) && <p className="text-xs text-destructive">{c.errors[e]}</p>;
+  const held = (e: EntryError, question: string) => errors.includes(e) && <MissingLine text={c.errors[e]} question={question} />;
   const onlyIsrael = index.israeli || !asksCountry(draft.buyAt);
   const prefix = onlyIsrael ? null : prefixOf(draft);
   const filled = (on: boolean, words: string) => on && <p className="text-xs text-muted-foreground">{words}</p>;
@@ -863,7 +896,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             )}
           </div>
           {asksHedge(index) && (
-            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none")}<BlockLine block={block} kind="hedged" /></>}>
+            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" /></>}>
               <ChoiceChips ids={HEDGE} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : "no"} onChange={(v) => set("hedged", v === "yes")} ariaLabel={c.ask.hedged} wrap />
             </Question>
           )}
@@ -872,14 +905,14 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
             after={
               <>
-                {held("payout-none")}
+                {held("payout-none", `${ids}-payout`)}
                 {draft.payout === "distributing" && (
                   <div id={`${ids}-yield`} className="flex flex-col gap-3">
                     <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} externalError={draft.yield === null && errors.includes("yield-none") ? c.errors["yield-none"] : null} optional />
-                    <div className="flex flex-col gap-1.5">
+                    <div id={`${ids}-per-year`} className="flex flex-col gap-1.5">
                       <span className="text-sm">{asked(w.perYear, c.where.perYear)}</span>
                       <ChoiceChips ids={PER_YEAR_IDS} labels={c.perYearNames} value={draft.perYear === null ? null : String(draft.perYear)} onChange={(v) => set("perYear", PER_YEAR.find((n) => String(n) === v) ?? null)} ariaLabel={w.perYear} wrap />
-                      {draft.perYear === null && held("per-year-none")}
+                      {draft.perYear === null && held("per-year-none", `${ids}-per-year`)}
                     </div>
                   </div>
                 )}
@@ -899,7 +932,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
               after={
                 <>
                   {filled(draft.fromNumber.country, c.numberFilled.country)}
-                  {held("country-none")}
+                  {held("country-none", `${ids}-country`)}
                   <BlockLine block={block} kind="other-payout" />
                 </>
               }
@@ -907,7 +940,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
               <ChoiceChips ids={countryIds} labels={c.countryNames} value={draft.country} onChange={chooseCountry} ariaLabel={c.ask.country} wrap />
             </Question>
           )}
-          <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={held("place-none")}>
+          <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={held("place-none", `${ids}-buy`)}>
             <div className="@container">
               <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
                 {israelBuy.length > 0 && (
@@ -932,14 +965,14 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           )}
           {on.kind === "answers" ? (
             <>
-              <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])} after={held("tracking-none")}>
+              <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])} after={held("tracking-none", `${ids}-tracking`)}>
                 <ChoiceChips ids={TRACKINGS} labels={c.trackingNames} value={draft.tracking} onChange={(v: FundTracking) => set("tracking", v)} ariaLabel={c.ask.tracking} wrap />
               </Question>
               <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
               <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
             </>
           ) : (
-            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} held={errors.includes("years-none")} />
+            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} />
           )}
         </div>
       </Step>
@@ -955,26 +988,27 @@ const PER_YEAR_IDS = PER_YEAR.map(String);
  * prints them; a return may be below zero. Under them, where the years work out to no gap (`years-beyond`), and, once a save was held for
  * them, that each is needed. One-off: only this question types a fund's years against an index's, in kit number fields.
  */
-function YearsQuestion({ id, draft, set, index, block, held }: { id: string; draft: FundDraft; set: SetDraft; index: IndexYears | null; block: FundBlock | null; held: boolean }): ReactElement {
+function YearsQuestion({ id, draft, set, index, block, errors }: { id: string; draft: FundDraft; set: SetDraft; index: IndexYears | null; block: FundBlock | null; errors: readonly EntryError[] }): ReactElement {
   const w = c.fields;
   const valueIn = (year: number) => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
-    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{held && <p className="text-xs text-destructive">{c.errors["years-none"]}</p>}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
+    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
       {index && (
         <div className="flex flex-col gap-1.5">
-          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} dir="ltr" />
+          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} dir="ltr" error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
           <BlockLine block={block} kind="young" />
         </div>
       )}
       {index && (
-        <div className="flex flex-col gap-1.5">
+        <div id={`${id}-currency`} className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">{c.yearsCurrencyAsk}</span>
           <ChoiceChips ids={FUND_YEARS_CURRENCIES} labels={c.yearsCurrency} value={draft.yearsCurrency} onChange={(v: FundYearsCurrency) => set("yearsCurrency", v)} ariaLabel={c.yearsCurrencyAsk} wrap />
+          {errors.includes("years-currency-none") && <MissingLine text={c.errors["years-currency-none"]} question={`${id}-currency`} />}
         </div>
       )}
       {index ? (
-        <div className="grid grid-cols-[auto_minmax(0,16rem)] items-center gap-x-4 gap-y-2">
+        <div id={`${id}-grid`} className="grid grid-cols-[auto_minmax(0,16rem)] items-center gap-x-4 gap-y-2">
           <span className="text-xs text-muted-foreground">{w.yearsYear}</span>
           <span className="text-xs text-muted-foreground">{w.yearsFund}</span>
           {index.rows.map((r) => (
@@ -1035,8 +1069,8 @@ function GapQuestion({ id, draft, set, today, held }: { id: string; draft: FundD
           </div>
         )}
         {form === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} />}
-        {problem === "beyond" && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
-        {problem === "partial" && held && form !== "difference" && <p className="text-xs text-destructive">{c.gapPartial[form]}</p>}
+        {problem === "beyond" && <MissingLine text={c.gapBeyond} question={id} />}
+        {problem === "partial" && held && form !== "difference" && <MissingLine text={c.gapPartial[form]} question={id} />}
       </div>
     </Question>
   );
