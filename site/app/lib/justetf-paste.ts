@@ -1,14 +1,15 @@
 // A fund's page on justETF, pasted whole into the panel (the text a browser copies of it), read for the answers it prints, each by the
 // words justETF prints beside it: the fund's name over its ISIN; "Total expense ratio" (or "TER"); "Currency hedged"; "Distribution
 // policy"; "Distribution frequency"; "Current dividend yield"; "Fund domicile"; "Inception/ Listing Date"; the "Listing" table's exchanges
-// and trade currencies; and the calendar years of its returns table. What is read fills the draft as if typed, and stays the person's to
-// change; what is not read is left as it was, never guessed. The quote at the top of the page, which a script fills, is not read: its
-// lines were not seen in a page's text (justetf-paste-fixtures.ts).
+// and trade currencies; the calendar years of its returns table, and the currency of that table, which is the line of the switch just
+// above its heading ("USD" over "Performance"); and the quote at the head of the page ("Quote" over "EUR 107.03"). What is read fills the
+// draft as if typed, and stays the person's to change; what is not read is left as it was, never guessed.
 //
 // justETF works its returns out from the fund's NAV, bridging gaps with closing prices, distributions reinvested on the ex-date ("Avoiding
 // ETF performance pitfalls"), in the currency chosen at the top of the page.
 import { BUY_ABROAD, type BuyAt, type CountryAnswer, type FundDraft, type FundPayout, type PerYear } from "./custom-entries";
-import { calendarYear, returnPct, type CalendarYear, type IndexYears, type ReturnPct } from "./index-years";
+import { draftPriceUnit, unitOfCurrency } from "./custom-entries";
+import { calendarYear, FUND_YEARS_CURRENCIES, returnPct, type CalendarYear, type FundYearsCurrency, type IndexYears, type ReturnPct } from "./index-years";
 
 /** What a pasted page says, each null where it is not read. */
 export interface PastedFund {
@@ -26,19 +27,70 @@ export interface PastedFund {
   /** Where the fund is bought abroad, by its listings (`BUY_AT`'s lines abroad), in the panel's order. */
   readonly buyAt: readonly BuyAt[];
   readonly returns: readonly { readonly year: CalendarYear; readonly pct: ReturnPct }[];
+  /** The currency the returns table is shown in, by the switch over its heading; null where the copied text has no such line. */
+  readonly returnsCurrency: FundYearsCurrency | null;
+  /** The price of a unit at the head of the page, in its trade currency (a three-letter code). */
+  readonly quote: { readonly currency: string; readonly value: number } | null;
+}
+
+/** The line before `at` that holds text (the lines trimmed); null where there is none. */
+const lineBefore = (lines: readonly string[], at: number): string | null => lines.slice(0, at).findLast((l) => l !== "") ?? null;
+
+/** The line after `at` that holds text (the lines trimmed); null where there is none. */
+const lineAfter = (lines: readonly string[], at: number): string | null => lines.slice(at + 1).find((l) => l !== "") ?? null;
+
+/**
+ * The one reading a page gives everywhere it prints it: null where none parses, or where two differ (an advertisement or a similar fund's box
+ * that prints the same words with another value), so a change to the page leaves an answer to the person rather than filling a wrong one.
+ */
+function agreed<T>(xs: readonly (T | null)[]): T | null {
+  const found = xs.filter((x): x is T => x !== null);
+  const [first] = found;
+  return first !== undefined && found.every((x) => JSON.stringify(x) === JSON.stringify(first)) ? first : null;
 }
 
 /**
- * The value printed beside a label: on its line after a tab, the page's table; else on the next line where the label stands alone, as the
- * head of the page prints its figures. A heading that is the label's own words ("Current dividend yield" over its table) is no value.
+ * The returns table's currency: the switch's line just over its heading, "Performance" over "Returns overview" (the page's menu says
+ * "Performance" too, over "Risk", with no switch), where it is one the form takes. Every such heading must carry one and agree (the page
+ * pasted twice), and no other "Performance" under a switch may say another currency (an advertisement's); a page that words its heading
+ * otherwise leaves the currency to the person.
  */
-function valueOf(lines: readonly string[], label: string): string | null {
-  const row = lines.find((l) => l.startsWith(`${label}\t`));
-  if (row !== undefined) return row.slice(label.length + 1).trim();
-  const at = lines.findIndex((l) => l === label);
-  const next = at < 0 ? "" : (lines[at + 1]?.trim() ?? "");
-  return next === "" ? null : next;
+function returnsCurrencyOf(lines: readonly string[]): FundYearsCurrency | null {
+  const heads = lines.flatMap((l, i) => (l === "Performance" ? [i] : []));
+  const code = (at: number): FundYearsCurrency | null => FUND_YEARS_CURRENCIES.find((c) => c === lineBefore(lines, at)) ?? null;
+  const tables = heads.filter((at) => lineAfter(lines, at) === "Returns overview").map(code);
+  const own = tables.includes(null) ? null : agreed(tables);
+  return own !== null && heads.every((at) => code(at) === null || code(at) === own) ? own : null;
 }
+
+/** A quote as the page prints it under "Quote" ("EUR 107.03", thousands with commas); null where it is not one. */
+function quoteOf(text: string): { currency: string; value: number } | null {
+  const m = /^([A-Z]{3}) (\d{1,3}(?:,\d{3})*(?:\.\d+)?)$/.exec(text);
+  const [, currency, digits] = m ?? [];
+  const value = digits === undefined ? null : Number.parseFloat(digits.replaceAll(",", ""));
+  return currency !== undefined && value !== null && value > 0 ? { currency, value } : null;
+}
+
+/**
+ * Every value printed beside a label: on its line after a tab, the page's table; and on the next line that holds text where the label stands
+ * alone, as the head of the page prints its figures, or a table row whose value the browser put on the next line. A heading in the label's
+ * own words over its own row ("Current dividend yield" over "Current dividend yield", a tab, "1.30%") is the row's, not a value of its own.
+ */
+const valuesOf = (lines: readonly string[], label: string): string[] =>
+  lines.flatMap((l, i) => {
+    if (l.startsWith(`${label}\t`)) return [l.slice(label.length + 1).trim()];
+    const next = l === label ? (lineAfter(lines, i) ?? "") : null;
+    return next === null || next.startsWith(`${label}\t`) ? [] : [next];
+  });
+
+/**
+ * The reading of the values beside any of `labels`, where every one reads and they agree (`agreed`): a line pushed between a label and its
+ * value (an advertisement) leaves the answer unread rather than letting another place that prints the label decide it.
+ */
+const readAs = <T>(lines: readonly string[], labels: readonly string[], read: (text: string) => T | null): T | null => {
+  const readings = labels.flatMap((label) => valuesOf(lines, label)).map(read);
+  return readings.includes(null) ? null : agreed(readings);
+};
 
 /** A percent as justETF prints it ("0.12% p.a.", "+20.05%", "-9.59%"); null where it is not one. */
 function percentOf(text: string | null): number | null {
@@ -56,7 +108,9 @@ function dateOf(text: string | null): string | null {
   const [, day, name, year] = m ?? [];
   const month = name === undefined ? 0 : MONTHS.indexOf(name) + 1;
   if (day === undefined || year === undefined || month === 0) return null;
-  return `${year}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
+  const iso = `${year}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
+  // a day the month does not have ("31 February") is no date
+  return new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso ? iso : null;
 }
 
 /** The country answers of the domiciles justETF names; any other domicile is another country. */
@@ -75,38 +129,60 @@ function lineOf(exchange: string, currency: string): BuyAt | null {
 }
 
 const pick = <T>(table: Readonly<Record<string, T>>, key: string | null): T | null => (key !== null && Object.hasOwn(table, key) ? (table[key] ?? null) : null);
+const ISIN_LINE = /^ISIN ([A-Z]{2}[A-Z0-9]{9}\d)$/;
 
 /** What a pasted page says (`PastedFund`). */
 export function readPastedPage(text: string): PastedFund {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+$/, ""));
-  const isinAt = lines.findIndex((l) => /^ISIN [A-Z]{2}[A-Z0-9]{9}\d$/.test(l.trim()));
-  const name = isinAt > 0 ? (lines[isinAt - 1]?.trim() ?? "") : "";
-  const domicile = valueOf(lines, "Fund domicile");
-  const listingsAt = lines.findIndex((l) => l.startsWith("Listing\tTrade Currency"));
-  const listed = listingsAt < 0 ? [] : lines.slice(listingsAt + 1).flatMap((l) => {
-    const [exchange, currency] = l.split("\t");
-    const at = exchange !== undefined && currency !== undefined ? lineOf(exchange.trim(), currency.trim()) : null;
-    return at !== null ? [at] : [];
+  // each line trimmed at both ends: a browser copies a cell's padding, a no-break space or a tab at a line's end, which change nothing a person reads
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  // the name is the line over the ISIN, where the page names one fund (a box comparing another prints its own ISIN) and prints that name
+  // twice there, its path to the page over its title: a line over the ISIN without its twin over it is no name (an advertisement put there)
+  const isins = new Set(lines.flatMap((l) => ISIN_LINE.exec(l)?.[1] ?? []));
+  const isinAt = isins.size === 1 ? lines.findIndex((l) => ISIN_LINE.test(l)) : -1;
+  const titleAt = isinAt > 0 ? lines.slice(0, isinAt).findLastIndex((l) => l !== "") : -1;
+  const over = titleAt >= 0 ? (lines[titleAt] ?? null) : null;
+  const name = over !== null && lineBefore(lines, titleAt) === over ? over : "";
+  // the lines abroad of each listings table, up to the next; where the page prints two (pasted twice) they must agree, as another fund's or
+  // an advertisement's would not
+  const heads = lines.flatMap((l, i) => (l.startsWith("Listing\tTrade Currency") ? [i] : []));
+  const tables = heads.map((at, k) => {
+    const rows = lines.slice(at + 1, heads[k + 1] ?? lines.length).flatMap((l) => {
+      const [exchange, currency] = l.split("\t");
+      const line = exchange !== undefined && currency !== undefined ? lineOf(exchange.trim(), currency.trim()) : null;
+      return line !== null ? [line] : [];
+    });
+    return BUY_ABROAD.filter((a) => rows.includes(a));
   });
-  const returns = lines.flatMap((l) => {
-    const m = /^(\d{4})\t(.+)$/.exec(l);
+  const listed = agreed(tables) ?? [];
+  const yearRow = (l: string): RegExpExecArray | null => /^(\d{4})\t(.+)$/.exec(l);
+  const rows = lines.flatMap((l) => {
+    const m = yearRow(l);
     const digits = m?.[1];
     const year = digits === undefined ? null : calendarYear(Number.parseInt(digits, 10));
     const n = percentOf(m?.[2] ?? null);
     const pct = n === null ? null : returnPct(n);
     return year === null || pct === null ? [] : [{ year, pct }];
   });
+  // a year's return where every row of that year agrees: a similar fund's table printed beside it leaves those years to the person
+  const returns = [...new Set(rows.map((r) => r.year))].flatMap((year) => {
+    const pct = agreed(rows.filter((r) => r.year === year).map((r) => r.pct));
+    return pct === null ? [] : [{ year, pct }];
+  });
+  const payout = readAs(lines, ["Distribution policy"], (v) => pick(PAYOUT, v));
   return {
     name: name === "" ? null : name,
-    ter: percentOf(valueOf(lines, "Total expense ratio") ?? valueOf(lines, "TER")),
-    hedged: pick(YES_NO, valueOf(lines, "Currency hedged")),
-    payout: pick(PAYOUT, valueOf(lines, "Distribution policy")),
-    perYear: pick(PER_YEAR_OF, valueOf(lines, "Distribution frequency")),
-    yield: percentOf(valueOf(lines, "Current dividend yield")),
-    country: domicile === null ? null : (pick(DOMICILE, domicile) ?? "other"),
-    inception: dateOf(valueOf(lines, "Inception/ Listing Date")),
-    buyAt: BUY_ABROAD.filter((a) => listed.includes(a)),
-    returns: returns.filter((r, i) => returns.findIndex((x) => x.year === r.year) === i),
+    ter: readAs(lines, ["Total expense ratio", "TER"], percentOf),
+    hedged: readAs(lines, ["Currency hedged"], (v) => pick(YES_NO, v)),
+    payout,
+    // a fund that does not pay out prints no frequency or yield of its own: one beside it is another fund's
+    perYear: payout === "distributing" ? readAs(lines, ["Distribution frequency"], (v) => pick(PER_YEAR_OF, v)) : null,
+    yield: payout === "distributing" ? readAs(lines, ["Current dividend yield"], percentOf) : null,
+    country: readAs(lines, ["Fund domicile"], (v): CountryAnswer | null => (v === "" ? null : (pick(DOMICILE, v) ?? "other"))),
+    inception: readAs(lines, ["Inception/ Listing Date", "Inception Date"], dateOf),
+    buyAt: listed,
+    returns,
+    returnsCurrency: returnsCurrencyOf(lines),
+    quote: readAs(lines, ["Quote"], quoteOf),
   };
 }
 
@@ -125,7 +201,12 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
   const launched = p.inception === null ? null : p.inception.slice(0, 4);
   // the answers the page filled, the years as one; a paying-out fund's yield and frequency only where it pays out
   const paysOut = payout === "distributing";
-  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null];
+  const nextBuyAt = take(buyAt, d.buyAt);
+  // the quote prices a unit where the fund is bought in its trade currency (F-109: abroad, a unit price in the currency it is bought in)
+  const unit = draftPriceUnit({ buyAt: nextBuyAt });
+  const quoted = p.quote !== null && unit !== null && unitOfCurrency(p.quote.currency) === unit ? { value: p.quote.value, unit } : null;
+  const currency = yearsRead ? p.returnsCurrency : null;
+  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null, currency, quoted];
   const read = filled.filter((x) => x !== null).length;
   const next: FundDraft = {
     ...d,
@@ -136,13 +217,13 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
     yield: paysOut ? take(p.yield, d.yield) : d.yield,
     perYear: paysOut ? take(p.perYear, d.perYear) : d.perYear,
     country: take(p.country, d.country),
-    buyAt: take(buyAt, d.buyAt),
+    buyAt: nextBuyAt,
     launched: take(launched, d.launched),
     years,
-    // the page does not say in text which currency its returns are shown in (its switch above them is not in the copied text), so years it
-    // fills leave that answer to the person (method F-92 (a))
-    yearsCurrency: yearsRead ? null : d.yearsCurrency,
+    // years it fills are in the currency its switch shows over them; where the copied text has no such line, that answer is left to the
+    // person (method F-92 (a)), never kept from years the paste replaced
+    yearsCurrency: yearsRead ? currency : d.yearsCurrency,
     fromNumber: { country: p.country === null ? d.fromNumber.country : false },
   };
-  return { draft: { ...next, unitPrice: next.buyAt === d.buyAt ? d.unitPrice : null }, read };
+  return { draft: { ...next, unitPrice: quoted ?? (next.buyAt === d.buyAt ? d.unitPrice : null) }, read };
 }

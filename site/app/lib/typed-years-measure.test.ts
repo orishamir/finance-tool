@@ -2,7 +2,7 @@
 // in the index's currency are measured, the fund keeps the index years it was measured against, and a fund whose index has changed since,
 // or whose saved years measure no gap, waits for the person to check it and is never priced.
 import { describe, expect, it } from "vitest";
-import { answeredFunds, parseFund, validCustomFunds, waitingFunds, withCustomEntries, type CustomFund, type FundContext, type FundDraft } from "./custom-entries";
+import { answeredFunds, parseFund, validCustomFunds, waitingFunds, withCustomEntries, yearsLack, type CustomFund, type FundContext, type FundDraft } from "./custom-entries";
 import { draftWithPaste, readPastedPage } from "./justetf-paste";
 import { xtrackersEurope } from "./justetf-paste-fixtures";
 import { buildIndicesBundle } from "./providers.server";
@@ -38,6 +38,10 @@ describe("the currency of the fund's years is an answer, and only years in the i
     const { draft } = draftWithPaste(whole, readPastedPage(xtrackersEurope), years);
     expect(draft.years.map((y) => y.fund)).toEqual([20.05, 8.52, 16, -9.59]);
     expect(draft.yearsCurrency).toBeNull();
+    // the checklist then says it is the currency the years lack, not the years, which the person sees filled in
+    expect(yearsLack(draft, years, t)).toEqual(["currency"]);
+    expect(yearsLack({ ...draft, yearsCurrency: "EUR" }, years, t)).toEqual([]);
+    expect(yearsLack({ years: [], yearsCurrency: null, launched: "" }, years, t)).toEqual(["returns", "currency", "launched"]);
   });
 });
 

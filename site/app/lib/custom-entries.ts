@@ -338,7 +338,7 @@ function buyAtOf(f: Pick<CustomFund, "kind" | "exchange" | "tradesIn">): BuyAt {
 }
 
 /** The unit price unit that is a whole amount of a currency (`unitPriceUnits`, scale one); null where none is. */
-function unitOfCurrency(code: string): UnitPriceUnit | null {
+export function unitOfCurrency(code: string): UnitPriceUnit | null {
   for (const [u, read] of Object.entries(unitPriceUnits)) if (read.code === code && read.scale === 1 && isUnitPriceUnit(u)) return u;
   return null;
 }
@@ -966,11 +966,15 @@ function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): { 
 }
 
 /**
- * Whether a draft's years are given, whatever else it lacks: a return in each of the index's years (`draftYearsOf`), their currency, and the
- * year the fund was launched. The checklist's years item reads it, so it says only what the years lack.
+ * What a draft's years lack, whatever else it lacks, in the form's order: a return in each of the index's years (`draftYearsOf`), their
+ * currency, the year the fund was launched. Empty: given. The checklist's years item reads it, so it says only what the years lack.
  */
-export const yearsGiven = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null, today: string): boolean =>
-  draftYearsOf(d, index) !== null && d.yearsCurrency !== null && launchedYear(d.launched, today) !== null;
+export type YearsLack = "returns" | "currency" | "launched";
+export const yearsLack = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null, today: string): YearsLack[] => [
+  ...(draftYearsOf(d, index) === null ? (["returns"] as const) : []),
+  ...(d.yearsCurrency === null ? (["currency"] as const) : []),
+  ...(launchedYear(d.launched, today) === null ? (["launched"] as const) : []),
+];
 
 /** Why a draft can't be added (`FundBlock`); null where nothing stops it. The first that holds, in the order the panel says them. */
 export function blockOf(d: FundDraft, on: MeasureOn, today: string): FundBlock | null {

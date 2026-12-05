@@ -9,13 +9,14 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, missingOf, waitingFunds, yearsGiven, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
+import { addedIndexCurrency, missingOf, waitingFunds, yearsLack, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
 import { addedIndexAs, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
+import { readClipboard } from "../../lib/edge";
 import { priced } from "../../lib/stretch";
 import { useFundWayRun, type Asked } from "../../lib/invest-run";
 import type { WayAnswer } from "../../lib/invest-work";
@@ -316,7 +317,11 @@ function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: In
       if (asksHedge(index)) out.push(item("hedge", given(d.hedged !== null)));
       // the index's years come first, in its form
       if (!on.index) out.push({ ...item("years", "fill", w.yearsNeedIndex), short: c.indexLine.lacks });
-      else out.push(item("years", given(yearsGiven(d, on.index, today))));
+      else {
+        // the item says which of its answers is missing: years pasted from a page that doesn't name their currency look filled in
+        const lack = yearsLack(d, on.index, today);
+        out.push(item("years", given(lack.length === 0), lack.length > 0 ? `${c.listWords(lack.map((x) => w.yearsLack[x]))}.` : undefined));
+      }
       // the tax inside the fund is in its years against the index's gross years (F-133 (c)), whatever its country and way of following
       if (rec) out.push(item("dividendTax", "done", w.dividendTaxInYears));
       return out;
@@ -845,6 +850,8 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
   const pasteAsked = read.kind === "isin" && read.country !== "IL";
   const [pasted, setPasted] = useState("");
   const [readCount, setReadCount] = useState<number | null>(null);
+  // the browser refused to read the clipboard: the box to paste into by hand shows
+  const [refused, setRefused] = useState(false);
   const paste = (text: string) => {
     setPasted(text);
     if (text.trim() === "") return setReadCount(null);
@@ -852,6 +859,24 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
     setMany(r.draft);
     setReadCount(r.read);
   };
+  // the listener below reads the latest `paste`, which closes over the draft as it is now
+  const pasteNow = useRef(paste);
+  useEffect(() => {
+    pasteNow.current = paste;
+  });
+  // Ctrl+V anywhere in the panel pastes the page, with no permission asked; a paste into a field (the name, a fee) stays that field's
+  useEffect(() => {
+    if (!pasteAsked) return undefined;
+    const onPaste = (e: ClipboardEvent): void => {
+      const into = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select") !== null);
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (into || text.trim() === "") return;
+      e.preventDefault();
+      pasteNow.current(text);
+    };
+    document.addEventListener("paste", onPaste);
+    return (): void => document.removeEventListener("paste", onPaste);
+  }, [pasteAsked]);
   const on = measureOn(index);
   const fee = feeWhere(draft.country);
   const numberDone = read.kind === "isin" || read.kind === "tase";
@@ -878,7 +903,13 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
       </Step>
       {pasteAsked && (
         <Step n={2} done={readCount !== null && readCount > 0} title={asked(c.steps.paste, c.pasteWhere)}>
-          <PasteField label={c.steps.paste} value={pasted} onChange={paste} placeholder={c.paste} />
+          <div className="flex flex-col gap-2 max-w-md">
+            <Button variant="framed" onClick={() => void readClipboard().then((r) => (r.ok ? paste(r.value) : setRefused(true)))}>
+              {c.pasteButton}
+            </Button>
+            <p className="text-sm text-muted-foreground">{c.pasteHow}</p>
+          </div>
+          {refused && <PasteField label={c.steps.paste} value={pasted} onChange={paste} hint={c.pasteRefused} />}
           {readCount !== null && <p className={readCount > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{readCount > 0 ? c.pasteRead(readCount) : c.pasteNone}</p>}
         </Step>
       )}
