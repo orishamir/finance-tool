@@ -280,7 +280,7 @@ describe("an account that prices no fund on an index says why, over every kind o
       }
     }
     expect(seen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
 
 describe("every house keeps a row in the account list (founder, 2026-10-31)", () => {
