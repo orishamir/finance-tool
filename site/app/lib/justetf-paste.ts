@@ -137,6 +137,9 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
     buyAt: take(buyAt, d.buyAt),
     inception: take(p.inception, d.inception),
     years,
+    // the page does not say in text which currency its returns are shown in (its switch above them is not in the copied text), so years it
+    // fills leave that answer to the person (method F-92 (a))
+    yearsCurrency: yearsRead ? null : d.yearsCurrency,
     fromNumber: { country: p.country === null ? d.fromNumber.country : false },
   };
   return { draft: { ...next, unitPrice: next.buyAt === d.buyAt ? d.unitPrice : null }, read };

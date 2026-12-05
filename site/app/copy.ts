@@ -5,7 +5,7 @@ import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@financ
 import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { IndexError } from "./lib/index-draft";
 import type { EntryError } from "./lib/custom-entries";
-import type { YearsCurrency } from "./lib/index-years";
+import type { FundYearsCurrency, YearsCurrency } from "./lib/index-years";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { NetReadingWhy } from "./lib/labels";
 import type { DatedKind, DoubtKind, FlagKind, ReaderKind } from "./lib/reader-kind";
@@ -5051,7 +5051,8 @@ export const invest = {
       hedged: "את הקרן הזו אי אפשר להשוות כאן עדיין: היא מנוטרלת, ולכן השנים שלה זזות גם עם שער המטבע, לא רק עם העלויות.",
       young: (year: number) => `בדף כתוב שהקרן הושקה ב־${year} (Inception date). אין לה עדיין ארבע שנים מלאות להשוות לפיהן, ולכן אי אפשר להוסיף אותה כאן.`,
       "other-payout": "קרן ממדינה אחרת שמחלקת דיבידנד אי אפשר להשוות כאן: האתר לא יודע כמה מס במקור המדינה שלה מנכה מכל חלוקה.",
-      "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו שהזנתם את השנים של הקרן במטבע של המדד.",
+      "currency-differs": (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. הזינו את השנים של הקרן ב${index}, אם הדף שלה מציג אותן כך.`,
+      "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו את המספרים שהזנתם.",
     },
     /** The line at the top of a fund's panel on an index the person added: the index, its years and their currency, or that they are missing, and the way to its form. */
     indexLine: {
@@ -5061,7 +5062,9 @@ export const invest = {
       edit: "עריכת המדד",
     },
     /** The table's currency, after "ב". */
-    yearsCurrency: { EUR: "יורו", USD: "דולר" } satisfies Record<YearsCurrency, string>,
+    yearsCurrency: { EUR: "יורו", USD: "דולר", ILS: "שקלים" } satisfies Record<FundYearsCurrency, string>,
+    /** Over the fund's years: the currency they are typed in, an answer (method F-92 (a)). */
+    yearsCurrencyAsk: "באיזה מטבע התשואות שהזנתם?",
     fields: {
       fundName: "שם הקרן",
       number: "ISIN או מספר נייר ערך",
@@ -5299,9 +5302,12 @@ export const invest = {
       gap: "תקנו את הפער מהמדד.",
       "years-none": "הזינו את התשואה של הקרן בכל אחת מהשנים.",
       "index-years-none": "הזינו קודם את ארבע השנים של המדד.",
+      "years-currency-none": "בחרו באיזה מטבע התשואות של הקרן.",
     } satisfies Record<EntryError, string>,
     /** Above the button that adds a fund: funds saved on the index that lack an answer a save asks for, which no list draws, each opening its panel. */
     incomplete: { lead: "חסרים פרטים בקרנות ששמרתם, ולכן הן לא ברשימה" },
+    /** Over the funds whose index's years changed since they were saved (custom-entries.ts `waitingFunds`), each opening its panel. */
+    indexChanged: { lead: "השנים של המדד השתנו מאז ששמרתם את הקרנות האלה. פתחו כל אחת ובדקו את השנים שלה:" },
     save: "שמירה במכשיר",
     /** Saves, and opens a new fund on the same index with the first question's answers kept. */
     saveAnother: "שמירה והוספת קרן נוספת על המדד",

@@ -29,7 +29,7 @@ import { crossesWith } from "./pair-pick";
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
-  const r = recordOfFund(f, "USD", null);
+  const r = recordOfFund(f, "USD");
   return customFundGaps(r, optionOfFund(r, undefined));
 };
 
@@ -90,10 +90,10 @@ describe("where the person buys a fund and where it is registered make its kind,
   });
 
   it("a fund bought abroad is in the currency it is bought in; one in Tel Aviv stands in by its index's", () => {
-    expect(recordOfFund(fundAt("europe-eur", "IE"), "USD", null).currency).toBe("EUR");
-    expect(recordOfFund(fundAt("us-usd", "US"), "EUR", null).currency).toBe("USD");
-    expect(recordOfFund(fundAt("tase", "IE"), "EUR", null).currency).toBe("EUR");
-    expect(recordOfFund(fundAt("manager", "IL"), "USD", null).currency).toBe("NIS");
+    expect(recordOfFund(fundAt("europe-eur", "IE"), "USD").currency).toBe("EUR");
+    expect(recordOfFund(fundAt("us-usd", "US"), "EUR").currency).toBe("USD");
+    expect(recordOfFund(fundAt("tase", "IE"), "EUR").currency).toBe("EUR");
+    expect(recordOfFund(fundAt("manager", "IL"), "USD").currency).toBe("NIS");
   });
 
   it("Israel is closed abroad, and the only country from the manager; a closed country gives way as the answer changes", () => {
@@ -368,7 +368,7 @@ describe("the panel's checklist: an answer not given is never done (D56)", () =>
 
   it("before the hedge is answered, the labels under the checklist say nothing of the currency, the one it is bought in among it", () => {
     const added: CustomIndex = addedIndex("custom-nikkei", "ניקיי", t);
-    const draft = { ...answeredAt("europe-eur", "IE", { years: yearsLagging(must(added.years, "its years"), 0.2) }), hedged: null };
+    const draft = { ...answeredAt("europe-eur", "IE", { years: yearsLagging(must(added.years, "its years"), 0.2), yearsCurrency: "EUR" }), hedged: null };
     const ids = panelStateOf(draft, refOfCustom(added), t, bundle).labels.map((x) => x.label.id);
     expect(ids).not.toContain("currency-bought");
     expect(panelStateOf({ ...draft, hedged: false }, refOfCustom(added), t, bundle).labels.map((x) => x.label.id)).toContain("currency-bought");
@@ -658,7 +658,7 @@ describe("a euro-hedged class on the S&P 500 moves with the euro, takes no range
   });
 
   it("on an Irish fund the person typed, which may be no UCITS, the chip says what ETF-109 says of a UCITS only, and that the site assumes it otherwise", () => {
-    const typedIrish = recordOfFund(fundAt("europe-eur", "IE", { tracking: "swap", hedged: true }), "USD", null);
+    const typedIrish = recordOfFund(fundAt("europe-eur", "IE", { tracking: "swap", hedged: true }), "USD");
     const chip = must(fundLabels(typedIrish, must(indexById(bundle, SP), "S&P 500"), "abroad").find((l) => l.id === "hedged-into"), "the chip");
     expect("rules" in chip.rests ? chip.rests.rules : []).toContain("ETF-109");
     expect(chip.explain).toContain("אם הקרן היא קרן סל מסוג UCITS");

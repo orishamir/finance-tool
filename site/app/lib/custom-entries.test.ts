@@ -482,7 +482,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
   const pick = pickOfHeadline(view)!;
   const data = { rules: {}, terms: {}, dimensions: {}, today: t };
   const noop = () => undefined;
-  const editors: Editors = { addFund: noop, addFundOn: noop, edit: noop, editIndex: noop, funds: [fund, blank], incomplete: [], world: null };
+  const editors: Editors = { addFund: noop, addFundOn: noop, edit: noop, editIndex: noop, funds: [fund, blank], waiting: [], world: null };
   const out = renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, createElement(EditorsContext.Provider, { value: editors }, createElement(PairLists, { view, bundle: b, plan, livePlan: plan, today: t, pick, chosen: false, onPick: noop, moved: null }))) })));
   /** A row as drawn, up to the next row. */
   const row = (id: string) => {
@@ -499,7 +499,7 @@ describe("a typed row that cannot be priced is still where its terms are changed
   it("a typed fund that is priced has the pencil on its row too, with no line of its terms, and the collected rows carry none", () => {
     expect(row(fund.id)).toContain(`aria-label="${invest.customEntries.editFund}"`);
     // no line of what was typed under its name: none of its figures' words
-    for (const term of fundTerms(fund, null)) expect(row(fund.id), term.word).not.toContain(term.word);
+    for (const term of fundTerms(fund)) expect(row(fund.id), term.word).not.toContain(term.word);
     const collected = view.providers.find((p) => !p.custom)!;
     expect(row(collected.id)).not.toContain(invest.customEntries.editFund);
   });

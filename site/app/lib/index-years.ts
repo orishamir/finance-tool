@@ -15,6 +15,13 @@ export const isAddedIndexId = (id: string): boolean => id.startsWith(ADDED_INDEX
 export type YearsCurrency = "EUR" | "USD";
 export const YEARS_CURRENCIES: readonly YearsCurrency[] = ["EUR", "USD"];
 
+/**
+ * The currency a fund's years are typed in: one of an index's tables, or the shekel, in which an Israeli fund's annual report prints its
+ * returns. A fund is measured only where its years are in its index's table's currency (method F-92 (a)).
+ */
+export type FundYearsCurrency = YearsCurrency | "ILS";
+export const FUND_YEARS_CURRENCIES: readonly FundYearsCurrency[] = ["EUR", "USD", "ILS"];
+
 /** How many calendar years an index and every fund on it are measured over. */
 export const YEARS_COUNT = 4;
 
@@ -100,3 +107,7 @@ export function parseIndexYears(raw: unknown): IndexYears | null {
   }
   return { currency, rows };
 }
+
+/** Whether two indices' years are the same: the same table's currency, and the same return in each of the same years. */
+export const sameIndexYears = (a: IndexYears, b: IndexYears): boolean =>
+  a.currency === b.currency && a.rows.length === b.rows.length && a.rows.every((r, i) => r.year === b.rows[i]?.year && r.gross.value === b.rows[i]?.gross.value);

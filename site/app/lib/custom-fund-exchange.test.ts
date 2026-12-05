@@ -49,7 +49,7 @@ const typed = (exchange: FundExchange, unitPrice: number | null = 100, domicile:
 
 /** A collected fund with the typed fund's terms, its exchange named by a ticker as a collected record names it. */
 function twinOf(f: CustomFund, exchange: FundExchange): FundRecord {
-  const { exchange: _, ...rec } = recordOfFund(f, "USD", null);
+  const { exchange: _, ...rec } = recordOfFund(f, "USD");
   return { ...rec, id: `twin-${exchange}`, identifiers: { ...rec.identifiers, ticker: exchange === "us" ? { "NYSE Arca": "TWIN" } : { LSE: "TWIN" } } };
 }
 
@@ -87,7 +87,7 @@ describe("a typed fund as saved and read back (F-65, F-109)", () => {
     const f = typed("europe", 87.5);
     const back = must(answeredFunds(validCustomFunds([JSON.parse(JSON.stringify(f))]), [])[0], "the fund read back");
     expect(back).toEqual(f);
-    expect(recordOfFund(back, "USD", null).share_price).toMatchObject({ value: 87.5, unit: "usd", state: "entered" });
+    expect(recordOfFund(back, "USD").share_price).toMatchObject({ value: 87.5, unit: "usd", state: "entered" });
   });
 
   it("a unit price keeps the day it was typed when saved again unchanged, and takes the day it is changed", () => {
@@ -122,7 +122,7 @@ describe("a unit price typed in agorot for a fund bought in Tel Aviv (F-109, ETF
     const shekels = fundFromDraft(asAnswered({ ...draft, name: "סל בשקלים" }), "custom-fund-etf-shekels", SP, t);
     const inShekels: CustomFund = { ...shekels, unitPrice: { ...must(shekels.unitPrice, "the fund's unit price"), value: 123.45, unit: "nis" } };
     const b0 = withCustomEntries(bundle, [etf], []);
-    const b = { ...b0, funds: [...b0.funds, recordOfFund(inShekels, "USD", null)] };
+    const b = { ...b0, funds: [...b0.funds, recordOfFund(inShekels, "USD")] };
     const a = wayOf(b, etf.id);
     const s = wayOf(b, inShekels.id);
     const priced = houses.filter((h) => left(s, h) !== null);
@@ -197,18 +197,18 @@ describe("the popup's place tile (F-128)", () => {
 
 describe("what the record says of the exchange (F-65)", () => {
   it("names the exchange of the line the fund is bought on", () => {
-    expect(recordOfFund(typed("us", null, "other"), "USD", null).exchange).toBe("us");
+    expect(recordOfFund(typed("us", null, "other"), "USD").exchange).toBe("us");
   });
 
   it("a collected record with no exchange ticker, registered outside the United States, names no exchange and is never priced: the data check refuses it", () => {
-    const { exchange: _, ...rec } = recordOfFund(typed("us", 100, "other"), "USD", null);
+    const { exchange: _, ...rec } = recordOfFund(typed("us", 100, "other"), "USD");
     const collected: FundRecord = { ...rec, id: "collected-lu", domicile: "LU" };
     expect(venueOfFund(collected)).toBeNull();
     const b = { ...bundle, funds: [...bundle.funds, collected] };
     expect(() => wayOf(b, collected.id)).toThrow(/names no exchange/);
   });
   it("a collected record's tickers name its exchange, the keys of SIX and Deutsche Boerse among them", () => {
-    const { exchange: _, ...rec } = recordOfFund(typed("us", 100, "other"), "USD", null);
+    const { exchange: _, ...rec } = recordOfFund(typed("us", 100, "other"), "USD");
     for (const key of ["SIX", "Deutsche Boerse", "Xetra", "LSE_GBP", "Euronext Amsterdam"]) expect([key, venueOfFund({ ...rec, domicile: "IE", identifiers: { ...rec.identifiers, ticker: { [key]: "X" } } })]).toEqual([key, "europe"]);
     for (const key of ["NYSE Arca", "NASDAQ"]) expect([key, venueOfFund({ ...rec, domicile: "IE", identifiers: { ...rec.identifiers, ticker: { [key]: "X" } } })]).toEqual([key, "us"]);
   });

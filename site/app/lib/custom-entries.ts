@@ -14,7 +14,7 @@ import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitP
 import { countryTaxesInFee, distributionTaxKnown, gapOverPeriod, gapToIndex, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
-import { calendarYear, enteredReturn, isAddedIndexId, PERIOD_RETURN_MAX, RETURN_MIN, returnPct, savedYear, YEARS_COUNT, type CalendarYear, type IndexYears } from "./index-years";
+import { calendarYear, enteredReturn, FUND_YEARS_CURRENCIES, isAddedIndexId, parseIndexYears, PERIOD_RETURN_MAX, RETURN_MIN, returnPct, sameIndexYears, savedYear, YEARS_COUNT, type CalendarYear, type FundYearsCurrency, type IndexYears } from "./index-years";
 import type { BrokerBase, GroupCopy } from "./own-account";
 import type { IndicesBundle } from "./providers";
 import { computed, entered, numberOf, type SiteValue } from "./value";
@@ -118,8 +118,13 @@ export interface IncompleteFund {
   tracking: FundTracking | null;
   indexVersion?: IndexVersion;
   gap?: EnteredGapAnswer;
-  /** On an index the person added: the years given, fewer than the index's four or not its years; none on a collected index. */
+  /**
+   * On an index the person added: the years given and the currency they were typed in, which measure no gap against the index's years as
+   * they stand (fewer than four, not its years, another currency, a gap beyond `GAP_MAX`, or index years changed since); none on a
+   * collected index.
+   */
   years?: readonly FundYear[];
+  yearsCurrency?: FundYearsCurrency;
   unitPrice?: ValueObject & { unit: UnitPriceUnit };
   added: string;
 }
@@ -130,8 +135,8 @@ export const isIncomplete = (f: SavedFund): f is IncompleteFund => "incomplete" 
 
 /**
  * The saved funds the page prices: those with their answers (not `IncompleteFund`), measured as their index asks: on a collected index by
- * the answers, on an index the person added by years that are the index's (`yearsOf`), so a fund is never priced against years its index
- * does not hold. A hedged fund on an index the person added, which its panel no longer saves (`blockOf`), is kept: it is listed with its
+ * the answers, on an index the person added by its years against the index years it was measured against, while those are still the
+ * index's (`sameIndexYears`), so a fund is never priced against years its index no longer holds (`waitingFunds`). A hedged fund on an index the person added, which its panel no longer saves (`blockOf`), is kept: it is listed with its
  * reason and no price (`customFundGaps`).
  */
 export function answeredFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[]): CustomFund[] {
@@ -142,7 +147,7 @@ export function answeredFunds(funds: readonly SavedFund[], indices: readonly Cus
       case "answers":
         return !isAddedIndexId(f.indexId);
       case "years":
-        return isAddedIndexId(f.indexId) && yearsOf(m, indices.find((i) => i.id === f.indexId)?.years ?? null) !== null;
+        return isAddedIndexId(f.indexId) && measuredOnIndex(m, indices.find((i) => i.id === f.indexId)?.years ?? null);
       default:
         return assertNever(m);
     }
@@ -157,25 +162,63 @@ export function answeredFunds(funds: readonly SavedFund[], indices: readonly Cus
  * against the index's gross return in each (F-92 (a)'s mean of the yearly gaps, F-133 (c)): its tax and every cost beyond its fees are in
  * those returns, so how it follows the index is not asked.
  */
-export type FundMeasure = { kind: "answers"; tracking: FundTracking; indexVersion?: IndexVersion; gap?: EnteredGapAnswer } | { kind: "years"; years: readonly FundYear[] };
+export type FundMeasure = { kind: "answers"; tracking: FundTracking; indexVersion?: IndexVersion; gap?: EnteredGapAnswer } | YearsMeasure;
 
-/** One calendar year of a fund on an index the person added: the year and the fund's return that year, percent, in the index's currency. */
+/**
+ * A fund measured by its years (F-92 (a), F-133 (c)): the index's years it was measured against (`against`), whose table's currency its own
+ * years are in, one currency for both; its return in each of those years; and the gap they give, made only by `measureYears`.
+ */
+export interface YearsMeasure {
+  kind: "years";
+  against: IndexYears;
+  years: readonly FundYear[];
+  gap: ValueObject;
+}
+
+/** One calendar year of a fund on an index the person added: the year and the fund's return that year, percent, in its index's table's currency. */
 interface FundYear {
   year: CalendarYear;
   fund: ValueObject;
 }
 
+/** Whether a fund measured by its years is measured against its index's years as they stand: else it waits (`waitingFunds`). */
+const measuredOnIndex = (m: YearsMeasure, index: IndexYears | null): boolean => index !== null && sameIndexYears(m.against, index);
+
 /**
- * The fund's years set against its index's (F-92 (a)): each year the fund's return and the index's gross return, for every year the index
- * holds; null where the index holds no years, or the fund's are not the same years.
+ * F-92 (a), F-133 (c): a fund's years measured against an index's (`against`), the fund's in the same currency: the mean of its yearly gaps
+ * against the index's gross return each year (`gapToIndex`), a computed figure that lists both returns of each year. Not measured where the
+ * fund's are not the index's years, one each (`not-its-years`), or the gap is beyond `GAP_MAX` either way (`beyond`).
  */
-function yearsOf(m: Extract<FundMeasure, { kind: "years" }>, index: IndexYears | null): { year: CalendarYear; fund: ValueObject; index: ValueObject }[] | null {
-  if (!index || m.years.length !== index.rows.length) return null;
-  const out = index.rows.map((r) => {
-    const f = m.years.find((y) => y.year === r.year);
-    return f ? { year: r.year, fund: f.fund, index: r.gross } : null;
+type YearsMeasured = { kind: "measured"; measure: YearsMeasure } | { kind: "not-its-years" } | { kind: "beyond" };
+function measureYears(against: IndexYears, years: readonly FundYear[], today: string): YearsMeasured {
+  const rows = against.rows.map((r) => {
+    const f = years.length === against.rows.length ? years.find((y) => y.year === r.year) : undefined;
+    const [fund, index] = [f ? numberOf(f.fund) : null, numberOf(r.gross)];
+    return f && fund !== null && index !== null ? { year: r.year, fund: f.fund, index: r.gross, fundPct: fund, indexPct: index } : null;
   });
-  return out.every((x) => x !== null) ? out : null;
+  if (!rows.every((x) => x !== null)) return { kind: "not-its-years" };
+  const pct = yearsGap(rows.map((r) => ({ year: r.year, fund_pct: r.fundPct, tracking_pct: r.indexPct })));
+  if (pct === null) return { kind: "beyond" };
+  const w = c.fields;
+  const inputs = Object.fromEntries(rows.flatMap((r) => [[w.yearFund(r.year), asSite(r.fund)], [w.yearIndex(r.year), asSite(r.index)]]));
+  const gap = computed(pct, "pct_per_year", "F-92", inputs, { today, about: w.gapFromIndexYears });
+  return { kind: "measured", measure: { kind: "years", against, years: rows.map((r) => ({ year: r.year, fund: r.fund })), gap } };
+}
+
+/**
+ * Why a saved fund on the page's index is not priced and waits for the person to open it: it lacks an answer a save asks for
+ * (`incomplete`), or its index's years changed since it was measured against them, so its years must be checked again (`index-changed`).
+ */
+export type FundWait = { kind: "incomplete" } | { kind: "index-changed" };
+
+/** The saved funds on an index that are not priced (`answeredFunds`), each with why it waits, in the order they were saved. */
+export function waitingFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[], indexId: string): { fund: SavedFund; why: FundWait }[] {
+  const years = indices.find((i) => i.id === indexId)?.years ?? null;
+  return funds.flatMap((fund): { fund: SavedFund; why: FundWait }[] => {
+    if (fund.indexId !== indexId) return [];
+    if (isIncomplete(fund)) return [{ fund, why: { kind: "incomplete" } }];
+    return fund.measure.kind === "years" && !measuredOnIndex(fund.measure, years) ? [{ fund, why: { kind: "index-changed" } }] : [];
+  });
 }
 
 export type FundPayout = "accumulating" | "distributing";
@@ -445,7 +488,7 @@ export function validCustomFunds(list: unknown[]): SavedFund[] {
     const payout = f.payout === null || f.payout === undefined ? null : PAYOUTS.includes(f.payout as FundPayout) ? (f.payout as FundPayout) : undefined;
     const yieldPct = payout === "distributing" ? figure(f.yield, "pct_per_year", 100) : null;
     const perYear = payout === "distributing" && f.perYear !== null && f.perYear !== undefined ? (PER_YEAR.includes(f.perYear as PerYear) ? (f.perYear as PerYear) : undefined) : null;
-    const measured = measureFrom(f, f.indexId);
+    const measured = measureFrom(f, f.indexId, f.added);
     if (payout === undefined || yieldPct === undefined || perYear === undefined || measured === undefined) continue;
     // where it is bought and where it is registered: one of the panel's answers (`BUY_AT`), and a country it leaves open that makes the kind
     // the entry names; or not given
@@ -472,17 +515,22 @@ export function validCustomFunds(list: unknown[]): SavedFund[] {
 /**
  * A saved fund's measure (`FundMeasure`), read by the index it is on: on a collected index the answers, from a saved `measure` or the
  * fields a fund saved before it held them flat (`tracking`, `indexVersion`, `gap`); on an index the person added its years, one a calendar
- * year each, an entered return each, the index's four or fewer. `measure` null where it lacks any, with what it has for an incomplete fund
+ * year each, an entered return each, the index's four or fewer, measured again against the index years it holds as the panel measures
+ * them (`measureYears`), so a document read in never brings a fund priced on years that measure no gap. `measure` null where it lacks any, with what it has for an incomplete fund
  * (`incomplete`). A way of following that is not an answer leaves the entry out (undefined); a gap, or an index's version, that is not the
  * shape the panel saves is not read, and the fund is kept, as one saved before the question; so is a hedged fund's single figure, which
  * leaves its hedging cost out (`gapFormsFor`).
  */
-function measureFrom(f: Record<string, unknown>, indexId: string): { measure: FundMeasure | null; incomplete: Pick<IncompleteFund, "tracking" | "indexVersion" | "gap" | "years"> } | undefined {
+function measureFrom(f: Record<string, unknown>, indexId: string, added: string): { measure: FundMeasure | null; incomplete: Pick<IncompleteFund, "tracking" | "indexVersion" | "gap" | "years" | "yearsCurrency"> } | undefined {
   const m = isObj(f.measure) ? f.measure : null;
   if (isAddedIndexId(indexId)) {
     const years = m?.kind === "years" ? fundYearsFrom(m.years) : [];
     if (years === undefined) return undefined;
-    return { measure: years.length === YEARS_COUNT ? { kind: "years", years } : null, incomplete: { tracking: null, years } };
+    const against = m?.kind === "years" ? parseIndexYears(m.against) : null;
+    const measured = against ? measureYears(against, years, added) : null;
+    if (measured?.kind === "measured") return { measure: measured.measure, incomplete: { tracking: null, years } };
+    const typedIn = against?.currency ?? FUND_YEARS_CURRENCIES.find((x) => x === f.yearsCurrency);
+    return { measure: null, incomplete: { tracking: null, years, ...(typedIn ? { yearsCurrency: typedIn } : {}) } };
   }
   const src = m?.kind === "answers" ? m : f;
   const tracking = src.tracking === null || src.tracking === undefined ? null : TRACKINGS.find((t) => t === src.tracking);
@@ -619,25 +667,6 @@ function gapValueOf(g: EnteredGapAnswer, today: string): ValueObject {
   }
 }
 
-/**
- * F-92 (a), F-133 (c): the yearly gap of a fund on an index the person added, the mean of its shortfalls against the index's gross return
- * in each of the index's years (`gapToIndex`), a computed figure that lists both returns of each year; null where its years are not the
- * index's (`yearsOf`) or the gap is beyond `GAP_MAX`, which the panel saves no fund with (`blockOf`).
- */
-function yearsGapValueOf(m: Extract<FundMeasure, { kind: "years" }>, index: IndexYears | null, today: string): ValueObject | null {
-  const w = c.fields;
-  const rows = yearsOf(m, index);
-  if (!rows) return null;
-  const years: GapYear[] = rows.flatMap((r) => {
-    const [fund, index] = [numberOf(r.fund), numberOf(r.index)];
-    return fund === null || index === null ? [] : [{ year: r.year, fund_pct: fund, tracking_pct: index }];
-  });
-  const pct = years.length === rows.length ? yearsGap(years) : null;
-  if (pct === null) return null;
-  const inputs = Object.fromEntries(rows.flatMap((r) => [[w.yearFund(r.year), asSite(r.fund)], [w.yearIndex(r.year), asSite(r.index)]]));
-  return computed(pct, "pct_per_year", "F-92", inputs, { today, about: w.gapFromIndexYears });
-}
-
 /** A saved unit price, where it is a price above zero in the unit its place is typed in (`unitPriceUnit`); else null. */
 function unitPriceFrom(at: BuyAt | null, raw: unknown): CustomFund["unitPrice"] | null {
   const unit = isObj(raw) ? raw.unit : undefined;
@@ -683,6 +712,8 @@ export interface FundDraft {
   gapRows: readonly DraftGapRow[];
   /** On an index the person added: the fund's return in each of the index's years, as typed; null: not typed. One row a year the index holds. */
   years: readonly DraftYear[];
+  /** The currency the fund's years are typed in, an answer a save asks for on an index the person added; null: not answered. */
+  yearsCurrency: FundYearsCurrency | null;
   /** The day its justETF page says it was launched (Inception/Listing Date), read from a paste (justetf-paste.ts); null: none read. */
   inception: string | null;
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
@@ -722,11 +753,14 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 export function fundDraftOf(f: SavedFund | null, on: { start: { buyAt: BuyAt | null; country: CountryAnswer | null }; israeliIndex: boolean; years: IndexYears | null }): FundDraft {
   const saved = f ? savedYearsOf(f) : [];
   const years = (on.years?.rows ?? []).map((r) => ({ year: r.year, fund: numberOf(saved.find((y) => y.year === r.year)?.fund ?? null) }));
-  if (!f) return { name: "", number: "", ...on.start, fixed: null, variable: null, trustee: null, hedged: on.israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), years, inception: null, unitPrice: null, fromNumber: NOT_FROM_NUMBER };
+  if (!f) return { name: "", number: "", ...on.start, fixed: null, variable: null, trustee: null, hedged: on.israeliIndex ? false : null, shekelIndex: false, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), years, yearsCurrency: null, inception: null, unitPrice: null, fromNumber: NOT_FROM_NUMBER };
   const answers = isIncomplete(f) ? { tracking: f.tracking, indexVersion: f.indexVersion ?? null, gap: f.gap } : f.measure.kind === "answers" ? { tracking: f.measure.tracking, indexVersion: f.measure.indexVersion ?? null, gap: f.measure.gap } : { tracking: null, indexVersion: null, gap: undefined };
   const place = isIncomplete(f) ? incompletePlaceOf(f, on.israeliIndex) : { buyAt: buyAtOf(f), country: f.country };
-  return { name: f.name, number: f.number ?? "", ...place, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: answers.tracking, indexVersion: answers.indexVersion, ...draftGapOf(answers.gap), years, inception: null, unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER };
+  return { name: f.name, number: f.number ?? "", ...place, fixed: numberOf(f.fixed), variable: numberOf(f.variable), trustee: numberOf(f.trustee), hedged: f.hedged, shekelIndex: f.shekelIndex === true, payout: f.payout, yield: numberOf(f.yield), perYear: f.perYear, tracking: answers.tracking, indexVersion: answers.indexVersion, ...draftGapOf(answers.gap), years, yearsCurrency: savedYearsCurrencyOf(f), inception: null, unitPrice: draftPriceOf(f.unitPrice), fromNumber: NOT_FROM_NUMBER };
 }
+
+/** The currency a saved fund's years were typed in: a complete one's, its index years' table's; an incomplete one's as given; else none. */
+const savedYearsCurrencyOf = (f: SavedFund): FundYearsCurrency | null => (isIncomplete(f) ? (f.yearsCurrency ?? null) : f.measure.kind === "years" ? f.measure.against.currency : null);
 
 /** The years a saved fund gives: a complete one's measured by years, an incomplete one's given so far; none for one measured by answers. */
 const savedYearsOf = (f: SavedFund): readonly FundYear[] => (isIncomplete(f) ? (f.years ?? []) : f.measure.kind === "years" ? f.measure.years : []);
@@ -865,7 +899,7 @@ export const feesTyped = (d: Pick<FundDraft, "buyAt" | "country" | "fixed" | "va
  * answer. Then its measure (`MeasureOn`): on a collected index how it follows its index, and a gap typed with no problem (`gapProblemOf`);
  * on an index the person added its return in each of the index's years, which the index must hold first (`index-years-none`).
  */
-export type EntryError = "name-empty" | "name-taken" | "number-none" | "hedged-none" | "place-none" | "country-none" | "fee-none" | "payout-none" | "yield-none" | "per-year-none" | "tracking-none" | "gap" | "years-none" | "index-years-none";
+export type EntryError = "name-empty" | "name-taken" | "number-none" | "hedged-none" | "place-none" | "country-none" | "fee-none" | "payout-none" | "yield-none" | "per-year-none" | "tracking-none" | "gap" | "years-none" | "years-currency-none" | "index-years-none";
 
 /**
  * What the fund is measured by, from the index it is added on: the answers a collected index asks (`answers`), or the years of an index the
@@ -880,10 +914,11 @@ export type MeasureOn = { kind: "answers" } | { kind: "years"; index: IndexYears
  * - `young`: launched after its index's first year began, as its justETF page says (`launched`, the year), so it has no four full years.
  * - `other-payout`: registered in a country the site has no rules for, and paying dividends out: what that country withholds from each
  *   distribution is not known (F-20, `distributionTaxKnown`).
- * - `years-beyond`: its years against the index's work out to a yearly gap beyond `GAP_MAX` either way, no gap a fund has: most likely years
- *   in another currency than the index's.
+ * - `currency-differs`: its years are typed in another currency than its index's table: a move in the exchange rate between them would
+ *   enter its gap as a cost or a lead (method F-92 (a)), and the method holds no conversion of a year's return from one to the other.
+ * - `years-beyond`: its years against the index's work out to a yearly gap beyond `GAP_MAX` either way, no gap a fund has.
  */
-export type FundBlock = { kind: "hedged" } | { kind: "young"; launched: CalendarYear } | { kind: "other-payout" } | { kind: "years-beyond" };
+export type FundBlock = { kind: "hedged" } | { kind: "young"; launched: CalendarYear } | { kind: "currency-differs"; fund: FundYearsCurrency; index: IndexYears["currency"] } | { kind: "other-payout" } | { kind: "years-beyond" };
 
 /** What the panel offers to save: the fund, complete; what is still missing; or why it can't be added (`FundBlock`), with what is missing beside. */
 export type FundParse = { kind: "complete"; fund: CustomFund } | { kind: "missing"; missing: readonly EntryError[] } | { kind: "blocked"; why: FundBlock; missing: readonly EntryError[] };
@@ -921,6 +956,7 @@ export function blockOf(d: FundDraft, on: MeasureOn): FundBlock | null {
     const first = on.index?.rows.at(-1)?.year ?? null;
     const launched = d.inception === null ? null : calendarYear(Number.parseInt(d.inception.slice(0, 4), 10));
     if (first !== null && launched !== null && d.inception !== null && d.inception > `${first}-01-01`) return { kind: "young", launched };
+    if (on.index && d.yearsCurrency !== null && d.yearsCurrency !== on.index.currency) return { kind: "currency-differs", fund: d.yearsCurrency, index: on.index.currency };
   }
   if (d.country === "other" && d.payout === "distributing") return { kind: "other-payout" };
   if (on.kind === "years") {
@@ -952,6 +988,7 @@ export function missingOf(d: FundDraft, ctx: Pick<FundContext, "others" | "id" |
     case "years":
       if (!ctx.on.index) out.push("index-years-none");
       else if (draftYearsOf(d, ctx.on.index) === null) out.push("years-none");
+      if (ctx.on.index && d.yearsCurrency === null) out.push("years-currency-none");
       break;
     default:
       assertNever(ctx.on);
@@ -1023,8 +1060,12 @@ function measureOfDraft(d: FundDraft, ctx: Pick<FundContext, "on" | "today">): F
       return { kind: "answers", tracking: d.tracking, ...(d.indexVersion ? { indexVersion: d.indexVersion } : {}), ...(gap ? { gap } : {}) };
     }
     case "years": {
-      const years = draftYearsOf(d, ctx.on.index);
-      return years ? { kind: "years", years: years.map((y) => ({ year: y.year, fund: entered(y.fund, "pct", ctx.today, c.fields.yearFund(y.year)) })) } : null;
+      // only years typed in the index's table's currency are measured against it (`currency-differs`)
+      const index = ctx.on.index;
+      const years = draftYearsOf(d, index);
+      if (!index || !years || d.yearsCurrency !== index.currency) return null;
+      const measured = measureYears(index, years.map((y) => ({ year: y.year, fund: entered(y.fund, "pct", ctx.today, c.fields.yearFund(y.year)) })), ctx.today);
+      return measured.kind === "measured" ? measured.measure : null;
     }
     default:
       return assertNever(ctx.on);
@@ -1049,7 +1090,7 @@ export interface EntryTerm {
 const asSite = (v: ValueObject) => v as SiteValue;
 
 /** A fund's terms as typed: its fees, and what else the person entered that the run reads. `index`: the years of the index the person added it is on. */
-export function fundTerms(f: CustomFund, index: IndexYears | null): EntryTerm[] {
+export function fundTerms(f: CustomFund): EntryTerm[] {
   const w = c.fields;
   const fees: [string, string, ValueObject | null][] = threeFees(f.kind) ? [["fixed", w.fixed, f.fixed], ["variable", w.variable, f.variable], ["trustee", w.trustee, f.trustee]] : [["fixed", feeWord(f.kind), f.fixed]];
   const shown: EntryTerm[] = fees.flatMap(([id, word, v]) => (v ? [{ id, word, figures: [{ before: null, value: asSite(v) }] }] : []));
@@ -1057,7 +1098,7 @@ export function fundTerms(f: CustomFund, index: IndexYears | null): EntryTerm[] 
   if (f.payout === "distributing" && f.yield) shown.push({ id: "yield", word: w.yield, figures: [{ before: null, value: asSite(f.yield) }] });
   // the gap entered, which the run reads in place of the site's reading of the tax inside the fund (F-92 (a), F-133 (b)): as typed, or the
   // yearly gap worked out from a period's returns or the years', whose sheet lists them
-  const gap = measuredGapOf(f, index);
+  const gap = measuredGapOf(f);
   if (gap) shown.push({ id: "gap", word: w.gap, figures: [{ before: null, value: asSite(gap) }] });
   // a unit price left empty on a fund bought on an exchange leaves it no price (F-109), and its row says why
   if (f.unitPrice) shown.push({ id: "unitPrice", word: w.unitPrice, figures: [{ before: null, value: asSite(f.unitPrice) }] });
@@ -1065,13 +1106,13 @@ export function fundTerms(f: CustomFund, index: IndexYears | null): EntryTerm[] 
 }
 
 /** The gap a fund's record holds (F-92 (a)): the one entered on a collected index, or its years' against the index's; null where none. */
-function measuredGapOf(f: CustomFund, index: IndexYears | null): ValueObject | null {
+function measuredGapOf(f: CustomFund): ValueObject | null {
   const m = f.measure;
   switch (m.kind) {
     case "answers":
       return m.gap ? gapValueOf(m.gap, f.added) : null;
     case "years":
-      return yearsGapValueOf(m, index, f.added);
+      return m.gap;
     default:
       return assertNever(m);
   }
@@ -1097,7 +1138,7 @@ const notKnownStatus = (added: string): ValueObject => ({
  * A fund as the record of its kind, with what the person said of it and nothing more. Its currency is `fundCurrencyOf`'s: the one it is
  * bought in abroad, on the line the person named.
  */
-export function recordOfFund(f: CustomFund, currencyOfIndex: string | null, index: IndexYears | null): FundRecord {
+export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): FundRecord {
   const israeli = REGISTERED[f.kind] === "israel";
   return {
     id: f.id,
@@ -1120,7 +1161,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null, inde
     prospectus: { url: "local", date: null },
     ...(f.hedged ? { hedged: true } : {}),
     ...(f.payout === "distributing" && f.yield && f.perYear ? { distribution: { yield: f.yield, per_year: f.perYear } } : {}),
-    ...measureRecordOf(f, index),
+    ...measureRecordOf(f),
     // F-65, F-109, F-128: the exchange of the line abroad the person named, and the unit price as they typed it
     ...(f.exchange ? { exchange: f.exchange } : {}),
     ...(f.unitPrice ? { share_price: f.unitPrice } : {}),
@@ -1133,16 +1174,17 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null, inde
  * and F-133 read), and the index's version and the gap as the person said them, which F-92 (b) and F-133 read as they read a collected
  * fund's `tracking_record`; a version not said, or "not sure", is unstated, and a gap against it runs at the net reading (F-92 (d)). On an
  * index the person added, no way of following: its years against the index's gross years, a gap against the gross version, which holds its
- * tax and every cost beyond its fees (F-92 (a), F-133 (c)).
+ * tax and every cost beyond its fees (F-92 (a), F-133 (c)): its measure always holds its gap (`YearsMeasure`), so its record always does.
  */
-function measureRecordOf(f: CustomFund, index: IndexYears | null): Pick<FundRecord, "replication" | "entered_tracking"> {
+function measureRecordOf(f: CustomFund): Pick<FundRecord, "replication" | "entered_tracking"> {
   const m = f.measure;
-  const gap = measuredGapOf(f, index);
   switch (m.kind) {
-    case "answers":
+    case "answers": {
+      const gap = m.gap ? gapValueOf(m.gap, f.added) : null;
       return { replication: { method: m.tracking, source: { url: "local", checked: f.added } }, ...(m.indexVersion || gap ? { entered_tracking: { benchmark: BENCHMARK_OF[m.indexVersion ?? "unsure"], ...(gap ? { gap } : {}) } } : {}) };
+    }
     case "years":
-      return gap ? { entered_tracking: { benchmark: "gross", gap } } : {};
+      return { entered_tracking: { benchmark: "gross", gap: m.gap } };
     default:
       return assertNever(m);
   }
@@ -1234,15 +1276,14 @@ export function withCustomEntries(bundle: IndicesBundle, saved: readonly SavedFu
   if (funds.length === 0) return bundle;
   const exposures = customExposures(indices);
   const currencyOf = (f: CustomFund) => indexCurrencyOf(bundle, exposures, f);
-  const yearsOn = (f: CustomFund) => indices.find((i) => i.id === f.indexId)?.years ?? null;
   const held = bundle.entered;
   return {
     ...bundle,
-    funds: [...bundle.funds, ...funds.map((f) => recordOfFund(f, currencyOf(f), yearsOn(f)))],
+    funds: [...bundle.funds, ...funds.map((f) => recordOfFund(f, currencyOf(f)))],
     entered: {
       layered: held?.layered ?? {},
       ...(held?.bases ? { bases: held.bases } : {}),
-      inputs: { ...held?.inputs, ...Object.fromEntries(funds.map((f) => [f.id, inputsOf(fundTerms(f, yearsOn(f)), f.name)] as const)) },
+      inputs: { ...held?.inputs, ...Object.fromEntries(funds.map((f) => [f.id, inputsOf(fundTerms(f), f.name)] as const)) },
       exposures: { ...held?.exposures, ...exposures },
       shekelFunds: [...(held?.shekelFunds ?? []), ...funds.filter((f) => f.shekelIndex).map((f) => f.id)],
       boughtIn: { ...held?.boughtIn, ...Object.fromEntries(funds.flatMap((f) => { const ccy = foreignOf(f.tradesIn); return ccy ? [[f.id, ccy] as const] : []; })) },

@@ -19,7 +19,7 @@ import { asAnswered, withCent, fundFromDraft, draftOf, answersOf } from "./typed
 
 /** Why a typed fund has no price (`customFundGaps`), under the option its record falls in with no index read (`optionOfFund`). */
 const gapsOf = (f: CustomFund) => {
-  const r = recordOfFund(f, "USD", null);
+  const r = recordOfFund(f, "USD");
   return customFundGaps(r, optionOfFund(r, undefined));
 };
 
@@ -144,7 +144,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     const empty = typedLike(invesco, {});
     expect(answersOf(empty).gap).toBeUndefined();
     expect(answersOf(empty).indexVersion).toBeUndefined();
-    expect(recordOfFund(empty, "USD", null).entered_tracking).toBeUndefined();
+    expect(recordOfFund(empty, "USD").entered_tracking).toBeUndefined();
     const { gap: _gap, gapForm: _f, gapReturns: _r, gapRows: _y, indexVersion: _v, ...older } = draftOf(empty);
     const before = fundFromDraft(asAnswered({ ...draftOf(null, { buyAt: "europe-usd", country: "IE" }), ...older, buyAt: "europe-usd" }), empty.id, SP, t);
     expect(priced(wayOf(empty, empty.id))).toEqual(priced(wayOf(before, before.id)));
@@ -158,7 +158,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
     expect(net).not.toEqual(none);
     for (const indexVersion of ["unsure", null] as const) {
       const typed = typedLike(invesco, { gap: -2, indexVersion }, id);
-      expect(comparedGapOf(recordOfFund(typed, "USD", null))).toEqual({ kind: "entered", gap: -2, benchmark: "net", said: false });
+      expect(comparedGapOf(recordOfFund(typed, "USD"))).toEqual({ kind: "entered", gap: -2, benchmark: "net", said: false });
       const mine = priced(wayOf(typed, id));
       expect(mine, String(indexVersion)).toEqual(net);
       // what is left: the net reading leaves at most what the gross one does, at every account
@@ -176,7 +176,7 @@ describe("a gap left empty changes nothing; one whose index's version is not sai
       withCent({ ...draftOf(null, { buyAt: "tase", country: "IL" }, true), buyAt: "tase" as const, name: "custom-fund-ta", fixed: 0.25, variable: 0.1, trustee: 0.02, payout: "accumulating" as const, hedged: false, tracking: "physical" as const, gap, indexVersion });
     const fund = (d: ReturnType<typeof draft>) => fundFromDraft(asAnswered(d), "custom-fund-ta", ta.id, t);
     const gross = draft("gross", -1);
-    const rec = recordOfFund(fund(gross), "NIS", null);
+    const rec = recordOfFund(fund(gross), "NIS");
     expect(comparedGapOf(rec)).toMatchObject({ kind: "entered", benchmark: "gross", said: true });
     // what the panel reads and what the page reads once it is saved: the same record, compared alone
     const saved = must(withCustomEntries(bundle, [fund(gross)], []).funds.find((f) => f.id === rec.id), "the typed record");
@@ -264,13 +264,13 @@ describe("a saved fund with a gap (F-92 (a))", () => {
     const back = validCustomFunds(JSON.parse(JSON.stringify([saved, fromReturns, fromYears])) as unknown[]);
     expect(back).toEqual([saved, fromReturns, fromYears]);
     const funds = answeredFunds(back, []);
-    expect(recordOfFund(must(funds[0], "the fund"), "USD", null).entered_tracking).toEqual({ benchmark: "gross", gap: savedGap });
-    expect(recordOfFund(must(funds[2], "the fund"), "USD", null).entered_tracking?.benchmark).toBe("unstated");
+    expect(recordOfFund(must(funds[0], "the fund"), "USD").entered_tracking).toEqual({ benchmark: "gross", gap: savedGap });
+    expect(recordOfFund(must(funds[2], "the fund"), "USD").entered_tracking?.benchmark).toBe("unstated");
   });
 
   it("from the fund's and its index's returns over one period, each compounded to a year, the record holds their difference, listing them", () => {
     // 80.0% and 81.5% over 5 years: 1.8^(1/5) − 1.815^(1/5) = 1.1247461 − 1.1266145, −0.1868 points a year
-    const g = must(recordOfFund(fromReturns, "USD", null).entered_tracking?.gap, "the gap");
+    const g = must(recordOfFund(fromReturns, "USD").entered_tracking?.gap, "the gap");
     expect(g.value).toBeCloseTo(-0.18683593, 7);
     expect(Object.keys((g as { computed_from?: { inputs: object } }).computed_from?.inputs ?? {})).toHaveLength(3);
   });
@@ -279,7 +279,7 @@ describe("a saved fund with a gap (F-92 (a))", () => {
     // 2024: 24.5 − 24.9 = −0.4; 2025: 17.2 − 17.4 = −0.2; the mean −0.3
     const yearsGap = answersOf(fromYears).gap;
     expect(yearsGap?.kind === "years" ? yearsGap.rows.map((r) => r.year) : null).toEqual([2024, 2025]);
-    const g = must(recordOfFund(fromYears, "USD", null).entered_tracking?.gap, "the gap");
+    const g = must(recordOfFund(fromYears, "USD").entered_tracking?.gap, "the gap");
     expect(g.value).toBeCloseTo(-0.3, 12);
     expect(Object.keys((g as { computed_from?: { inputs: object } }).computed_from?.inputs ?? {})).toHaveLength(4);
   });

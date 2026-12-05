@@ -163,7 +163,7 @@ describe("the index page's sections render", () => {
     const typed = v.options.filter((o) => o.exists).flatMap((o) => o.funds);
     expect(typed.map((f) => f.rec.id)).toEqual([unpriced.id]);
     expect(typed.map((f) => f.reason)).toEqual([{ code: "unit-price-unknown" }]);
-    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [unpriced], incomplete: [], world: null };
+    const editors = { addFund: () => undefined, addFundOn: () => undefined, edit: () => undefined, editIndex: () => undefined, funds: [unpriced], waiting: [], world: null };
     const out = html(createElement(EditorsContext.Provider, { value: editors }, createElement(NoFundLists, { view: v, bundle: b, years: 20, monthly: plan.monthly, mayaHref: null, beside: false })));
     expect(fundRow(out, unpriced.id)).toContain(invest.lists.funds.whyCode["unit-price-unknown"] ?? invest.lists.funds.why.other);
     expect(shown(out)).toContain(invest.customEntries.addFund);

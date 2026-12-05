@@ -9,10 +9,10 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, isIncomplete, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type IncompleteFund, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
+import { addedIndexCurrency, waitingFunds, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
-import { PERIOD_RETURN_MAX, RETURN_MIN, type IndexYears } from "../../lib/index-years";
+import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
 import { addedIndexAs, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
@@ -78,8 +78,8 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   const close = () => setEditing(null);
   const indexId = index?.id ?? null;
   const api = useMemo<Editors>(
-    () => ({ addFund: () => setEditing({ kind: "fund", id: null }), addFundOn: (on: string) => setEditing({ kind: "fund", id: null, on }), edit: setEditing, editIndex: () => setIndexOpen(true), funds, incomplete: funds.filter((f): f is IncompleteFund => isIncomplete(f) && f.indexId === indexId), world }),
-    [funds, indexId, world],
+    () => ({ addFund: () => setEditing({ kind: "fund", id: null }), addFundOn: (on: string) => setEditing({ kind: "fund", id: null, on }), edit: setEditing, editIndex: () => setIndexOpen(true), funds, waiting: indexId === null ? [] : waitingFunds(funds, customs, indexId), world }),
+    [funds, customs, indexId, world],
   );
   // a fund to be added on an index just saved opens once the page stands on that index
   const fundOpen = !!editing && !!index && !!data && (editing.on === undefined || editing.on === index.id);
@@ -157,18 +157,27 @@ export function AddEntryButton({ primary = false, none }: { primary?: boolean; /
     </Button>
   ) : (
     <>
-      {/* the funds on the index the person saved that lack an answer a save now asks for (`IncompleteFund`), which no list draws, each opening its panel */}
-      {e.incomplete.length > 0 && (
-        <p>
-          <NameList lead={c.incomplete.lead} items={e.incomplete.map((f) => ({ name: f.name, id: f.id, onOpen: () => e.edit({ kind: "fund", id: f.id }) }))} />
-        </p>
-      )}
+      {/* the funds on the index the person saved that no list draws (`waitingFunds`), by why they wait, each opening its panel */}
+      {WAITS.map(({ kind, lead }) => {
+        const funds = e.waiting.filter((x) => x.why.kind === kind).map((x) => x.fund);
+        return funds.length > 0 ? (
+          <p key={kind}>
+            <NameList lead={lead} items={funds.map((f) => ({ name: f.name, id: f.id, onOpen: () => e.edit({ kind: "fund", id: f.id }) }))} />
+          </p>
+        ) : null;
+      })}
       <Button variant="add" onClick={e.addFund}>
         {word}
       </Button>
     </>
   );
 }
+
+/** The lists of funds that wait, in the order they are drawn, each with its lead. */
+const WAITS: readonly { kind: FundWait["kind"]; lead: string }[] = [
+  { kind: "incomplete", lead: c.incomplete.lead },
+  { kind: "index-changed", lead: c.indexChanged.lead },
+];
 
 /**
  * Beside a typed fund's name in the lists: the pencil that opens its panel, as a deal's (`DealEditMark`). With the name's
@@ -226,7 +235,7 @@ function draftFund(d: FundDraft, index: IndexRef, today: string): CustomFund | n
 /** The record a draft would save, as the page would read it: the labels and the checklist come from it, never from words of their own. None before its answers are given. */
 function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord | null {
   const f = draftFund(d, index, today);
-  return f ? recordOfFund(f, index.exposure?.currency ?? null, yearsOn(index)) : null;
+  return f ? recordOfFund(f, index.exposure?.currency ?? null) : null;
 }
 
 /**
@@ -749,9 +758,24 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
 /** Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is for doubt). */
 function BlockLine({ block, kind }: { block: FundBlock | null; kind: FundBlock["kind"] }) {
   if (block?.kind !== kind) return null;
+  return <Callout tone="blocked">{blockText(block)}</Callout>;
+}
+
+/** A block's words: the launch year of a young fund, the two currencies of years typed in another one. */
+function blockText(block: FundBlock): string {
   const w = c.blocked;
-  const text = block.kind === "young" ? w.young(block.launched) : w[block.kind];
-  return <Callout tone="blocked">{text}</Callout>;
+  switch (block.kind) {
+    case "young":
+      return w.young(block.launched);
+    case "currency-differs":
+      return w["currency-differs"](c.yearsCurrency[block.fund], c.yearsCurrency[block.index]);
+    case "hedged":
+    case "other-payout":
+    case "years-beyond":
+      return w[block.kind];
+    default:
+      return assertNever(block);
+  }
 }
 
 /**
@@ -938,7 +962,13 @@ function YearsQuestion({ id, draft, set, index, block, held }: { id: string; dra
   const valueIn = (year: number) => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
-    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{held && <p className="text-xs text-destructive">{c.errors["years-none"]}</p>}<BlockLine block={block} kind="years-beyond" /></>}>
+    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{held && <p className="text-xs text-destructive">{c.errors["years-none"]}</p>}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
+      {index && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">{c.yearsCurrencyAsk}</span>
+          <ChoiceChips ids={FUND_YEARS_CURRENCIES} labels={c.yearsCurrency} value={draft.yearsCurrency} onChange={(v: FundYearsCurrency) => set("yearsCurrency", v)} ariaLabel={c.yearsCurrencyAsk} wrap />
+        </div>
+      )}
       {index ? (
         <div className="grid grid-cols-[auto_minmax(0,16rem)] items-center gap-x-4 gap-y-2">
           <span className="text-xs text-muted-foreground">{w.yearsYear}</span>

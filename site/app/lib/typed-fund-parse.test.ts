@@ -14,7 +14,7 @@ const t = "2026-12-05";
 const years = indexYearsOf(t, [20, 9, 16, -9.5]);
 const onAdded: FundContext = { others: [], id: "custom-fund-new", indexId: "custom-europe", on: { kind: "years", index: years }, asksHedge: true, today: t, before: null };
 /** An Irish fund bought in Europe in euros on the added index, every answer given, trailing the index by 0.3 points a year. */
-const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3) };
+const whole: FundDraft = { ...draftOf(null, { buyAt: "europe-eur", country: "IE" }, false, years), name: "Irish", number: "IE00B4K48X80", fixed: 0.12, hedged: false, payout: "accumulating", unitPrice: { value: 40, unit: "eur" }, years: yearsLagging(years, 0.3), yearsCurrency: "EUR" };
 
 describe("the one parse of a fund's draft on an index the person added", () => {
   it("with every answer it is the fund, measured by its four years, with no way of following asked", () => {
@@ -53,7 +53,7 @@ describe("why a fund can't be added: its own shape, with no fund", () => {
     expect(parseFund(other, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "other-payout" } });
     expect(blockOf({ ...other, payout: "accumulating" }, onAdded.on)).toBeNull();
   });
-  it("years that work out to a yearly gap beyond 100% either way, most likely in another currency than the index's", () => {
+  it("years that work out to a yearly gap beyond 100% either way", () => {
     expect(parseFund({ ...whole, years: yearsLagging(years, -150) }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "years-beyond" } });
     expect(blockOf({ ...whole, years: yearsLagging(years, 90) }, onAdded.on)).toBeNull();
   });

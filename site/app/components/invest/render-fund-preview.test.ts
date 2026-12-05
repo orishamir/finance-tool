@@ -57,7 +57,7 @@ const yearsOn = (page: Page) => page.customs.find((c) => c.id === page.index.id)
 /** A draft on `page`: on an index the person added, with its years, each 0.2 points behind the index's. */
 const onPage = <D extends FundDraft>(d: D, page: Page): D => {
   const years = yearsOn(page);
-  return years ? { ...d, years: yearsLagging(years, 0.2) } : d;
+  return years ? { ...d, years: yearsLagging(years, 0.2), yearsCurrency: years.currency } : d;
 };
 
 const saved = (d: FundDraft & { buyAt: BuyAt }, id: string, page: Page = SP): CustomFund => fundFromDraft(onPage(asAnswered(d), page), id, page.index.id, t, null, yearsOn(page));
@@ -280,7 +280,7 @@ describe("the fund panel's preview is the row the fund list will draw", () => {
 
 describe("the labels under the checklist say only what the panel doesn't", () => {
   const f = saved(draft, "custom-fund-saved");
-  const rec = recordOfFund(f, "USD", null);
+  const rec = recordOfFund(f, "USD");
   const labelsOf = (r: typeof rec) => fundLabels(r, sp500, optionOfFund(r, sp500.exposure ?? undefined), rulesRate(bundle), bundle.rules);
   const labels = labelsOf(rec);
 
@@ -296,7 +296,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
   const funds = { "a US fund": draft, "an Irish fund": answers("קרן אירית", "europe-usd", "IE") };
   for (const [what, d] of Object.entries(funds))
     it(`${what}: every label the site reads of it but the tax inside it, which its checklist item says, in the fund's order, each with the answer that gave it where that answer is not the label itself`, () => {
-      const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD", null)).map((l) => l.id);
+      const all = labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id);
       const items = panelStateOf(d, sp500, t, bundle).labels;
       expect(items.length).toBeGreaterThan(0);
       expect(items.map((x) => x.label.id)).toEqual(all.filter((id) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, id)));
@@ -305,7 +305,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     });
 
   it("among the two funds' labels is the tax inside the fund, which the checklist says, so leaving it out is seen", () => {
-    const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD", null)).map((l) => l.id));
+    const all = Object.values(funds).flatMap((d) => labelsOf(recordOfFund(saved(d, "custom-fund-saved"), "USD")).map((l) => l.id));
     expect(all.some((id) => Object.hasOwn(DIVIDEND_TAX_COUNTS, id))).toBe(true);
   });
 
@@ -313,7 +313,7 @@ describe("the labels under the checklist say only what the panel doesn't", () =>
     // an Irish fund bought in Europe in dollars that follows its index through futures: the tax inside it is at the cautious end of two,
     // which its label says
     const irish = answers("קרן אירית", "europe-usd", "IE", { tracking: "futures" });
-    const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD", null)).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
+    const tax = must(labelsOf(recordOfFund(saved(irish, "custom-fund-saved"), "USD")).find((l) => l.id.startsWith("tax-fund-dividend")), "the label of the tax inside the fund");
     if (!("rules" in tax.rests)) throw new Error("the tax label rests on no rules");
     const needs = withRuledNotes(panelStateOf(irish, sp500, t, bundle).needs);
     const markup = html(createElement(NeedList, { items: needs }));

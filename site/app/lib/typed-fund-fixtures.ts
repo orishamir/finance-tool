@@ -27,7 +27,8 @@ export function asAnswered(d: FundDraft): FundDraft {
 
 /** The fund a draft's answers make, on a collected index, or on an added one whose years are `years`. */
 export function fundFromDraft(d: FundDraft, id: string, indexId: string, today: string, before: SavedFund | null = null, years: IndexYears | null = null): CustomFund {
-  const f = fundOfAnswers(d, { id, indexId, on: years ? { kind: "years", index: years } : { kind: "answers" }, today, before });
+  // on an added index, years typed in its table's currency unless the test's draft says another
+  const f = fundOfAnswers(years ? { ...d, yearsCurrency: d.yearsCurrency ?? years.currency } : d, { id, indexId, on: years ? { kind: "years", index: years } : { kind: "answers" }, today, before });
   if (!f) throw new Error(`the test's draft makes no fund: ${JSON.stringify({ buyAt: d.buyAt, country: d.country, fixed: d.fixed, payout: d.payout, tracking: d.tracking, years: d.years })}`);
   return f;
 }
