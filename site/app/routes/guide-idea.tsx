@@ -21,9 +21,9 @@ function ideaOf(pattern: string): IdeaGuideId {
   return id;
 }
 
-// the pattern, not the request's address: the pre-rendered page's data file is fetched at /guide/<id>.data, whose last part is no id
 export const shouldRevalidate = keepDataOnSamePath;
 
+// the pattern, not the request's address: the pre-rendered page's data file is fetched at /guide/<id>.data, whose last part is no id
 export async function loader({ pattern }: Route.LoaderArgs) {
   const { ideaGuideData } = await import("../lib/idea-guide.server");
   return ideaGuideData(ideaOf(pattern));
