@@ -152,8 +152,10 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
       </text>
     </g>
   );
-  const at = goal.findIndex((i) => i.year === pick.active);
-  const read = goal[at];
+  // the tip stands over the tapped year's bars as they are laid out (`items`, the years that go among them while they glide), and writes
+  // the year's values as given
+  const at = items.findIndex((i) => i.year === pick.active);
+  const read = goal.find((i) => i.year === pick.active);
   return (
     <div ref={ref} dir="ltr" className="relative select-none">
       <svg width={w} height={H} role="img" aria-label={label} className="block">
@@ -172,7 +174,7 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
           );
         })}
       </svg>
-      {read && (
+      {at >= 0 && read && (
         <ChartTip x={g.cx(at)} width={w}>
           <span className="block font-medium">
             <bdi dir="ltr">{read.year}</bdi>
