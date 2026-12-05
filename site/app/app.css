@@ -1229,6 +1229,12 @@
   }
   /* A unit that is a sign stands on the number's right, as the page writes a figure ("100,000 ₪", "4%"): the box runs left to right, its
      number right-aligned against the sign. A unit in words ("שנים") stays after the number in reading order, at the box's end. */
+  /* A full-width box beside its ± shares the line with it, down to the column's width: the box shrinks, its number with it, and the ± keeps
+     its 44 px (2026-12-05: in a grid of four year fields the boxes kept their own width and ran over the next field's ±). */
+  .field-signed > .field-box:not(.field-box-compact) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   .field-box-sign {
     flex-direction: row-reverse;
     gap: 4px;

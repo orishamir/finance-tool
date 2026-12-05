@@ -138,10 +138,13 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
               <span className="text-sm font-medium">{c.currency}</span>
               <ChoiceChips ids={YEARS_CURRENCIES} labels={c.currencyNames} value={draft.currency} onChange={(currency: YearsCurrency) => setDraft({ ...draft, currency })} ariaLabel={c.currency} wrap />
             </div>
+            {/* two by two, four in a row where each field and its ± have room (a column of 42 rem); each cell may shrink below its box's own width */}
             <div className="@container">
-              <div className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 @2xl:grid-cols-4">
                 {draft.years.map((y) => (
-                  <NumberField key={y.year} label={String(y.year)} unit="pct" value={y.gross} isEntered={y.gross !== null} validate={returnCheck} onCommit={(n) => setYear(y.year, n)} onReset={() => setYear(y.year, null)} signed optional />
+                  <div key={y.year} className="min-w-0">
+                    <NumberField label={String(y.year)} unit="pct" value={y.gross} isEntered={y.gross !== null} validate={returnCheck} onCommit={(n) => setYear(y.year, n)} onReset={() => setYear(y.year, null)} signed optional />
+                  </div>
                 ))}
               </div>
             </div>

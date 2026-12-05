@@ -129,6 +129,7 @@ const lineFindings = grids ? await linesCheck() : [];
 const dragFindings = grids ? await dragCheck() : [];
 const askFindings = grids ? await askCheck() : [];
 const gripFindings = grids ? await gripCheck() : [];
+const formFindings = grids ? await formsCheck() : [];
 const inputFindings = kit ? await kitInputCheck(browser, base, share ?? [1, 1]) : [];
 const results = await Promise.all(WIDTHS.map(checkWidth));
 await browser.close();
@@ -155,6 +156,10 @@ for (const f of askFindings) {
 for (const f of gripFindings) {
   failed++;
   console.log(`FAIL  ${f.where} at 390\n      grip: ${f.detail}`);
+}
+for (const f of formFindings) {
+  failed++;
+  console.log(`FAIL  ${f.where} at ${f.width}\n      form: ${f.detail}`);
 }
 for (const f of inputFindings) {
   failed++;
@@ -313,6 +318,60 @@ async function linesCheck() {
  * caught; then on the fee page's deal with its first fee open, so the grips of its prices and parts show. Returns what failed, each with
  * where; the planted grip's catch is a miss where it was not caught.
  */
+/**
+ * form: the add-an-index panel of the indices page (`IndexPanel`, "בחירת מדד", then "מדד אחר"), with a name typed, at 1440 and 390: a box,
+ * a button or a choice drawn over another, or the panel scrolling sideways, its content wider than it (2026-12-05: the four year fields
+ * ran over each other's ± at 1440, and at 390 ran past the sheet, every ± off screen).
+ */
+async function formsCheck() {
+  const found = [];
+  for (const width of [1440, 390]) {
+    const phone = width < 1024;
+    const ctx = await newContext(browser, { viewport: { width, height: HEIGHT[width] }, colorScheme: "dark", ...(phone ? { hasTouch: true, isMobile: true } : {}) });
+    const page = await ctx.newPage();
+    await page.goto(base + "/indices/", { waitUntil: "networkidle" });
+    await page.evaluate(settled);
+    const where = "the index page's add-an-index panel";
+    const choose = page.getByRole("button", { name: /בחירת מדד/ }).first();
+    if (!(await choose.count())) {
+      found.push({ where, width, detail: "no button that chooses an index" });
+      await ctx.close();
+      continue;
+    }
+    await choose.click();
+    await page.getByText("מדד אחר", { exact: true }).first().click();
+    await page.locator("dialog[open]").first().waitFor();
+    await page.locator("dialog[open] input:visible").first().fill("MSCI Europe");
+    await page.waitForTimeout(300);
+    const issues = await page.evaluate(() => {
+      const d = [...document.querySelectorAll("dialog")].find((x) => x.open);
+      if (!d) return ["no panel open"];
+      const out = [];
+      const scrollers = [d, ...d.querySelectorAll("*")].filter((e) => {
+        const cs = getComputedStyle(e);
+        return (cs.overflowX === "auto" || cs.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 1;
+      });
+      for (const e of scrollers) out.push(`scrolls sideways: ${e.tagName.toLowerCase()} ${e.scrollWidth} px of content in ${e.clientWidth}`);
+      const items = [...d.querySelectorAll("input, textarea, button, [role=radio]")]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
+        .map((e) => ({ e, r: e.getBoundingClientRect(), name: (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 30) }));
+      for (const [i, a] of items.entries())
+        for (const b of items.slice(i + 1)) {
+          if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+          const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          if (w > 2 && h > 2) out.push(`"${a.name}" and "${b.name}" are drawn over each other (${Math.round(w)} × ${Math.round(h)} px)`);
+        }
+      const W = d.getBoundingClientRect();
+      for (const x of items) if (x.r.right > W.right + 1 || x.r.left < W.left - 1) out.push(`"${x.name}" runs past the panel's edge`);
+      return out;
+    });
+    for (const detail of issues) found.push({ where, width, detail });
+    await ctx.close();
+  }
+  return found;
+}
+
 async function gripCheck() {
   const found = [];
   const open = async (path) => {

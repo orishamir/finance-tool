@@ -336,10 +336,11 @@ function SignButton({ onFlip }: { onFlip: () => void }) {
 export function NumberField(props: FieldProps) {
   const { label, hint, note, mark, compact, onReset, start, unit } = props;
   const { ids, box: own, shownError, flipSign } = useNumberEntry(props);
-  // a number that may be below zero carries its ± beside the box, on one line with it
+  // a number that may be below zero carries its ± beside the box, on one line with it; a full-width box shrinks to leave the ± its room in
+  // a narrow column (`field-signed`), a compact one keeps its width
   const box =
     props.signed && !props.disabled ? (
-      <div className="flex items-center gap-1">
+      <div className="field-signed flex min-w-0 items-center gap-1">
         {own}
         <SignButton onFlip={flipSign} />
       </div>
