@@ -12,7 +12,8 @@ import type { FundRecord } from "@finance-tool/schema";
 import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
-import { allFunds, beyondFeesOf, buildInvest, indexById, pairCostsKept, pairRow, refOfCustom, type CustomIndex, type InvestView, type WayPrice } from "./invest";
+import { allFunds, beyondFeesOf, buildInvest, indexById, pairCostsKept, pairRow, refOfCustom, rulesRate, type CustomIndex, type InvestView, type WayPrice } from "./invest";
+import { dividendTaxChip } from "./labels";
 import { buildIndicesBundle } from "./providers.server";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered, type SiteValue } from "./value";
@@ -41,7 +42,10 @@ const europe = (id: string, publisher: PublisherAnswer | null, yieldPct = 2.88):
 const INDICES = { msci: europe("custom-eu-msci", "msci"), sp: europe("custom-eu-sp", "sp-dji"), other: europe("custom-eu-other", "other"), unsaid: europe("custom-eu-unsaid", null), msciHigh: europe("custom-eu-msci-high", "msci", 3.5) } as const;
 type IndexName = keyof typeof INDICES;
 
-/** Funds typed on each index: a gap against the net version, one not sure of the version, one against the gross version, one with no gap, and a swap fund with no gap. */
+/**
+ * Funds typed on each index: a gap against the net version, one not sure of the version, one against the gross version, one with no gap,
+ * a swap fund and a futures fund with no gap, and a US fund that keeps its income with a gap against the net version.
+ */
 const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
   ["lu-net", { tracking: "physical", indexVersion: "net", gap: 0.2, country: "LU", fixed: 0.12 }],
   ["ie-net", { tracking: "physical", indexVersion: "net", gap: 0.23, country: "IE", fixed: 0.12 }],
@@ -49,6 +53,8 @@ const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
   ["ie-gross", { tracking: "physical", indexVersion: "gross", gap: -0.3, country: "IE", fixed: 0.12 }],
   ["ie-none", { tracking: "physical", country: "IE", fixed: 0.12 }],
   ["ie-swap", { tracking: "swap", country: "IE", fixed: 0.12 }],
+  ["ie-futures", { tracking: "futures", country: "IE", fixed: 0.12 }],
+  ["us-net", { tracking: "physical", indexVersion: "net", gap: 0.23, country: "US", fixed: 0.12 }],
 ];
 const fundsOn = (index: CustomIndex): CustomFund[] => {
   const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.12, payout: "accumulating" as const, hedged: false };
@@ -108,7 +114,7 @@ describe("the \"~\" of a cost at two ends of an added index's net deduction, on 
         for (const { rec, house, way } of runsOf(viewAt(index, plan))) {
           const said = must(msci.get(`${form(rec)} ${house}`), `${form(rec)} at ${house} on MSCI's index`);
           expect(way.valueN, `${rec.id} ${plan}`).toBeLessThanOrEqual(said.valueN + 1e-6);
-          if (form(rec) === "ie-net" || form(rec) === "ie-unsure") expect(netRegion(way.value), `${rec.id} ${plan}`).toEqual(netRegion(said.value));
+          if (form(rec) === "ie-net" || form(rec) === "ie-unsure" || form(rec) === "us-net") expect(netRegion(way.value), `${rec.id} ${plan}`).toEqual(netRegion(said.value));
           if (form(rec) === "lu-net" && way.valueN > 0) expect([netRegion(way.value), unsaidMark(way.value)], `${rec.id} ${plan}`).toEqual([[], true]);
         }
       }
@@ -249,9 +255,102 @@ describe("a swap fund with no gap on an added index: its publisher's deduction w
       expect(text, index).not.toContain(ownOf(isNot));
     }
   });
+  it("its label says what the publisher's net version deducts in that publisher's words: S&P's on regular dividends, MSCI's on each", () => {
+    for (const index of ["msci", "sp"] as const) {
+      const rec = must(DATA.funds.find((f) => f.id === `custom-fund-${INDICES[index].id}-ie-swap`), `${index}'s swap fund`);
+      const chip = must(dividendTaxChip(rec, refOfCustom(INDICES[index]), rulesRate(DATA), DATA.rules), `${index}'s swap fund's label`);
+      expect(chip.explain, index).toContain(index === "sp" ? "מכל דיבידנד רגיל" : "מכל דיבידנד את");
+      if (index === "msci") expect(chip.explain, index).not.toContain("רגיל");
+      // the whole of an added index: nothing outside a part the site holds
+      expect(chip.explain, index).not.toContain("מחוץ לארה״ב");
+    }
+  });
   it("its high end moves where its cause moves: a higher yield raises it", () => {
     const high = (index: IndexName) => must((insideOf(index).inside.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends ? [l.ends] : []))[0], `${index}'s ends`).high;
     expect(high("msciHigh")).toBeGreaterThan(high("msci"));
+  });
+});
+
+describe("a futures fund with no gap on an added index: its cautious end's swap side is the publisher's deduction where it is said (F-107)", () => {
+  const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+  /** Every rule a figure rests on, its inputs' among them. */
+  const rulesOf = (v: SiteValue): string[] => [...(v.rulesUsed ?? []).map((r) => r.id), ...Object.values(inputsOf(v)).flatMap(rulesOf)];
+  /** The publisher's own net rule, by the rule record that names it as that institution's (D30). */
+  const publisherRule = (index: IndexName) => {
+    const p = INDICES[index].publisher;
+    const rule = DATA.rules.find((r) => r.scope === "institution" && r.scope_institutions?.some((i) => i.id === p) && /net/i.test(r.title) && r.figures && "ch" in r.figures);
+    return p === "sp-dji" ? "ETF-126" : (rule?.id ?? null);
+  };
+  it("on every plan: the run's flag for the region's countries not read is on it exactly where the publisher is not said", () => {
+    for (const plan of Object.keys(PLANS) as (keyof typeof PLANS)[]) {
+      for (const index of Object.keys(INDICES) as IndexName[]) {
+        const run = must(runsOf(viewAt(index, plan)).find((r) => form(r.rec) === "ie-futures"), `${index}'s futures fund`);
+        if (run.way.valueN <= 0) continue;
+        expect((run.way.value.flags ?? []).includes("TXF-OQ29"), `${index} ${plan}`).toBe(!saidOf(index));
+      }
+    }
+  });
+  it("its inside tax rests on the publisher's rule and names the publisher where it is said, and on neither where it is not", () => {
+    for (const index of Object.keys(INDICES) as IndexName[]) {
+      const fundId = `custom-fund-${INDICES[index].id}-ie-futures`;
+      const run = must(runsOf(viewAt(index, "default")).find((r) => r.rec.id === fundId), `${fundId} priced`);
+      const pc = must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`);
+      const inside = must(inputsOf(pc.fund)[invest.pair.fundInputs.insideTax], `${fundId}'s inside tax`);
+      const rules = rulesOf(inside);
+      for (const rule of ["TXF-59", "ETF-126"]) expect(rules.includes(rule), `${index} ${rule}`).toBe(saidOf(index) && publisherRule(index) === rule);
+      expect((inside.flags ?? []).includes("TXF-OQ29"), index).toBe(!saidOf(index));
+      const about = inside.about ?? "";
+      for (const name of ["MSCI", "S&P Dow Jones Indices"]) expect(about.includes(name), `${index} ${name}`).toBe(saidOf(index) && invest.indexForm.publisherNames[INDICES[index].publisher ?? "other"] === name);
+    }
+  });
+  it("its high end moves where its cause moves: a higher yield raises it", () => {
+    const high = (index: IndexName) => {
+      const run = must(runsOf(viewAt(index, "default")).find((r) => form(r.rec) === "ie-futures"), `${index}'s futures fund`);
+      return must((run.way.value.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "futures" ? [l.ends] : []))[0], `${index}'s ends`).high;
+    };
+    expect(high("msciHigh")).toBeGreaterThan(high("msci"));
+  });
+});
+
+describe("an added index whose publisher is not said: its deduction is the dearest publisher's reading, not one publisher's rule (F-133 (e))", () => {
+  const inputsOf = (v: SiteValue) => (v.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+  const pairOf = (index: IndexName, form: string) => {
+    const fundId = `custom-fund-${INDICES[index].id}-${form}`;
+    const run = must(runsOf(viewAt(index, "default")).find((r) => r.rec.id === fundId), `${fundId} priced`);
+    return must(pairCostsKept({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS.default, fundId, providerId: run.house }), `${run.house} prices ${fundId}`);
+  };
+  const w = invest.pair.fundInputs;
+  const costOf = (pc: ReturnType<typeof pairOf>) => must(Object.values(inputsOf(pc.fund)).find((v) => v.computed_from?.formula === "F-133"), "the cost's line");
+  it("the cost's line and its deduction say the dearest publisher's reading and rest on every publisher's rule; with MSCI said, MSCI's alone", () => {
+    for (const index of ["unsaid", "other"] as const) {
+      for (const f of ["ie-net", "ie-unsure", "us-net"]) {
+        const cost = costOf(pairOf(index, f));
+        const d = must(inputsOf(cost)[w.netDeduction], `${index} ${f}'s deduction`);
+        for (const v of [cost, d]) {
+          const about = v.about ?? "";
+          expect(about, `${index} ${f}`).toContain(w.dearestPublisher);
+          expect(about, `${index} ${f}`).not.toMatch(/לפי הכללים של (MSCI|S&P)/);
+        }
+        const rules = (d.rulesUsed ?? []).map((r) => r.id);
+        for (const rule of ["TXF-59", "ETF-126"]) expect(rules, `${index} ${f}`).toContain(rule);
+        // its "~" of two ends is held open by no publisher's rule
+        expect((cost.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ruleId] : [])), `${index} ${f}`).toEqual(["TXF-53"]);
+      }
+    }
+    const said = costOf(pairOf("msci", "ie-net"));
+    const d = must(inputsOf(said)[w.netDeduction], "MSCI's deduction");
+    expect(d.about ?? "").not.toContain(w.dearestPublisher);
+    expect((d.rulesUsed ?? []).map((r) => r.id)).not.toContain("ETF-126");
+    expect((said.labels ?? []).flatMap((l) => (l.code === "cautious" && l.ends?.why === "net-region" ? [l.ruleId] : []))).toEqual(["TXF-59"]);
+  });
+  it("a US fund that keeps its income, against the net version: counted at a publisher's reading where it is not said, its tax and gap together, as where it is said", () => {
+    for (const index of ["unsaid", "other", "msci", "sp"] as const) {
+      const fundId = `custom-fund-${INDICES[index].id}-us-net`;
+      const b = beyondFeesOf(DATA, must(DATA.funds.find((x) => x.id === fundId), fundId));
+      expect(b.kind, index).toBe("together");
+    }
+    // with no gap, or against gross, it is not counted beside its gap, whatever the publisher (TXF-50, F-133 (c))
+    for (const index of ["unsaid", "msci"] as const) expect(inputsOf(pairOf(index, "ie-gross").fund)[w.insideTax], index).toBeUndefined();
   });
 });
 

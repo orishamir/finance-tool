@@ -20,11 +20,7 @@ const places: AddedPlace[] = [
   ...(["uk", "ch", "fr", "de", "nl", "jp", "ca"] as const).map((country) => ({ country })),
 ];
 
-/**
- * A fund on the added index: its country, how it follows the index, what it does with its income, whether it says it measures against the
- * net version. A US fund that keeps its income is left out: with no deduction known it is not counted, for its own reasons (F-107, TXF-50),
- * and only years against a net index whose deduction is known count it (F-133 (b)).
- */
+/** A fund on the added index: its country, how it follows the index, what it does with its income, whether it says it measures against the net version. */
 const fund = fc
   .record({
     domicile: fc.constantFrom("IE", "LU", "US", "IL", "DE"),
@@ -32,7 +28,6 @@ const fund = fc
     distribution: fc.constantFrom("accumulating" as const, "distributing" as const),
     tracksNet: fc.boolean(),
   })
-  .filter((f) => !(f.domicile === "US" && f.distribution !== "distributing"))
   .map((f) => ({ ...f, withholding: null, publishedGap: false, typed: true }));
 
 /** Its years or gap: none, against the net version or not sure of it (`net`), or against the gross version, F-92 (b)'s shortfall. */

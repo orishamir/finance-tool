@@ -2,7 +2,7 @@
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
-import type { CautiousWay, ChangeKind, CompanyCountry, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, RefusedClaim, TaxIndexStatement } from "@finance-tool/engine";
+import type { CautiousWay, ChangeKind, CompanyCountry, CountryTaxName, FlagForm, IndexPublisher, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, RefusedClaim, TaxIndexStatement } from "@finance-tool/engine";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { IndexLacks, IndexRegion, PublisherAnswer } from "./lib/index-region";
 import type { NetReadingWhy } from "./lib/labels";
@@ -66,16 +66,29 @@ const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
 /**
- * Where a US fund that keeps its income is counted on an index the person added: only through a gap entered against the index's gross
- * version, which holds whatever tax the fund bore (F-133 (c)); else not, for its own reasons (F-107, TXF-50).
+ * Where a US fund that keeps its income is counted on an index the person added, without a gap not, for its own reasons (F-107, TXF-50):
+ * through a gap entered against either version, or not sure of it. Against the gross version it holds whatever tax the fund bore (F-133
+ * (c)); against the net version, its publisher said (`said`), it is the fund's whole cost beyond its fees by that publisher's deduction
+ * (F-133 (b), (e)); with the publisher not said, by the reading of the publisher that deducts most, which never charges it less than its
+ * lag alone (F-133 (e)).
  */
-const usKeepsCounted = "בקרן רשומה בארה״ב שלא מחלקת הוא ייכלל רק אם תזינו לה הפרש עקיבה מול גרסת הברוטו של המדד.";
+const usKeepsCounted = (said: boolean): string =>
+  `בקרן רשומה בארה״ב שלא מחלקת הוא ייכלל רק אם תזינו לה הפרש עקיבה.${said ? "" : " אם הפרש העקיבה נמדד מול גרסת הנטו, או שלא בטוחים, החישוב לוקח את הניכוי של המפרסם שמנכה הכי הרבה, כי לא אמרתם מי מפרסם את המדד."}`;
 
 /**
  * The index provider whose own rule a net version's deduction is, before the sentence that says it (D30: an institution's rule is said only
  * in a sentence that names it; labels.ts `netRuleProvider`); nothing where the rule is general.
  */
 const netByProvider = (provider: string | null): string => (provider ? `לפי ${provider}, ` : "");
+
+/**
+ * What a publisher's net version deducts, in the net labels' words (method F-133 (e)): S&P Dow Jones Indices' deducts on regular cash
+ * dividends (ETF-126); MSCI's on each dividend at the company country's rate with no treaty (TXF-59).
+ */
+const netDeducts: Record<IndexPublisher, string> = {
+  msci: "גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.",
+  "sp-dji": "גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.",
+};
 
 /** Why the site reads a swap fund with no years as paying its net index (labels.ts `NetReadingWhy`, F-133 (a)), in the reading's label. */
 const netReadingBecause: Record<NetReadingWhy, string> = {
@@ -4699,8 +4712,8 @@ export const invest = {
     },
     /** Where the tax inside the index's funds stands, under the list in full and in a phone's bar in short. */
     status: {
-      range: { full: `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח. ${usKeepsCounted}`, short: "אפשר להוסיף קרנות · כטווח" },
-      counted: { full: `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל. ${usKeepsCounted}`, short: "אפשר להוסיף קרנות" },
+      range: { full: (said: boolean) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח. ${usKeepsCounted(said)}`, short: "אפשר להוסיף קרנות · כטווח" },
+      counted: { full: (said: boolean) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל. ${usKeepsCounted(said)}`, short: "אפשר להוסיף קרנות" },
       notCounted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל.", short: "אפשר להוסיף קרנות · בלי המס" },
       missing: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל עד שיושלם מה שחסר.", short: "אפשר להוסיף קרנות · בלי המס" },
     },
@@ -5188,7 +5201,7 @@ export const invest = {
      */
     gapWhere: {
       about: "הפרש עקיבה",
-      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול, ולכן החישוב לא סופר את שניהם יחד. מול גרסת הנטו של מדד שהאתר יודע כמה היא מנכה מהדיבידנדים, החישוב מוסיף לפיגור גם את הניכוי הזה, פחות המס שהקרן עצמה משלמת עליהם. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
+      text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול, ולכן החישוב לא סופר את שניהם יחד. מול גרסת הנטו של מדד שהאתר יודע כמה היא מנכה מהדיבידנדים, החישוב מוסיף לפיגור את הניכוי הזה. התוצאה היא כל מה שהקרן עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה, ותוצאה מתחת לאפס נספרת כאפס. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
     },
     /**
      * The same "?" on a hedged fund, which is asked its returns against the plain index only (custom-entries.ts `gapFormsFor`): its published
@@ -5525,6 +5538,11 @@ export const invest = {
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
       netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
       netDeductionRegionAbout: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה, אם כל החברות במדינה שממנה מנכים הכי הרבה`,
+      /**
+       * F-133 (e): whose rules the deduction is read by where the person did not say who publishes the index they added, in place of a
+       * provider's name: the publisher among those the site reads whose reading deducts most, named as that and not as either one's rule.
+       */
+      dearestPublisher: "המפרסם שמנכה הכי הרבה מבין \u2068MSCI\u2069 ו־\u2068S&P Dow Jones Indices\u2069",
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
@@ -6060,32 +6078,32 @@ export const invest = {
     /**
      * A collected swap fund with no years whose own document names the net index (F-133 (a)), the document linked under the card's rules.
      * Its words, and those of the net labels below, are by what of the index the case's parts are (labels.ts `LabelScope`): a part of it
-     * (MSCI World, ACWI), whose net index's deduction outside that part is not counted, or the whole (the S&P 500, of US companies alone).
-     * The whole index's words are S&P's net rule's: it deducts on regular cash dividends only, not special ones (ETF-126). Each names the
-     * index provider whose rule the deduction is (`netByProvider`). A treaty or a relief can only lower the company country's own rate
+     * (MSCI World, ACWI), whose net index's deduction outside that part is not counted, or the whole (the S&P 500, of US companies alone, or
+     * an index the person added); and by whose net rule the deduction is (`netDeducts`): S&P's deducts on regular cash dividends (ETF-126),
+     * MSCI's on each dividend. Each names the index provider whose rule the deduction is (`netByProvider`). A treaty or a relief can only lower the company country's own rate
      * (TXF-53), and whether the swap passes on less is open (ETF-53, ETF OQ28), so the cost can be lower.
      */
     "tax-fund-dividend-net": {
       text: "העסקה משלמת מדד נטו",
       explain: {
-        part: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי המסמכים שלה היא מודדת את עצמה מול גרסת הנטו של המדד. ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
-        whole: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי המסמכים שלה היא מודדת את עצמה מול גרסת הנטו של המדד. ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
+        part: (provider: string | null, publisher: IndexPublisher) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי המסמכים שלה היא מודדת את עצמה מול גרסת הנטו של המדד. ${netByProvider(provider)}${netDeducts[publisher]} החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
+        whole: (provider: string | null, publisher: IndexPublisher) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי המסמכים שלה היא מודדת את עצמה מול גרסת הנטו של המדד. ${netByProvider(provider)}${netDeducts[publisher]} החישוב כולל את הניכוי הזה. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
       },
     },
     /** A swap fund the person typed with no gap, whose net index is their answer (F-133 (a)), as a collected fund's own document says it. */
     "tax-fund-dividend-net-entered": {
       text: "העסקה משלמת מדד נטו: לפי מה שהזנתם",
       explain: {
-        part: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
-        whole: (provider: string | null) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. החישוב כולל את הניכוי הזה. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
+        part: (provider: string | null, publisher: IndexPublisher) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. ${netByProvider(provider)}${netDeducts[publisher]} החישוב כולל את הניכוי הזה על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
+        whole: (provider: string | null, publisher: IndexPublisher) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן לא מחזיקה את מניות המדד: היא עוקבת אחריו בעסקת החלף, ולפי מה שהזנתם היא נמדדת מול גרסת הנטו שלו. ${netByProvider(provider)}${netDeducts[publisher]} החישוב כולל את הניכוי הזה. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
       },
     },
     /** A swap fund with no years on an index with a known net deduction, read as paying the net index (F-133 (a)): the site's reading, and why (`netReadingBecause`). */
     "tax-fund-dividend-net-reading": {
       text: "העסקה משלמת מדד נטו: לפי קריאת האתר",
       explain: {
-        part: (provider: string | null, why: NetReadingWhy) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה משלמת נקבע בתנאים שלה. ${netReadingBecause[why]} ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. האתר לא מצא בכללים שקרא שעסקה כזו משלמת את גרסת הברוטו, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
-        whole: (provider: string | null, why: NetReadingWhy) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה משלמת נקבע בתנאים שלה. ${netReadingBecause[why]} ${netByProvider(provider)}גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה. האתר לא מצא בכללים שקרא שעסקה כזו משלמת את גרסת הברוטו, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
+        part: (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה משלמת נקבע בתנאים שלה. ${netReadingBecause[why]} ${netByProvider(provider)}${netDeducts[publisher]} האתר לא מצא בכללים שקרא שעסקה כזו משלמת את גרסת הברוטו, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו על החלק האמריקני של המדד. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן. מצד שני, מה שגרסת הנטו מנכה מהחברות מחוץ לארה״ב לא נכלל, ולכן היא יכולה גם להיות גבוהה ממה שמוצג כאן.`,
+        whole: (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים לא מגיע לקרן, והחישוב סופר אותו כעלות שלה. הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה משלמת נקבע בתנאים שלה. ${netReadingBecause[why]} ${netByProvider(provider)}${netDeducts[publisher]} האתר לא מצא בכללים שקרא שעסקה כזו משלמת את גרסת הברוטו, ולכן זו קריאה של האתר: החישוב כולל את הניכוי של גרסת הנטו. אמנה או הקלה בחוק של מדינת החברה יכולות רק להוריד את המס הזה, ולכן אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן.`,
       },
     },
     /** A fund whose inside tax has two ends: the list shows the cautious end, its "?" and receipt both, and why there are two (method F-107). */

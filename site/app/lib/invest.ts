@@ -1308,7 +1308,8 @@ export function beyondFeesOf(bundle: GapBundle, rec: FundRecord): BeyondFees {
  * beyond its fees, `max(0, s + D)`, the fund's tax and gap together, with the deduction as a figure of its own; null where the fund's case
  * has no such years. Where `D` has two ends (an added index's region, F-133 (e)), so has the cost, its value the high end and its cautious
  * label both ends (`label`), as the run ranks it (`fundOf`). An added index whose publisher is not said, charged at a publisher's reading
- * (F-133 (e), `netYearsCase`), is that publisher's figure, with the doubt of a publisher not said where the readings compared differ.
+ * (F-133 (e), `netYearsCase`), is that publisher's figure, said as the dearest publisher's reading and resting on every publisher's rule
+ * it compared, with the doubt of a publisher not said where the readings compared differ.
  */
 function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs: Record<string, SiteValue>; rules: { id: string; strength: Strength }[]; provider: string | null; labels: Label[] } | null {
   const { exposure, dividends } = indexDividendsOf(bundle, rec);
@@ -1319,22 +1320,25 @@ function raisedGap(bundle: GapBundle, rec: FundRecord): { value: number; inputs:
   const c = at?.tax;
   if (!at || !c?.net) return null;
   const w = copy.pair.fundInputs;
-  const netRule = c.net.rule;
+  // an added index whose publisher is not said is charged its dearest publisher's reading, named as that and not as one publisher's rule:
+  // its ends are read through its own case, which compares every publisher's (F-133 (e))
+  const unsaid = k.kind === "counted" && k.tax.basis.kind === "publisher-not-said" ? k.tax : null;
+  const charged = unsaid ?? c;
   // D on the index's parts at its provider's rates, and the cost at each of its ends
   const net = ruleRates(bundle);
-  const ends = insideTaxEnds(c, net.rate);
+  const ends = insideTaxEnds(charged, net.rate);
   for (const id of ends.cites) net.cite(id);
   const deduction = ends.deduction;
   const cost = ends.gap;
   if (!deduction || !cost) throw new Error(`F-133: ${rec.id} has years against a net index and no deduction was read`);
   const parts = partInputs(exposure, c);
-  const provider = netRuleProvider(bundle.rules, netRule);
+  const provider = unsaid ? w.dearestPublisher : netRuleProvider(bundle.rules, c.net.rule);
   const us = c.parts.every((p) => p.countries.length === 1 && p.countries[0] === "us");
   const two = deduction.low !== deduction.high;
   const inputs: Record<string, SiteValue> = {
     [w.netDeduction]: computed(Math.round(deduction.high * 100 * 1e6) / 1e6, "pct_per_year", "F-133", { ...net.read, ...parts }, { today: bundle.today, rules: net.rules, about: two ? w.netDeductionRegionAbout(provider) : w.netDeductionAbout(provider, us) }),
   };
-  const label = insideTaxEndsLabel(c, ends, rulesRate(bundle));
+  const label = insideTaxEndsLabel(charged, ends, rulesRate(bundle));
   const labels: Label[] = [...(label && ends.open ? [{ code: "cautious" as const, ruleId: ends.open.rule, ends: label }] : []), ...(at.publisherDoubt ? [publisherNotSaid] : [])];
   return { value: cost.high, inputs, rules: net.rules, provider, labels };
 }

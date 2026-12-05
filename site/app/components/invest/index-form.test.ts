@@ -396,6 +396,20 @@ describe("saving the form", () => {
     expect("publisher" in other.index).toBe(false);
   });
 
+  it("says where a US fund that keeps its income is counted by whether the publisher is said: with any gap, and with it not said, at the dearest publisher's reading against the net version (F-133 (e))", () => {
+    const status = copy.indexForm.status.range.full;
+    const said = status(true);
+    const unsaid = status(false);
+    // a gap against either version, or not sure of it, counts it either way: never "only against the gross version"
+    for (const words of [said, unsaid]) expect(words).not.toContain("גרסת הברוטו");
+    expect(unsaid.startsWith(said.slice(0, -1))).toBe(true);
+    expect(unsaid.length).toBeGreaterThan(said.length);
+    const panel = (publisher?: "msci" | "sp-dji" | "other") =>
+      renderToString(createElement(IndexPanel, { headId: "h", index: { id: "custom-eu", name: "x", added: t, ...europe, ...(publisher ? { publisher } : {}) }, customs: [], data: bundle, fundsOn: 0, writable: true, onSave: () => undefined, onCancel: () => undefined }));
+    for (const publisher of ["msci", "sp-dji"] as const) expect(panel(publisher), publisher).toContain(said);
+    for (const publisher of ["other", undefined] as const) expect(panel(publisher), String(publisher)).toContain(unsaid);
+  });
+
   it("an edit that clears the yield or the place leaves them out; a place with no rule keeps no yield", () => {
     const r = indexSaveOf(draft({ region: null, yieldPct: null }), saved, [saved], bundle, t);
     if (r.kind !== "save") throw new Error(r.kind);

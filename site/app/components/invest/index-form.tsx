@@ -245,13 +245,16 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   };
 
   const words = reach ? c.status[reach.standing] : null;
+  // where a US fund that keeps its income is counted depends on whether the index's publisher is said (F-133 (e))
+  const said = publisher !== null && publisher !== "other";
+  const full = words ? (typeof words.full === "function" ? words.full(said) : words.full) : null;
   const side = reach && words && (
     <>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{c.reach.title}</p>
         <NeedList items={reach.items.map(needOf)} />
       </div>
-      <p className="text-sm">{words.full}</p>
+      <p className="text-sm">{full}</p>
     </>
   );
   const actions = (saveIn: "here" | "bar") => (

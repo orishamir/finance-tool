@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { FundRecord } from "@finance-tool/schema";
-import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf } from "@finance-tool/engine";
+import { INDEX_VERSIONS_RULE, comparedYears, taxIndexStatementOf, type IndexPublisher } from "@finance-tool/engine";
 import { loadRules } from "./data.server";
 import { loadExposures, loadFunds } from "./instruments.server";
 import { indexSeenBy, knownIndices, rulesRate, type IndexRef } from "./invest";
@@ -229,32 +229,39 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       const netRule = i.exposure?.net_deduction_rule;
       expect(labelRules(shown), f.id).toContain(netRule);
       // the provider the index's rule record names (D30): S&P Dow Jones Indices on the S&P 500, MSCI on MSCI World and ACWI
-      const provider = listBundle.rules.find((r) => r.id === netRule)?.scope_institutions?.[0]?.name_he;
+      const institution = listBundle.rules.find((r) => r.id === netRule)?.scope_institutions?.[0];
+      const provider = institution?.name_he;
       if (!provider) throw new Error(`${netRule}, ${i.id}'s net rule, names its index provider`);
       expect(shown.explain, f.id).toContain(`לפי ${provider}, גרסת הנטו`);
-      // on the S&P 500, of US companies alone, nothing the net index deducts is outside what is counted; on MSCI World and ACWI it is
-      const words = copy.labels[id].explain as Record<"whole" | "part", (provider: string | null, why: NetReadingWhy) => string>;
-      expect(shown.explain, f.id).toBe(words[scopeOf(i)](provider, netReadingWhy(f)));
+      // on the S&P 500, of US companies alone, nothing the net index deducts is outside what is counted; on MSCI World and ACWI it is; the
+      // words of what the net version deducts are the provider's own, by the institution its rule record names
+      const words = copy.labels[id].explain as Record<"whole" | "part", (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => string>;
+      expect(shown.explain, f.id).toBe(words[scopeOf(i)](provider, institution.id as IndexPublisher, netReadingWhy(f)));
       // only a fund whose own document names the net index says "by its documents", and that document opens under the rules
       expect(!!labelDoc(shown), f.id).toBe(id === "tax-fund-dividend-net");
       seen.add(`${id} ${scopeOf(i)}`);
     }
     expect([...seen].some((x) => x.endsWith(" whole")) && [...seen].some((x) => x.endsWith(" part"))).toBe(true);
-    // S&P's net version deducts on regular cash dividends only (ETF-126): the whole index's words say so, MSCI's part words do not
+    // S&P's net version deducts on regular cash dividends only (ETF-126): its words say so, on the whole index and on a part alike, and
+    // MSCI's, on an index the person added as on MSCI World and ACWI, do not
     const whys: NetReadingWhy[] = ["no-document", "not-said", "said-gross"];
     for (const id of ["tax-fund-dividend-net", "tax-fund-dividend-net-reading", "tax-fund-dividend-net-entered"] as const) {
-      const said = copy.labels[id].explain as Record<"whole" | "part", (provider: string | null, why: NetReadingWhy) => string>;
-      for (const words of whys.map((why) => ({ whole: said.whole(null, why), part: said.part(null, why) }))) {
-      // with a general rule, or none (the kit's gallery), the words name no provider
-      for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
-      // a treaty or a relief can only lower the company country's own rate (TXF-53), so a swap that deducts less leaves a lower cost
-      for (const w of Object.values(words)) expect(w, id).toContain("אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן");
-      expect(words.whole, id).toContain("מכל דיבידנד רגיל");
-      expect(words.part, id).not.toContain("רגיל");
-      expect(words.whole, id).not.toContain("מחוץ לארה״ב");
-      expect(words.part, id).toContain("מחוץ לארה״ב");
-      // a label names no company (D30): what a company's document says is that company's
-      for (const w of Object.values(words)) expect(w, id).not.toMatch(/Invesco|אי\.בי\.אי|קסם|MTF|מור /);
+      const said = copy.labels[id].explain as Record<"whole" | "part", (provider: string | null, publisher: IndexPublisher, why: NetReadingWhy) => string>;
+      for (const publisher of ["msci", "sp-dji"] as const) {
+        for (const words of whys.map((why) => ({ whole: said.whole(null, publisher, why), part: said.part(null, publisher, why) }))) {
+          // with a general rule, or none (the kit's gallery), the words name no provider
+          for (const w of Object.values(words)) expect(w, id).not.toMatch(/MSCI|S&P (?!500)/);
+          // a treaty or a relief can only lower the company country's own rate (TXF-53), so a swap that deducts less leaves a lower cost
+          for (const w of Object.values(words)) expect(w, id).toContain("אם העסקה מנכה פחות, העלות של הקרן נמוכה ממה שמוצג כאן");
+          for (const w of Object.values(words)) {
+            if (publisher === "sp-dji") expect(w, `${id} ${publisher}`).toContain("מכל דיבידנד רגיל");
+            else expect(w, `${id} ${publisher}`).not.toContain("רגיל");
+          }
+          expect(words.whole, id).not.toContain("מחוץ לארה״ב");
+          expect(words.part, id).toContain("מחוץ לארה״ב");
+          // a label names no company (D30): what a company's document says is that company's
+          for (const w of Object.values(words)) expect(w, id).not.toMatch(/Invesco|אי\.בי\.אי|קסם|MTF|מור /);
+        }
       }
     }
     expect(Object.keys(labelDefs).filter((id) => labelDefs[id as keyof typeof labelDefs].ofNetIndex).sort()).toEqual(["tax-fund-dividend-net", "tax-fund-dividend-net-entered", "tax-fund-dividend-net-reading"]);
