@@ -8,10 +8,10 @@ import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, ty
 import { Pencil } from "lucide-react";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, answered, asksCountry, feesTyped, boughtInAt, BUY_ABROAD, isIncomplete, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, grossCounts, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type IncompleteFund, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
+import { addedIndexCurrency, answered, asksCountry, feesTyped, boughtInAt, BUY_ABROAD, isIncomplete, BUY_IN_ISRAEL, countryChoicesAt, COUNTRIES, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundErrors, fundFromDraft, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, grossAsked, indexReadsGross, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_RETURN_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type IncompleteFund, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion, type PerYear } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, rangeOfIndex, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import { placeBearsNothing, type FundCountry, type RateOf } from "@finance-tool/engine";
-import { indexLacks, readsGrossReturn, type IndexLacks } from "../../lib/index-region";
+import { indexLacks, type IndexFacts, type IndexLacks } from "../../lib/index-region";
 import { addedIndexAs, addedIndexGroups, bearsNothingIn, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
@@ -624,12 +624,12 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
   const save = (again: boolean) => {
     const d = now.current;
     // a gap with a problem holds the save as a wrong field does, and the way goes to it, so nothing typed there drops out unseen
-    const gap = gapProblemOf(d, today);
+    const gap = gapProblemOf(d, today, index.custom);
     const e: EntryError[] = [...fundErrors(d, others, fund?.id ?? null), ...(gap ? ["gap" as const] : [])];
     setErrors(e);
     if (gap) goToQuestion(`${ids}-gap`);
     if (e.length > 0 || isInvalid(form.current) || !answered(d)) return;
-    const f = fundFromDraft(d, fund?.id ?? newFundId(), fund?.indexId ?? index.id, isoToday(), fund);
+    const f = fundFromDraft(d, fund?.id ?? newFundId(), fund?.indexId ?? index.id, isoToday(), fund, index.custom);
     onSave(f, again ? { buyAt: d.buyAt, country: d.country } : null);
   };
   const actions = (saveIn: "here" | "bar") => <Actions entry={!!fund} name={fund?.name ?? ""} writable={writable} saveIn={saveIn} onSave={() => save(false)} again={{ label: c.saveAnother, onClick: () => save(true) }} onCancel={onCancel} onRemove={() => fund && onRemove(fund.id)} />;
@@ -887,7 +887,7 @@ function FundQuestions({ ids, draft, set, setMany, index, errors, today, priceOn
           <ChoiceChips ids={TRACKINGS} labels={c.trackingNames} value={draft.tracking} onChange={(v: FundTracking) => set("tracking", v)} ariaLabel={c.ask.tracking} wrap />
         </Question>
         <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
-        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} grossOn={!!index.custom && readsGrossReturn(index.custom)} />
+        <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} index={index.custom} />
         {asksHedge(index) && (
           <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={held("hedged-none")}>
             <ChoiceChips
@@ -923,20 +923,21 @@ function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft
 /**
  * F-92 (a): the fund's gap to its index, as its own document prints it: the tracking difference itself, the fund's and its index's returns
  * over one period, or the two returns year by year; a hedged fund's from its returns against the plain index only (`gapFormsFor`). On an
- * index the person added with a region (`grossOn`, `readsGrossReturn`), returns against the net version also ask the index's gross return
- * over the same years (F-133 (f), `grossCounts`), with a "?" on what it is and where to find it, and the gap's own "?" says the returns are
- * the way to it. What holds a save shows under it (`gapProblemOf`): returns beyond the site's bound, a year named twice and a gross return
- * below the net one as they are typed, returns typed in part, and a gross return in some years only, once a save was held for them
+ * index the person added with a region (`indexReadsGross`), returns against the net version also ask the index's gross return over the same
+ * years (F-133 (f), `grossAsked`, the one predicate the save and its check read too), with a "?" on what it is and where to find it, and the
+ * gap's own "?" says the returns are the way to it. What holds a save shows under it (`gapProblemOf`): returns beyond the site's bound, a
+ * year named twice, a gross return below the net one and a deduction beyond the site's bound as they are typed, returns typed in part, and a
+ * gross return in some years only, once a save was held for them
  * (`held`), since a row is typed one box at a time. One-off: the gap's three forms are this question's own, each built from kit fields.
  */
-function GapQuestion({ id, draft, set, today, held, grossOn }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean; grossOn: boolean }) {
+function GapQuestion({ id, draft, set, today, held, index }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean; index: IndexFacts | null }) {
   const w = c.fields;
   const r = draft.gapReturns;
   const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
   const form = gapFormOf(draft);
-  const problem = gapProblemOf(draft, today);
-  const gross = grossOn && grossCounts(draft);
-  const where = grossOn ? { about: c.gapWhere.about, text: `${c.gapWhere.text} ${c.gapGrossWay}` } : c.gapWhere;
+  const problem = gapProblemOf(draft, today, index);
+  const gross = grossAsked(draft, index);
+  const where = index && indexReadsGross(index) ? { about: c.gapWhere.about, text: `${c.gapWhere.text} ${c.gapGrossWay}` } : c.gapWhere;
   return (
     <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75"]) : asked(c.gapFormAsk, where, ["ETF-08", "ETF-09"])}>
       <div className="flex flex-col gap-3">
@@ -948,19 +949,26 @@ function GapQuestion({ id, draft, set, today, held, grossOn }: { id: string; dra
               <NumberField label={w.gapFund} unit="pct" value={r.fund} isEntered={r.fund !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("fund", n)} onReset={() => setReturn("fund", null)} signed optional />
               <NumberField label={w.gapIndex} unit="pct" value={r.index} isEntered={r.index !== null} validate={periodReturnCheck} onCommit={(n) => setReturn("index", n)} onReset={() => setReturn("index", null)} signed optional />
               <NumberField label={w.gapYears} unit="years" value={r.years} isEntered={r.years !== null} validate={periodYearsCheck} onCommit={(n) => setReturn("years", n)} onReset={() => setReturn("years", null)} inputMode="decimal" optional />
-              {gross && <NumberField label={w.gapGross} mark={whereMark(c.where.gross, ["ETF-49"])} unit="pct" value={r.gross ?? null} isEntered={r.gross !== null && r.gross !== undefined} validate={periodReturnCheck} onCommit={(n) => setReturn("gross", n)} onReset={() => setReturn("gross", null)} signed optional />}
+              {gross && <NumberField label={w.gapGross} mark={whereMark(c.where.gross, GROSS_RULES)} unit="pct" value={r.gross ?? null} isEntered={r.gross !== null && r.gross !== undefined} validate={periodReturnCheck} onCommit={(n) => setReturn("gross", n)} onReset={() => setReturn("gross", null)} signed optional />}
             </div>
           </div>
         )}
         {form === "years" && <GapRows rows={draft.gapRows} onChange={(rows) => set("gapRows", rows)} today={today} gross={gross} />}
         {problem === "beyond" && <p className="text-xs text-destructive">{c.gapBeyond}</p>}
         {problem === "gross-below" && <p className="text-xs text-destructive">{c.gapGrossBelow}</p>}
+        {problem === "gross-beyond" && <p className="text-xs text-destructive">{c.gapGrossBeyond}</p>}
         {problem === "partial" && held && form !== "difference" && <p className="text-xs text-destructive">{c.gapPartial[form]}</p>}
         {problem === "gross-partial" && held && <p className="text-xs text-destructive">{c.gapGrossPartial}</p>}
       </div>
     </Question>
   );
 }
+
+/**
+ * The rule the gross return's "?" rests on as a whole: a net version reinvests after a deduction its provider sets, so gross less net is
+ * that deduction (ETF-53). Its sentence on MSCI's factsheet opens MSCI's own rule beside it, inside the text (copy `where.gross`, ETF-49).
+ */
+const GROSS_RULES = ["ETF-53"] as const;
 
 /** `keys` with new keys after it, none taken, up to `count`. */
 function withKeys(keys: readonly number[], count: number): readonly number[] {
@@ -1000,7 +1008,7 @@ function GapRows({ rows, onChange, today, gross }: { rows: readonly DraftGapRow[
           <SelectField label={w.gapRowYear} options={years} value={row.year === null ? null : String(row.year)} onChange={(y) => setRow(k, { ...row, year: y === null ? null : Number(y) })} none={c.gapRowYearNone} wide />
           <NumberField label={w.gapRowFundShort} unit="pct" value={row.fund} isEntered={row.fund !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, fund: n })} onReset={() => setRow(k, { ...row, fund: null })} signed optional />
           <NumberField label={w.gapRowIndexShort} unit="pct" value={row.index} isEntered={row.index !== null} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, index: n })} onReset={() => setRow(k, { ...row, index: null })} signed optional />
-          {gross && <NumberField label={w.gapRowGrossShort} {...(k === 0 ? { mark: whereMark(c.where.gross, ["ETF-49"]) } : {})} unit="pct" value={row.gross ?? null} isEntered={row.gross !== null && row.gross !== undefined} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, gross: n })} onReset={() => setRow(k, { ...row, gross: null })} signed optional />}
+          {gross && <NumberField label={w.gapRowGrossShort} {...(k === 0 ? { mark: whereMark(c.where.gross, GROSS_RULES) } : {})} unit="pct" value={row.gross ?? null} isEntered={row.gross !== null && row.gross !== undefined} validate={periodReturnCheck} onCommit={(n) => setRow(k, { ...row, gross: n })} onReset={() => setRow(k, { ...row, gross: null })} signed optional />}
           {rows.length > 1 ? <RemoveButton label={c.gapRowRemove} tabIndex={0} onRemove={() => remove(k)} /> : <span />}
         </div>
       ))}

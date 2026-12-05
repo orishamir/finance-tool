@@ -111,13 +111,3 @@ export function dividendsOfTyped(facts: IndexFacts): AddedDividends | undefined 
   const p = facts.publisher;
   return place && typeof y === "number" ? { source: "added", place, yield: y / 100, ...(p && p !== "other" ? { publisher: p } : {}) } : undefined;
 }
-
-/**
- * F-133 (f): whether a fund's gap against the net version of this index can carry the index's gross return beside its net returns: an
- * index with a region whose dividends the engine reads (`dividendsOfTyped`), the one place it reads what the net version took off in place
- * of the publisher's deduction over the region's countries.
- */
-export function readsGrossReturn(facts: IndexFacts): boolean {
-  const d = dividendsOfTyped(facts);
-  return !!d && "region" in d.place;
-}

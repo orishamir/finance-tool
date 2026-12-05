@@ -65,15 +65,19 @@ const regionRates = (refused: RefusedClaim): string =>
 const insideTaxLine = (parts: InsideTaxParts): string =>
   `${parts === "part" ? "המס על הדיבידנדים של המניות האמריקניות בתוך הקרן" : "המס על הדיבידנדים בתוך הקרן"} ${parts === "region" ? "יכול להיות שונה מזה שבחישוב." : "יכול להיות נמוך יותר, ויישאר לכם יותר."}`;
 
+/** What the index form's status line reads of an added index: whether its publisher is said (F-133 (e)), and whether it reads the index's gross return (F-133 (f)). */
+export type IndexStatusOn = { said: boolean; readsGross: boolean };
+
 /**
  * Where a US fund that keeps its income is counted on an index the person added, without a gap not, for its own reasons (F-107, TXF-50):
  * through a gap entered against either version, or not sure of it. Against the gross version it holds whatever tax the fund bore (F-133
  * (c)); against the net version, its publisher said (`said`), it is the fund's whole cost beyond its fees by that publisher's deduction
  * (F-133 (b), (e)); with the publisher not said, by the reading of the publisher that deducts most, which never charges it less than its
- * lag alone (F-133 (e)).
+ * lag alone (F-133 (e)), and on an index with a region (`readsGross`) the index's gross return entered beside the returns takes the place
+ * of that deduction (F-133 (f)).
  */
-const usKeepsCounted = (said: boolean): string =>
-  `בקרן רשומה בארה״ב שלא מחלקת הוא ייכלל רק אם תזינו לה הפרש עקיבה.${said ? "" : " אם הפרש העקיבה נמדד מול גרסת הנטו, או שלא בטוחים, החישוב לוקח את הניכוי של המפרסם שמנכה הכי הרבה, כי לא אמרתם מי מפרסם את המדד."}`;
+const usKeepsCounted = ({ said, readsGross }: IndexStatusOn): string =>
+  `בקרן רשומה בארה״ב שלא מחלקת הוא ייכלל רק אם תזינו לה הפרש עקיבה.${said ? "" : " אם הפרש העקיבה נמדד מול גרסת הנטו, או שלא בטוחים, החישוב לוקח את הניכוי של המפרסם שמנכה הכי הרבה, כי לא אמרתם מי מפרסם את המדד."}${!said && readsGross ? " אם הקרן נמדדת מול גרסת הנטו ותזינו לצד התשואות שלה גם את תשואת הברוטו של המדד, מה שגרסת הנטו הורידה לפי התשואות האלה בא במקום הניכוי הזה." : ""}`;
 
 /**
  * The index provider whose own rule a net version's deduction is, before the sentence that says it (D30: an institution's rule is said only
@@ -4708,12 +4712,12 @@ export const invest = {
       needPlace: "איפה החברות במדד",
       needNote: "עד שיוזן, המס בתוך הקרנות על המדד לא נכלל.",
     },
-    /** Where the tax inside the index's funds stands, under the list in full and in a phone's bar in short. */
+    /** Where the tax inside the index's funds stands, under the list in full, by what the form reads of the index (`IndexStatusOn`), and in a phone's bar in short. */
     status: {
-      range: { full: (said: boolean) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח. ${usKeepsCounted(said)}`, short: "אפשר להוסיף קרנות · כטווח" },
-      counted: { full: (said: boolean) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל. ${usKeepsCounted(said)}`, short: "אפשר להוסיף קרנות" },
-      notCounted: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל.", short: "אפשר להוסיף קרנות · בלי המס" },
-      missing: { full: "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל עד שיושלם מה שחסר.", short: "אפשר להוסיף קרנות · בלי המס" },
+      range: { full: (on: IndexStatusOn) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל כטווח. ${usKeepsCounted(on)}`, short: "אפשר להוסיף קרנות · כטווח" },
+      counted: { full: (on: IndexStatusOn) => `אפשר להוסיף קרנות. המס בתוך קרן שמחזיקה את המניות ייכלל. ${usKeepsCounted(on)}`, short: "אפשר להוסיף קרנות" },
+      notCounted: { full: (_on: IndexStatusOn) => "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל.", short: "אפשר להוסיף קרנות · בלי המס" },
+      missing: { full: (_on: IndexStatusOn) => "אפשר להוסיף קרנות. המס בתוך הקרנות לא ייכלל עד שיושלם מה שחסר.", short: "אפשר להוסיף קרנות · בלי המס" },
     },
     saveAndFund: "שמירה והוספת קרן על המדד",
     saveOnly: "שמירת המדד בלבד",
@@ -5186,11 +5190,14 @@ export const invest = {
       hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
       /**
        * F-133 (f), the index's gross return beside the net returns of a fund's gap, on an index the person added with a region: what it is (the
-       * gross total return, A-01: every regular dividend reinvested before any tax withheld on it, MSCI's Gross Daily Total Return, ETF-49),
-       * what it does (gross less net is what the net version took off in those years, in place of the dearest country of the region), and
-       * where the provider prints it (MSCI's index page, over 1, 3, 5 and 10 years, method F-133 (f)).
+       * gross total return, A-01: every regular dividend reinvested before any tax withheld on it), in the currency and years of the net return
+       * typed; what it does (a net version reinvests after a deduction its provider sets, ETF-53, so gross less net is what it took off in those
+       * years, in place of the deduction the site reads from the index's countries); and where the provider prints it: MSCI's factsheet, each
+       * calendar year's gross return, and its 3-, 5- and 10-year ones annualized, not the whole period's (ETF-49, opened by its chip inside the
+       * text beside the sentences that name MSCI), so the yearly form takes its table's figures as printed and the period form not its
+       * annualized ones (method F-133 (f), F-92 (a)).
        */
-      gross: { about: "תשואת המדד בגרסת הברוטו", text: "התשואה של המדד כשהדיבידנדים מושקעים בו מחדש במלואם, לפני ניכוי מס במקור, על אותן שנים כמו תשואת המדד שהזנתם. ההפרש בינה לבין תשואת גרסת הנטו מראה כמה גרסת הנטו הורידה מהדיבידנדים בשנים האלה. כך החישוב לא צריך להניח שכל החברות במדד נמצאות במדינה שמנכה הכי הרבה, ונותן מספר אחד במקום טווח. איפה מוצאים: בדף המדד אצל מי שמחשב אותו. בדף של מדד של \u2068MSCI\u2069 מופיעה תשואת הברוטו (Gross) על שנה, 3, 5 ו־10 שנים. לא חובה למלא." },
+      gross: { about: "תשואת המדד בגרסת הברוטו", text: "התשואה של המדד כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור, על אותן שנים ובאותו מטבע כמו תשואת המדד שהזנתם. גרסת הנטו משקיעה אותם אחרי ניכוי מס במקור בשיעור שקובע מי שמחשב את המדד, ולכן ההפרש בין שתי התשואות הוא מה שגרסת הנטו הורידה מהדיבידנדים בשנים האלה. כך החישוב לוקח את מה שהיא הורידה בפועל, ולא מעריך אותו לפי המדינות של המדד. איפה מוצאים: בדף המדד אצל מי שמחשב אותו. בדף המידע של מדד של \u2068MSCI\u2069 (Factsheet) יש טבלה של תשואת הברוטו בכל שנה קלנדרית. התשואות שהוא מציג על 3, 5 ו־10 שנים הן שיעור שנתי, לא התשואה של כל התקופה ETF-49. לכן בתשואות לפי שנה מזינים את המספרים מהטבלה כמו שהם, ובתשואות על תקופה צריך את התשואה המצטברת של כל התקופה. לא חובה למלא." },
       /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
       unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
     },
@@ -5241,6 +5248,8 @@ export const invest = {
      */
     gapGrossPartial: "תשואת הברוטו חסרה בחלק מהשנים. הזינו אותה בכל השנים, או מחקו אותה, כדי לשמור.",
     gapGrossBelow: "תשואת הברוטו של המדד לא יכולה להיות נמוכה מתשואת הנטו שלו על אותן שנים. תקנו כדי לשמור.",
+    /** F-133 (f), under the index's gross returns that, with its net ones, work out to a deduction beyond 100% a year (custom-entries.ts `GAP_MAX`, `periodDeduction`, `yearsDeduction`): the site's bound, which holds a save. */
+    gapGrossBeyond: "מתשואות הברוטו והנטו האלה יוצא שגרסת הנטו הורידה יותר מ־100% בשנה, מעבר לגבול שהאתר מקבל. תקנו אותן כדי לשמור.",
     /**
      * After the gap's "?" on an index the person added with a region, where the index's gross return can stand beside its net returns (F-133
      * (f)): a tracking difference has no net return beside it, so the returns are the way to it.

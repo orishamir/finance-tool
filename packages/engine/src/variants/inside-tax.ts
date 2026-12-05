@@ -393,8 +393,17 @@ function caseOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, year
  * publisher; null anywhere else, where the figure, if saved, is not read.
  */
 function measuredNetOf(dividends: IndexDividends | undefined, years: InsideTaxYears): MeasuredNet | null {
-  if (!years.net || years.measured === undefined || dividends?.source !== "added" || !("region" in dividends.place)) return null;
+  if (!years.net || years.measured === undefined || !readsMeasuredDeduction(dividends)) return null;
   return { source: "measured", deduction: years.measured };
+}
+
+/**
+ * F-133 (f): whether an index reads what its net version took off from its own returns, the gross beside the net, in place of the
+ * publisher's deduction: an index the person added with a region, whose dividends the site holds. The form that asks the gross return asks
+ * it on these alone (site custom-entries.ts `grossAsked`), so a gross return it no longer shows is neither checked nor saved.
+ */
+export function readsMeasuredDeduction(dividends: IndexDividends | undefined): boolean {
+  return dividends?.source === "added" && "region" in dividends.place;
 }
 
 /**

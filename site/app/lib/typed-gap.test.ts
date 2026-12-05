@@ -317,18 +317,18 @@ describe("a saved fund with a gap (F-92 (a))", () => {
 describe("a gap with a problem holds the save, so nothing typed there drops out unseen", () => {
   const draft = (more: Partial<FundDraft>): FundDraft => ({ ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), ...more });
   it("a period's returns or its length typed in part, a yearly row with its year or a return missing, a year twice, returns beyond the site's bound", () => {
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: null, years: 5 } }), t)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: 2023, fund: null, index: 26 }] }), t)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: null, index: null }] }), t)).toBe("partial");
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }), t)).toBe("twice");
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 10_000, index: -99, years: 1 } }), t)).toBe("beyond");
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: null, years: 5 } }), t, null)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: 2023, fund: null, index: 26 }] }), t, null)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: null, index: null }] }), t, null)).toBe("partial");
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 1, index: 2 }, { year: 2024, fund: 3, index: 3 }] }), t, null)).toBe("twice");
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 10_000, index: -99, years: 1 } }), t, null)).toBe("beyond");
   });
   it("none where the gap saves as typed, or nothing of it is typed: an empty row added is no row", () => {
-    expect(gapProblemOf(draft({}), t)).toBeNull();
-    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }), t)).toBeNull();
-    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: null, fund: null, index: null }] }), t)).toBeNull();
+    expect(gapProblemOf(draft({}), t, null)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "returns", gapReturns: { fund: 60, index: 64, years: 5 } }), t, null)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "years", gapRows: [{ year: 2024, fund: 20, index: 22 }, { year: null, fund: null, index: null }] }), t, null)).toBeNull();
     // a form not asked holds nothing: returns typed in part while the form asked is the tracking difference
-    expect(gapProblemOf(draft({ gapForm: "difference", gapReturns: { fund: 60, index: null, years: null }, gap: -0.3 }), t)).toBeNull();
+    expect(gapProblemOf(draft({ gapForm: "difference", gapReturns: { fund: 60, index: null, years: null }, gap: -0.3 }), t, null)).toBeNull();
   });
   it("takes a return of a long period that a factsheet prints: 45 years at 11% a year, about 10,800%, is a return the form takes (F-92 (a)'s bounds)", () => {
     const fund = (Math.pow(1.11, 45) - 1) * 100;

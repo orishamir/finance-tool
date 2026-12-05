@@ -73,7 +73,7 @@ const FORMS: [string, Partial<Omit<FundDraft, "buyAt">>][] = [
 ];
 const fundsOn = (index: CustomIndex): CustomFund[] => {
   const base = { ...fundDraftOf(null, { buyAt: "europe-usd", country: "IE" }), buyAt: "europe-usd" as const, fixed: 0.12, payout: "accumulating" as const, hedged: false };
-  return FORMS.map(([form, more]) => fundFromDraft(asAnswered(withCent({ ...base, ...more, name: `${index.id} ${form}` })), `custom-fund-${index.id}-${form}`, index.id, t));
+  return FORMS.map(([form, more]) => fundFromDraft(asAnswered(withCent({ ...base, ...more, name: `${index.id} ${form}` })), `custom-fund-${index.id}-${form}`, index.id, t, null, index));
 };
 const DATA: IndicesBundle = withCustomEntries(bundle, Object.values(INDICES).flatMap(fundsOn), Object.values(INDICES));
 

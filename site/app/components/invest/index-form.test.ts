@@ -396,10 +396,18 @@ describe("saving the form", () => {
     expect("publisher" in other.index).toBe(false);
   });
 
-  it("says where a US fund that keeps its income is counted by whether the publisher is said: with any gap, and with it not said, at the dearest publisher's reading against the net version (F-133 (e))", () => {
+  it("says where a US fund that keeps its income is counted by whether the publisher is said: with any gap, and with it not said, at the dearest publisher's reading against the net version (F-133 (e)), which on an index that reads the gross return gives way to the deduction it gives (F-133 (f))", () => {
     const status = copy.indexForm.status.range.full;
-    const said = status(true);
-    const unsaid = status(false);
+    // the index the panel shows below is in Europe with its yield typed, so it reads the gross return
+    const said = status({ said: true, readsGross: true });
+    const unsaid = status({ said: false, readsGross: true });
+    const unsaidNoGross = status({ said: false, readsGross: false });
+    // said, the publisher's own deduction stands, gross return or not; not said, the gross return takes the dearest publisher's place only
+    // on an index that reads it
+    expect(status({ said: true, readsGross: false })).toBe(said);
+    expect(unsaid.startsWith(unsaidNoGross.slice(0, -1))).toBe(true);
+    expect(unsaid).toContain("תשואת הברוטו של המדד");
+    expect(unsaidNoGross).not.toContain("תשואת הברוטו");
     // a gap against either version, or not sure of it, counts it either way: never "only against the gross version"
     for (const words of [said, unsaid]) expect(words).not.toContain("גרסת הברוטו");
     expect(unsaid.startsWith(said.slice(0, -1))).toBe(true);

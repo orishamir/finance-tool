@@ -7,7 +7,7 @@ import { assertNever, type ValueObject } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
 import { placeCountries, type FundCountry } from "@finance-tool/engine";
 import { asksYield, INDEX_REGIONS, indexLacks, ONE_COUNTRIES, PUBLISHER_ANSWERS, typedDividendTax, type BearsNothing, type IndexFacts, type IndexPlace, type IndexRegion, type OneCountry, type PublisherAnswer } from "../../lib/index-region";
-import { NAME_MAX } from "../../lib/custom-entries";
+import { indexReadsGross, NAME_MAX } from "../../lib/custom-entries";
 import { addedIndexReach, bearsNothingIn, customIdOf, matchKnownIndex, type AddedReach, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { fmt } from "../../lib/format";
@@ -245,9 +245,10 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   };
 
   const words = reach ? c.status[reach.standing] : null;
-  // where a US fund that keeps its income is counted depends on whether the index's publisher is said (F-133 (e))
+  // where a US fund that keeps its income is counted depends on whether the index's publisher is said (F-133 (e)), and whether a gross
+  // return can stand in for its deduction (F-133 (f))
   const said = publisher !== null && publisher !== "other";
-  const full = words ? (typeof words.full === "function" ? words.full(said) : words.full) : null;
+  const full = words ? words.full({ said, readsGross: indexReadsGross(facts) }) : null;
   const side = reach && words && (
     <>
       <div className="flex flex-col gap-2">
