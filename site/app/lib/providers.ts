@@ -32,7 +32,7 @@ export const isFxToFx = (l: Pick<FeesSnapshot["lines"][number], "base" | "names"
 export const HOUSE_CLASSES: readonly string[] = ["bank", "broker", "foreign_broker"];
 
 /** A house of its own: a bank's, broker's or foreign broker's snapshot that is not part of another house (PEPPER of Leumi, D43), whose prices stand under that house. */
-const isHouseSnapshot = (s: Pick<FeesSnapshot, "provider">): boolean => HOUSE_CLASSES.includes(s.provider.class) && !s.provider.part_of;
+const isHouseSnapshot = (s: Pick<FeesSnapshot, "provider">): boolean => HOUSE_CLASSES.includes(s.provider.class) && !(s.provider.part_of !== undefined && s.provider.part_of !== "");
 
 /**
  * Whether a deal can start from a house's latest price list: a house of its own (`isHouseSnapshot`) whose record is not missing. The fee
@@ -304,7 +304,7 @@ export const feeAbsent = (rec: FundRecord, key: keyof FundRecord["fees"]): boole
 
 /** The tariff class a fund falls under (`applies_to` of a snapshot line). A TASE-listed foreign fund is its own class, read on the exchange-traded lines (`lineClasses`). */
 export function instrumentClassOf(rec: FundRecord, exposure: ExposureRecord | undefined): string {
-  if (exposure?.cash_like) return "money_market_units";
+  if (exposure?.cash_like === true) return "money_market_units";
   const israeli = rec.domicile === "IL";
   if (!israeli) return isTaseForeignLine(rec) ? "tase_foreign_fund_units" : "foreign_securities";
   // an open tracking fund's legal form says "not traded on the exchange, ETF-04": the rule id must not read as an ETF
@@ -315,7 +315,7 @@ export function instrumentClassOf(rec: FundRecord, exposure: ExposureRecord | un
 export function subjectOf(bundle: IndicesBundle, recordId: string | null): SubjectFund | null {
   const p05 = (bundle.p05.instruments ?? {})[BROKERAGE];
   const id = recordId ?? p05?.fund ?? null;
-  if (!id) return null;
+  if (!(id !== null && id !== "")) return null;
   const rec = bundle.funds.find((f) => f.id === id);
   if (!rec) return null;
   const exposure = bundle.exposures.find((e) => e.id === rec.exposure_id);
@@ -372,7 +372,7 @@ export function fundRun(
     distribution: rec.distribution_policy === "distributing" ? dist : undefined,
     w8ben: assumptions.w8ben,
     // F-107, F-133: a collected index's parts and net rule; an index the person added has none, its funds measured by their years against its own
-    dividends: exposure.id ? dividendsOf({ id: exposure.id, us_dividends: exposure.us_dividends, net_deduction_rule: exposure.net_deduction_rule }) : undefined,
+    dividends: exposure.id !== undefined && exposure.id !== "" ? dividendsOf({ id: exposure.id, us_dividends: exposure.us_dividends, net_deduction_rule: exposure.net_deduction_rule }) : undefined,
     foreignCurrency: isShekel(exposure.currency) ? undefined : exposure.currency,
     exposureKind: exposure.kind,
     typed: isCustomFund(rec),

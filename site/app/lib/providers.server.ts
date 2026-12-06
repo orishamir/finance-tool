@@ -39,7 +39,7 @@ export function companyLinks(snapshots: readonly FeesSnapshot[]): { readonly pro
   const providerCompany: Record<string, string> = {};
   for (const s of snapshots) {
     const id = byName.get(s.provider.name_he.trim());
-    if (id) providerCompany[s.id] = id;
+    if (id !== undefined && id !== "") providerCompany[s.id] = id;
   }
   const sets = new Map<string, Set<string>>();
   for (const t of cma.tracks) if (t.wrapperId) sets.set(t.wrapperId, (sets.get(t.wrapperId) ?? new Set()).add(t.companyId));

@@ -94,7 +94,7 @@ export default function Companies(): ReactElement {
     if (!saved.ready || ready.current) return;
     ready.current = true;
     const asked = searchToState(window.location.search, data);
-    const kept = saved.value && data.companies.some((c) => c.id === saved.value) ? saved.value : null;
+    const kept = saved.value !== null && saved.value !== "" && data.companies.some((c) => c.id === saved.value) ? saved.value : null;
     setS((x) => ({ ...x, ...asked, focus: asked.focus ?? kept ?? x.focus }));
   }, [saved, data]);
 
@@ -124,8 +124,8 @@ export default function Companies(): ReactElement {
     setS((x) => {
       const next = { ...x, q };
       const hit = searchFocus(data.kinds, data.companies, next);
-      if (hit) lastFocus.set(hit);
-      return hit ? { ...next, focus: hit } : next;
+      if (hit !== null && hit !== "") lastFocus.set(hit);
+      return hit !== null && hit !== "" ? { ...next, focus: hit } : next;
     });
 
   const counts = useMemo(() => typeCounts(data.kinds, data.companies), [data]);
@@ -135,7 +135,7 @@ export default function Companies(): ReactElement {
   const choose = (id: string): void => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
   const pane = (id?: string): ReactElement => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
   // what the phone's folded filters say is chosen
-  const summary = [s.product ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
+  const summary = [s.product !== null && s.product !== "" ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
 
   return (
     <PageShell current="decoder" data={{ rules: {}, heads, figures: ruleFigures, terms: {}, dimensions, today }}>

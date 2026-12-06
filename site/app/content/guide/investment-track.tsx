@@ -11,13 +11,13 @@ import { GuidePart } from "../../components/guide/sections";
 import { StateGuarantee } from "./guarantee-parts";
 import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 
-const N = ({ v, display }: { readonly v: SiteValue; readonly display?: string }): ReactElement => <Num value={v} {...(display ? { display } : {})} />;
+const N = ({ v, display }: { readonly v: SiteValue; readonly display?: string }): ReactElement => <Num value={v} {...(display !== undefined && display !== "" ? { display } : {})} />;
 
 /** How many indices, in the words the sentence uses. A count the words do not hold would print a number no Num carries, so it fails the build. */
 const countWords: Readonly<Record<number, string>> = { 3: "שלושה" };
 const countWord = (v: SiteValue): string => {
   const words = countWords[Number(v.value)];
-  if (!words) throw new Error(`investment-track: CAT-49 min_indices is ${String(v.value)}, which the sentence has no words for`);
+  if (!(words !== undefined && words !== "")) throw new Error(`investment-track: CAT-49 min_indices is ${String(v.value)}, which the sentence has no words for`);
   return words;
 };
 

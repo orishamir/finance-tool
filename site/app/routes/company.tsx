@@ -89,7 +89,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { buildTrackBrowser, shortCompanyName, templateRuleIds } = await import("../lib/track-browser.server");
   const brand = brandOfPage(params.id) ?? null;
   const companyId = brand ? brand.cmaId : params.id;
-  const company = companyId ? cma.companies.find((c) => c.id === companyId) : undefined;
+  const company = companyId !== null && companyId !== "" ? cma.companies.find((c) => c.id === companyId) : undefined;
   if (!company && !brand) {
     // the id is not a managing company: a bank or broker of the fee snapshots or deposit records (flows 15.4)
     const { buildInstitution } = await import("../lib/institutions.server");
@@ -190,7 +190,7 @@ function useMovedEntry(pageId: string | null): void {
   const location = useLocation();
   const navigate = useNavigate();
   const asked = hashId(location.hash);
-  const now = pageId ? currentEntry(pageId, asked) : asked;
+  const now = pageId !== null && pageId !== "" ? currentEntry(pageId, asked) : asked;
   const search = location.search;
   useEffect(() => {
     if (now !== asked) inBackground(navigate({ search, hash: `#${now}` }, { replace: true, preventScrollReset: true }));
@@ -350,7 +350,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
     </>
   );
   return (
-    <PageShell current="decoder" data={{ rules: data.companyTerms.rules, pointed: data.companyTerms.pointed, heads: data.companyTerms.heads, ruleUses: data.companyTerms.ruleUses, terms: data.companyTerms.helpTerms, dimensions: data.companyTerms.dimensions, today: data.today, ...(data.companyTerms.company ? { company: data.companyTerms.company } : {}), pageCompanies: data.companyTerms.pageCompanies }}>
+    <PageShell current="decoder" data={{ rules: data.companyTerms.rules, pointed: data.companyTerms.pointed, heads: data.companyTerms.heads, ruleUses: data.companyTerms.ruleUses, terms: data.companyTerms.helpTerms, dimensions: data.companyTerms.dimensions, today: data.today, ...(data.companyTerms.company !== null && data.companyTerms.company !== "" ? { company: data.companyTerms.company } : {}), pageCompanies: data.companyTerms.pageCompanies }}>
       <CompanyTemplate
         pageId={data.pageId}
         name={data.name}

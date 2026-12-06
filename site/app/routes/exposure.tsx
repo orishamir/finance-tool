@@ -22,7 +22,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   // D6: makam and the government bonds are the security's own page
   const { exposureFolds } = await import("../lib/instruments.server");
   const into = exposureFolds()[params.id];
-  if (into) throw redirect(guidePath(into));
+  if (into !== undefined && into !== "") throw redirect(guidePath(into));
   const { buildExposurePage } = await import("../lib/guide.server");
   const content = exposureContent[params.id];
   const data = buildExposurePage(params.id, content ? [...content.termIds] : []);

@@ -39,7 +39,7 @@ function GuideCard({ href, name, line, quiet }: { readonly href: string; readonl
   return (
     <li>
       <Link to={href} prefetch="intent" className="block h-full">
-        <Card pad="snug" className={cx("h-full flex items-start justify-between gap-4 hover:bg-accent/40 transition-colors duration-(--duration-fast)", quiet ? "bg-background" : inList)}>
+        <Card pad="snug" className={cx("h-full flex items-start justify-between gap-4 hover:bg-accent/40 transition-colors duration-(--duration-fast)", quiet === true ? "bg-background" : inList)}>
           <span className="flex flex-col gap-1 min-w-0">
             <span className="font-semibold md:text-lg">{gershayim(name)}</span>
             <span className="text-sm text-muted-foreground">{gershayim(line)}</span>

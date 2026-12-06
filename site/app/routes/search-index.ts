@@ -13,9 +13,9 @@ type ShippedTerms = Readonly<Record<string, { readonly termIds: readonly string[
  */
 function termPage(he: string, guides: readonly string[], exposures: readonly string[], guideContent: ShippedTerms, exposureContent: ShippedTerms): { readonly guide: string; readonly exposure?: undefined } | { readonly guide?: undefined; readonly exposure: string } | null {
   const guide = guides.find((id) => guideContent[id]?.termIds.includes(he));
-  if (guide) return { guide };
+  if (guide !== undefined && guide !== "") return { guide };
   const exposure = exposures.find((id) => exposureContent[id]?.termIds.includes(he));
-  return exposure ? { exposure } : null;
+  return exposure !== undefined && exposure !== "" ? { exposure } : null;
 }
 
 export async function loader(): Promise<Response> {
@@ -34,7 +34,7 @@ export async function loader(): Promise<Response> {
   const { beginnerContent } = await import("../content/guide");
   const { ideaGuideIds, isIdeaGuideId } = await import("../lib/idea-guides");
   const { ideaGuide } = await import("../copy");
-  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? defined(w.names.he[0], "w.names.he[0] is there")] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title], ...ideaGuideIds.map((id) => [guidePath(id), ideaGuide.pages[id].name] as const)]);
+  const titles = new Map<string, string>([...wrappers.filter((w) => !(guideFolds[w.id] !== undefined && guideFolds[w.id] !== "")).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? defined(w.names.he[0], "w.names.he[0] is there")] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title], ...ideaGuideIds.map((id) => [guidePath(id), ideaGuide.pages[id].name] as const)]);
   for (const e of exposures) if (!titles.has(exposureHref(e.id))) titles.set(exposureHref(e.id), defined(e.names.he[0], "e.names.he[0] is there"));
   const guideRow = (name: string, href: string): SearchEntry => {
     const title = titles.get(href) ?? name;
@@ -58,7 +58,7 @@ export async function loader(): Promise<Response> {
     const topics = new Map<string, readonly string[]>();
     for (const { topic } of sectionTopicWords) {
       const section = topicSection(id, topic);
-      if (section) topics.set(section, [...(topics.get(section) ?? []), topic]);
+      if (section !== null && section !== "") topics.set(section, [...(topics.get(section) ?? []), topic]);
     }
     for (const [section, keys] of topics) {
       const heading = proseSections[id] ? defined(proseSections[id].find((x) => x.id === section), "proseSections[id].find((x) => x.id === section) is there").title : sectionTitle(id, section);
@@ -103,7 +103,7 @@ export async function loader(): Promise<Response> {
     const exposure = exposures.find((e) => e.id === f.exposure_id);
     const num = f.identifiers.tase_number;
     const ids = [num, f.identifiers.isin].filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase());
-    const line = [exposure?.names.he[0], num ? `${search.securityWord} ${num}` : ""].filter(Boolean).join(" · ");
+    const line = [exposure?.names.he[0], num !== null && num !== "" ? `${search.securityWord} ${num}` : ""].filter(Boolean).join(" · ");
     for (const name of [...f.names.he, ...f.names.en]) entries.push({ kind: "track", name, line, href: exposure?.kind === "equity_index" ? indexPath(exposure.id) : exposureHref(f.exposure_id), norm: normalize(name), ids });
   }
   // what the site does not cover yet is a result too, pointing at the page that says so
@@ -131,12 +131,12 @@ export async function loader(): Promise<Response> {
     const first = marked ? marked.guide : ownGuides[0];
     // the guide the row opens, where the term's product's guide is part of another
     const guide = first === undefined ? undefined : (guideFolds[first] ?? first);
-    const exposure = marked ? marked.exposure : guide ? undefined : ownExposures[0];
-    if (!guide && !exposure) continue;
-    const page = guide ? (isIdeaGuideId(guide) ? ideaGuide.pages[guide].name : wrappers.find((w) => w.id === guide)!.names.he[0]!) : exposures.find((e) => e.id === exposure)!.names.he[0]!;
+    const exposure = marked ? marked.exposure : guide !== undefined && guide !== "" ? undefined : ownExposures[0];
+    if (!(guide !== undefined && guide !== "") && !(exposure !== undefined && exposure !== "")) continue;
+    const page = guide !== undefined && guide !== "" ? (isIdeaGuideId(guide) ? ideaGuide.pages[guide].name : wrappers.find((w) => w.id === guide)!.names.he[0]!) : exposures.find((e) => e.id === exposure)!.names.he[0]!;
     // the term's card opens on its page (TermFromAddress): the pages' terms list is gone
     const hash = `term=${encodeURIComponent(term.he)}`;
-    const href = guide ? guidePath(guide, { hash }) : `${exposureHref(defined(exposure, "exposure is there"))}#${hash}`;
+    const href = guide !== undefined && guide !== "" ? guidePath(guide, { hash }) : `${exposureHref(defined(exposure, "exposure is there"))}#${hash}`;
     for (const name of new Set([term.he, ...(term.also_called ?? term.variants), ...(term.search ?? [])])) entries.push({ kind: "term", name, line: `${search.termLine} ${page}`, href, norm: normalize(name), key: termKey(term.id) });
   }
   // knowledge layer (synthesis 3.6): rules by title, id and figures; parameters by name and id; documents by title. The id is the row's key,
@@ -198,7 +198,7 @@ export async function loader(): Promise<Response> {
   }
   for (const p of loadParameters()) {
     const name = parametersPage.names[p.method_id];
-    if (!name) continue;
+    if (!(name !== undefined && name !== "")) continue;
     const labels = Object.entries(parametersPage.fields)
       .filter(([k]) => k.startsWith(`${p.method_id}.`))
       .map(([, v]) => v.replace(/\{[^}]*\}:?\s*/g, ""));
@@ -210,7 +210,7 @@ export async function loader(): Promise<Response> {
   const { institutionSearchEntries } = await import("../lib/institutions.server");
   const { r4catalogue } = await import("../copy");
   for (const e of institutionSearchEntries({ bank: r4catalogue.classWord.bank, broker: r4catalogue.classWord.broker })) {
-    entries.push({ kind: "bank", name: e.name, line: e.line, href: e.href, norm: normalize(e.extra ? `${e.name} ${e.extra}` : e.name), ...(e.extra && /^\d+$/.test(e.extra) ? { ids: [e.extra] } : {}) });
+    entries.push({ kind: "bank", name: e.name, line: e.line, href: e.href, norm: normalize(e.extra !== undefined && e.extra !== "" ? `${e.name} ${e.extra}` : e.name), ...(e.extra !== undefined && e.extra !== "" && /^\d+$/.test(e.extra) ? { ids: [e.extra] } : {}) });
   }
   // the deposits page (D92): found by what it is, among the bank results
   for (const name of depositBrowser.search.names) entries.push({ kind: "bank", name, line: depositBrowser.search.line, href: "/deposits", norm: normalize(name) });

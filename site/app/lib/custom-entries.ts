@@ -379,7 +379,7 @@ function fundCurrencyOf(kind: OptionId, tradesIn: TradingCurrency, currencyOfInd
   const bought = foreignOf(tradesIn);
   if (bought) return bought;
   if (REGISTERED[kind] === "israel") return "NIS";
-  return currencyOfIndex && !isShekel(currencyOfIndex) ? currencyOfIndex : "USD";
+  return currencyOfIndex !== null && currencyOfIndex !== "" && !isShekel(currencyOfIndex) ? currencyOfIndex : "USD";
 }
 
 /**
@@ -410,7 +410,7 @@ function figure(raw: unknown, unit: ValueObject["unit"], max: number, min = 0): 
   if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) return undefined;
   // the schema knows no `about`: kept, so the sheet of a figure still says what it is after a reload
   const about = isObj(raw) && typeof raw.about === "string" ? raw.about : undefined;
-  return about ? ({ ...r.data, about } as ValueObject) : r.data;
+  return about !== undefined && about !== "" ? ({ ...r.data, about } as ValueObject) : r.data;
 }
 
 const ANY_SUM = Number.MAX_SAFE_INTEGER;
@@ -1290,7 +1290,7 @@ const customExposures = (indices: readonly CustomIndex[]): EnteredInBundle["expo
  */
 export type AddedIndexCurrency = { readonly kind: "bought-in"; readonly currency: string } | { readonly kind: "stand-in" };
 export function addedIndexCurrency(fund: { readonly boughtIn: string | null }): AddedIndexCurrency {
-  return fund.boughtIn ? { kind: "bought-in", currency: fund.boughtIn } : { kind: "stand-in" };
+  return fund.boughtIn !== null && fund.boughtIn !== "" ? { kind: "bought-in", currency: fund.boughtIn } : { kind: "stand-in" };
 }
 
 /** The currency of the index a typed fund is on: a collected index's, else a custom one's (`customExposures`); null where neither holds it. */

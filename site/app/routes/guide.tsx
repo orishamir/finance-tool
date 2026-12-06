@@ -41,7 +41,7 @@ export const shouldRevalidate = keepDataOnSamePath;
 export async function loader({ params }: Route.LoaderArgs) {
   // a product whose guide is part of another's (D123) has no page of its own
   // a permanent redirect: the pre-rendered page of its address sends the reader on at once (a temporary one waits two seconds)
-  if (guideFolds[params.id]) throw redirect(guidePath(params.id), 301);
+  if (guideFolds[params.id] !== undefined && guideFolds[params.id] !== "") throw redirect(guidePath(params.id), 301);
   const { buildGuidePage } = await import("../lib/guide.server");
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);
@@ -170,7 +170,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     value: exitValue(),
   });
   const inout: RuleRowItem[] = [];
-  if (lockUp && !content?.omitFreeRow) inout.push(exitItem());
+  if (lockUp && !(content?.omitFreeRow === true)) inout.push(exitItem());
   if (record.ceiling) {
     const amount = record.ceiling.amount as SiteValue;
     inout.push({
@@ -181,7 +181,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
           <Num value={amount} /> {blocks.ceiling.per[record.ceiling.per] ?? <bdi dir="ltr">{record.ceiling.per}</bdi>}
         </>
       ),
-      lead: amount.tax_year ? (
+      lead: amount.tax_year !== null && amount.tax_year !== undefined && amount.tax_year !== 0 && !Number.isNaN(amount.tax_year) ? (
         <span>
           {blocks.ceiling.taxYear} <bdi dir="ltr">{amount.tax_year}</bdi>
         </span>
@@ -201,7 +201,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
           {blocks.exit.upTo} <Num value={days} /> {blocks.exit.businessDays}
         </>
       ),
-      lead: onlyAt ? <span>{blocks.exit.onlyAt.before} {onlyAt}{blocks.exit.onlyAt.after}</span> : undefined,
+      lead: onlyAt !== null && onlyAt !== "" ? <span>{blocks.exit.onlyAt.before} {onlyAt}{blocks.exit.onlyAt.after}</span> : undefined,
     });
   }
   // the same three rows on every guide they apply to
@@ -211,7 +211,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   if (messageCeiling) inout.push({ id: "unlawful", label: blocks.withdrawal.unlawful.label, value: <>{blocks.withdrawal.unlawful.before} <Num value={messageCeiling} display={fmt.nisWhole(Number(messageCeiling.value))} />{blocks.withdrawal.unlawful.after}</> });
   const lowOne = withdrawalRules(record.id).includes("TXP-18") ? figure("TXP-18", "low_income_one") : null;
   const lowDouble = lowOne ? figure("TXP-18", "low_income_double") : null;
-  if (lowOne && lowDouble) inout.push({ id: "low-income", label: blocks.withdrawal.lowIncome.label, value: <>{blocks.withdrawal.lowIncome.before} <Num value={lowOne} /> {blocks.withdrawal.lowIncome.one} <Num value={lowDouble} /> {blocks.withdrawal.lowIncome.after} {blocks.withdrawal.lowIncome.wageBefore}{lowOne.effective_from ? <> <When iso={lowOne.effective_from.slice(0, 7)} lead={blocks.withdrawal.lowIncome.wageFrom} /></> : null}{blocks.withdrawal.lowIncome.wageAfter}</> });
+  if (lowOne && lowDouble) inout.push({ id: "low-income", label: blocks.withdrawal.lowIncome.label, value: <>{blocks.withdrawal.lowIncome.before} <Num value={lowOne} /> {blocks.withdrawal.lowIncome.one} <Num value={lowDouble} /> {blocks.withdrawal.lowIncome.after} {blocks.withdrawal.lowIncome.wageBefore}{lowOne.effective_from !== null && lowOne.effective_from !== "" ? <> <When iso={lowOne.effective_from.slice(0, 7)} lead={blocks.withdrawal.lowIncome.wageFrom} /></> : null}{blocks.withdrawal.lowIncome.wageAfter}</> });
   if (content?.switchLine && record.switch_is_tax_event.value === false) {
     inout.push({ id: "switch", label: blocks.exit.labelSwitch, value: typeof content.switchLine === "function" ? content.switchLine(cp) : content.switchLine });
   }
@@ -227,7 +227,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   // ---- what each company sets for itself (D30): the fee table says it for its own fees; the rest, with the general rules on the same property, sit under "who offers it" (D49)
   const companyTerms = (): readonly RuleRowItem[] =>
     Object.entries(record.company_terms ?? {})
-      .filter(([dim, ids]) => ids.length > 0 && !content?.omitCompanyTerms?.includes(dim) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
+      .filter(([dim, ids]) => ids.length > 0 && !(content?.omitCompanyTerms?.includes(dim) === true) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
       .map(([dim, ids]) => ({ id: dim, label: data.dimensionNames[dim] ?? feeCopy[Object.keys(feeDimension).find((b) => feeDimension[b] === dim) ?? ""]?.name ?? dim, value: <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> }));
 
   // F-105: on a provident guide with several managers' lists collected, each fee says how many write only the cap (under the cap), and the
@@ -271,10 +271,10 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
               <span key={base}>
                 {i > 0 && " "}
                 <Num value={r.low} prefix={i > 0 ? n.and : undefined} /> {n[base]}
-                {oneKind === null && n.kind[r.lowKind] ? ` ${n.kind[r.lowKind]}` : ""}
+                {oneKind === null && n.kind[r.lowKind] !== undefined && n.kind[r.lowKind] !== "" ? ` ${n.kind[r.lowKind]}` : ""}
               </span>
             ))}
-            {oneKind ? `, ${oneKind}.` : "."}
+            {oneKind !== null && oneKind !== undefined && oneKind !== "" ? `, ${oneKind}.` : "."}
             {discount && (
               <>
                 {" "}
@@ -318,10 +318,10 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
             </>
           )}
         </span>
-      ) : caveat ? (
+      ) : caveat !== undefined && caveat !== "" ? (
         <span key="c">{feeCopy.caveat[caveat]}</span>
       ) : null,
-      binds ? <span key="b">{feeCopy.bindsOthers[binds]}</span> : null,
+      binds !== undefined && binds !== "" ? <span key="b">{feeCopy.bindsOthers[binds]}</span> : null,
       feeCopy.capNote[record.id]?.[base] ? <span key="n">{feeCopy.capNote[record.id][base]}</span> : null,
     ].filter(Boolean);
     const capCore =
@@ -340,7 +340,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
       id: base,
       name: c.name,
       base: c.base,
-      cap: binds ? (
+      cap: binds !== undefined && binds !== "" ? (
         <span>
           {feeCopy.bindsLead[binds]} {capCore}
         </span>

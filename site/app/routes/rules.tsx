@@ -227,7 +227,7 @@ export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readon
           {gershayim(r.authority)}
           {r.sources > 0 && <span className="max-md:hidden"> · {r.sources === 1 ? copy.row.sourceOne : <WithNumber text={copy.row.sources} n={r.sources} />}</span>}
           {/* a rule settled in its first sentence whose text goes on to an open question: the row's one sentence would read as settled */}
-          {r.openPart && (
+          {r.openPart === true && (
             <span className="text-blocked-foreground">
               {" · "}
               <IconLock size={14} className="inline align-[-2px]" /> {copy.row.openPart}
@@ -366,7 +366,7 @@ export default function Rules(): ReactElement {
   // a hash that names a company's term, which this page no longer lists (D30): on to where it is listed
   useEffect(() => {
     const to = target ? data.elsewhere[target] : undefined;
-    if (to) void navigate(to, { replace: true });
+    if (to !== undefined && to !== "") void navigate(to, { replace: true });
   }, [target, data.elsewhere, navigate]);
 
   const setFilters = useCallback((patch: Partial<Filters>) => writeFilters({ ...parseFilters(window.location.search), ...patch }), []);
@@ -417,12 +417,12 @@ export default function Rules(): ReactElement {
   // a rule's id typed is its own closest match
   const idHit = useMemo(() => {
     const id = idInField(claim);
-    return id && lightById.has(id) ? id : null;
+    return id !== null && id !== "" && lightById.has(id) ? id : null;
   }, [claim, lightById]);
   const pool = useMemo(() => {
     if (!claim) return data.light;
     const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => Boolean(r));
-    return idHit ? [defined(lightById.get(idHit), "lightById.get(idHit) is there"), ...law.filter((r) => r.id !== idHit)] : law;
+    return idHit !== null && idHit !== "" ? [defined(lightById.get(idHit), "lightById.get(idHit) is there"), ...law.filter((r) => r.id !== idHit)] : law;
   }, [claim, found, idHit, lightById, data.light]);
 
   // ---- browse: the product, the "changing only" chip, the question
@@ -498,7 +498,7 @@ export default function Rules(): ReactElement {
     requestAnimationFrame(() => document.getElementById(DETAIL_HEAD)?.focus({ preventScroll: wide }));
   }, [target, rules, wide]);
   const closeRule = useCallback(() => {
-    if (back.current?.pushed) {
+    if (back.current?.pushed === true) {
       window.history.back();
       return;
     }
@@ -527,8 +527,8 @@ export default function Rules(): ReactElement {
     if (!r) return;
     if (!claim) {
       const patch: Partial<Filters> = {};
-      if (filters.product && !r.products.includes(filters.product)) patch.product = null;
-      if (filters.changing && !r.recheck_date) patch.changing = false;
+      if (filters.product !== null && filters.product !== "" && !r.products.includes(filters.product)) patch.product = null;
+      if (filters.changing && !(r.recheck_date !== null && r.recheck_date !== undefined && r.recheck_date !== "")) patch.changing = false;
       if (tab !== r.shelf) patch.shelf = r.shelf;
       if (Object.keys(patch).length > 0) {
         setFilters(patch);
@@ -574,8 +574,8 @@ export default function Rules(): ReactElement {
 
   const open = Boolean(target);
   const hideWhenOpen = open && "max-xl:hidden";
-  const productName = filters.product ? (names.get(filters.product) ?? filters.product) : copy.products.all;
-  const nothing = !!claim && !!found && !idHit && found.law.length + found.company.length + found.docs.length === 0;
+  const productName = filters.product !== null && filters.product !== "" ? (names.get(filters.product) ?? filters.product) : copy.products.all;
+  const nothing = !!claim && !!found && !(idHit !== null && idHit !== "") && found.law.length + found.company.length + found.docs.length === 0;
 
   const examples = (
     <p className="text-sm text-muted-foreground flex items-center gap-x-4 max-lg:overflow-x-auto max-lg:whitespace-nowrap scrollbar-none max-lg:-mx-gutter max-lg:px-gutter lg:flex-wrap">
@@ -670,7 +670,7 @@ export default function Rules(): ReactElement {
                       </span>
                       <Button variant="quiet" flush className="md:hidden" onClick={() => setFilterSheet(true)} aria-haspopup="dialog">
                         {copy.claim.filter}
-                        {(filters.product || filters.shelf) && <span aria-hidden="true">·</span>}
+                        {(filters.product !== null && filters.product !== "" || filters.shelf) && <span aria-hidden="true">·</span>}
                       </Button>
                     </>
                   )
@@ -678,7 +678,7 @@ export default function Rules(): ReactElement {
               />
               <div id={panelId("claim")} role="tabpanel" aria-labelledby={tabId("claim", claimTab)} className="flex flex-col gap-4 min-w-0">
                 {claim && textsLoad.kind === "failed" && <SearchFailed which="texts" retry={retrySearch} />}
-                {!found && !idHit ? (
+                {!found && !(idHit !== null && idHit !== "") ? (
                   indexLoad.kind === "failed" ? <SearchFailed which="index" retry={retrySearch} /> : <RecordsStatus broken={false} />
                 ) : nothing ? (
                   <div className="flex flex-col gap-2">
@@ -687,7 +687,7 @@ export default function Rules(): ReactElement {
                   </div>
                 ) : claimTab === "law" ? (
                   <>
-                    {found?.near && <p className="text-sm text-muted-foreground">{copy.claim.near}</p>}
+                    {found?.near === true && <p className="text-sm text-muted-foreground">{copy.claim.near}</p>}
                     {results.length === 0 ? (
                       <p className="text-sm text-muted-foreground">{copy.claim.lawNone}</p>
                     ) : rules[top] ? (

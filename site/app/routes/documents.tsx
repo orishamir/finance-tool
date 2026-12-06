@@ -142,7 +142,7 @@ function Group({ id, title, count, level, open, onOpen, children }: { readonly i
 }
 
 function DataLink({ href }: { readonly href: string | null }): ReactElement | null {
-  if (!href) return null;
+  if (!(href !== null && href !== "")) return null;
   return (
     <TextLink look="line" to={href}>
       {copy.data.toPage}
@@ -240,7 +240,7 @@ export default function Documents(): ReactElement {
     setHashBefore(hash);
     const at = groupOf(hash, sections);
     if (at && !open.has(at.group)) setOpen(new Set(open).add(at.group));
-    if (at?.more && !more.has(at.group)) setMore(new Set(more).add(at.group));
+    if (at?.more === true && !more.has(at.group)) setMore(new Set(more).add(at.group));
   }
   const target = useRef<string | null>(null);
   useEffect(() => {
@@ -286,8 +286,8 @@ export default function Documents(): ReactElement {
                   <Card as="li" key={t.key} id={`tariff-${t.key}`} className="anchor-target flex flex-col gap-1 min-w-0">
                     <h4 className="text-lg font-semibold">{d.tariffLine.replace("{provider}", t.title)}</h4>
                     <p className="text-sm text-muted-foreground">
-                      {t.missing ? d.missing : <TariffDate dated={t.dated} titled />}
-                      {!t.missing && Boolean(t.lines) && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
+                      {t.missing === true ? d.missing : <TariffDate dated={t.dated} titled />}
+                      {!(t.missing === true) && Boolean(t.lines) && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
                     </p>
                     <DataLink href={t.href} />
                   </Card>

@@ -28,7 +28,7 @@ export default async function handleRequest(request: Request, responseStatusCode
   shellRendered = true;
 
   // bots and the SPA fallback get the page once every part is in
-  if ((userAgent && isbot(userAgent)) || routerContext.isSpaMode) await body.allReady;
+  if ((userAgent !== null && userAgent !== "" && isbot(userAgent)) || routerContext.isSpaMode) await body.allReady;
 
   responseHeaders.set("Content-Type", "text/html");
   return new Response(body, { headers: responseHeaders, status: responseStatusCode });

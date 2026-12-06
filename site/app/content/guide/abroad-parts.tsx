@@ -14,7 +14,7 @@ const numberOf = (v: SiteValue): number => Number(v.value);
 export function AbroadAmount({ v, bare }: { readonly v: SiteValue; readonly bare?: boolean }): ReactElement {
   const text = fmt.amount(numberOf(v));
   const figure = <Num value={{ ...v, written: text }} display={text} />;
-  return bare ? figure : <span className="whitespace-nowrap">{figure} {copy.currency[v.unit]}</span>;
+  return bare === true ? figure : <span className="whitespace-nowrap">{figure} {copy.currency[v.unit]}</span>;
 }
 
 /** A number of years with its word ("5 שנים"). */
@@ -44,8 +44,8 @@ export function AbroadSaid({ v, children }: { readonly v: SiteValue; readonly ch
 export function AbroadPeriod({ v }: { readonly v: SiteValue }): ReactElement | null {
   const from = v.effective_from?.slice(0, 4);
   const to = v.effective_to?.slice(0, 4);
-  if (!from) return null;
-  return to && to !== from ? (
+  if (!(from !== undefined && from !== "")) return null;
+  return to !== undefined && to !== "" && to !== from ? (
     <>
       <bdi>{from}</bdi> {copy.yearTo} <bdi>{to}</bdi>
     </>

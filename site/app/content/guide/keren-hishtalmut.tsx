@@ -10,7 +10,7 @@ import { fmt } from "../../lib/format";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadCount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
 
-const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
 const Whole = ({ v }: { readonly v: SiteValue }): ReactElement => <Num value={v} display={fmt.nisWhole} />;
 
 /**
@@ -21,7 +21,7 @@ const timesWords: Readonly<Record<number, string>> = { 2: "שניים", 3: "של
 const times = (employer: SiteValue, own: SiteValue): string => {
   const n = Number(employer.value) / Number(own.value);
   const words = timesWords[n];
-  if (!words) throw new Error(`keren-hishtalmut: KH-04's employer and employee rates (${String(employer.value)}, ${String(own.value)}) give ${n} shekels for each of the reader's, which the sentence has no words for`);
+  if (!(words !== undefined && words !== "")) throw new Error(`keren-hishtalmut: KH-04's employer and employee rates (${String(employer.value)}, ${String(own.value)}) give ${n} shekels for each of the reader's, which the sentence has no words for`);
   return words;
 };
 
@@ -81,7 +81,7 @@ export const content: BeginnerGuideContent = {
             {reportedFee && (
               <>
                 {" "}
-                בפועל שילמו{year ? <> ב־<bdi>{year}</bdi></> : null} בממוצע <Num value={reportedFee.low} /> עד <Num value={reportedFee.high} />.
+                בפועל שילמו{year !== null && year !== "" ? <> ב־<bdi>{year}</bdi></> : null} בממוצע <Num value={reportedFee.low} /> עד <Num value={reportedFee.high} />.
               </>
             )}
           </>

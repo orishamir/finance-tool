@@ -63,7 +63,7 @@ const insideTaxLine = (parts: InsideTaxParts): string =>
  * The index provider whose own rule a net version's deduction is, before the sentence that says it (D30: an institution's rule is said only
  * in a sentence that names it; labels.ts `netRuleProvider`); nothing where the rule is general.
  */
-const netByProvider = (provider: string | null): string => (provider ? `לפי ${provider}, ` : "");
+const netByProvider = (provider: string | null): string => (provider !== null && provider !== "" ? `לפי ${provider}, ` : "");
 
 /**
  * What a net version deducts, in the net labels' words (method F-133, (e)): each publisher whose net deduction the site reads deducts from
@@ -1165,7 +1165,7 @@ export const pagePreview = {
   company: (whatsIn: string) => `${whatsIn}: המוצרים, התנאים והעמלות, עם מקור לכל מספר.`,
   /** A track's page: whose track it is, and in which product when the site knows it. */
   track: (company: string, product: string | null) =>
-    `מסלול${product ? ` ${inName(product)}` : ""} של ${company}: ממוצע דמי הניהול ובמה הכסף מושקע, מנתוני רשות שוק ההון.`,
+    `מסלול${product !== null && product !== "" ? ` ${inName(product)}` : ""} של ${company}: ממוצע דמי הניהול ובמה הכסף מושקע, מנתוני רשות שוק ההון.`,
   /** One of the rules page's five questions, with its line (rulesFront.shelves). */
   shelf: (line: string) => `חוקים וכללים: ${line}.`,
   /** A guide or an exposure page whose record has no line of its own. */
@@ -2008,7 +2008,7 @@ export const trackBrowser = {
   pageHelp: {
     about: "איך לקרוא את הרשימה",
     own: "מנתוני רשות שוק ההון. החברות מסודרות מהגדולה לקטנה לפי הכסף המנוהל.",
-    dates: (year: string | null, period: string) => `${year ? `דמי הניהול הם הממוצע שנגבה ב־${year}. ` : ""}החשיפה, התשואה והכסף המנוהל נכונים לסוף ${period}.`,
+    dates: (year: string | null, period: string) => `${year !== null && year !== "" ? `דמי הניהול הם הממוצע שנגבה ב־${year}. ` : ""}החשיפה, התשואה והכסף המנוהל נכונים לסוף ${period}.`,
   },
   controls: {
     product: "מוצר",
@@ -2263,7 +2263,7 @@ export const feeDeal = {
   bar: {
     label: "העסקה",
     /** The name a deal shows before the person gives one: its kind's, or a new deal's before a kind is chosen. */
-    namePlaceholder: (kind: string | null) => (kind ? `${kind} שלי` : "עסקה חדשה"),
+    namePlaceholder: (kind: string | null) => (kind !== null && kind !== "" ? `${kind} שלי` : "עסקה חדשה"),
     saved: "נשמרת במכשיר הזה",
     unsaved: "המכשיר הזה לא שומר אותה",
   },
@@ -2433,7 +2433,7 @@ export const feeDeal = {
     /** The note's lead, agreeing with the fee's name (`nameForms`; a fee of the person's own takes `m`): "לא מחושבת: חסר מחיר בניירות ערך בתל אביב, באינטרנט ובאפליקציה." */
     label: { m: "לא מחושב", f: "לא מחושבת", mp: "לא מחושבים", fp: "לא מחושבות" } as Readonly<Record<string, string>>,
     /** After it, the cases named inside a sentence (`casesWhere`; none for a fee whose price changes by nothing). */
-    noPrice: (where: string | null) => (where ? `חסר מחיר ${where}.` : "חסר מחיר."),
+    noPrice: (where: string | null) => (where !== null && where !== "" ? `חסר מחיר ${where}.` : "חסר מחיר."),
     /** The link after the note: to the case whose price is missing, or to the price of a fee whose price changes by nothing. */
     toCase: "למקרה הזה",
     toPrice: "למחיר",
@@ -2450,7 +2450,7 @@ export const feeDeal = {
      * lead `feeIn`, and `missing`, the figure (`missing`).
      */
     feeIn: "ב־",
-    feeLine: (fee: string, missing: string, where: string | null) => (where ? `${fee} ${missing}, ${where}.` : `${fee} ${missing}.`),
+    feeLine: (fee: string, missing: string, where: string | null) => (where !== null && where !== "" ? `${fee} ${missing}, ${where}.` : `${fee} ${missing}.`),
     /**
      * A case named inside a sentence: the lead a named value takes by its thing, where its words say no place of their own ("ניירות ערך
      * בתל אביב" is said "בניירות ערך בתל אביב"; "בסניף" as it is); between its things; and between two cases.
@@ -3420,9 +3420,9 @@ export const companyPage = {
     tariff: "לפי התעריפון",
     /** Where the table holds tracks, the heads say what their figures are: the fee range's words and the money's date as muted lines under
      *  the heads. */
-    heads: { fees: (year: string | null) => (year ? `הממוצע שנגבה ב־${year}, מהחיסכון: מהזול ליקר` : "במסלולים: מהחיסכון, מהזול ליקר"), assets: (period: string) => `נכון לסוף ${period}` },
+    heads: { fees: (year: string | null) => (year !== null && year !== "" ? `הממוצע שנגבה ב־${year}, מהחיסכון: מהזול ליקר` : "במסלולים: מהחיסכון, מהזול ליקר"), assets: (period: string) => `נכון לסוף ${period}` },
     /** On a phone, whose rows have no heads, the same in a note under the table; the date of managed money comes before `end`. */
-    note: { fees: (year: string | null) => (year ? `דמי הניהול במסלולים הם הממוצע שנגבה ב־${year}, מהחיסכון, מהמסלול הזול ליקר.` : "דמי הניהול במסלולים הם מהחיסכון, מהמסלול הזול ליקר."), assets: "הכסף המנוהל נכון לסוף ", end: "." },
+    note: { fees: (year: string | null) => (year !== null && year !== "" ? `דמי הניהול במסלולים הם הממוצע שנגבה ב־${year}, מהחיסכון, מהמסלול הזול ליקר.` : "דמי הניהול במסלולים הם מהחיסכון, מהמסלול הזול ליקר."), assets: "הכסף המנוהל נכון לסוף ", end: "." },
   },
   deposits: {
     /** The date of the table's records: one day, or the oldest and the newest. */
@@ -3615,9 +3615,9 @@ export const r4catalogue = {
     priceFor: "למי המחירים כאן",
     /** the two-way switch over the fee table, where the price list prices a fee by channel */
     channelPick: "איפה נותנים את ההוראה",
-    whereTariff: (page?: number) => (page ? `בתעריפון, עמוד ${page}` : "בתעריפון"),
+    whereTariff: (page?: number) => (page !== undefined && page !== 0 && !Number.isNaN(page) ? `בתעריפון, עמוד ${page}` : "בתעריפון"),
     // a document whose name already says its page is not given the page twice
-    whereOther: (title: string, page?: number) => (page && !/עמ'|עמוד/.test(title) ? `${title}, עמוד ${page}` : title),
+    whereOther: (title: string, page?: number) => (page !== undefined && page !== 0 && !Number.isNaN(page) && !/עמ'|עמוד/.test(title) ? `${title}, עמוד ${page}` : title),
     /** a conversion spread the binding documents do not limit is never shown as zero (D56) */
     spreadNotLimited: "מרווח ההמרה: המסמכים לא קובעים לו תקרה",
     spreadUpTo: "מרווח ההמרה: עד",
@@ -4522,7 +4522,7 @@ const inName = (name: string): string => `${/^[A-Za-z]/.test(name) ? "ב־" : "�
 /** "מ" joined to a Hebrew name, "מ־" before a Latin one or a number (copy.md 10.4): "מהראל", "מ־MTF". The prefix only: the name follows. */
 const fromPrefix = (name: string) => (/^[A-Za-z0-9]/.test(name.replace(/^[\u2066-\u2069\u200e\u200f]+/, "")) ? "מ־" : "מ");
 /** The words after a fund's gap, in its row and in its sheet's head alike (copy 10.4): the year when it rests on one, else the yearly mean. */
-const gapUnit = (n: number, year?: number): string => (n === 1 && year ? `ב־${year}` : "בשנה");
+const gapUnit = (n: number, year?: number): string => (n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? `ב־${year}` : "בשנה");
 /** "בשנה אחת", "בשנתיים", "ב־10 שנים". */
 const inYears = (n: number): string => countPhrase(n, { one: "בשנה אחת", two: "בשנתיים", many: "ב־{n} שנים" });
 
@@ -5525,7 +5525,7 @@ export const invest = {
     /** An exchange rate a run is priced at (F-84), among a figure's inputs: the currency the fund is bought in, or a price-list line set in it. */
     rateInput: (code: string): string => {
       const word = invest.currencies[code];
-      return word ? `שער ה${word}` : `שער ⁦${code}⁩`;
+      return word !== undefined && word !== "" ? `שער ה${word}` : `שער ⁦${code}⁩`;
     },
     /** F-91's X, the deposits grown at the plan's return alone: what the receipt and a pair's figures start from. */
     baseInput: "ההפקדות עם התשואה בלבד",
@@ -5582,7 +5582,7 @@ export const invest = {
        * The same at the net index's deduction (F-133 (a)), naming the index provider whose own rule sets it (D30: an institution's rule is
        * shown only in a sentence that names it); null where the rule is general.
        */
-      insideTaxNetAbout: (provider: string | null) => `המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, כמו שגרסת הנטו של המדד מנכה${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהקרן בשנה`,
+      insideTaxNetAbout: (provider: string | null) => `המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, כמו שגרסת הנטו של המדד מנכה${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהקרן בשנה`,
       /** A rule's rate, by the rule card's own name for it. */
       rate: (name: string) => `שיעור: ${name}`,
       usYield: "תשואת הדיבידנד של המניות האמריקניות במדד",
@@ -5593,7 +5593,7 @@ export const invest = {
        * else on its shares.
        */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
-      netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
+      netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
@@ -5612,7 +5612,7 @@ export const invest = {
        * index, read as the net version.
        */
       beyondNetAbout: (years: readonly number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
-        const by = provider ? ` לפי הכללים של ${provider}` : "";
+        const by = provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : "";
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
         return years.length === 1
@@ -5625,7 +5625,7 @@ export const invest = {
       yearsGap: "הפער מהמדד לפי השנים שהזנתם, בשנה",
       beyondYearsAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הברוטו של המדד לפי השנים שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. המס על הדיבידנדים בתוך הקרן כבר בפיגור הזה. הקדמה על המדד נספרת כאפס`,
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
-      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
+      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
       chargedTrustee: (year: number) => `שכר נאמן שנגבה ב־${year}`,
@@ -5787,7 +5787,7 @@ export const invest = {
      * the row's words under the gap, and the gap sheet's head in full (not "בשנה" alone): one year names it
      * ("בשנה · שנה אחת" reads as a yearly figure resting on nothing); more years, the yearly mean and how many
      */
-    gapYears: (n: number, year?: number) => (n === 1 && year ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`),
+    gapYears: (n: number, year?: number) => (n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`),
     gapNone: "אין שנה מלאה",
     gapNotCollected: emptyWords.notCollected,
     /** a fund the person typed: the site reads no report of it, so its gap is not something still to collect (D105) */
@@ -5795,7 +5795,7 @@ export const invest = {
     /** Beside a gap the person entered for a typed fund (F-92 (a)): the index's version they said it is measured against, or that they did not say, read at the net version (F-92 (d)). */
     gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו", unstated: "הזנתם · גרסה לא ידועה" } as Readonly<Record<"net" | "gross" | "unstated", string>>,
     /** F-92 (d): years against an index whose version no official document states, read at the net version, after the years they rest on */
-    gapYearsUnstated: (n: number, year?: number) => `${n === 1 && year ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`} · גרסה לא ידועה`,
+    gapYearsUnstated: (n: number, year?: number) => `${n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`} · גרסה לא ידועה`,
     /** the column's head and the gap sheet's title: the kind of index every compared gap on the list is measured against, or, on a sheet, that its version is not stated */
     gapHead: { net: "מול מדד נטו", gross: "מול מדד ברוטו", unstated: "מול המדד, גרסה לא ידועה" } as Readonly<Record<"net" | "gross" | "unstated", string>>,
     /** the input in the gap's sheet that opens the document saying what the index is */

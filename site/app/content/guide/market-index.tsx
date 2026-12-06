@@ -12,7 +12,7 @@ import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { guideListPath, guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
-const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
+const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: string }): ReactElement => <Num value={v} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} {...(display !== undefined && display !== "" ? { display } : {})} />;
 
 /**
  * How many times a year, in the words the sentence uses ("ארבע פעמים", "פעמיים"). A count the words do not hold would print a number no
@@ -21,7 +21,7 @@ const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: st
 const timesWords: Readonly<Record<number, string>> = { 2: "פעמיים", 4: "ארבע" };
 const times = (v: SiteValue, what: string): string => {
   const words = timesWords[Number(v.value)];
-  if (!words) throw new Error(`market-index: ${what} is ${String(v.value)} a year, which the sentence has no words for`);
+  if (!(words !== undefined && words !== "")) throw new Error(`market-index: ${what} is ${String(v.value)} a year, which the sentence has no words for`);
   return words;
 };
 

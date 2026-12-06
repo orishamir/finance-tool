@@ -68,8 +68,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   const indices = loadExposures()
     .filter((e) => e.kind === "equity_index")
     .map((e) => ({ id: e.id, name: gershayim(e.names.he[0] ?? e.id), israeli: e.constituents_israeli === true }));
-  const id = params.slug ? exposureIdOfSlug(params.slug) : null;
-  if (id && !indices.some((i) => i.id === id)) throw new Response("Not found", { status: 404 });
+  const id = params.slug !== undefined && params.slug !== "" ? exposureIdOfSlug(params.slug) : null;
+  if (id !== null && id !== "" && !indices.some((i) => i.id === id)) throw new Response("Not found", { status: 404 });
   // the glossary cards behind the fund list's fees "?", with the rules they cite
   const { loadChecklistRows, loadTerms, namedShipment } = await import("../lib/data.server");
   const names = new Set<string>(brands.funds.feeTerms);
@@ -83,14 +83,14 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 /** The known index the address names (`/indices/<x>` is `index-<x>`), or null. */
 const exposureIdOf = (slug: string | undefined, indices: readonly { readonly id: string }[]): string | null => {
-  const id = slug ? exposureIdOfSlug(slug) : null;
-  return id && indices.some((i) => i.id === id) ? id : null;
+  const id = slug !== undefined && slug !== "" ? exposureIdOfSlug(slug) : null;
+  return id !== null && id !== "" && indices.some((i) => i.id === id) ? id : null;
 };
 
 export function meta({ loaderData: data, params, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const id = data ? exposureIdOf(params.slug, data.indices) : null;
-  const name = id ? data?.indices.find((i) => i.id === id)?.name : null;
-  return pageMeta({ title: `${c.metaTitle}${name ? ` · ${name}` : ""}`, description: c.sub, location });
+  const name = id !== null && id !== "" ? data?.indices.find((i) => i.id === id)?.name : null;
+  return pageMeta({ title: `${c.metaTitle}${name !== null && name !== undefined && name !== "" ? ` · ${name}` : ""}`, description: c.sub, location });
 }
 
 type Data = Awaited<ReturnType<typeof loader>>;
@@ -219,11 +219,11 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pageDeals = heldDeals.current;
   const pageBundle = useMemo(() => (feesData ? withDeals(typedBundle, pageDeals, feesData.kinds) : typedBundle), [typedBundle, pageDeals, feesData]);
   const customId = new URLSearchParams(search).get("custom");
-  const pageIndex: IndexRef | null = useMemo(() => (exposureId ? indexById(wb, exposureId) : customId ? (customs.find((x) => x.id === customId) ? refOfCustom(defined(customs.find((x) => x.id === customId), "customs.find((x) => x.id === customId) is there")) : null) : null), [wb, exposureId, customId, customs]);
+  const pageIndex: IndexRef | null = useMemo(() => (exposureId !== null && exposureId !== "" ? indexById(wb, exposureId) : customId !== null && customId !== "" ? (customs.find((x) => x.id === customId) ? refOfCustom(defined(customs.find((x) => x.id === customId), "customs.find((x) => x.id === customId) is there")) : null) : null), [wb, exposureId, customId, customs]);
   const known = knownOf(data);
   // the index shown is the one the fee page's link from a deal opens next (lib/deal-account/last-index.ts)
   useEffect(() => {
-    if (exposureId && pageIndex) lastIndexStore.set(exposureId);
+    if (exposureId !== null && exposureId !== "" && pageIndex) lastIndexStore.set(exposureId);
   }, [exposureId, pageIndex]);
 
   // the person compares their own account by picking it in the account list (the separate "החשבון שלכם" field was redundant)

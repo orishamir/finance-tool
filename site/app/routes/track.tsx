@@ -104,7 +104,7 @@ export async function loader({ params }: Route.LoaderArgs) {
     .map((c) => ({ id: c.id, names: c.names.he, where: seenWhere(c), seen: seenValue(c) }));
   // the fee page fills a deal from the track where the track's product record lists a fee base (method §10.6)
   const feePage = !!wrapper && wrapper.fee_bases_allowed.length > 0;
-  const isDefault = catalog.some((c) => c.default_at_joining && c.maps_to.track_ids.includes(track.fundId) && owner.get(c.institution) === track.companyId);
+  const isDefault = catalog.some((c) => c.default_at_joining === true && c.maps_to.track_ids.includes(track.fundId) && owner.get(c.institution) === track.companyId);
   return {
     track,
     companyIds,
@@ -125,7 +125,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       depositFee: feeTemplate([fees.deposit], t, cmaAbout.avg_deposit_fee),
       fundId: sourced(String(track.fundId), "text"),
       period: cma.periodValue,
-      inception: track.inception ? sourced(track.inception, "text") : null,
+      inception: track.inception !== null && track.inception !== "" ? sourced(track.inception, "text") : null,
       exposure,
     },
     today: t,
@@ -154,7 +154,7 @@ export default function TrackPage(): ReactElement {
   // a page about one company's track: its own figures carry no "לפי החברה"
   return (
     <OwnCompanyPage>
-    <PageShell current="decoder" data={{ rules: {}, heads: data.heads, figures: data.figures, ruleUses: {}, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
+    <PageShell current="decoder" data={{ rules: {}, heads: data.heads, figures: data.figures, ruleUses: {}, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] !== undefined && data.companyIds[0] !== "" ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
       <div className="flex flex-col gap-8">
         <PageHead
           crumb={<Breadcrumb parent={{ href: companyPath(track.companyId), label: gershayim(track.companyName) }} current={gershayim(track.name)} />}
