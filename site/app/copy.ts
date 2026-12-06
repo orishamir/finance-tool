@@ -1302,7 +1302,7 @@ export const formulaKeys: Readonly<Record<string, { readonly lines?: readonly st
     ],
   },
   "F-129": {
-    lines: ["כל שורה בלי להתחשב באינפלציה", "ההפקדות, כל אחת בשקלים של החודש שלה", "השורות מצטרפות למה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
+    lines: ["כל שורה בלי להתחשב באינפלציה", "ההפקדות, כל אחת בשקלים של החודש שלה", "השורות מצטרפות למה שנשאר לכם, בלי להתחשב באינפלציה"],
     symbols: [
       ["Y^{nom}", "השורה בלי להתחשב באינפלציה"],
       ["Y", "אותה שורה בהתחשב באינפלציה"],
@@ -1313,17 +1313,16 @@ export const formulaKeys: Readonly<Record<string, { readonly lines?: readonly st
       ["fees^{nom}", "מה שהחשבון גובה, בלי להתחשב באינפלציה"],
       ["W^{nom}", "מה שעשה הכסף שחיכה ליחידה שלמה, בלי להתחשב באינפלציה"],
       ["fund^{nom}", "מה שהקרן גובה, בלי להתחשב באינפלציה"],
-      ["B^{nom}", "מה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
+      ["state^{nom}", "חלק המדינה, בלי להתחשב באינפלציה"],
+      ["V^{nom}", "מה שנשאר לכם, בלי להתחשב באינפלציה"],
     ],
   },
   "F-130": {
-    lines: ["מה שהאינפלציה מורידה ממה שנשאר אחרי החשבון והקרן", "מה שנשאר אחרי החשבון והקרן, בהתחשב באינפלציה, פחות חלק המדינה, גם הוא בהתחשב באינפלציה"],
+    lines: ["מה שהאינפלציה מורידה ממה שנשאר לכם", "מה שנשאר לכם בלי להתחשב באינפלציה, פחות האינפלציה, הוא מה שנשאר לכם בהתחשב באינפלציה"],
     symbols: [
-      ["inflation", "מה שהאינפלציה מורידה ממה שנשאר אחרי החשבון והקרן"],
-      ["B^{nom}", "מה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
-      ["B^{real}", "אותו סכום בהתחשב באינפלציה"],
-      ["state", "חלק המדינה, בהתחשב באינפלציה"],
-      ["V", "מה שנשאר, בהתחשב באינפלציה"],
+      ["inflation", "מה שהאינפלציה מורידה ממה שנשאר לכם"],
+      ["V^{nom}", "מה שנשאר לכם, בלי להתחשב באינפלציה"],
+      ["V^{real}", "מה שנשאר לכם, בהתחשב באינפלציה"],
     ],
   },
   "F-131": {
@@ -1462,10 +1461,10 @@ export type FlagWords = (
 
 /**
  * Where a card is said, where it is not by a mark on the figure it is raised on (design.md, "Say a catch only where it earns it"): `steps`,
- * only in the step-by-step explanation of the figure, by its `step` sentence where it has one (else the step's own words already say it);
- * `kept`, nowhere today, its words kept for a page that may need them. Either way the figure carries no mark for it.
+ * by the words of the step-by-step explanation's own line for the figure, which already say it; `kept`, nowhere today, its words kept for a
+ * page that may need them. Either way the figure carries no mark for it.
  */
-export type FlagPlace = { readonly said?: "steps" | "kept"; readonly step?: string };
+export type FlagPlace = { readonly said?: "steps" | "kept" };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Readonly<Record<string, FlagWords>> = {
@@ -1504,7 +1503,7 @@ export const flags: Readonly<Record<string, FlagWords>> = {
   "G-16": { kind: "assumption", line: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה.", text: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה. יש אז כסף בפיקדון שעוד לא הסתיים, והחישוב מחשיב אותו כאילו הסתיים באותו יום, עם הריבית שנצברה עד אז, ולא מחשב שבירת פיקדון. בפיקדון שאי אפשר לשבור, הכסף משתחרר רק כשהפיקדון מסתיים או בתחנת יציאה." }, // F-41: the run prices a piece inside its term at the horizon as matured and prices no break; an unlinked piece at an exit point takes G-34 instead (method G-16)
   "G-34": { kind: "assumption", line: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה.", text: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה. תחנת יציאה היא מועד שבו אפשר למשוך בלי לשבור את הפיקדון, אבל מה משלמים בה, ואם צריך להודיע מראש, קובע כל בנק בתנאי הפיקדון." }, // F-41: an unlinked piece at an exit point on the last day is priced with interest to date; it can be withdrawn there without a break (BANK-27); what an exit point pays and the notice it needs are each product's terms, not in the records, and a product may pay less or more (BANK OQ20, method G-34)
   // said under the receipt's tax line (`step`): every option's tax is the tax after the annual return, so it changes no choice (design.md)
-  "G-21": { said: "steps", step: "זה המס אחרי הדוח השנתי.", kind: "assumption", line: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי.", text: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי. חלק מהמס, או החזר של חלק ממנו, מוסדר רק בדוח השנתי." },
+  "G-21": { said: "kept", kind: "assumption", line: "ביום המכירה מנכים מכם פחות ממס רווחי הון שכאן, ואת השאר משלמים בדוח השנתי.", text: "ביום המכירה בנק או בית השקעות בישראל מנכים מס רווחי הון בשיעור הרגיל בלבד. מס יסף לא מנוכה במכירה: משלמים אותו כשמגישים דוח שנתי. מגיל 60, מי שזכאי לשיעור נמוך יותר מקבל את ההפרש בחזרה בדוח שנתי או בטופס 0135." },
   "PF-13": { kind: "assumption", line: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות.", text: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות. בחישוב היא נמשכת {PF-13:min_discount_years}, התקופה הקצרה ביותר שחוזר רשות שוק ההון מתיר, גם אם החברה כתבה תקופה קצרה יותר." },
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
@@ -4718,12 +4717,12 @@ export const invest = {
     /** At the head of that line's sheet: above the inflation, the deposits' line is each deposit in its own month's shekels and every other line,
      *  this one too, is in the shekels of the horizon, so it holds what prices do. */
     addedLead: "מה שהמדד הוסיף לפני כל עלות, בלי להתחשב באינפלציה: כולל השינוי במחירים.",
-    /** The line after the costs: what bringing what the lines above leave to today's money takes (F-130). */
+    /** The line after the costs and the tax: what bringing what the lines above leave to today's money takes (F-130). */
     inflation: "אינפלציה",
-    inflationLead: "ההפרש בין מה שנשאר אחרי החשבון והקרן בלי להתחשב באינפלציה לבין אותו סכום בהתחשב באינפלציה, לפי האינפלציה של התוכנית.",
-    /** That line's two inputs: what the lines above it leave, in the shekels of the horizon (their sum, F-129) and in today's money (what is
-     *  left and the state's part, which for a fund that pays out holds the growth the tax paid on the way would have earned: not all of it is tax). */
-    beforeTax: { nominal: "אחרי החשבון והקרן, בלי להתחשב באינפלציה", today: "אחרי החשבון והקרן, בהתחשב באינפלציה", lead: "סכום השורות שמעל האינפלציה, כפי שהן כתובות בקבלה." },
+    inflationLead: "ההפרש בין מה שנשאר לכם בלי להתחשב באינפלציה לבין אותו סכום בהתחשב באינפלציה, לפי האינפלציה של התוכנית.",
+    /** That line's first input: what the lines above it leave, in the shekels of the horizon (their sum, F-129); the second is what is left
+     *  in today's money (`leftAbout`). */
+    leftNominal: { about: "נשאר לכם, בלי להתחשב באינפלציה", lead: "סכום השורות שמעל האינפלציה, כפי שהן כתובות בקבלה." },
     /** The gain's input: what was paid in at today's prices (F-106), which the deposits' line, in the shekels each is paid in, is not. */
     paidInToday: "הפקדתם, במחירים של היום",
     /** The tax line's sheet: what the figure holds, the surtax with it where it applies (F-43), its label staying short. */
@@ -5047,7 +5046,10 @@ export const invest = {
       "no-current-account": "בעמוד הזה לא סופרים חשבון עובר ושב.",
       banned: "לפי הכללים, עמלה כזאת לא נגבית כאן.",
     } as Readonly<Record<string, string>>,
-    /** What a fee took on the plan, as its figure's sheet says (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. */
+    /** What a fee took on the plan (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. `feeCost`
+     *  names the figure the popup shows, in the shekels of the horizon (its sheet's title adds that, `receipt.nominal.about`); `feeCostAbout`
+     *  the same figure in today's money, among its inputs. */
+    feeCost: (fee: string) => `${fee}: כמה זה עולה בתוכנית`,
     feeCostAbout: (fee: string) => `${fee}: כמה זה עולה בתוכנית, בהתחשב באינפלציה`,
     /** The pick bar: what only the person knows (a track, a condition of their own), then what the plan sets itself. */
     readFor: "קוראים את העסקה בשביל",

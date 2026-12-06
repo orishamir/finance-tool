@@ -1,15 +1,15 @@
 // The index page's receipt in whole shekels (F-91, F-106, F-109, F-129, F-130): what was paid in, what the index added before any cost,
-// what the account's fees and the fund took, what the cash waiting for a whole unit did, all in the shekels of the horizon down to the value
-// the account and the fund leave there; then what the inflation takes from that on the way to today's money, the state (F-91) in today's
-// money, and what is left, written so that the lines add up as a reader adds them: paid in + added − account − fund − waiting − inflation − tax = left. Each figure is
+// what the account's fees and the fund took, what the cash waiting for a whole unit did and the tax, all in the shekels of the horizon down
+// to what is left there; then what the inflation takes from that on the way to today's money, and what is left in today's money, written
+// so that the lines add up as a reader adds them: paid in + added − account − waiting − fund − tax − inflation = left. Each figure is
 // its own rounding where it can be; the rounding that makes them agree goes to the cost lines only, the account's to its own lines (its total
 // is the account's fees, `accountFees`). What no single line of the account explains (F-91's remainder) is shared among its lines in
 // proportion to their size (`jointLines`), so the lines add up to the account's fees with no line of the remainder's own.
 import { invest as copy } from "../copy";
-import { fmt } from "./format";
+import { amountShown, fmt } from "./format";
 import { wholeParts } from "./whole-parts";
 import { accountSum, type PairCosts } from "./invest";
-import { computed, sumOf, withCatchesOf, type SiteValue } from "./value";
+import { computed, restated, sumOf, withCatchesOf, type SiteValue } from "./value";
 import { defined } from "@finance-tool/schema";
 
 export interface ReceiptAmounts {
@@ -36,26 +36,21 @@ export function receiptAmounts(pc: PairCosts): ReceiptAmounts {
 
 /** The receipt as it is written (F-129, F-130), top to bottom. */
 export interface ReceiptChain {
-  /** The lines in the shekels of the horizon: each F-91 figure times `I_T` (`pc.index`), what was paid in as the run paid it (F-05). */
+  /**
+   * The lines in the shekels of the horizon: each F-91 figure times `I_T` (`pc.index`), the tax among them, what was paid in as the run paid
+   * it (F-05); `nominal.left` is what they leave there, `V × I_T` (F-130's `V^nom`).
+   */
   readonly nominal: ReceiptAmounts;
-  /** paid in + added − account − fund − waiting, in the shekels of the horizon: what the account and the fund leave there (F-129's `B^nom`). */
-  readonly beforeTax: number;
-  /** The same in today's money: what is left and the state's part, both in today's money (F-130's `B^real`). */
-  readonly beforeTaxToday: number;
-  /** What bringing it to today's money takes: `beforeTax − beforeTaxToday`. */
+  /** What bringing what is left to today's money takes: `nominal.left − left`. */
   readonly inflation: number;
-  /** The tax (F-91's state) in today's money, as `receiptAmounts` writes it. */
-  readonly tax: number;
-  /** What is left in today's money: `beforeTaxToday − tax`. */
+  /** What is left in today's money, as `receiptAmounts` writes it. */
   readonly left: number;
 }
 
 export function receiptChain(pc: PairCosts): ReceiptChain {
   const nominal = amountsAt(pc, pc.index.value as number, pc.paidInNominal.value as number);
-  const real = receiptAmounts(pc);
-  const beforeTax = nominal.paidIn + nominal.added - nominal.account - nominal.fund - nominal.waiting;
-  const beforeTaxToday = real.left + real.tax;
-  return { nominal, beforeTax, beforeTaxToday, inflation: beforeTax - beforeTaxToday, tax: real.tax, left: real.left };
+  const left = receiptAmounts(pc).left;
+  return { nominal, inflation: nominal.left - left, left };
 }
 
 /** The receipt's whole shekels with every figure at the horizon times `scale` (1: today's money) and what was paid in as given. */
@@ -148,3 +143,11 @@ export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string):
  * under zero) with a plus, as the money it gave back ("+3 ₪"), so it never reads as one more cost.
  */
 export const takenWords = (n: number): string => fmt.signedNisWhole(-n);
+
+/**
+ * A line as the receipt writes it, in whole shekels (`n`): the figure with that number, its working kept where the figure as the page
+ * writes it is that number; otherwise its working is left off (`restated`), since it comes to another number.
+ */
+export function asWritten(v: SiteValue, n: number): SiteValue {
+  return typeof v.value === "number" && amountShown(v.value, v.unit, v.state) === n ? { ...v, value: n } : restated(v, n);
+}

@@ -641,10 +641,11 @@ describe("BANK-35 sits on the account's cost, not on what is left (independent c
     expect(sum.flags).toContain("BANK-35");
     expect(sum.rulesUsed ?? []).toEqual([]);
     expect(pc.left.flags ?? []).not.toContain("BANK-35");
-    // the receipt's value before tax (F-129) and the inflation on it (F-130) are what is left, not a cost: the flag stays on the account's row
+    // what the receipt's lines leave in the shekels of the horizon (F-129) and the inflation on it (F-130) are what is left, not a cost: the
+    // flag stays on the account's row
     const inflation = inflationOf(pc, receiptChain(pc), "x", t);
-    const before = need((need(inflation.computed_from, "the inflation's inputs").inputs as Record<string, SiteValue>)[words.receipt.beforeTax.nominal], "the value before tax");
-    expect(need((need(before.computed_from, "the inputs of the value before tax").inputs as Record<string, SiteValue>)[words.receipt.parts.account], "the account's part").flags).toContain("BANK-35");
+    const before = need((need(inflation.computed_from, "the inflation's inputs").inputs as Record<string, SiteValue>)[words.receipt.leftNominal.about], "what is left in the horizon's shekels");
+    expect(need((need(before.computed_from, "the inputs of what is left in the horizon's shekels").inputs as Record<string, SiteValue>)[words.receipt.parts.account], "the account's part").flags).toContain("BANK-35");
     for (const v of [before, inflation]) {
       expect(v.flags ?? []).not.toContain("BANK-35");
       expect(v.flagMonths?.["BANK-35"]).toBeUndefined();
@@ -762,10 +763,11 @@ describe("what each figure's sheet lists", () => {
     expect(inputs(irish.best!.value)[dollar]!.computed_from!.formula).toBe("F-84");
     expect(inputs(irish.best!.value)[words.pair.fundInputs.payout]!.value).toBe(irish.rec.distribution!.yield.value);
     expect(inputs(irish.best!.cost)[dollar]).toBeDefined();
-    // the abroad option's generic fund is bought in dollars too; an Israeli fund reads no rate and pays nothing out
+    // the abroad option's generic fund is bought in dollars too; an Israeli fund reads no rate and pays nothing out. Its cost is shown in the
+    // shekels of the horizon (F-129), so the rate is among the inputs of the cost in today's money it lists
     const cell = abroad.cells.find((x) => x.kind === "cost");
     if (!cell?.cost) throw new Error("the abroad option has a priced generic cell");
-    expect(inputs(cell.cost)[dollar]).toBeDefined();
+    expect(inputs(defined(inputs(cell.cost)[words.receipt.nominal.today], "the cost in today's money"))[dollar]).toBeDefined();
     expect(inputs(defined(israeli.best, "israeli.best is there").value)[dollar]).toBeUndefined();
     expect(inputs(defined(israeli.best, "israeli.best is there").value)[words.pair.fundInputs.payout]).toBeUndefined();
   });
@@ -980,7 +982,15 @@ describe("the generic Israeli fund of a kind (method F-04, G-40)", () => {
       const priced = cells(id);
       expect(priced.length, id).toBeGreaterThan(0);
       for (const c of priced) {
-        expect(c.cost?.computed_from?.formula, `${id} ${c.providerId}`).toBe("F-91");
+        // the cost is F-91's, shown in the shekels of the horizon (F-129): F-91's figure times I_T, which reads no tax index either
+        expect(c.cost?.computed_from?.formula, `${id} ${c.providerId}`).toBe("F-129");
+        const today = defined(c.cost, "the cell's cost").computed_from?.inputs as Record<string, SiteValue>;
+        expect(today[words.receipt.nominal.today]?.computed_from?.formula, `${id} ${c.providerId}`).toBe("F-91");
+        // its value is the cell's own cost in today's money, the one it ranks by, times this run's index at the horizon (over 1 at 2% a year)
+        const index = defined(today[words.pair.indexInput], "the cell's index").value as number;
+        expect(index, `${id} ${c.providerId}`).toBeGreaterThan(1);
+        expect(c.cost?.value as number, `${id} ${c.providerId}`).toBeCloseTo(defined(c.costN, "the cell's cost in today's money") * index, 6);
+        expect(c.cost?.flags ?? [], `${id} ${c.providerId}`).not.toContain("G-40");
       }
     }
   });

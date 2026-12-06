@@ -2596,8 +2596,8 @@ function Lists({ today, statements }: { readonly today: string; readonly stateme
               <ReceiptLine size="sm" label={g.sample.receipt.added} value="+40,000 ₪" />
               <ReceiptLine size="sm" label={g.sample.receipt.account} value="−1,200 ₪" opens={{ title: g.sample.receipt.account, body: <ReceiptLine size="sm" label={g.sample.receipt.accountLine} value="−1,200 ₪" sub={g.sample.receipt.rate} /> }} />
               <ReceiptLine size="sm" label={g.sample.receipt.fund} value="−300 ₪" opens={{ title: g.sample.receipt.fund, body: <ReceiptLine size="sm" label={g.sample.receipt.fundFee} value="0.2%" /> }} />
-              <ReceiptLine size="sm" label={g.sample.receipt.inflation} value="−20,000 ₪" />
               <ReceiptLine size="sm" label={g.sample.receipt.tax} value="−9,000 ₪" />
+              <ReceiptLine size="sm" label={g.sample.receipt.inflation} value="−20,000 ₪" />
             </div>
             <ReceiptRule kind="double" />
             <div className="flex items-baseline justify-between gap-3">
