@@ -986,6 +986,10 @@ describe("the generic Israeli fund of a kind (method F-04, G-40)", () => {
         expect(c.cost?.computed_from?.formula, `${id} ${c.providerId}`).toBe("F-129");
         const today = defined(c.cost, "the cell's cost").computed_from?.inputs as Record<string, SiteValue>;
         expect(today[words.receipt.nominal.today]?.computed_from?.formula, `${id} ${c.providerId}`).toBe("F-91");
+        // its value is the cell's own cost in today's money, the one it ranks by, times this run's index at the horizon (over 1 at 2% a year)
+        const index = defined(today[words.pair.indexInput], "the cell's index").value as number;
+        expect(index, `${id} ${c.providerId}`).toBeGreaterThan(1);
+        expect(c.cost?.value as number, `${id} ${c.providerId}`).toBeCloseTo(defined(c.costN, "the cell's cost in today's money") * index, 6);
         expect(c.cost?.flags ?? [], `${id} ${c.providerId}`).not.toContain("G-40");
       }
     }
