@@ -130,7 +130,7 @@ export function checkEffectiveRateUnit(collection: string, record: unknown): rea
   const out: string[] = [];
   const walk = (v: unknown, at: string): void => {
     if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
-    else if (v && typeof v === "object") {
+    else if (v !== null && typeof v === "object") {
       if ((v as { readonly unit?: unknown }).unit === "pct_per_year_effective" && !allowed.has(at))
         out.push(`${at || "(record)"}: unit pct_per_year_effective is read only in ${EFFECTIVE_RATE_PATHS.map((p) => `${p.collection} ${p.path}`).join(" and ")} (data-schema §2)`);
       for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
@@ -164,7 +164,7 @@ function pathsInUnit(record: unknown, unit: string, skip: readonly string[] = []
   const out: string[] = [];
   const walk = (v: unknown, at: string): void => {
     if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
-    else if (v && typeof v === "object") {
+    else if (v !== null && typeof v === "object") {
       if ((v as { readonly unit?: unknown }).unit === unit) out.push(at || "(record)");
       for (const [k, x] of Object.entries(v)) if (at || !skip.includes(k)) walk(x, at ? `${at}.${k}` : k);
     }
@@ -176,7 +176,7 @@ function pathsInUnit(record: unknown, unit: string, skip: readonly string[] = []
 /** The first string anywhere in a parsed JSON value that names a product defined by religious law, if any. */
 function religiousLawText(v: unknown): string | undefined {
   if (typeof v === "string") return isReligiousLaw(v) ? v : undefined;
-  const items = Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
+  const items = Array.isArray(v) ? v : v !== null && typeof v === "object" ? Object.values(v) : [];
   for (const x of items) {
     const hit = religiousLawText(x);
     if (hit !== undefined) return hit;
@@ -187,7 +187,7 @@ function religiousLawText(v: unknown): string | undefined {
 /** Every object key anywhere in a parsed JSON value. */
 function collectKeys(v: unknown, out = new Set<string>()): ReadonlySet<string> {
   if (Array.isArray(v)) for (const x of v) collectKeys(x, out);
-  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { out.add(k); collectKeys(x, out); }
+  else if (v !== null && typeof v === "object") for (const [k, x] of Object.entries(v)) { out.add(k); collectKeys(x, out); }
   return out;
 }
 
@@ -438,12 +438,12 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   // F-92 (e): the version read from printed returns is the site's, derived on every load; a record's own version is its documents'
   if (t.benchmark.read !== undefined) out.push("tracking_record.benchmark.read: the version read from the printed returns is derived when the site loads the records (F-92 (e)); a record names only the version its own documents say");
   const charged = t.years.filter((y) => y.fees_charged);
-  if (charged.length && !t.fees_page) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
+  if (charged.length && (t.fees_page === undefined || t.fees_page === 0 || Number.isNaN(t.fees_page))) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
   if (record.domicile === "IL") {
     const bare = t.years.filter((y) => !y.fees_charged).map((y) => y.year);
     if (bare.length) out.push(`tracking_record.years: ${bare.join(", ")} ${bare.length > 1 ? "have" : "has"} no fees_charged; an Israeli annual report prints them in "הוצאות שנפרעו מנכסי הקרן" (F-92 (b))`);
     // F-92 (b): the variable fee counted forward rests on the years charged at today's rate, which the report's table of changes dates
-    if (t.fees_page && (t.variable_rate_since === undefined || !t.changes_page)) out.push('tracking_record: an Israeli record with fees_page names changes_page and variable_rate_since (null when its table "שינויים במאפייני הקרן" prints no change of the variable fee) (F-92 (b))');
+    if (t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) && (t.variable_rate_since === undefined || t.changes_page === undefined || t.changes_page === 0 || Number.isNaN(t.changes_page))) out.push('tracking_record: an Israeli record with fees_page names changes_page and variable_rate_since (null when its table "שינויים במאפייני הקרן" prints no change of the variable fee) (F-92 (b))');
   }
   if ((t.variable_rate_since !== undefined || t.variable_positive_only) && !charged.length) out.push("tracking_record: variable_rate_since and variable_positive_only speak of the fees charged, which the record does not hold");
   // the variable fee is paid back at the published rate (ETF-14) and, by each prospectus's own mechanism, charged at most at it (ETF-14 open
@@ -456,13 +456,13 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   }
   // a record with no full year keeps the field for its tracking asset alone (F-133 (a)): it names the page that says what that asset is
   if (t.years.length === 0) {
-    if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a record with no full year keeps the field for its tracking asset, and names the document that says what it is, in its own source or by the page of the record's report");
-    if (t.fees_page || t.changes_page) out.push("tracking_record: a record with no full year has no fees charged in a year, so no fees_page or changes_page");
+    if (!t.benchmark.source && (t.benchmark.page === undefined || t.benchmark.page === 0 || Number.isNaN(t.benchmark.page))) out.push("tracking_record.benchmark: a record with no full year keeps the field for its tracking asset, and names the document that says what it is, in its own source or by the page of the record's report");
+    if (t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) || t.changes_page !== undefined && t.changes_page !== 0 && !Number.isNaN(t.changes_page)) out.push("tracking_record: a record with no full year has no fees charged in a year, so no fees_page or changes_page");
   }
   if (t.benchmark.dividends === "gross") {
     const rule = GROSS_INDEX_RULE[record.exposure_id];
     // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
-    if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
+    if (!t.benchmark.source && (t.benchmark.page === undefined || t.benchmark.page === 0 || Number.isNaN(t.benchmark.page))) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
     if (rule !== undefined && rule !== "" && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
     if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
@@ -509,7 +509,7 @@ export function checkTitleBrackets(title: string): readonly string[] {
 /** Every `title` and `title_he` in a record, with where it is. */
 function titlesOf(o: unknown, at = ""): [string, string][] {
   if (Array.isArray(o)) return o.flatMap((x, i) => titlesOf(x, `${at}[${i}]`));
-  if (!o || typeof o !== "object") return [];
+  if (o === null || typeof o !== "object") return [];
   return Object.entries(o).flatMap(([k, v]) => ((k === "title" || k === "title_he") && typeof v === "string" ? [[`${at}.${k}`, v] as [string, string]] : titlesOf(v, `${at}.${k}`)));
 }
 
@@ -555,7 +555,7 @@ export function checkTariffDate(snap: TariffDateSnapshot): readonly string[] {
 export function checkCutSourceTitles(snap: unknown): readonly string[] {
   const out: string[] = [];
   const walk = (o: unknown, path: string): void => {
-    if (!o || typeof o !== "object") return;
+    if (o === null || typeof o !== "object") return;
     const title = (o as { readonly source?: { readonly title?: unknown } }).source?.title;
     if (typeof title === "string") {
       let depth = 0;
@@ -967,7 +967,7 @@ function readFeeCaps(files: readonly string[], dataDir: string): FeeCaps {
     if (!r.startsWith("instruments/wrappers/") || !r.endsWith(".json")) continue;
     const rec = parseJson(readFileSync(f, "utf8")).value as { readonly id?: string; readonly fee_caps?: Readonly<Record<string, { readonly value?: unknown }>> } | undefined;
     if (rec?.id === undefined || rec.id === "" || !rec.fee_caps) continue;
-    const num = (k: string): number | undefined => (typeof defined(rec.fee_caps, "rec.fee_caps is there")[k]?.value === "number" ? (defined(rec.fee_caps, "rec.fee_caps is there")[k].value) : undefined);
+    const num = (k: string): number | undefined => (typeof rec.fee_caps![k]?.value === "number" ? (rec.fee_caps![k].value) : undefined);
     const caps = { ...(num("balance") !== undefined ? { balance: num("balance") } : {}), ...(num("deposit") !== undefined ? { deposit: num("deposit") } : {}) };
     if (Object.keys(caps).length) out[rec.id] = caps;
   }
@@ -1205,7 +1205,7 @@ export function checkCitedPages(record: unknown, filePages?: ReadonlyMap<string,
   const out: string[] = [];
   const walk = (node: unknown, at: string): void => {
     if (Array.isArray(node)) return node.forEach((x, i) => walk(x, `${at}[${i}]`));
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const o = node as Readonly<Record<string, unknown>>;
     if (typeof o.url === "string" && typeof o.page === "number" && Number.isInteger(o.page)) cite(o.url, o.page, at);
     for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
@@ -1251,7 +1251,7 @@ export function staleUnknowns(record: unknown, rules: ReadonlyMap<string, RuleLi
   const latest = (r: RuleLike): string => [r.checked, ...(r.sources ?? []).map((s) => (s as { readonly checked?: string }).checked ?? "")].reduce((a, b) => (b > a ? b : a), "");
   const walk = (node: unknown, path: string): void => {
     if (Array.isArray(node)) return node.forEach((v, i) => walk(v, `${path}[${i}]`));
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const v = node as { readonly value?: unknown; readonly checked?: string; readonly rule_ids?: string[] };
     if ("value" in v && v.value === null && typeof v.checked === "string" && Array.isArray(v.rule_ids)) {
       const newer = v.rule_ids.filter((id) => { const r = rules.get(id); return r !== undefined && latest(r) > defined(v.checked, "v.checked is there"); });
@@ -1276,7 +1276,7 @@ export function unofficialSources(record: unknown, articleHosts: ReadonlySet<str
   const out: string[] = [];
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const v = node as { readonly url?: unknown; readonly strength?: unknown };
     if (typeof v.url === "string" && typeof v.strength === "string" && (v.strength === "secondary" || articleHosts.has(hostOf(v.url)) || isCopySource(v.url) || isUnlistedPrimary(v.url, v.strength))) out.push(v.url);
     Object.values(node).forEach(walk);
@@ -1336,7 +1336,7 @@ function taxYears(node: unknown): readonly number[] {
   if (node === null || typeof node !== "object") return [];
   return Object.entries(node).flatMap(([k, v]) => {
     if (k === "tax_year" && typeof v === "number") return [v];
-    if (k === "by_tax_year" && v && typeof v === "object") return Object.keys(v).map(Number).filter(Number.isFinite);
+    if (k === "by_tax_year" && v !== null && typeof v === "object") return Object.keys(v).map(Number).filter(Number.isFinite);
     return taxYears(v);
   });
 }

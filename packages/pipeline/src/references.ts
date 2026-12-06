@@ -158,7 +158,7 @@ export function readFilePages(indexPath: string): ReadonlyMap<string, number> {
   for (const line of readFileSync(indexPath, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const d = JSON.parse(line) as { readonly url?: string; readonly ext?: string; readonly pages?: number; readonly superseded_by?: string };
-    if (d.url === undefined || d.url === "" || d.ext !== ".pdf" || !d.pages) continue;
+    if (d.url === undefined || d.url === "" || d.ext !== ".pdf" || d.pages === undefined || d.pages === 0 || Number.isNaN(d.pages)) continue;
     const key = d.url.replace(/#.*$/, "");
     if (d.superseded_by === undefined || d.superseded_by === "" || !pages.has(key)) pages.set(key, d.pages);
   }

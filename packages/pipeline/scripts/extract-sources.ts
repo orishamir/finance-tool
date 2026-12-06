@@ -624,7 +624,7 @@ export function writeOutTitle(title: string, url: string, before: { readonly tit
   const rest = (m[3] ?? "")
     .split(",")
     .map((x) => x.trim())
-    .filter((x) => x && !name.includes(x));
+    .filter((x) => x !== "" && !name.includes(x));
   return [`${m[1] ?? ""}${name}`, ...rest].join(", ");
 }
 
@@ -773,7 +773,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
         if (he !== undefined && he !== "") e.locator_he = he;
       }
       const page = (loc ? firstPage(loc, url) : undefined) ?? pageInUrl(url);
-      if (page) e.page = page;
+      if (page !== undefined && page !== 0 && !Number.isNaN(page)) e.page = page;
       if (quote !== undefined && quote !== "") e.quote = quote;
     };
     const body = rest.slice(0, rest.includes("·") ? rest.indexOf("·") : rest.length);
@@ -969,7 +969,7 @@ export function placeInTitle(title: string, url: string): TitlePlace | "kept" | 
   if (bare(tail).replace(quote !== undefined && quote !== "" ? bare(quote) : "", "") !== bare(locator)) return "kept";
   const he = toHebrewLocator(locator, url);
   const page = firstPage(locator, url);
-  return { title: [title.slice(0, cut).trim(), ...remarks].join(" "), locator, ...(he !== undefined && he !== "" ? { locator_he: he } : {}), ...(page ? { page } : {}), ...(quote !== undefined && quote !== "" ? { quote } : {}) };
+  return { title: [title.slice(0, cut).trim(), ...remarks].join(" "), locator, ...(he !== undefined && he !== "" ? { locator_he: he } : {}), ...(page !== undefined && page !== 0 && !Number.isNaN(page) ? { page } : {}), ...(quote !== undefined && quote !== "" ? { quote } : {}) };
 }
 
 const FIGURE_SOURCE_ORDER = ["url", "title", "publisher", "publisher_he", "strength", "fetched_from", "locator", "locator_he", "page", "quote"];
@@ -1169,7 +1169,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
           if (s.locator !== undefined && s.locator !== "") rep.totals.locator!++;
           if (s.locator_he !== undefined && s.locator_he !== "") rep.totals.locator_he!++;
           if (s.quote !== undefined && s.quote !== "") rep.totals.quote!++;
-          if (s.page) rep.totals.page!++;
+          if (s.page !== undefined && s.page !== 0 && !Number.isNaN(s.page)) rep.totals.page!++;
           if (s.title_he !== undefined && s.title_he !== "") rep.totals.title_he!++;
           else rep.untitled.set(titleKey(s.title), (rep.untitled.get(titleKey(s.title)) ?? 0) + 1);
           if (s.publisher_he !== undefined && s.publisher_he !== "") rep.totals.publisher_he!++;

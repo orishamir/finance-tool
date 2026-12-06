@@ -77,7 +77,7 @@ for (const f of readdirSync(termsDir).filter((x) => x.endsWith(".json")).toSorte
     const he = r.term_he.trim();
     const s = r.source;
     const src = s?.url !== undefined && s.url !== "" && s.title !== undefined && s.title !== "" && s.checked !== undefined && s.checked !== "" ? { url: s.url, title: s.title, strength: (s.strength ?? "secondary") as Strength, checked: s.checked, ...(s.publisher !== undefined && s.publisher !== "" ? { publisher: s.publisher } : {}) } : null;
-    const row: Merged = { ...(r.id !== undefined && r.id !== "" ? { id: r.id } : {}), ...(r.seen_by !== undefined && r.seen_by !== "" ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v && v !== he), search: (r.search_he ?? []).filter((v) => v && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
+    const row: Merged = { ...(r.id !== undefined && r.id !== "" ? { id: r.id } : {}), ...(r.seen_by !== undefined && r.seen_by !== "" ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v !== "" && v !== he), search: (r.search_he ?? []).filter((v) => v !== "" && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
     const key = `${topic}|${he}`;
     const prev = merged.get(key);
     if (!prev) {

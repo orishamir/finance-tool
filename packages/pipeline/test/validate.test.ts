@@ -691,7 +691,7 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     writeFileSync(doc, "G-06 closed (TXP-18; TXP OQ3 closed); still open: PEN OQ7, GOV OQ2, OQ99.");
     const md = join(dir, "tax-pension-gemel-lekitzba.md");
     writeFileSync(md, "The base is the whole amount (open question 3, closed 2026-10-26). See open question 6 and `pension-and-gemel-lekitzba.md` open question 7; domain question 3 is the landscape report's.");
-    const found = run({ "open-questions.json": fromMarkdown }, [doc, md]).problems.map((p) => `${p.file.split(/[\\/]/).pop()}: ${p.message.split(" is ")[0]}`);
+    const found = run({ "open-questions.json": fromMarkdown }, [doc, md]).problems.map((p) => `${String(p.file.split(/[\\/]/).pop())}: ${String(p.message.split(" is ")[0])}`);
     expect(found.sort()).toEqual(["method.md: GOV OQ99", "method.md: TXP OQ3", "tax-pension-gemel-lekitzba.md: TXP OQ3"]);
   });
 

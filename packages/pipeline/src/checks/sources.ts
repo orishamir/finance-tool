@@ -89,7 +89,7 @@ function billOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence
 /** Each shared portal's own names: its host, "www." and the host, and the publishers table's names for it. */
 function portalNames(data: CheckData): ReadonlyMap<string, ReadonlySet<string>> {
   const table = readData(join(data.dataDir, "sources", "publishers.json"));
-  const rows = table && typeof table === "object" ? (table as Readonly<Record<string, { readonly publisher?: unknown; readonly publisher_he?: unknown } | undefined>>) : {};
+  const rows = table !== null && typeof table === "object" ? (table as Readonly<Record<string, { readonly publisher?: unknown; readonly publisher_he?: unknown } | undefined>>) : {};
   return new Map(
     [...SHARED_PORTAL_HOSTS].map((host) => [host, new Set([host, `www.${host}`, ...[rows[host]?.publisher, rows[host]?.publisher_he].filter((n): n is string => typeof n === "string")])]),
   );

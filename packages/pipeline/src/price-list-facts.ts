@@ -51,8 +51,8 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
     });
     // the line's flat price and its flat size step say the same: the run reads the steps, and the pages that show the line its flat price (F-13)
     const flat = line.flat_up_to;
-    if (flat) {
-      const step = line.size_tiers.find((t) => t.on === "fee" && t.flat);
+    if (flat !== undefined) {
+      const step = line.size_tiers.find((t) => t.on === "fee" && t.flat !== undefined);
       if (!step || defined(step.flat, "step.flat is there").value !== flat.amount.value || step.up_to?.value !== flat.up_to.value) out.push(`${at}: flat_up_to and the flat size step differ`);
     }
     out.push(...stepsNeverDearer(line, at));
@@ -114,7 +114,7 @@ function stepsNeverDearer(line: Line, at: string): readonly string[] {
 export function checkSnapshotFacts(snap: FeesSnapshot): readonly string[] {
   const out: string[] = [];
   // 7. a conversion line that converts only on a purchase leaves a sale to another line of the list, for every class it names (F-13)
-  for (const l of snap.lines.filter((x) => x.base === "fx" && x.conversion_side)) {
+  for (const l of snap.lines.filter((x) => x.base === "fx" && x.conversion_side !== undefined)) {
     // a recurring plan's line converts that plan's purchases, and a line set aside (`not_ranked`) prices nothing ranked: neither converts a sale
     const sale = snap.lines.filter((x) => x.base === "fx" && x.level === l.level && !x.conversion_side && x.band !== STANDING_CONVERSION_BAND && x.not_ranked === undefined && (x.channel === null || l.channel === null || x.channel === l.channel));
     const left = l.applies_to.filter((a) => !sale.some((x) => x.applies_to.includes(a) || x.applies_to.includes("all")));

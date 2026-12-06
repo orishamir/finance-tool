@@ -314,15 +314,15 @@ describe.skipIf(!hasLibrary)("tracking records against their reports in the libr
       // a minus the PDF's text layer set apart from its figure ("*- 21.78%") still counts
       const numbers = new Set([...page.replace(bidi, "").matchAll(num)].map((m) => toNum(m[0])));
       for (const y of t.years) {
-        expect(numbers.has(y.fund_pct), `${r.id} ${y.year}: the fund's ${y.fund_pct} is not on page ${t.page}`).toBe(true);
-        expect(numbers.has(y.tracking_pct), `${r.id} ${y.year}: the index's ${y.tracking_pct} is not on page ${t.page}`).toBe(true);
+        expect(numbers.has(y.fund_pct), `${r.id} ${y.year}: the fund's ${String(y.fund_pct)} is not on page ${String(t.page)}`).toBe(true);
+        expect(numbers.has(y.tracking_pct), `${r.id} ${y.year}: the index's ${String(y.tracking_pct)} is not on page ${String(t.page)}`).toBe(true);
       }
       const printed = printedYears(page);
-      expect(printed, `${r.id}: no returns table read on page ${t.page}`).not.toBeNull();
-      expect(t.years_printed, `${r.id}: the report on page ${t.page} prints ${defined(printed, "printed is there").join(", ")}`).toEqual(printed);
+      expect(printed, `${r.id}: no returns table read on page ${String(t.page)}`).not.toBeNull();
+      expect(t.years_printed, `${r.id}: the report on page ${String(t.page)} prints ${defined(printed, "printed is there").join(", ")}`).toEqual(printed);
       const rows = returnRows(page);
-      expect(rows, `${r.id}: the fund's and the index's rows not read on page ${t.page}`).not.toBeNull();
-      expect(yearsInColumns(t, defined(rows, "rows is there"), defined(printed, "printed is there")), `${r.id}: a year's figures are not in that year's column on page ${t.page}`).toBe(true);
+      expect(rows, `${r.id}: the fund's and the index's rows not read on page ${String(t.page)}`).not.toBeNull();
+      expect(yearsInColumns(t, defined(rows, "rows is there"), defined(printed, "printed is there")), `${r.id}: a year's figures are not in that year's column on page ${String(t.page)}`).toBe(true);
       // F-92 (b): each fee charged, as printed, on the page of "הוצאות שנפרעו מנכסי הקרן"
       if (t.fees_page) {
         const fp = defined(pages[t.fees_page - 1], "pages[t.fees_page - 1] is there").replace(bidi, "");

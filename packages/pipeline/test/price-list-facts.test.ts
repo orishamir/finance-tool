@@ -182,7 +182,7 @@ describe("the averages a house charged (§3.9)", () => {
     }
   });
   it("a cell outside the reporting period, or two cells for one band, fail", () => {
-    const r = read<{ averages: { rows: { rate: { effective_to: string } }[] } }>(`averages/${files[0]}`);
+    const r = read<{ averages: { rows: { rate: { effective_to: string } }[] } }>(`averages/${String(files[0])}`);
     const moved = structuredClone(r);
     defined(moved.averages.rows[0], "moved.averages.rows[0] is there").rate.effective_to = "2026-12-31";
     expect(averagesRecord.safeParse(moved).success).toBe(false);
@@ -191,7 +191,7 @@ describe("the averages a house charged (§3.9)", () => {
     expect(averagesRecord.safeParse(twice).success).toBe(false);
   });
   it("an empty cell without a note fails", () => {
-    const r = read<{ averages: { rows: { rate: { value: number | null; notes?: string } }[] } }>(`averages/${files[0]}`);
+    const r = read<{ averages: { rows: { rate: { value: number | null; notes?: string } }[] } }>(`averages/${String(files[0])}`);
     const empty = structuredClone(r);
     defined(empty.averages.rows[0], "empty.averages.rows[0] is there").rate.value = null;
     delete defined(empty.averages.rows[0], "empty.averages.rows[0] is there").rate.notes;
@@ -201,7 +201,7 @@ describe("the averages a house charged (§3.9)", () => {
   });
   it("two bands of one column that overlap fail", () => {
     type Row = { fee: string; securities: string; band: { text_he: string; above_thousands_nis: number | null; up_to_thousands_nis: number | null } };
-    const r = read<{ averages: { rows: Row[] } }>(`averages/${files[0]}`);
+    const r = read<{ averages: { rows: Row[] } }>(`averages/${String(files[0])}`);
     const first = defined(r.averages.rows[0], "r.averages.rows[0] is there");
     const overlap = structuredClone(r);
     const other = defined(overlap.averages.rows.find((x) => x.fee === first.fee && x.securities === first.securities && x.band.text_he !== first.band.text_he), "overlap.averages.rows.find((x) => x.fee === first.fee && x.securiti... is there");

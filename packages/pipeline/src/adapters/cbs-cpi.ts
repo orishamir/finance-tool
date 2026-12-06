@@ -57,7 +57,7 @@ export function parseResponse(jsonText: string): { readonly rows: readonly CpiRo
   if (!parsed.ok) return { rows: [], name: null, problems: [`response is not JSON: ${parsed.error.message}`] };
   const doc: any = parsed.value;
   const series = doc?.month?.[0];
-  if (!series || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
+  if (series === undefined || series === null || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
   if (series.code !== CPI_CODE) problems.push(`series code is ${series.code}, expected ${CPI_CODE}`);
   if ((doc.paging?.last_page ?? 1) > 1) problems.push(`response has ${doc.paging.last_page} pages; only the first was read`);
   const all: (CpiRow & { readonly base: string })[] = [];
