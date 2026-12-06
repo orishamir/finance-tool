@@ -2977,7 +2977,8 @@
    "site/app/routes/parameters.tsx": 1,
    "site/app/routes/rules.tsx": 9,
    "site/app/routes/search-index.ts": 8,
-   "site/app/routes/track.tsx": 4
+   "site/app/routes/track.tsx": 4,
+   "site/app/lib/data-as-of.ts": 2
   },
   "typescript(no-redundant-type-constituents)": {
    "site/app/components/fee-deal/figures.tsx": 2,
