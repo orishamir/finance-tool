@@ -80,7 +80,7 @@ describe("the fund's number limits the answers drawn and opens its page", () => 
     const n = readFundNumber("1159250");
     if (n.kind !== "tase") throw new Error("a security number");
     expect(taseUrl(n.number, "IL")).toBe("https://maya.tase.co.il/he/funds/mutual-funds/1159250");
-    expect(taseUrl(n.number, null)).toBe("https://maya.tase.co.il/he/funds/mutual-funds/1159250");
+    expect(taseUrl(n.number, null)).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
     expect(taseUrl(n.number, "IE")).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
   });
 });

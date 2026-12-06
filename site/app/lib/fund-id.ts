@@ -54,8 +54,9 @@ export const justEtfUrl = (isin: Isin): string => `https://www.justetf.com/en/et
 
 /**
  * The fund's page on the Tel Aviv exchange's sites, by its security number: an Israeli fund's on Maya, the exchange's reports site (as
- * data/rules/cat-42.json cites its fund list); a foreign fund traded in Tel Aviv on the market site (as data/rules/etf-92.json cites a
- * fund's page). Before the country is answered, Maya's, where every Israeli fund is.
+ * data/rules/cat-42.json cites its fund list); any other on the market site (as data/rules/etf-92.json cites a fund's page). Before the
+ * country is answered, the market site's: it has a page for every security traded in Tel Aviv, Israeli or foreign, while Maya sends a
+ * foreign fund's number to its home page (1159094, iShares MSCI Europe, 2026-12-06).
  */
 export const taseUrl = (number: TaseNumber, country: CountryAnswer | null): string =>
-  country === null || country === "IL" ? `https://maya.tase.co.il/he/funds/mutual-funds/${number}` : `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
+  country === "IL" ? `https://maya.tase.co.il/he/funds/mutual-funds/${number}` : `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
