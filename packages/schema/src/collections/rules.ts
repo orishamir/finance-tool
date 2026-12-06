@@ -127,7 +127,7 @@ export const ruleRecord = z
     message: "an open rule carries no figures (data-schema §4 item 3)",
     path: ["figures"],
   })
-  .refine((r) => r.likely_to_change !== "yes" || !!r.recheck_date, {
+  .refine((r) => r.likely_to_change !== "yes" || (r.recheck_date ?? "") !== "", {
     message: "a rule likely to change needs a recheck_date (product.md 3.8)",
     path: ["recheck_date"],
   })
@@ -135,7 +135,7 @@ export const ruleRecord = z
     message: "an institution rule names its companies in scope_institutions (D30)",
     path: ["scope_institutions"],
   })
-  .refine((r) => (r.scope === "unsettled") === !!r.scope_settle, {
+  .refine((r) => (r.scope === "unsettled") === ((r.scope_settle ?? "") !== ""), {
     message: "scope_settle is set exactly when the scope is unsettled (D30)",
     path: ["scope_settle"],
   })

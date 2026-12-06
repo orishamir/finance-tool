@@ -10,7 +10,7 @@ export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYY
  */
 export function israelToday(now: Date = new Date()): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).map((p) => [p.type, p.value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
+  return `${String(parts.year)}-${String(parts.month)}-${String(parts.day)}`;
 }
 
 /** data-schema §2, units. */
