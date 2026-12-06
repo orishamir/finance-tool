@@ -399,7 +399,7 @@ export default function Rules(): ReactElement {
 
   // ---- what a search found
   const claim = filters.q.trim();
-  const { index: indexLoad, texts: textsLoad, retry: retrySearch } = useSearchIndex(focused || !!claim, claim);
+  const { index: indexLoad, texts: textsLoad, retry: retrySearch } = useSearchIndex(focused || Boolean(claim), claim);
   const index = readyValue(indexLoad);
   const texts = readyValue(textsLoad);
   const found = useMemo(() => {
@@ -421,7 +421,7 @@ export default function Rules(): ReactElement {
   }, [claim, lightById]);
   const pool = useMemo(() => {
     if (!claim) return data.light;
-    const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => !!r);
+    const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => Boolean(r));
     return idHit ? [defined(lightById.get(idHit), "lightById.get(idHit) is there"), ...law.filter((r) => r.id !== idHit)] : law;
   }, [claim, found, idHit, lightById, data.light]);
 
@@ -572,7 +572,7 @@ export default function Rules(): ReactElement {
     ),
   }));
 
-  const open = !!target;
+  const open = Boolean(target);
   const hideWhenOpen = open && "max-xl:hidden";
   const productName = filters.product ? (names.get(filters.product) ?? filters.product) : copy.products.all;
   const nothing = !!claim && !!found && !idHit && found.law.length + found.company.length + found.docs.length === 0;

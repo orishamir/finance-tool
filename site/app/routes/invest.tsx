@@ -355,7 +355,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
 
   // what the deal's popup prices on: the page's bundle without the person's deals, the pair, and how the account list ranks
   const dealTyped = run?.asked.typed ?? null;
-  const dealWorld = useMemo(() => (index && view && dealTyped && !held ? { bundle: dealTyped, index, plan, view, pick: pick ? { house: pick.house, fund: pick.fund } : null, kinds: hasKinds(view) && !!bundle.dollarRange } : null), [dealTyped, index, plan, view, pick?.house, pick?.fund, bundle.dollarRange, held]);
+  const dealWorld = useMemo(() => (index && view && dealTyped && !held ? { bundle: dealTyped, index, plan, view, pick: pick ? { house: pick.house, fund: pick.fund } : null, kinds: hasKinds(view) && Boolean(bundle.dollarRange) } : null), [dealTyped, index, plan, view, pick?.house, pick?.fund, bundle.dollarRange, held]);
   const [deviceDay] = useState(isoToday);
 
   return (
@@ -405,7 +405,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   share={data.form.share}
                   pick={pick}
                   chosen={picks}
-                  hedge={hasKinds(view) && !!wb.dollarRange}
+                  hedge={hasKinds(view) && Boolean(wb.dollarRange)}
                   stairs={{ view, bundle, startHouse: picks ? pick.house : null, startFund: picks ? pick.fund : null }}
                 />
               )}

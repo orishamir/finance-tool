@@ -164,7 +164,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const held = house?.page ?? shipped;
   const companyTerms = { groups: termGroups, rules: held.rules, pointed: held.pointed, heads: held.heads, ruleUses: pageRuleUses(held.rules, held.pointed), company: registryIds[0] ?? null, pageCompanies: registryIds, helpTerms, name: shortName, dimensions: termGroups.length ? Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) : {} };
   // the legal companies the page stands for, as their own data writes them (the CMA, the tariff, the fund records)
-  const members = brand ? [...new Set([company?.name, brokerage?.tariff.providerName, ...brand.fundManagers].filter((x): x is string => !!x))] : [];
+  const members = brand ? [...new Set([company?.name, brokerage?.tariff.providerName, ...brand.fundManagers].filter((x): x is string => Boolean(x)))] : [];
   const brokerageCard = brokerage && house && brand?.brokerId ? { id: brand.brokerId, kind: brokerage.kind, ...house.account, ...(await houseNotes(brand.brokerId)) } : null;
   return { kind: "company" as const, pageId, name, company: company ?? null, browser, caps, funds, brokerage: brokerageCard, members, period: cma.periodValue, defaultIds, unassigned, today: t, companyTerms };
 }
@@ -206,7 +206,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
   const fundIds = data.funds.map((g) => `funds-${g.kind}`);
   const docs = splitDocGroups(data.companyTerms.groups, [...views.map((v) => v.id), ...fundIds, ...(data.brokerage ? ["brokerage"] : [])]);
   const b = data.brokerage;
-  const sections = b && !b.tariff.missing ? accountSections({ fees: hasFees(b.fees), canBuy: b.tariff.availability.length > 0, claims: b.advertising.length > 0, groups: !!b.groups }) : [];
+  const sections = b && !b.tariff.missing ? accountSections({ fees: hasFees(b.fees), canBuy: b.tariff.availability.length > 0, claims: b.advertising.length > 0, groups: Boolean(b.groups) }) : [];
   const many = views.length + data.funds.length + (b ? 1 : 0) > 4;
   const tracksPart = (v: ProductView): CompanyPart => ({
     id: addressId(v.id),
@@ -216,7 +216,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
     anchors: entryIds(docs.byProduct[v.id]),
     body: (
       <>
-        <StaleSaid on={!!data.period.stale}>
+        <StaleSaid on={Boolean(data.period.stale)}>
           <CompanyTracks data={browser} product={v.id} defaults={data.defaultIds} caps={data.caps[v.id] ?? null} foot={(depositCapAbove) => <FeeFoot caps={data.caps[v.id] ?? null} depositCapAbove={depositCapAbove} />} />
         </StaleSaid>
         <ProductDocs product={v.name} groups={docs.byProduct[v.id] ?? []} />
@@ -245,7 +245,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
       ),
     };
   });
-  const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => !!data.companyTerms.rules[x]);
+  const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => Boolean(data.companyTerms.rules[x]));
   const brokeragePart: readonly CompanyPart[] = b
     ? [
         {

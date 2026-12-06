@@ -61,7 +61,7 @@ export default function Tracks(): ReactElement {
           )}
         </PageHead>
         {/* the notice above says the regulator's figures are old: the list's figures do not each repeat it */}
-        <StaleSaid on={!!data.period.stale}>
+        <StaleSaid on={Boolean(data.period.stale)}>
           <TrackBrowser data={data} childAge={childAge} />
         </StaleSaid>
       </div>

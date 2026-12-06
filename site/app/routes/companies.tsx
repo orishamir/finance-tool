@@ -38,7 +38,7 @@ export async function loader() {
       const a = accounts[c.id];
       if (!a) return c;
       const snap = snaps.find((x) => x.id === a.house);
-      return { ...c, sections: accountSections({ fees: a.fees, canBuy: a.canBuy, claims: (snap?.advertising ?? []).length > 0, groups: !!snap?.groups }) };
+      return { ...c, sections: accountSections({ fees: a.fees, canBuy: a.canBuy, claims: (snap?.advertising ?? []).length > 0, groups: Boolean(snap?.groups) }) };
     }),
   };
   // the rules the figures' sheets name (the tracks' sourced values cite them), headed with the page since the figures come later

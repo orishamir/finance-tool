@@ -393,7 +393,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   const citedExit = new Set(record.tax_at_exit.rule_ids);
   const rateLines = exitRateLines(record.tax_at_exit.formula)
     .map((group) => group.find((c) => citedExit.has(c.rule) && figure(c.rule, c.figure)))
-    .filter((c): c is ExitRate => !!c)
+    .filter((c): c is ExitRate => Boolean(c))
     .map((c) => ({ ...c, value: defined(figure(c.rule, c.figure), "figure(c.rule, c.figure) is there") }));
   const exitStepCopy = stepCopy(record.tax_at_exit.formula);
   const exitFormula = record.tax_at_exit.formula;
@@ -502,7 +502,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   return (
     <PageShell current="guide" data={provenance}>
       <GuideFrame
-        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || data.worth.length > 0 || worthFacts.length > 0 || !!abroad) && ((x.id as string) !== "different" || !!signature)).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
+        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || data.worth.length > 0 || worthFacts.length > 0 || Boolean(abroad)) && ((x.id as string) !== "different" || Boolean(signature))).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
         <GuideHeader title={gershayim(data.name)} lede={data.lede && gershayim(data.lede)} glance={glance}>
           {data.heldIn && (
             <div className="flex flex-col gap-1 max-w-measure">

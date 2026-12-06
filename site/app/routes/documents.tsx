@@ -287,7 +287,7 @@ export default function Documents(): ReactElement {
                     <h4 className="text-lg font-semibold">{d.tariffLine.replace("{provider}", t.title)}</h4>
                     <p className="text-sm text-muted-foreground">
                       {t.missing ? d.missing : <TariffDate dated={t.dated} titled />}
-                      {!t.missing && !!t.lines && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
+                      {!t.missing && Boolean(t.lines) && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
                     </p>
                     <DataLink href={t.href} />
                   </Card>
