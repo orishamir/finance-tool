@@ -307,7 +307,7 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
   // one amount for every row: no amount column, and no choice of amount
   const oneAmount = !bands || bands.length === 1;
   const amountColumn = !bands && new Set(products.map(rangeKey)).size > 1;
-  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].sort((a, b) => (numberOf(a.lines[0]!.term) ?? 0) - (numberOf(b.lines[0]!.term) ?? 0)) }];
+  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].toSorted((a, b) => (numberOf(a.lines[0]!.term) ?? 0) - (numberOf(b.lines[0]!.term) ?? 0)) }];
   // ranges that follow one another with no gap and run on with no top are said by where each starts
   const fromOnly = !!bands && saidByStart(bands);
   const columns: readonly ProductColumn[] = [

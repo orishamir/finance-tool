@@ -169,7 +169,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
         const byKey = new Map(rowEls.map((el) => [el.dataset.pickKey!, h(el)]));
         const height = (k: string) => byKey.get(k) ?? 0;
         // without the orders, the tallest N of the list's other rows, beside the person's own (always shown)
-        const free = rows.filter((r) => !r.keep).map((r) => r.key).sort((a, b) => height(b) - height(a));
+        const free = rows.filter((r) => !r.keep).map((r) => r.key).toSorted((a, b) => height(b) - height(a));
         const keepNow = rows.filter((r) => r.keep).reduce((a, r) => a + height(r.key), 0);
         most = Math.max(most, orders?.length ? heldFoldHeight(orders, phoneLimit, height) : heldFoldHeight([{ keys: free, headings: new Set(), choosable: new Set() }], phoneLimit, height) + keepNow);
       }

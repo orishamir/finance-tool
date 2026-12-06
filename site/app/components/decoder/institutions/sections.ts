@@ -23,7 +23,7 @@ export const feeKindOf = (l: TariffLineRow): string => (l.distribution ? "distri
 
 /** The kinds of fee a price list has, in the table's order. */
 export function feeKinds(lines: readonly TariffLineRow[]): readonly string[] {
-  return [...new Set(lines.map(feeKindOf))].sort((a, b) => (kindOrder.indexOf(a) + 1 || 99) - (kindOrder.indexOf(b) + 1 || 99));
+  return [...new Set(lines.map(feeKindOf))].toSorted((a, b) => (kindOrder.indexOf(a) + 1 || 99) - (kindOrder.indexOf(b) + 1 || 99));
 }
 
 /** A kind of fee's name, as the table's strip writes it. */

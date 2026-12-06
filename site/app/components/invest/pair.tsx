@@ -43,7 +43,7 @@ export function bestFor(view: InvestView, pick: Pick): Pick | null {
   const top = allFunds(view)
     .filter((f) => !opensOn(f.rec))
     .flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => (priced(at) ? [{ house, fund: f.rec.id, v: at.valueN }] : [])))
-    .sort((a, b) => b.v - a.v)[0];
+    .toSorted((a, b) => b.v - a.v)[0];
   return top ? { house: top.house, fund: top.fund } : pickOfHeadline(view);
 }
 
@@ -208,7 +208,7 @@ export function bestOfKind(view: InvestView, kind: Kind): Pick | null {
   const top = allFunds(view)
     .filter((f) => kindOf(f.rec) === kind)
     .flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => (priced(at) ? [{ house, fund: f.rec.id, v: at.valueN }] : [])))
-    .sort((a, b) => b.v - a.v)[0];
+    .toSorted((a, b) => b.v - a.v)[0];
   return top ? { house: top.house, fund: top.fund } : null;
 }
 
@@ -230,7 +230,7 @@ function pairsOfKind(view: InvestView, best: Pick): { house: string; fund: strin
   return allFunds(view)
     .filter((f) => !bestRec || opensOn(f.rec) === opensOn(bestRec))
     .flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => (priced(at) ? [{ house, fund: f.rec.id, v: at.valueN }] : [])))
-    .sort((a, b) => b.v - a.v);
+    .toSorted((a, b) => b.v - a.v);
 }
 
 /** The pair beside the best one when the person is on it: the next that leaves the most, over every ranked fund at every house of the same kind (hedged or not) as the best one. */

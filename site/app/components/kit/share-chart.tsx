@@ -250,7 +250,7 @@ export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: 
   const middle = (cuts[0]! + cuts.at(-1)!) / 2;
   const stretches = cuts.slice(1).map((r, k) => ({ l: cuts[k]!, r }));
   const far = (s: { l: number; r: number }) => (middle >= s.l && middle <= s.r ? 0 : Math.min(Math.abs(middle - s.l), Math.abs(middle - s.r)));
-  for (const s of [...stretches].sort((a, b) => far(a) - far(b))) {
+  for (const s of [...stretches].toSorted((a, b) => far(a) - far(b))) {
     const from = s.l + (s.l > cuts[0]! ? NAME_CLEAR : 2) + wide / 2;
     const to = s.r - (s.r < cuts.at(-1)! ? NAME_CLEAR : 2) - wide / 2;
     if (to < from) continue;
@@ -282,7 +282,7 @@ export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: 
     }
     if (fits.length === 0) continue;
     const most = Math.max(...fits.map((f) => f.room));
-    const best = fits.filter((f) => f.room >= most - ROOM_TIE).sort((a, b) => Math.abs(a.px - mid) - Math.abs(b.px - mid))[0]!;
+    const best = fits.filter((f) => f.room >= most - ROOM_TIE).toSorted((a, b) => Math.abs(a.px - mid) - Math.abs(b.px - mid))[0]!;
     return { px: best.px, mid: best.mid };
   }
   return null;
@@ -484,7 +484,7 @@ export function ShareChart({
   // the marks' words at their points, clear of the axis's words, the curve, each other, the reader's point and line; on a phone a chart
   // with a point writes none (its point and its reading say the amount), and no mark carries a line over its label. While the pointer
   // reads an amount, the drops' sentences and the words of a mark near its line give way, on a phone as on a computer.
-  const inRange = marks.filter((m) => m.at >= range.lo * (1 - 1e-9) && m.at <= range.hi * (1 + 1e-9)).sort((p, q) => p.at - q.at);
+  const inRange = marks.filter((m) => m.at >= range.lo * (1 - 1e-9) && m.at <= range.hi * (1 + 1e-9)).toSorted((p, q) => p.at - q.at);
   const cy = (a: number) => y(shareAt(points, a * (1 + 1e-12)) > yTop ? yTop : shareAt(points, a * (1 - 1e-12)));
   const axisWords = ticks.filter((t) => t > 0).map((t) => ({ right: 2 + chartTextWidth(pct(t), CHART_TEXT_PX), top: y(t) - 4 - TEXT_UP, bottom: y(t) - 4 + TEXT_DOWN }));
   const curveLine: LabelLine = { y: (px: number) => y(shareAt(points, amountOf(px))) };

@@ -127,7 +127,7 @@ export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestVie
  * it ("not possible there", `notSold`, after the rest), then by name.
  */
 export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { pricesAny: boolean; notSold: boolean; short: string }): T[] {
-  return [...houses].sort((x, y) => {
+  return [...houses].toSorted((x, y) => {
     const a = of(x), b = of(y);
     return Number(!a.pricesAny) - Number(!b.pricesAny) || Number(a.notSold) - Number(b.notSold) || a.short.localeCompare(b.short, "he");
   });
@@ -262,7 +262,7 @@ export function PairLists(props: ListsProps) {
   const shortOf = (id: string) => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
-  const pricedHouses = providers.filter((p) => stretches.get(p.id)).sort((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
+  const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
   const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
   // why a house prices no fund the list ranks: a house with no price for any fund on the index says it over every kind of fund on the index,
   // not only the chosen fund's kind ("instead of the ? just have the label be clickable for information and source", 2026-11-12)

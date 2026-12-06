@@ -226,7 +226,7 @@ function groupsOf(fees: readonly Fee[], groupOf: (fee: Fee) => string, line: Fee
   const byGroup = new Map<string, Item[]>();
   fees
     .map((fee, i) => ({ fee, i }))
-    .sort(before)
+    .toSorted(before)
     .forEach((it) => {
       const key = groupOf(it.fee);
       byGroup.set(key, [...(byGroup.get(key) ?? []), it]);
@@ -238,7 +238,7 @@ function groupsOf(fees: readonly Fee[], groupOf: (fee: Fee) => string, line: Fee
     items.splice(at < 0 ? items.length : at, 0, "line");
     byGroup.set(key, items);
   }
-  return [...byGroup].sort(([a], [b2]) => groupRank(a) - groupRank(b2));
+  return [...byGroup].toSorted(([a], [b2]) => groupRank(a) - groupRank(b2));
 }
 
 /** The item a fee of the palette is dragged as, and the fee kind a dragged item names (null: no fee of the palette). */

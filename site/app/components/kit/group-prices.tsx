@@ -77,10 +77,10 @@ function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
   const links = urls.flatMap((url) => {
     const here = all.filter((s) => s.url === url);
     const title = here[0]!.title;
-    const rows = [...new Set(here.flatMap((s) => (s.row ? [s.row] : [])))].sort((x, y) => x - y);
+    const rows = [...new Set(here.flatMap((s) => (s.row ? [s.row] : [])))].toSorted((x, y) => x - y);
     if (rows.length) return [{ href: sourceHref({ url }), title, word: `${title}, ${copy.atRows(rows)}` }];
     const pdf = isPdfUrl(url);
-    const pages = pdf ? [...new Set(here.flatMap((s) => (s.page ? [s.page] : [])))].sort((x, y) => x - y) : [];
+    const pages = pdf ? [...new Set(here.flatMap((s) => (s.page ? [s.page] : [])))].toSorted((x, y) => x - y) : [];
     // a web page is linked once, opening at the first quoted words found on it
     if (pages.length === 0) return [{ href: sourceHref(here.find((s) => (s as CitedPlace).fragment) ?? { url }), title, word: title }];
     return pages.map((n) => ({ href: sourceHref({ url, page: n }), title, word: `${title}, ${copy.atPage(n)}` }));

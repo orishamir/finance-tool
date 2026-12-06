@@ -154,7 +154,7 @@ export function PileYears({
   let labelled = all;
   if (clashing(all).length) {
     const keep = [year, ...(compare ? [compare] : [])];
-    labelled = [...new Set([1, n, ...keep])].filter((yr) => texts[yr - 1]).sort((a, b) => a - b);
+    labelled = [...new Set([1, n, ...keep])].filter((yr) => texts[yr - 1]).toSorted((a, b) => a - b);
     for (const end of [1, n]) if (!keep.includes(end) && clashing(labelled).includes(end)) labelled = labelled.filter((yr) => yr !== end);
   }
   const compareSlice = compare ? slices[compare - 1] : null;
@@ -336,7 +336,7 @@ export function PileBar({
       return { ...p, w, mid, inside: !hatched && x(p.from) - x(to) - 2 >= w + 12, at: mid };
     });
     let edge = -Infinity;
-    for (const p of placed.filter((q) => !q.inside).sort((a, b) => a.mid - b.mid)) {
+    for (const p of placed.filter((q) => !q.inside).toSorted((a, b) => a.mid - b.mid)) {
       p.at = Math.max(p.mid, edge + 8 + p.w / 2, p.w / 2);
       edge = p.at + p.w / 2;
     }

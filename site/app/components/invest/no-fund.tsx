@@ -45,7 +45,7 @@ type PricedHouse = HouseRow & { readonly generic: BrokerCell & { readonly costN:
 const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefined && h.generic.option !== undefined;
 
 /** The priced accounts in the list's order: by what the account charges, then by name. */
-const pricedOrder = (view: InvestView): readonly PricedHouse[] => view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
+const pricedOrder = (view: InvestView): readonly PricedHouse[] => view.houses.filter(isPriced).toSorted((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
 
 /**
  * Why a house prices no kind of fund, over every kind its row stands for (its group's, all of them for the person's own account), in the

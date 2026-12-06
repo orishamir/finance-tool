@@ -400,7 +400,7 @@ function UnderLine({ fee, part }: { fee: ChartFee; part: LanePart }) {
 }
 
 /** The parts of a reading at the reader's amount, largest first, as the bar runs. */
-const largestFirst = (parts: ActionReading["parts"]) => [...parts].sort((p, q) => (q.cost.value as number) - (p.cost.value as number));
+const largestFirst = (parts: ActionReading["parts"]) => [...parts].toSorted((p, q) => (q.cost.value as number) - (p.cost.value as number));
 
 /**
  * The reading at the reader's amount, beside the chart: the amount, the total and its share, the parts as a bar and as rows (largest
