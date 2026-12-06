@@ -41,7 +41,7 @@ const isHouseSnapshot = (s: Pick<FeesSnapshot, "provider">): boolean => HOUSE_CL
 export const startsDeal = (s: Pick<FeesSnapshot, "provider" | "missing">): boolean => isHouseSnapshot(s) && !s.missing;
 
 /** The houses among `snapshots` (`isHouseSnapshot`), by name. */
-export const houseSnapshots = (snapshots: readonly FeesSnapshot[]): FeesSnapshot[] => snapshots.filter(isHouseSnapshot).sort((a, b) => a.provider.name_he.localeCompare(b.provider.name_he, "he"));
+export const houseSnapshots = (snapshots: readonly FeesSnapshot[]): readonly FeesSnapshot[] => snapshots.filter(isHouseSnapshot).sort((a, b) => a.provider.name_he.localeCompare(b.provider.name_he, "he"));
 /**
  * A bank's or broker's lines for ranking: a kind of holding keeps its price only where the record's
  * `availability` quotes the document saying a person can do it. Pages that show a tariff as printed read the record itself.
@@ -74,14 +74,14 @@ export function onlyWhatCanBeDoneFor<S extends FeesSnapshot>(s: S, fund: string 
  * of an agreement in force names (`named`), the search that found the reports, and what the page says of a fund none names (`unnamed`).
  */
 export interface FundByFund {
-  applies_to: string[];
-  named: string[];
-  search: { url: string; title: string; checked: string };
-  unnamed: { reason_he: string; rule_ids: string[]; open_questions: string[] };
+  readonly applies_to: readonly string[];
+  readonly named: readonly string[];
+  readonly search: { readonly url: string; readonly title: string; readonly checked: string };
+  readonly unnamed: { readonly reason_he: string; readonly rule_ids: readonly string[]; readonly open_questions: readonly string[] };
 }
 
 /** A house's snapshot as the indices bundle ships it: the record with only what the page reads (`shippedSnapshot`). */
-export type BundleSnapshot = Omit<FeesSnapshot, "distribution_agreements"> & { fundByFund?: FundByFund };
+export type BundleSnapshot = Omit<FeesSnapshot, "distribution_agreements"> & { readonly fundByFund?: FundByFund };
 
 /** The classes a house sells fund by fund, under the distribution agreements its record holds. */
 export const agreedClasses = (s: Pick<BundleSnapshot, "fundByFund">): readonly string[] => s.fundByFund?.applies_to ?? [];
@@ -103,7 +103,7 @@ export function fundByFundOf(s: Pick<FeesSnapshot, "distribution_agreements">, s
 }
 
 /** The fund numbers a house's distribution agreements in force name (BRK-38): the funds of its reports that have not ended. */
-function agreedFunds(s: Pick<FeesSnapshot, "distribution_agreements">): Set<string> {
+function agreedFunds(s: Pick<FeesSnapshot, "distribution_agreements">): ReadonlySet<string> {
   return new Set((s.distribution_agreements?.reports ?? []).filter((r) => !r.ends).flatMap((r) => r.funds));
 }
 
@@ -163,38 +163,38 @@ function keepLines<S extends FeesSnapshot>(s: S, fundByFund: readonly string[]):
 }
 
 export interface IndicesBundle {
-  today: string;
+  readonly today: string;
   /** The latest snapshot of each bank and broker in `data/fees/`, with only what the page reads (`shippedSnapshot`). */
-  snapshots: BundleSnapshot[];
-  funds: FundRecord[];
-  exposures: ExposureRecord[];
+  readonly snapshots: readonly BundleSnapshot[];
+  readonly funds: readonly FundRecord[];
+  readonly exposures: readonly ExposureRecord[];
   /** The latest saved file of each fund list in `data/fund-lists/` (none until the lists are collected and cleared for use). */
-  fundLists: FundListFile[];
+  readonly fundLists: readonly FundListFile[];
   /** The rule records a run may read, the protection rules and the rules the pages quote. */
-  rules: RuleRecord[];
+  readonly rules: readonly RuleRecord[];
   /** The records those rules' cards point at (derived_from, examples) whose figures fill their slots, which `rules` does not hold: only chips and cards read them. */
-  pointed?: RuleRecord[];
+  readonly pointed?: readonly RuleRecord[];
   /** The heads of the other rules they point at: a chip names its rule from them, and its card is fetched when tapped (`pointedShipment`). */
-  heads?: Record<string, RuleHead>;
+  readonly heads?: Readonly<Record<string, RuleHead>>;
   /** P-01 (tie threshold), P-02 (the sensitivity bounds: the yearly return's range the order is checked over, the dollar's) and P-05 (the representative instruments). */
-  p01: ParameterRecord;
-  p02: ParameterRecord;
-  p05: ParameterRecord;
+  readonly p01: ParameterRecord;
+  readonly p02: ParameterRecord;
+  readonly p05: ParameterRecord;
   /** P-12: the gap between a fund's and its index's return in a year above which the fund panel calls the year far (paste-findings.ts). */
   readonly p12: ParameterRecord;
-  links: { maya: RefLink | null };
+  readonly links: { readonly maya: RefLink | null };
   /** A provider's snapshot id to the regulator's company id (the legal id the company page is addressed by); absent when the data names no such company. */
-  providerCompany: Record<string, string>;
+  readonly providerCompany: Readonly<Record<string, string>>;
   /** Per provident wrapper: how many managing companies the regulator's data holds (the "one of N" line). */
-  wrapperCompanies: Record<string, number>;
+  readonly wrapperCompanies: Readonly<Record<string, number>>;
   /** The ECB's daily euro reference rates (D26): the start exchange rate of every foreign-currency run. The person never types one. */
-  fx?: FxSnapshot;
+  readonly fx?: FxSnapshot;
   /** The ECB's month-end rates as shekels per dollar since 2000 (F-93, the index page's dollar section). */
-  fxHistory?: FxHistory;
+  readonly fxHistory?: FxHistory;
   /** P-02's bounds for the dollar's yearly change against the shekel (A-03), percent a year (F-94); their figures are `p02`'s. */
-  dollarRange?: { lo: Percent; hi: Percent };
+  readonly dollarRange?: { readonly lo: Percent; readonly hi: Percent };
   /** The funds the person typed (D44, `withCustomEntries`): only the index page's copies of the bundle have them. */
-  entered?: EnteredInBundle;
+  readonly entered?: EnteredInBundle;
   /** The person's securities-account deals (F-128): only a copy of the bundle with them has them (`withDeals`). */
   deals?: DealsInBundle;
 }
@@ -207,7 +207,7 @@ export const HOUSE_CHANNELS = ["direct", "branch"] as const;
 /** The keys an `IndicesBundle` must have. */
 type RequiredKey = { [K in keyof IndicesBundle]-?: object extends Pick<IndicesBundle, K> ? never : K }[keyof IndicesBundle];
 /** What each key the bundle must have holds; a key added to `IndicesBundle` without an entry here does not compile. */
-const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", p12: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Record<RequiredKey, "string" | "array" | "object">;
+const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", p12: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Readonly<Record<RequiredKey, "string" | "array" | "object">>;
 
 /**
  * The fetched bundle, checked at its top level: every key it must have, holding the kind of value it must. A full parse of its 4 MB would
@@ -259,7 +259,7 @@ export function loadIndicesBundle(): Promise<IndicesBundle> {
 
 // ---------------------------------------------------------------- small facts
 
-const SHORT_NAMES: Record<string, string> = {
+const SHORT_NAMES: Readonly<Record<string, string>> = {
   ibi: "אי.בי.אי",
   psagot: "פסגות",
   "mizrahi-tefahot": "מזרחי טפחות",
@@ -286,14 +286,14 @@ export function shortName(id: string, name: string): string {
 // ---------------------------------------------------------------- the subject fund
 
 interface SubjectFund {
-  recordId: string;
-  name: string;
-  number: string;
-  instrumentClass: string;
-  currency: string;
-  exposureId: string;
-  fromP05: boolean;
-  record: FundRecord;
+  readonly recordId: string;
+  readonly name: string;
+  readonly number: string;
+  readonly instrumentClass: string;
+  readonly currency: string;
+  readonly exposureId: string;
+  readonly fromP05: boolean;
+  readonly record: FundRecord;
 }
 
 /**
@@ -334,14 +334,14 @@ export function subjectOf(bundle: IndicesBundle, recordId: string | null): Subje
 /** What the person can enter for a fund on the fund page (the same store feeds the workbench). */
 export interface FundAssumptions {
   /** A-03, % a year. Missing means flat (A-03's default 0). */
-  fxChange?: Percent;
-  w8ben?: boolean;
+  readonly fxChange?: Percent;
+  readonly w8ben?: boolean;
   /** A-10 per fund record id: yield in % a year and payments a year. */
-  distributions?: Record<string, { yield: number; perYear: number }>;
+  readonly distributions?: Readonly<Record<string, { readonly yield: number; readonly perYear: number }>>;
 }
 
 
-type RunSpecError = { kind: "fund-type" } | { kind: "need-rate"; currency: string } | { kind: "need-yield" } | { kind: "other-currency"; fund: string; exposure: string };
+type RunSpecError = { readonly kind: "fund-type" } | { readonly kind: "need-rate"; readonly currency: string } | { readonly kind: "need-yield" } | { readonly kind: "other-currency"; readonly fund: string; readonly exposure: string };
 
 /**
  * The market inputs a fund's run takes (F-04): A-01, how it is quoted, A-03 for the fund's currency, A-03 for its index's currency where it
@@ -356,7 +356,7 @@ export function fundRun(
   grossReturn: number,
   assumptions: FundAssumptions,
   fx?: FxSnapshot,
-): { fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; market: FundMarket; currency?: { code: string; startRate: number; dollarRate?: number } } | RunSpecError {
+): { readonly fund: NonNullable<ReturnType<typeof fundOf>>["fund"]; readonly market: FundMarket; readonly currency?: { readonly code: string; readonly startRate: number; readonly dollarRate?: number } } | RunSpecError {
   const rec = s.record;
   if (!exposure || exposure.cash_like) return { kind: "fund-type" };
   const israeli = rec.domicile === "IL";
@@ -425,51 +425,51 @@ export function fundRun(
 // ---------------------------------------------------------------- the inputs the page runs on
 
 export interface WorkbenchInputs {
-  amountNow: number;
-  monthly: number;
-  years: number;
+  readonly amountNow: number;
+  readonly monthly: number;
+  readonly years: number;
   /** A-01 and A-02 as fractions. */
-  grossReturn: number;
-  inflation: number;
-  age: number | null;
+  readonly grossReturn: number;
+  readonly inflation: number;
+  readonly age: number | null;
   /** Gross yearly income, when known: a run's tax reads it for the surtax (F-43) and, with an age of 60 or more, for the brackets a gain
    *  falls into (F-42). */
-  income: number | null;
+  readonly income: number | null;
   /** The value objects the chips and the sheet show (the goal's, or the scenario's as site parameters); `income` and `age`, where the
    *  page runs on them (`income`, `age` above), the figures listed on what comes after a run's tax: the income sets the surtax with the gain
    *  (F-43) and, from 60, the brackets the gain falls into (F-42), which the age decides. */
-  values: { amount: SiteValue; monthly: SiteValue; years: SiteValue; returnV: SiteValue; inflation: SiteValue; income?: SiteValue; age?: SiteValue };
+  readonly values: { readonly amount: SiteValue; readonly monthly: SiteValue; readonly years: SiteValue; readonly returnV: SiteValue; readonly inflation: SiteValue; readonly income?: SiteValue; readonly age?: SiteValue };
   /**
    * The indices page alone (D64): a bank's row counts its current account's monthly minimum (F-102). Absent on every other page, where no
    * row counts it.
    */
-  currentAccounts?: true;
+  readonly currentAccounts?: true;
 }
 
 // ---------------------------------------------------------------- the view
 
 export type NotComparable =
-  | { code: "data-missing"; recorded: string | null }
-  | { code: "no-applicable-line"; detail: string }
-  | { code: "no-average"; detail: string }
-  | { code: "line-without-value"; detail: string; lineName: string | null }
+  | { readonly code: "data-missing"; readonly recorded: string | null }
+  | { readonly code: "no-applicable-line"; readonly detail: string }
+  | { readonly code: "no-average"; readonly detail: string }
+  | { readonly code: "line-without-value"; readonly detail: string; readonly lineName: string | null }
   /** F-12: the line prints its bound in the trade's currency for other currencies only (`trade_currencies`): its name, the trade's currency, its list. */
-  | { code: "not-printed-for-currency"; detail: string; lineName: string | null; currency: string; printed: string[] }
+  | { readonly code: "not-printed-for-currency"; readonly detail: string; readonly lineName: string | null; readonly currency: string; readonly printed: readonly string[] }
   /** E2, E5: a per-share line and no share price; a line in a foreign currency and no rate; a record the engine cannot read. */
-  | { code: "needs-share-price" | "needs-fx-rate" | "record-error"; detail: string }
-  | { code: "ambiguous"; detail: string; lines: { id: string; name: string; band: string | null }[] }
+  | { readonly code: "needs-share-price" | "needs-fx-rate" | "record-error"; readonly detail: string }
+  | { readonly code: "ambiguous"; readonly detail: string; readonly lines: readonly { readonly id: string; readonly name: string; readonly band: string | null }[] }
   /** the house's trade lines abroad name one exchange (`venue`) and the fund trades on the other. */
-  | { code: "other-venue"; venue: "us" | "europe"; /** The exchange the fund trades on; null for a fund whose exchange is not known: typed abroad with no exchange given, not registered in the United States (F-65). */ fundVenue: "us" | "europe" | null }
+  | { readonly code: "other-venue"; readonly venue: "us" | "europe"; /** The exchange the fund trades on; null for a fund whose exchange is not known: typed abroad with no exchange given, not registered in the United States (F-65). */ readonly fundVenue: "us" | "europe" | null }
   /** the run would rest on a rule that is open (F-04: a TASE foreign fund that distributes, TXF-04): nothing is computed after tax or
    *  ranked. `question`: the open question that stopped the run, its
    *  readings giving it different results (method §13), whose card the reason opens; `gap`: the method gap that stopped it where no reading of
    *  the case exists (G-38). */
-  | { code: "rule-open"; ruleId: string; question?: string; gap?: string }
+  | { readonly code: "rule-open"; readonly ruleId: string; readonly question?: string; readonly gap?: string }
   /** F-128: an account priced by a deal with no price for this fund; `detail` is why, as the deal's reading names it (lib/deal-account). */
-  | { code: "deal-unpriced"; detail: string; missing: Missing | null };
+  | { readonly code: "deal-unpriced"; readonly detail: string; readonly missing: Missing | null };
 
 /** Providers of the wrapper: every bank, broker and foreign-broker snapshot (F-83; the foreign class joined so the brokers page, the funds page and "השקעה במדד" list the same providers). */
-export function providersOf(bundle: Pick<IndicesBundle, "snapshots">, wrapperId: string): FeesSnapshot[] {
+export function providersOf(bundle: Pick<IndicesBundle, "snapshots">, wrapperId: string): readonly FeesSnapshot[] {
   if (wrapperId !== BROKERAGE) return [];
   return houseSnapshots(bundle.snapshots);
 }

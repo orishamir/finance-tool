@@ -18,7 +18,7 @@ const families = ["BRK-", "ETF-", "TXS-", "TXF-", "TXI-", "TXG-", "REG-", "BANK-
  * The newest snapshot of each provider id among `from` (every record under data/fees/ when not given), by the record's
  * `snapshot` date. A file is named `<id>@<snapshot>.json` (providers.server.test.ts holds it), and files load in name order.
  */
-export function latestSnapshots(from: readonly FeesSnapshot[] = loadFees()): FeesSnapshot[] {
+export function latestSnapshots(from: readonly FeesSnapshot[] = loadFees()): readonly FeesSnapshot[] {
   const best = new Map<string, FeesSnapshot>();
   for (const s of from) {
     const prev = best.get(s.id);
@@ -33,7 +33,7 @@ export function latestOf(providerId: string, from: readonly FeesSnapshot[] = loa
 }
 
 /** A provider's company id by the exact name the regulator's data gives (no guessing: a name that matches nothing has no link); and the count of companies per wrapper. */
-export function companyLinks(snapshots: readonly FeesSnapshot[]): { providerCompany: Record<string, string>; wrapperCompanies: Record<string, number> } {
+export function companyLinks(snapshots: readonly FeesSnapshot[]): { readonly providerCompany: Readonly<Record<string, string>>; readonly wrapperCompanies: Readonly<Record<string, number>> } {
   const cma = loadCma();
   const byName = new Map(cma.companies.map((c) => [c.name.trim(), c.id]));
   const providerCompany: Record<string, string> = {};
@@ -50,7 +50,7 @@ export function buildIndicesBundle(): IndicesBundle {
   const t = today();
   const parameters = loadParameters();
   const find = (id: string) => {
-    const p = parameters.find((x) => (x as { method_id?: string }).method_id === id);
+    const p = parameters.find((x) => (x as { readonly method_id?: string }).method_id === id);
     if (!p) throw new Error(`data/parameters/ holds no ${id} record`);
     return p;
   };
@@ -64,12 +64,12 @@ export function buildIndicesBundle(): IndicesBundle {
   const fundLists = loadFundLists();
   const allRules = loadRules();
   const needed = collectRuleIds({ snapshots, funds, exposures }, ["rule_ids", "protection_rule_ids", "notice_rule_ids"]);
-  const rules: RuleRecord[] = Object.values(allRules).filter((r) => needed.has(r.id) || families.some((f) => r.id.startsWith(f)));
+  const rules: readonly RuleRecord[] = Object.values(allRules).filter((r) => needed.has(r.id) || families.some((f) => r.id.startsWith(f)));
   const { providerCompany, wrapperCompanies } = companyLinks(all);
   const fx = loadFx();
   const fxHistory = loadFxHistory();
   const p02 = find("P-02");
-  const a03 = (p02 as unknown as { bounds: Record<string, { lo: { value: number }; hi: { value: number } }> }).bounds["A-03"];
+  const a03 = (p02 as unknown as { readonly bounds: Readonly<Record<string, { readonly lo: { readonly value: number }; readonly hi: { readonly value: number } }>> }).bounds["A-03"];
   const lo = a03 ? parsePercent(a03.lo.value) : null;
   const hi = a03 ? parsePercent(a03.hi.value) : null;
   const dollarRange = lo?.ok === true && hi?.ok === true ? { lo: lo.value, hi: hi.value } : undefined;

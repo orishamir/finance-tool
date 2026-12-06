@@ -127,7 +127,7 @@ export default function Companies() {
     });
 
   const counts = useMemo(() => typeCounts(data.kinds, data.companies), [data]);
-  const typeIds: TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
+  const typeIds: readonly TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
   const typeKinds = s.type === "all" ? [] : data.kinds.filter((k) => k.type === s.type);
   const focused = data.companies.find((c) => c.id === s.focus) ?? data.companies[0]!;
   const choose = (id: string) => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));

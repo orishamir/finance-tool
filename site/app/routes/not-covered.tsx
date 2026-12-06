@@ -35,7 +35,7 @@ export function meta({ location }: MetaPlace) {
 }
 
 /** Why the row has no guide yet: the one open question in its words, how many when there are several, or what is left. */
-function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly titles: Record<string, string> }) {
+function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly titles: Readonly<Record<string, string>> }) {
   const text =
     s.open.length === 1 ? (
       <Tpl t={copy.openOne} vars={{ question: titles[s.open[0]!.code] ?? "" }} />
@@ -62,7 +62,7 @@ function RuleList({ ids }: { readonly ids: readonly string[] }) {
 
 /** The fold: the questions still open when there are several, what part of a question is answered, the questions already answered, the
  * sentence's source in full and the rules collected. No date of when an answer was found: that is the work's record, not the reader's. */
-function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r: NotCoveredRow; readonly titles: Record<string, string> }) {
+function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r: NotCoveredRow; readonly titles: Readonly<Record<string, string>> }) {
   const narrowed = s.open.filter((o) => o.narrowedBy);
   const institution = s.open.filter((o) => o.institutionAnswer);
   return (

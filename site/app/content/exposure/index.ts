@@ -8,6 +8,6 @@ import type { ExposureContent } from "../guide/types";
  */
 const modules = import.meta.glob<{ readonly content: ExposureContent }>("./*.tsx", { eager: true });
 
-export const exposureContent: Record<string, ExposureContent | undefined> = Object.fromEntries(
+export const exposureContent: Readonly<Record<string, ExposureContent | undefined>> = Object.fromEntries(
   Object.entries(modules).map(([path, m]) => [path.replace(/^\.\//, "").replace(/\.tsx$/, ""), m.content]),
 );

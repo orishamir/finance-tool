@@ -16,7 +16,7 @@ const Whole = ({ v }: { readonly v: SiteValue }) => <Num value={v} display={fmt.
  * How many shekels the employer adds for each of the reader's, from the two deposit rates the sentence shows, in words. A ratio the words
  * do not hold would print a number no Num carries, so it fails the build instead: the sentence is then rewritten for the new rates.
  */
-const timesWords: Record<number, string> = { 2: "שניים", 3: "שלושה", 4: "ארבעה" };
+const timesWords: Readonly<Record<number, string>> = { 2: "שניים", 3: "שלושה", 4: "ארבעה" };
 const times = (employer: SiteValue, own: SiteValue): string => {
   const n = Number(employer.value) / Number(own.value);
   const words = timesWords[n];

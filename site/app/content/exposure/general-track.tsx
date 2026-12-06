@@ -9,7 +9,7 @@ import { Sentence } from "../../components/kit";
 export const content: ExposureContent = {
   glance: ({ figure }) => {
     const days = figure("PF-23", "switch_business_days");
-    const items: (GlanceItem | null)[] = [days && { id: "switch", label: "מעבר למסלול אחר באותה קופה", value: <Sentence as="span">תוך <Num value={days} /> ימי עסקים</Sentence> }];
+    const items: readonly (GlanceItem | null)[] = [days && { id: "switch", label: "מעבר למסלול אחר באותה קופה", value: <Sentence as="span">תוך <Num value={days} /> ימי עסקים</Sentence> }];
     return items.filter((g) => g !== null);
   },
   what: ({ figure }) => {

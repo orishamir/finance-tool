@@ -17,7 +17,7 @@ const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: st
  * How many times a year, in the words the sentence uses ("ארבע פעמים", "פעמיים"). A count the words do not hold would print a number no
  * Num carries, so it fails the build instead: the sentence is then rewritten for the new count.
  */
-const timesWords: Record<number, string> = { 2: "פעמיים", 4: "ארבע" };
+const timesWords: Readonly<Record<number, string>> = { 2: "פעמיים", 4: "ארבע" };
 const times = (v: SiteValue, what: string): string => {
   const words = timesWords[Number(v.value)];
   if (!words) throw new Error(`market-index: ${what} is ${String(v.value)} a year, which the sentence has no words for`);

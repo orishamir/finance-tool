@@ -102,7 +102,7 @@ export default function Invest() {
     loadIndicesBundle().then(setWb, () => setFailed(true));
   }, []);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r]));
+    const rules: Readonly<Record<string, RuleRecord>> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r]));
     return { rules, pointed: recordsById(wb?.pointed), heads: { ...data.feeHeads, ...wb?.heads }, terms: data.feeTerms, dimensions: data.dimensions, today: data.today };
   }, [wb, data.today, data.feeHeads, data.feeTerms, data.dimensions]);
   return (
@@ -198,7 +198,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   // account and fund (in the page's worker, below) and wait until the slider rests.
   const restingPlan = useSettled(livePlan, 250);
 
-  const customs: CustomIndex[] = invest.customIndices;
+  const customs: readonly CustomIndex[] = invest.customIndices;
   // the funds the person typed join the data here and nowhere else: this page alone compares them (D44)
   const typedFunds = invest.customFunds;
   const typedBundle = useMemo(() => withCustomEntries(wb, typedFunds, customs), [wb, typedFunds, customs]);

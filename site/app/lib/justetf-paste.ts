@@ -71,7 +71,7 @@ function returnsCurrencyOf(lines: readonly string[]): FundYearsCurrency | null {
 }
 
 /** A quote as the page prints it under "Quote" ("EUR 107.03", thousands with commas); null where it is not one. */
-function quoteOf(text: string): { currency: string; value: number } | null {
+function quoteOf(text: string): { readonly currency: string; readonly value: number } | null {
   const m = /^([A-Z]{3}) (\d{1,3}(?:,\d{3})*(?:\.\d+)?)$/.exec(text);
   const [, currency, digits] = m ?? [];
   const value = digits === undefined ? null : Number.parseFloat(digits.replaceAll(",", ""));
@@ -83,7 +83,7 @@ function quoteOf(text: string): { currency: string; value: number } | null {
  * alone, as the head of the page prints its figures, or a table row whose value the browser put on the next line. A heading in the label's
  * own words over its own row ("Current dividend yield" over "Current dividend yield", a tab, "1.30%") is the row's, not a value of its own.
  */
-const valuesOf = (lines: readonly string[], label: string): string[] =>
+const valuesOf = (lines: readonly string[], label: string): readonly string[] =>
   lines.flatMap((l, i) => {
     if (l.startsWith(`${label}\t`)) return [l.slice(label.length + 1).trim()];
     const next = l === label ? (lineAfter(lines, i) ?? "") : null;

@@ -175,7 +175,7 @@ export const content: GuideContent = {
 // line reads them as its own (D30): "a break can wipe out the interest and part of the deposit" is Discount's term, not every bank's.
 // A bank the rule base holds no break terms for (Mercantile, whose records cite only the general BANK-06 and BANK-14) has its count alone.
 /** A bank's break terms worded from its own documents (Discount's: BANK-33, One Zero's: BANK-49, which their records cite in their break column). */
-const ownTerms: Record<string, ReactNode> = {
+const ownTerms: Readonly<Record<string, ReactNode>> = {
   discount: (
     <>
       השבירה צריכה אישור של הבנק. פיקדון לשנה אפשר לשבור רק כולו, לא חלק ממנו. הקנס נקבע רק ביום השבירה, ולכן הסכום שלו לא ידוע מראש. הוא נקבע לפי ״טבלת ריבית לווים״ של הבנק, שמתעדכנת כל יום לפי סוג הפיקדון והתקופה שנשארה לו. בתנאי הבנק, שבירה יכולה למחוק את הריבית ואף חלק מהסכום שהופקד.

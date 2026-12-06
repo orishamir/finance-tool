@@ -36,7 +36,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import type { PointedShipment } from "../lib/data.server";
 
 /** The rules a page holds in full and what it ships of those their cards point at (`pointedShipment`). */
-type HeldRules = { readonly rules: Record<string, RuleRecord> } & PointedShipment;
+type HeldRules = { readonly rules: Readonly<Record<string, RuleRecord>> } & PointedShipment;
 
 /**
  * The order of a company page's products, by how often a reader comes for them: its tracks' products in
@@ -221,7 +221,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     ),
   });
   // the funds and the securities account come after the tracks, in the founder's order (extraOrder)
-  const fundParts: CompanyPart[] = data.funds.map((g) => {
+  const fundParts: readonly CompanyPart[] = data.funds.map((g) => {
     const id = `funds-${g.kind}`;
     const name = brandsCopy.funds.groups[g.kind];
     return {
@@ -243,7 +243,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     };
   });
   const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => !!data.companyTerms.rules[x]);
-  const brokeragePart: CompanyPart[] = b
+  const brokeragePart: readonly CompanyPart[] = b
     ? [
         {
           id: "brokerage",

@@ -36,7 +36,7 @@ let docsOnce: Promise<readonly DocumentCard[]> | null = null;
 function fetchDocs(): Promise<readonly DocumentCard[]> {
   docsOnce ??= fetch(`${import.meta.env.BASE_URL}documents-data.json`).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
-    return r.json() as Promise<DocumentCard[]>;
+    return r.json() as Promise<readonly DocumentCard[]>;
   });
   docsOnce.catch(() => (docsOnce = null));
   return docsOnce;

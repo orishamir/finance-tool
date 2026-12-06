@@ -57,7 +57,7 @@ export async function loader() {
   // a text's figure slots are written as the figures the card shows
   const slots: SlotSource = { rules, today: now };
 
-  const light: LightRule[] = all
+  const light: readonly LightRule[] = all
     .map((r) => {
       const src = rowSource(r, publishersHe);
       return {
@@ -123,10 +123,10 @@ export function meta({ location }: MetaPlace) {
 // ---------------------------------------------------------------- record files (module-level cache)
 
 interface ShelfBundle {
-  readonly rules: Record<string, RuleRecord>;
+  readonly rules: Readonly<Record<string, RuleRecord>>;
   /** The heads of the rules its cards point at that it does not hold in full: a chip names its rule from them, and its card is fetched when tapped. */
-  readonly heads: Record<string, RuleHead>;
-  readonly ruleUses: Record<string, RuleUses>;
+  readonly heads: Readonly<Record<string, RuleHead>>;
+  readonly ruleUses: Readonly<Record<string, RuleUses>>;
 }
 
 /** A shelf of general rules, or the file of the companies' terms. */
@@ -329,7 +329,7 @@ export default function Rules() {
   const [claimTab, setClaimTab] = useState<"law" | "companies">("law");
   const [picker, setPicker] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
-  const [loaded, setLoaded] = useState<Partial<Record<BundleId, ShelfBundle>>>({});
+  const [loaded, setLoaded] = useState<Partial<Readonly<Record<BundleId, ShelfBundle>>>>({});
   const [failed, setFailed] = useState<ReadonlySet<BundleId>>(() => new Set());
   const requested = useRef(new Set<BundleId>());
   const typing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -451,7 +451,7 @@ export default function Rules() {
   }, [selected, top, lightById, claim, found]);
   const wantedKey = wanted.join(",");
   useEffect(() => {
-    for (const shelf of wantedKey ? (wantedKey.split(",") as BundleId[]) : []) {
+    for (const shelf of wantedKey ? (wantedKey.split(",") as readonly BundleId[]) : []) {
       if (requested.current.has(shelf)) continue;
       requested.current.add(shelf);
       fetchShelf(shelf).then(
@@ -463,9 +463,9 @@ export default function Rules() {
       );
     }
   }, [wantedKey]);
-  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.rules)) as Record<string, RuleRecord>, [loaded]);
-  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.ruleUses)) as Record<string, RuleUses>, [loaded]);
-  const heads = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b?.heads)) as Record<string, RuleHead>, [loaded]);
+  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.rules)) as Readonly<Record<string, RuleRecord>>, [loaded]);
+  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.ruleUses)) as Readonly<Record<string, RuleUses>>, [loaded]);
+  const heads = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b?.heads)) as Readonly<Record<string, RuleHead>>, [loaded]);
   const pd = { rules, heads, terms: {}, dimensions: data.dimensions, today: data.today, ruleUses };
 
   // ---- opening and closing a rule
@@ -552,7 +552,7 @@ export default function Rules() {
     };
     return [...data.facts.filter((f) => fits(f.id)), ...data.facts.filter((f) => !fits(f.id))];
   }, [data.facts, browseFilters, lightById]);
-  const factItems: FactItem[] = facts.map((f) => ({
+  const factItems: readonly FactItem[] = facts.map((f) => ({
     id: f.id,
     // the fact is its rule's: a figure in it opens no chip of that rule (`opensAround`)
     body: (

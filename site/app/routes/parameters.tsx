@@ -14,8 +14,8 @@ import type { SiteValue } from "../lib/value";
 import { keepDataOnSamePath } from "../lib/revalidate";
 
 interface Entry {
-  path: string;
-  value: SiteValue;
+  readonly path: string;
+  readonly value: SiteValue;
 }
 
 function isValueObject(x: unknown): x is SiteValue {

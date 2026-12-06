@@ -84,7 +84,7 @@ export async function loader({ params }: Route.LoaderArgs) {
  * D30: a payout time that is one company's own (its rule is that company's record, sourced from its document) is shown named, never as
  * the product's: the company that publishes the document, read from the rule's sources, which the page does not ship. Null otherwise.
  */
-function payoutOnlyAt(record: ProductRecord, all: Record<string, RuleRecord>): string | null {
+function payoutOnlyAt(record: ProductRecord, all: Readonly<Record<string, RuleRecord>>): string | null {
   const days = record.lawful_exit.payout_business_days;
   const dayRule = days?.rule_ids?.[0] ? all[days.rule_ids[0]] : undefined;
   if (!days || days.source.strength !== "institution" || dayRule?.strength !== "institution") return null;
@@ -132,7 +132,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
 
   // ---- money in and out
   const exit = record.lawful_exit;
-  const exitCopy = blocks.exit as Record<string, string | { before: string; after: string }>;
+  const exitCopy = blocks.exit as Readonly<Record<string, string | { readonly before: string; readonly after: string }>>;
   const lockUp = exit.kind === "after_years" || exit.kind === "at_age" || exit.kind === "at_child_age";
   const exitRules = (...vs: readonly (SiteValue | undefined)[]) => [...new Set(vs.flatMap((v) => v?.rule_ids ?? []))];
   // the rules the record's sentence cites join the fact's own, so its detail is read in their cards
@@ -150,13 +150,13 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
       case "trading_day":
         return stated(exitCopy.tradingDay as string, [...exitRules(days), ...exitTextRules]);
       case "at_maturity":
-        return term ? <>{(exitCopy.atMaturityTerm as { before: string }).before} <Num value={term} display={fmt.months(term.value as number)} /></> : stated(exitCopy.atMaturity as string, exitTextRules);
+        return term ? <>{(exitCopy.atMaturityTerm as { readonly before: string }).before} <Num value={term} display={fmt.months(term.value as number)} /></> : stated(exitCopy.atMaturity as string, exitTextRules);
       case "after_years":
-        return years ? <>{(exitCopy.afterYears as { before: string }).before} <Num value={years} display={fmt.years(years.value as number)} /></> : other;
+        return years ? <>{(exitCopy.afterYears as { readonly before: string }).before} <Num value={years} display={fmt.years(years.value as number)} /></> : other;
       case "at_age":
-        return age ? <>{(exitCopy.atAge as { before: string }).before} <Num value={age} /></> : other;
+        return age ? <>{(exitCopy.atAge as { readonly before: string }).before} <Num value={age} /></> : other;
       case "at_child_age":
-        return age ? <>{(exitCopy.atChildAge as { before: string }).before} <Num value={age} /></> : other;
+        return age ? <>{(exitCopy.atChildAge as { readonly before: string }).before} <Num value={age} /></> : other;
       default:
         return other;
     }
@@ -215,7 +215,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   inout.push(...(content?.inoutRows?.(cp) ?? []));
 
   // where each company sets a fee, the record's company_terms name the companies' own terms under the checklist dimension of that fee
-  const feeDimension: Record<string, string> = { balance: "fee-management-balance", deposit: "fee-deposit", trade: "fee-trade", custody: "fee-custody", fx: "fee-fx", fixed_period: "fee-account", exit: "fee-exit" };
+  const feeDimension: Readonly<Record<string, string>> = { balance: "fee-management-balance", deposit: "fee-deposit", trade: "fee-trade", custody: "fee-custody", fx: "fee-fx", fixed_period: "fee-account", exit: "fee-exit" };
   const feeVaries = (base: string) => {
     const ids = record.company_terms?.[feeDimension[base] ?? ""] ?? [];
     return ids.length > 0 ? <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> : undefined;
@@ -298,11 +298,11 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     const kind = feeRowKind(record, base);
     if (!kind) continue;
     // a fund's own fee is the manager's percentage inside the unit price (MF-16), not a provident fund's fee on savings (glossary)
-    const c = base === "balance" && (record as { held_as?: string }).held_as === "fund_units" ? feeCopy.balanceFund : feeCopy[base];
+    const c = base === "balance" && (record as { readonly held_as?: string }).held_as === "fund_units" ? feeCopy.balanceFund : feeCopy[base];
     if (!c) continue;
     // whom the cap binds and the case it holds in (the record's `binds` and `caveat`, data-schema 3.3): the cell names the bank it binds,
     // and the line under it says what holds elsewhere
-    const { binds, caveat } = (cap ?? {}) as { binds?: string; caveat?: string };
+    const { binds, caveat } = (cap ?? {}) as { readonly binds?: string; readonly caveat?: string };
     const openTransfer = caveat === "closing_account" ? figure("SW-33", "same_client_transfer_cap") : null;
     const capNote = [
       caveat === "closing_account" ? (
@@ -432,7 +432,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     };
   };
   const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => heads[r]);
-  const steps: TaxStep[] = [
+  const steps: readonly TaxStep[] = [
     byEmployment ? hishtalmutDeposit(inputsState.employment) : plainStep("deposit", copy.taxSteps.deposit, record.deposit_side_tax),
     plainStep("during", copy.taxSteps.during, record.tax_during),
     {
@@ -454,7 +454,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
         rateLines.length > 0 ? (
           <span className="flex flex-col gap-0.5">
             {rateLines.map((r) => {
-              const c = (blocks.exitRates as Record<string, { before: string; after: string }>)[r.copyKey]!;
+              const c = (blocks.exitRates as Readonly<Record<string, { readonly before: string; readonly after: string }>>)[r.copyKey]!;
               return (
                 <span key={r.rule + r.figure}>
                   {c.before} <Num value={r.value} /> {c.after}

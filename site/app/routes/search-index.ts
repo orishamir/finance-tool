@@ -47,7 +47,7 @@ export async function loader() {
   // name in the question (lib/search.ts `leadRows`), and the page that compares the product across providers
   const { inGuideOrder, sectionTitle, topicSection } = await import("../lib/guide-nav");
   const { sectionTopicWords } = await import("../lib/search-aliases");
-  const proseSections: Record<string, readonly { id: string; title: string }[]> = { "limited-bond-fund": limitedBondFund.sections, "mutual-funds": mutualFunds.sections };
+  const proseSections: Readonly<Record<string, readonly { readonly id: string; readonly title: string }[]>> = { "limited-bond-fund": limitedBondFund.sections, "mutual-funds": mutualFunds.sections };
   // a beginner guide (D122) has no section per topic: its detail is on the pages it links to
   for (const [href, title] of titles) {
     if (!href.startsWith("/guide/")) continue;
@@ -142,7 +142,7 @@ export async function loader() {
   // which a typed code finds (lib/search.ts `idForms`); the row's line never prints it: the words carry the rule (D101)
   const { ruleTitle } = await import("../lib/rule-title");
   // a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
-  const strengthRank: Record<string, number> = { primary: 0, research: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
+  const strengthRank: Readonly<Record<string, number>> = { primary: 0, research: 0, entered: 1, institution: 2, secondary: 3, open: 4 };
   // D30 (spec 2026-10-25-rules-scope §4): two groups; a company's term (or an unsettled one) names its company and leads to where it is listed
   const { companyLinks, ownDocuments } = await import("../lib/institutions.server");
   const { companyTermsHref, joinNames, listedCompanies, ownDocCompanies } = await import("../lib/scope");
@@ -162,7 +162,7 @@ export async function loader() {
       const own = ownDocCompanies(rule, ownDocs);
       const who = listed.length > 0 ? joinNames(listed.map((c) => c.name_he)) : [joinNames(own.map((c) => c.name_he)), scopeWords.notRule.tag].filter(Boolean).join(" · ");
       const named = joinNames((rule.scope_institutions ?? []).map((c) => c.name_he));
-      const firstSourceHe = (rule as { sources?: { title_he?: string }[] }).sources?.[0]?.title_he;
+      const firstSourceHe = (rule as { readonly sources?: readonly { readonly title_he?: string }[] }).sources?.[0]?.title_he;
       const altC = normalize([...Object.values(rule.figure_names_he ?? {}), topic, named, firstSourceHe ?? ""].join(" "));
       const figsC = ruleFigs(rule.figures, rule.figure_names_he);
       entries.push({
@@ -180,7 +180,7 @@ export async function loader() {
     }
     const weak = sourceBlock.weak[rule.strength];
     // W1 adds sources[]; the first source's Hebrew title is one more word the rule can be found by
-    const firstSource = (rule as { sources?: { title_he?: string }[] }).sources?.[0]?.title_he;
+    const firstSource = (rule as { readonly sources?: readonly { readonly title_he?: string }[] }).sources?.[0]?.title_he;
     const alt = normalize([...Object.values(rule.figure_names_he ?? {}), topic, firstSource ?? ""].join(" "));
     const figs = ruleFigs(rule.figures, rule.figure_names_he);
     entries.push({

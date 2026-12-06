@@ -42,7 +42,7 @@ export default function FeesPage() {
   // the accounts typed on the indices page move into deals here too, once the price lists are loaded (the move, method §10.4)
   useTypedAccountsMove(data);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries((data?.rules ?? []).map((r) => [r.id, r]));
+    const rules: Readonly<Record<string, RuleRecord>> = Object.fromEntries((data?.rules ?? []).map((r) => [r.id, r]));
     return { rules, pointed: recordsById(data?.pointed), ...(data?.heads ? { heads: data.heads } : {}), terms: data?.terms ?? {}, dimensions: {}, today };
   }, [data, today]);
   return (
