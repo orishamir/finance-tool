@@ -3677,7 +3677,7 @@ export const groupPrices = {
   noFundNote: "כשהמסמך לא מזכיר קרנות, לא ידוע אם המחיר חל גם על קרן מחקה או על קרן סל.",
   sources: "איפה זה כתוב:",
   atPage: (n: number) => `עמוד ${n}`,
-  atRows: (rows: readonly number[]) => (rows.length === 1 ? `שורה ${rows[0]}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${rows[rows.length - 1]}`),
+  atRows: (rows: readonly number[]) => (rows.length === 1 ? `שורה ${String(rows[0])}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${String(rows[rows.length - 1])}`),
   /** a house with no group price on securities says why */
   states: {
     none_on_securities: "יש נספח לקבוצות, אבל אין בו מחיר לניירות ערך.",
@@ -4867,7 +4867,7 @@ export const invest = {
       atPlanHead: (w: string) => `בתוכנית שלכם ${w}.`,
       similar: "ומה לגבי תוכניות דומות?",
       /** The card: the accounts first somewhere on the map ("פסגות או אי.בי.אי"), or one first all over it; its line, the plan's account. */
-      orList: (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${names[names.length - 1]}` : (names[0] ?? "")),
+      orList: (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${String(names[names.length - 1])}` : (names[0] ?? "")),
       wholeMap: (w: string) => `${w}, בכל המפה`,
       atPlanNote: (w: string) => `בתוכנית שלכם: ${w}`,
       /** The card of a plan with nothing in it. */
@@ -5390,7 +5390,7 @@ export const invest = {
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Readonly<Record<string, string>>,
-    listWords: (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`),
+    listWords: (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${String(xs[xs.length - 1])}`),
     errors: {
       "name-empty": "הזינו שם.",
       "name-taken": "השם הזה כבר תפוס.",
@@ -5600,10 +5600,10 @@ export const invest = {
       listedVariable: "דמי ניהול משתנים שהקרן גובה היום",
       listedTrustee: "שכר נאמן שהקרן גובה היום",
       /** `israeli`: an Israeli fund, whose fees are its management fees and its trustee's; else a foreign fund's TER (`beyondFees`). */
-      beyond: (years: readonly number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
+      beyond: (years: readonly number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${String(years[0])}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
       beyondAbout: (years: readonly number[], israeli: boolean, fees: YearFees) =>
         years.length === 1
-          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
+          ? `הפיגור של הקרן אחרי המדד ב־${String(years[0])}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
       /**
        * F-133 (b): the shortfall against a net index, raised by what that index deducts, the fund's whole cost beyond its fees with its tax
@@ -5616,7 +5616,7 @@ export const invest = {
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
         return years.length === 1
-          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`
+          ? `הפיגור של הקרן אחרי ${index} ב־${String(years[0])}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`;
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
@@ -5830,7 +5830,7 @@ export const invest = {
     gapInputBenchmark: (name: string, year: number) => `תשואת \u2066${name}\u2069 ב־${year}`,
     /** the priced variable fee's sheet title: what the site prices in place of the listed rate */
     variablePricedAbout: (years: readonly number[]) =>
-      years.length === 1 ? `דמי הניהול המשתנים שנגבו ב־${years[0]}, שלפיהם האתר מחשב` : `ממוצע דמי הניהול המשתנים שנגבו בשנים ${Math.min(...years)} עד ${Math.max(...years)}, שלפיו האתר מחשב`,
+      years.length === 1 ? `דמי הניהול המשתנים שנגבו ב־${String(years[0])}, שלפיהם האתר מחשב` : `ממוצע דמי הניהול המשתנים שנגבו בשנים ${Math.min(...years)} עד ${Math.max(...years)}, שלפיו האתר מחשב`,
     /** At the head of the funds whose difference from the pair runs over the dollar's range (F-94): what it runs over. */
     crossLine: (lo: string, hi: string) => `ההפרש תלוי בדולר: מירידה של ${lo} בשנה עד עלייה של ${hi}.`,
     /** The dollar's yearly change a run is at (A-03, P-02's bound), among the inputs of what a pair leaves (F-94). */

@@ -278,7 +278,7 @@ const sitePages = (): Record<string, string> => {
   );
   const copy = read(join(app, "copy.ts"));
   const heads = [...copy.matchAll(/^export const (\w+)/gm)];
-  heads.forEach((m, i) => (out[`copy:${m[1]}`] = copy.slice(m.index, heads[i + 1]?.index ?? copy.length)));
+  heads.forEach((m, i) => (out[`copy:${String(m[1])}`] = copy.slice(m.index, heads[i + 1]?.index ?? copy.length)));
   return out;
 };
 const fileOf = (page: string) => (page.startsWith("copy:") ? `site/app/copy.ts, export const ${page.slice(5)}` : `site/app/content/${page}.tsx`);
@@ -494,7 +494,7 @@ const signatureFiles = (): Record<string, string> => {
   const fileOf = Object.fromEntries([...idx.matchAll(/import \{ (\w+Visual) \} from "\.\/([\w-]+)"/g)].map((m) => [defined(m[1], "m[1] is there"), defined(m[2], "m[2] is there")]));
   return Object.fromEntries(
     // a product whose guide is part of another (guideFolds) has its visual on the guide it is part of
-    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[defined(m[2], "m[2] is there")]).map((m) => [`guide/${guideFolds[m[1] ?? ""] ?? m[1]}`, join(SIGNATURE_DIR, `${fileOf[defined(m[2], "m[2] is there")]}.tsx`)]),
+    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[defined(m[2], "m[2] is there")]).map((m) => [`guide/${String(guideFolds[m[1] ?? ""] ?? m[1])}`, join(SIGNATURE_DIR, `${fileOf[defined(m[2], "m[2] is there")]}.tsx`)]),
   );
 };
 /** The words of a path into the guideSignature copy: a string, or an object's strings joined; nothing for a path it cannot follow. */

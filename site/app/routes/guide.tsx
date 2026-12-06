@@ -271,7 +271,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
               <span key={base}>
                 {i > 0 && " "}
                 <Num value={r.low} prefix={i > 0 ? n.and : undefined} /> {n[base]}
-                {oneKind === null && n.kind[r.lowKind] !== undefined && n.kind[r.lowKind] !== "" ? ` ${n.kind[r.lowKind]}` : ""}
+                {oneKind === null && n.kind[r.lowKind] !== undefined && n.kind[r.lowKind] !== "" ? ` ${String(n.kind[r.lowKind])}` : ""}
               </span>
             ))}
             {oneKind !== null && oneKind !== undefined && oneKind !== "" ? `, ${oneKind}.` : "."}
