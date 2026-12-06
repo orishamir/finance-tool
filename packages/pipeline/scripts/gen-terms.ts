@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord, parseUrl } from "@finance-tool/schema";
+import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord, parseUrl, defined } from "@finance-tool/schema";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TODAY = "2026-10-23";
@@ -233,7 +233,7 @@ for (const r of rows) {
   }
   count(publisherCounts, publisher);
   const rec = {
-    id: idOf.get(r)!,
+    id: defined(idOf.get(r), "idOf.get(r) is there"),
     he: r.he,
     en: null,
     meaning: r.meaning,
@@ -256,7 +256,7 @@ for (const r of rows) {
 // ------------------------------------------------------------------ dimensions
 const doc = readFileSync(join(outRoot, "docs/glossary.md"), "utf8");
 const section = doc.slice(doc.indexOf("## 2. The checklist"), doc.indexOf("## 3. Not covered yet"));
-const dimRows = [...section.matchAll(/^\| `([a-z-]+)` \| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((m) => ({ id: m[1]!, he: m[2]!, one: m[3]!.trim() }));
+const dimRows = [...section.matchAll(/^\| `([a-z-]+)` \| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((m) => ({ id: defined(m[1], "the pattern has a group 1 that takes part in every match"), he: defined(m[2], "the pattern has a group 2 that takes part in every match"), one: defined(m[3], "the pattern has a group 3 that takes part in every match").trim() }));
 const rulesDir = join(root, "data/rules");
 const rules = existsSync(rulesDir)
   ? readdirSync(rulesDir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(rulesDir, f), "utf8")) as { readonly id: string; readonly dimensions?: readonly string[] })

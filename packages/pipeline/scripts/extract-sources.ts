@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodeComponent, parseUrl, type SeeAlso, type SourceStanding, type SourceStrength } from "@finance-tool/schema";
+import { decodeComponent, parseUrl, type SeeAlso, type SourceStanding, type SourceStrength, defined } from "@finance-tool/schema";
 import { dataGovOwner } from "../src/dataset-owners.ts";
 import { questionCodesIn, questionWordsAt, readFilePages, readFormulaIds, readQuestionPrefixes, readRuleBaseIds, type RuleBlock } from "../src/references.ts";
 import { readRegistry, scopeFromLine, scopeLineOf } from "../src/scope.ts";
@@ -130,7 +130,7 @@ export function findLinks(line: string, defs: Readonly<Record<string, string>>, 
       }
       let url = line.slice(j + 2, k).trim();
       if (url.startsWith("<") && url.endsWith(">")) url = url.slice(1, -1);
-      url = url.split(/\s+/)[0]!;
+      url = defined(url.split(/\s+/)[0], "split gives a first piece");
       links.push({ start: i, end: k + 1, title, url });
       i = k + 1;
     } else if (next === "[") {
@@ -209,7 +209,7 @@ interface StrengthHit {
   readonly end: number;
 }
 function strengthHits(text: string): readonly StrengthHit[] {
-  return [...text.matchAll(STRENGTH_RE)].map((m) => ({ word: m[1]!.toLowerCase(), note: m[2] ?? "", index: m.index, end: m.index + m[0].length }));
+  return [...text.matchAll(STRENGTH_RE)].map((m) => ({ word: defined(m[1], "the pattern has a group 1 that takes part in every match").toLowerCase(), note: m[2] ?? "", index: m.index, end: m.index + m[0].length }));
 }
 
 const CHECKED_RE = /checked (\d{4}-\d{2}-\d{2})/;
@@ -316,7 +316,7 @@ export function cleanLocator(text: string): string {
 /** The locator inside a link title ("…, s.3(ה4)(3)"), used when nothing follows the link. */
 export function locatorFromTitle(title: string): string {
   const m = /(?:^|[\s,(])((?:ss?\.|sections?\s|regs?\.|pp?\.|clauses?\s)\s*[\dא-ת].*)$/i.exec(title);
-  return m ? cleanLocator(m[1]!) : "";
+  return m ? cleanLocator(defined(m[1], "the pattern has a group 1 that takes part in every match")) : "";
 }
 
 /** "s.3(ה4)(3)" to "סעיף 3(ה4)(3)", "pp.27–30" to "עמודים 27 עד 30"; undefined when English words would remain. */
@@ -438,12 +438,12 @@ function straightSpans(s: string): readonly { readonly at: number; readonly text
   let start = 0;
   for (let i = 0; i < s.length; i++) {
     if (s[i] !== '"') continue;
-    const opens = (i === 0 || /[\s([{\u2013\u2014/:]/.test(s[i - 1]!)) && i + 1 < s.length && !/[\s"]/.test(s[i + 1]!);
+    const opens = (i === 0 || /[\s([{\u2013\u2014/:]/.test(defined(s[i - 1], "s[i - 1] is there"))) && i + 1 < s.length && !/[\s"]/.test(defined(s[i + 1], "s[i + 1] is there"));
     if (opens) {
       if (depth++ === 0) start = i + 1;
     } else if (depth > 0 && --depth === 0) out.push({ at: start, text: s.slice(start, i) });
   }
-  return depth === 0 ? out : [...s.matchAll(/"([^"]+)"/g)].map((m) => ({ at: m.index, text: m[1]! }));
+  return depth === 0 ? out : [...s.matchAll(/"([^"]+)"/g)].map((m) => ({ at: m.index, text: defined(m[1], "the pattern has a group 1 that takes part in every match") }));
 }
 
 /** The words of a link's own text fragment (`#:~:text=…`), lower-cased: the words the link was cut to land on, which are the document's. */
@@ -681,8 +681,8 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
   const skipped: string[] = [];
   const links = findLinks(raw, ctx.defs, skipped);
   const lineHits = strengthHits(raw);
-  const lineStrengthWord = lineHits.length > 0 ? lineHits[lineHits.length - 1]!.word : undefined;
-  const lineChecked = [...raw.matchAll(/checked (\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]!).pop();
+  const lineStrengthWord = lineHits.length > 0 ? defined(lineHits[lineHits.length - 1], "lineHits[lineHits.length - 1] is there").word : undefined;
+  const lineChecked = [...raw.matchAll(/checked (\d{4}-\d{2}-\d{2})/g)].map((m) => defined(m[1], "the pattern has a group 1 that takes part in every match")).pop();
   const sources: ExtractedSource[] = [];
   const unmapped: string[] = [];
   let before: { readonly title: string; readonly url: string } | undefined;
@@ -691,7 +691,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     // a ditto is written out from the link before it, as written out itself (a run of bare places takes the first one's document)
     const written = writeOutTitle(link.title.replace(/\s+/g, " ").trim(), link.url, before);
     before = { title: written, url: link.url };
-    const nextStart = idx + 1 < links.length ? links[idx + 1]!.start : raw.length;
+    const nextStart = idx + 1 < links.length ? defined(links[idx + 1], "links[idx + 1] is there").start : raw.length;
     let rest = raw.slice(link.end, nextStart);
     const hit = strengthHits(rest)[0];
     let note = "";
@@ -718,7 +718,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
       skipped.push(`bad url ${rawUrl}`);
       return;
     }
-    const afterLink = (rest.includes("·") ? rest.split("·")[0]! : rest.split(";")[0]!).trim();
+    const afterLink = (rest.includes("·") ? defined(rest.split("·")[0], "split gives a first piece") : defined(rest.split(";")[0], "split gives a first piece")).trim();
     const after = cleanLocator(afterLink);
     const fromTitle = locatorFromTitle(link.title);
     // a link titled by its page ("[p.119](…#page=119), note 10") keeps that page before the place the text after it names; a place
@@ -786,7 +786,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     const passages = splitPassages(body);
     const firstQuoted = passages.findIndex((x) => /["“]/.test(x.replace(/(?<=[\u05D0-\u05EA])"(?=[\u05D0-\u05EA])/g, "")));
     // a passage whose quote marks hold no quote (a title, a term, an English heading) stays with the passages before it, as before
-    const quoteApart = firstQuoted > 0 && findQuote(passages[firstQuoted]!, url) !== undefined;
+    const quoteApart = firstQuoted > 0 && findQuote(defined(passages[firstQuoted], "passages[firstQuoted] is there"), url) !== undefined;
     const covered = firstQuoted < 0 ? passages : passages.slice(0, firstQuoted + 1);
     const lead = quoteApart ? passages.slice(0, firstQuoted) : covered;
     // a lead before a quoted passage takes its locator from its own text alone; with no place of its own it is no source
@@ -851,7 +851,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     const l = Number(b.locator !== undefined && b.locator !== "") - Number(a.locator !== undefined && a.locator !== "");
     if (l) return l;
     if (a.checked !== b.checked) return a.checked < b.checked ? 1 : -1;
-    return order.get(a)! - order.get(b)!;
+    return defined(order.get(a), "order.get(a) is there") - defined(order.get(b), "order.get(b) is there");
   });
   return { sources: unique, derived_from: derived, examples, raw, skipped, unmapped, unknownStrengths: unknownStrengthWords(raw) };
 }
@@ -865,7 +865,7 @@ function blockLineOf(body: string, label: RegExp): string | undefined {
   const first = lines[i];
   if (i < 0 || first === undefined) return undefined;
   let line = first.trim().replace(label, "").trim();
-  for (let j = i + 1; j < lines.length && lines[j]!.trim() && !/^- /.test(lines[j]!.trim()); j++) line += " " + lines[j]!.trim();
+  for (let j = i + 1; j < lines.length && defined(lines[j], "lines[j] is there").trim() && !/^- /.test(defined(lines[j], "lines[j] is there").trim()); j++) line += " " + defined(lines[j], "lines[j] is there").trim();
   return line;
 }
 
@@ -1087,7 +1087,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
   const drifted: string[] = [];
   const rulesDir = join(root, "data/rules");
   const base = readRuleBaseIds(join(root, ".claude/skills/il-finance/references"));
-  const blocks = base.blocks!;
+  const blocks = defined(base.blocks, "base.blocks is there");
   const formulas = readFormulaIds(join(root, "docs/method.md"));
   const questions = new Set((base.questions ?? []).map((q) => q.id));
   const prefixOf = readQuestionPrefixes(join(root, ".claude/skills/il-finance/references"));
@@ -1156,7 +1156,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
       rep.unresolved.push({ id: rec.id, reason: String(add.sources_missing_reason) });
       pf.missing++;
     } else {
-      const res = extractFromLine(line, { ruleId: rec.id, ruleStrength: rec.strength, ruleChecked: rec.checked, defs: block!.defs, knownIds: known, ruleScope: scopeOf.get(rec.id), scopeOf, publishers, documents });
+      const res = extractFromLine(line, { ruleId: rec.id, ruleStrength: rec.strength, ruleChecked: rec.checked, defs: defined(block, "block is there").defs, knownIds: known, ruleScope: scopeOf.get(rec.id), scopeOf, publishers, documents });
       res.skipped.forEach((what) => rep.skipped.push({ id: rec.id, what }));
       res.unmapped.forEach((q) => qualifierProblems.push(`${rec.id}: ${q}`));
       res.unknownStrengths.forEach((w) => strengthProblems.push(`${rec.id}: ${w}`));
@@ -1179,7 +1179,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
           const host = hostOf(s.url);
           if (!publishers?.[host]) rep.hostsMissing.set(host, (rep.hostsMissing.get(host) ?? 0) + 1);
         }
-        if ((res.sources[0]!.publisher_he ?? "") === "") rep.noPublisherHe.push(rec.id);
+        if ((defined(res.sources[0], "res.sources[0] is there").publisher_he ?? "") === "") rep.noPublisherHe.push(rec.id);
       } else {
         add.sources_missing_reason = res.raw || "the rule base Source line is empty";
         rep.unresolved.push({ id: rec.id, reason: res.raw.slice(0, 120) || "(empty Source line)" });

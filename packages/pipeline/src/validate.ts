@@ -42,6 +42,7 @@ import {
   isUnitPriceUnit,
   parseUrl,
   parseJson as jsonOf,
+  defined,
 } from "@finance-tool/schema";
 import { dividendsOf, inTrailingYear, trailingDistributionYield } from "@finance-tool/engine";
 import { questionCodesIn, questionWordsIn, urlInBlock, type RuleBaseIds } from "./references.ts";
@@ -209,7 +210,7 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
     if (rel === ".gitkeep") continue;
 
     const parts = rel.split(/[\\/]/);
-    const collection = parts.length > 2 && collections[`${String(parts[0])}/${String(parts[1])}`] ? `${String(parts[0])}/${String(parts[1])}` : parts[0]!;
+    const collection = parts.length > 2 && collections[`${String(parts[0])}/${String(parts[1])}`] ? `${String(parts[0])}/${String(parts[1])}` : defined(parts[0], "parts[0] is there");
     const schema = collections[collection];
     if (!schema) {
       report(file, `no schema for collection "${collection}" yet; add it to packages/schema first`);
@@ -255,14 +256,14 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
       for (const message of checkRuleSources(rec, ctx, ruleRecords, warn)) report(file, message);
     }
     // data-schema §3.16: one record per guide page, named by the guide's id
-    if (collection === "abroad" && result.success && (parsed.value as { readonly id: string }).id !== parts[parts.length - 1]!.replace(/\.json$/, ""))
+    if (collection === "abroad" && result.success && (parsed.value as { readonly id: string }).id !== defined(parts[parts.length - 1], "parts[parts.length - 1] is there").replace(/\.json$/, ""))
       report(file, `id ${(parsed.value as { readonly id: string }).id} differs from the file name: data/abroad/<guide id>.json`);
     if (collection === "abroad" && result.success) for (const at of supersededAbroad(parsed.value as AbroadRecord, ctx.today ?? israelToday())) warn("note on other countries cites a text no longer in force: move the source", at);
     if (collection === "series" && result.success) {
       for (const message of checkSeries(parsed.value as SeriesRecord)) report(file, message);
     }
     if (collection === "fund-lists" && result.success) {
-      for (const message of checkFundList(parsed.value as FundListFile, parts[parts.length - 1]!)) report(file, message);
+      for (const message of checkFundList(parsed.value as FundListFile, defined(parts[parts.length - 1], "parts[parts.length - 1] is there"))) report(file, message);
     }
     if (collection === "funds" && result.success) {
       // only a fund's latest snapshot is held to its marks; an older one stands as it was read
@@ -302,13 +303,13 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
           seen.add(c);
         }
       // only a provider's latest record ranks; an older one stands as it was read
-      const name = rel.split(/[\\/]/).pop()!;
-      const isLatest = !files.some((f) => { const n = f.split(/[\\/]/).pop()!; return n.startsWith(`${String(name.split("@")[0])}@`) && n > name; });
+      const name = defined(rel.split(/[\\/]/).pop(), "rel.split(/[\\\\/]/).pop() is there");
+      const isLatest = !files.some((f) => { const n = defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there"); return n.startsWith(`${String(name.split("@")[0])}@`) && n > name; });
       if (isLatest) for (const message of checkPricePremises(parsed.value as PremiseSnapshot)) report(file, message);
       if (isLatest) for (const message of checkLinesUnderCap(parsed.value as DiscountSnapshot, feeCaps)) report(file, message);
       // a house that is part of another (D43) names one that has a record, and not itself
       const partOf = (parsed.value as { readonly provider: { readonly part_of?: string } }).provider.part_of;
-      if (partOf !== undefined && partOf !== "" && (partOf === name.split("@")[0] || !files.some((f) => f.split(/[\\/]/).pop()!.startsWith(`${partOf}@`))))
+      if (partOf !== undefined && partOf !== "" && (partOf === name.split("@")[0] || !files.some((f) => defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there").startsWith(`${partOf}@`))))
         report(file, `provider.part_of: ${partOf} is no other house with a record under data/fees/`);
       for (const message of checkTariffTitle((parsed.value as { readonly tariff: { readonly title: string } }).tariff.title)) report(file, message);
       for (const message of checkDiscountLines(parsed.value as DiscountSnapshot)) report(file, message);
@@ -450,7 +451,7 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   const listed = record.fees?.variable_management?.value;
   if (typeof listed === "number" && t.variable_rate_since !== undefined) {
     const from = t.variable_rate_since;
-    const over = charged.filter((y) => (from === null || y.year >= firstFullYear(from)) && Math.abs(y.fees_charged!.variable) > listed + 1e-9).map((y) => y.year);
+    const over = charged.filter((y) => (from === null || y.year >= firstFullYear(from)) && Math.abs(defined(y.fees_charged, "y.fees_charged is there").variable) > listed + 1e-9).map((y) => y.year);
     if (over.length) out.push(`tracking_record.years: ${over.join(", ")} charged a variable fee beyond today's rate of ${listed}% in a year at that rate; read the cell again`);
   }
   // a record with no full year keeps the field for its tracking asset alone (F-133 (a)): it names the page that says what that asset is
@@ -539,7 +540,7 @@ export function checkTariffDate(snap: TariffDateSnapshot): readonly string[] {
   if (printed?.kind === "part" && printed.as_printed !== undefined) {
     // a print reads day, month, year (Israeli order); a year of other than four digits, or a day or month out of range, is no date
     const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d+)\s*$/.exec(printed.as_printed);
-    const read = m && m[3]!.length === 4 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `${String(m[3])}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}` : null;
+    const read = m && defined(m[3], "the pattern has a group 3 that takes part in every match").length === 4 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `${String(m[3])}-${defined(m[2], "the pattern has a group 2 that takes part in every match").padStart(2, "0")}-${defined(m[1], "the pattern has a group 1 that takes part in every match").padStart(2, "0")}` : null;
     if ((printed.date ?? null) !== read)
       return [read !== null && read !== "" ? `tariff.printed.date: ${printed.date ?? "null"} is not the date printed on the part (${printed.as_printed})` : `tariff.printed.date: the part prints no real date (${printed.as_printed}), so it is null, never a guess`];
   }
@@ -966,7 +967,7 @@ function readFeeCaps(files: readonly string[], dataDir: string): FeeCaps {
     if (!r.startsWith("instruments/wrappers/") || !r.endsWith(".json")) continue;
     const rec = parseJson(readFileSync(f, "utf8")).value as { readonly id?: string; readonly fee_caps?: Readonly<Record<string, { readonly value?: unknown }>> } | undefined;
     if (rec?.id === undefined || rec.id === "" || !rec.fee_caps) continue;
-    const num = (k: string): number | undefined => (typeof rec.fee_caps![k]?.value === "number" ? (rec.fee_caps![k].value) : undefined);
+    const num = (k: string): number | undefined => (typeof defined(rec.fee_caps, "rec.fee_caps is there")[k]?.value === "number" ? (defined(rec.fee_caps, "rec.fee_caps is there")[k].value) : undefined);
     const caps = { ...(num("balance") !== undefined ? { balance: num("balance") } : {}), ...(num("deposit") !== undefined ? { deposit: num("deposit") } : {}) };
     if (Object.keys(caps).length) out[rec.id] = caps;
   }
@@ -984,12 +985,12 @@ export function checkLinesUnderCap(snap: DiscountSnapshot, caps: FeeCaps): reado
     if (l.level !== "list" || (l.base !== "balance" && l.base !== "deposit")) continue;
     // the rate a discount reverts to is what the binding documents allow, never above the regulations' cap
     const to = l.reverts_to?.value;
-    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > caps[w][l.base as "balance" | "deposit"]! + 1e-9) : [];
+    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > defined(caps[w][l.base as "balance" | "deposit"], "caps[w][l.base as \"balance\" | \"deposit\"] is there") + 1e-9) : [];
     if (over.length) out.push(`${l.id}: reverts_to ${String(to)}% is above the cap of ${over.join(", ")} (${String(caps[over[0]!]![l.base])}%); the run never charges above the cap (PF-02 to PF-06)`);
     if (l.reverts_to) continue;
     const r = l.rate.value;
     if (typeof r !== "number") continue;
-    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < caps[w][l.base as "balance" | "deposit"]!);
+    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < defined(caps[w][l.base as "balance" | "deposit"], "caps[w][l.base as \"balance\" | \"deposit\"] is there"));
     if (under.length) out.push(`${l.id}: ${r}% is below the cap of ${under.join(", ")} (${String(caps[under[0]!]![l.base])}%) with no reverts_to; a rate under the cap is a discount that may end (A-19, D83)`);
   }
   return out;
@@ -1253,7 +1254,7 @@ export function staleUnknowns(record: unknown, rules: ReadonlyMap<string, RuleLi
     if (!node || typeof node !== "object") return;
     const v = node as { readonly value?: unknown; readonly checked?: string; readonly rule_ids?: string[] };
     if ("value" in v && v.value === null && typeof v.checked === "string" && Array.isArray(v.rule_ids)) {
-      const newer = v.rule_ids.filter((id) => { const r = rules.get(id); return r !== undefined && latest(r) > v.checked!; });
+      const newer = v.rule_ids.filter((id) => { const r = rules.get(id); return r !== undefined && latest(r) > defined(v.checked, "v.checked is there"); });
       if (newer.length) out.push(`${path.slice(1)} (${newer.join(", ")})`);
     }
     // a fee cap of null means "no cap" (the guide prints it so), not unknown
@@ -1314,7 +1315,7 @@ function checkStaleUnknowns(files: readonly string[], dataDir: string, rules: Re
   for (const file of files) {
     const rel = relative(dataDir, file);
     if (!rel.startsWith("instruments") || !file.endsWith(".json")) continue;
-    const name = rel.split(/[\\/]/).pop()!.replace(/\.json$/, "");
+    const name = defined(rel.split(/[\\/]/).pop(), "rel.split(/[\\\\/]/).pop() is there").replace(/\.json$/, "");
     for (const at of staleUnknowns(parseJson(readFileSync(file, "utf8")).value, rules)) warn("value left unknown, its rules checked since", `${name}:${at}`);
   }
 }
@@ -1371,7 +1372,7 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: ReadonlyM
   const block = ctx.ruleBase.blocks?.get(rule.id);
   for (const [at, title] of titlesOf({ sources: rule.sources, figures: rule.figures })) for (const m of checkTitleBrackets(title)) out.push(`${at.slice(1)}: ${m}`);
   // the rule base is its owners' to fix: a broken name in its source line is said, and the record's title is held to the document
-  if (block) for (const m of block.body.matchAll(/^- Source: (.*)$/gm)) for (const link of m[1]!.matchAll(/\[([^\]]+)\]\(/g)) if (checkTitleBrackets(link[1]!).length) warn("rule base source line quotes a broken fund name", rule.id);
+  if (block) for (const m of block.body.matchAll(/^- Source: (.*)$/gm)) for (const link of defined(m[1], "the pattern has a group 1 that takes part in every match").matchAll(/\[([^\]]+)\]\(/g)) if (checkTitleBrackets(defined(link[1], "link[1] is there")).length) warn("rule base source line quotes a broken fund name", rule.id);
   sources.forEach((s, i) => {
     const at = `sources[${i}]`;
     if (s.page !== undefined && !isPdfUrl(s.url, ctx.filePages)) out.push(`${at}: page is only for a PDF URL`);
@@ -1497,8 +1498,8 @@ function checkTermNames(files: readonly string[], dataDir: string, report: (file
   const used = new Set<string>();
   for (let i = 0; i < terms.length; i++) {
     for (let j = i + 1; j < terms.length; j++) {
-      const a = terms[i]!.rec;
-      const b = terms[j]!.rec;
+      const a = defined(terms[i], "terms[i] is there").rec;
+      const b = defined(terms[j], "terms[j] is there").rec;
       if (a.he !== b.he) continue;
       const pages = [...(a.wrapper_ids ?? []).filter((x) => b.wrapper_ids?.includes(x) === true), ...(a.exposure_ids ?? []).filter((x) => b.exposure_ids?.includes(x) === true)];
       if (pages.length === 0) continue;
@@ -1507,7 +1508,7 @@ function checkTermNames(files: readonly string[], dataDir: string, report: (file
         used.add(pair);
         continue;
       }
-      report(terms[j]!.file, `terms: "${b.he}" has two records on the same pages (${pages.join(", ")}): ${a.id} and ${b.id}; a page shows only one, so merge them or give each its own products`);
+      report(defined(terms[j], "terms[j] is there").file, `terms: "${b.he}" has two records on the same pages (${pages.join(", ")}): ${a.id} and ${b.id}; a page shows only one, so merge them or give each its own products`);
     }
   }
   if (terms.length > 0) for (const pair of TERM_NAME_LEFTOVERS) if (!used.has(pair)) report(join(dataDir, "terms"), `terms: the leftover pair "${pair}" no longer shares a page; take it off TERM_NAME_LEFTOVERS (the list only shrinks)`);
@@ -1571,8 +1572,8 @@ function checkOpenQuestions(files: readonly string[], ctx: ValidationContext, re
   }
   for (const f of ctx.citing?.files ?? []) {
     const text = readFileSync(f, "utf8");
-    const own = ctx.citing!.prefixOf.get(f.split(/[\\/]/).pop()!);
-    const codes = [...questionCodesIn(text), ...(own !== undefined && own !== "" ? questionWordsIn(text, own, ctx.citing!.prefixOf) : [])];
+    const own = defined(ctx.citing, "ctx.citing is there").prefixOf.get(defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there"));
+    const codes = [...questionCodesIn(text), ...(own !== undefined && own !== "" ? questionWordsIn(text, own, defined(ctx.citing, "ctx.citing is there").prefixOf) : [])];
     for (const code of new Set(codes)) if (!known(code)) report(f, missing(code));
   }
   const file = files.find((f) => relative(ctx.dataDir, f) === "open-questions.json");
@@ -1824,8 +1825,8 @@ function readLatestCmaFundIds(files: readonly string[], dataDir: string): Readon
   for (const file of files) {
     const m = /^cma[\\/]([a-z0-9-]+)@(\d{4}-\d{2})\.json$/.exec(relative(dataDir, file));
     if (!m) continue;
-    const prev = latest.get(m[1]!);
-    if (!prev || m[2]! > prev.period) latest.set(m[1]!, { period: m[2]!, file });
+    const prev = latest.get(defined(m[1], "the pattern has a group 1 that takes part in every match"));
+    if (!prev || defined(m[2], "the pattern has a group 2 that takes part in every match") > prev.period) latest.set(defined(m[1], "the pattern has a group 1 that takes part in every match"), { period: defined(m[2], "the pattern has a group 2 that takes part in every match"), file });
   }
   if (latest.size === 0) return null;
   const ids = new Set<number>();
@@ -1842,7 +1843,7 @@ function readFundIds(files: readonly string[], dataDir: string): ReadonlySet<str
   const ids = new Set<string>();
   for (const file of files) {
     const m = /^funds[\\/]([^\\/@]+)(?:@[^\\/]*)?\.json$/.exec(relative(dataDir, file));
-    if (m) ids.add(m[1]!);
+    if (m) ids.add(defined(m[1], "the pattern has a group 1 that takes part in every match"));
   }
   return ids.size > 0 ? ids : null;
 }

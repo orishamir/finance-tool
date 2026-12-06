@@ -1,5 +1,6 @@
 // The data check for the price-list facts of data-schema §3.6a and the distribution agreements of §3.6: each field on the kind of line it
 // belongs to, its words holding what it says, and a custody maximum's scope on every latest record that prints one.
+import { defined } from "@finance-tool/schema";
 import { STANDING_CONVERSION_BAND } from "@finance-tool/engine";
 import type { FeesSnapshot, FundRecord } from "@finance-tool/schema";
 
@@ -20,7 +21,7 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
   }
   const ccyBounds = [line.min, line.max].filter((b) => b?.unit === TRADE_CCY);
   if (ccyBounds.length > 0 && line.base !== "trade") out.push(`${at}: a bound in ${TRADE_CCY} on a ${line.base} line; only a trade line takes one`);
-  for (const b of ccyBounds) if (!TRADE_CCY_WORDS.test(b!.source.quote ?? "")) out.push(`${at}: a bound in ${TRADE_CCY} quotes no words naming the trade's currency ("מטבע העסקה")`);
+  for (const b of ccyBounds) if (!TRADE_CCY_WORDS.test(defined(b, "b is there").source.quote ?? "")) out.push(`${at}: a bound in ${TRADE_CCY} quotes no words naming the trade's currency ("מטבע העסקה")`);
   if (line.trade_currencies && ccyBounds.length === 0) out.push(`${at}: trade_currencies belongs to a bound in ${TRADE_CCY}`);
   // 8. a cap with nothing on whether it or the minimum wins: a trade line's cap beside a minimum or a sum per trade
   if (line.cap_over_min !== undefined && (line.base !== "trade" || typeof line.cap?.value !== "number" || typeof line.min?.value !== "number"))
@@ -52,7 +53,7 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
     const flat = line.flat_up_to;
     if (flat) {
       const step = line.size_tiers.find((t) => t.on === "fee" && t.flat);
-      if (!step || step.flat!.value !== flat.amount.value || step.up_to?.value !== flat.up_to.value) out.push(`${at}: flat_up_to and the flat size step differ`);
+      if (!step || defined(step.flat, "step.flat is there").value !== flat.amount.value || step.up_to?.value !== flat.up_to.value) out.push(`${at}: flat_up_to and the flat size step differ`);
     }
     out.push(...stepsNeverDearer(line, at));
   }
@@ -81,7 +82,7 @@ function stepsNeverDearer(line: Line, at: string): readonly string[] {
   const rate = line.rate.unit === "pct_of_trade" ? num(line.rate) : null;
   const spread = num(line.spread);
   let bottom = 0;
-  for (const [i, t] of line.size_tiers!.entries()) {
+  for (const [i, t] of defined(line.size_tiers, "line.size_tiers is there").entries()) {
     const step = `${at}: size step ${i + 1}`;
     if (t.rate) {
       const r = num(t.rate);
@@ -94,7 +95,7 @@ function stepsNeverDearer(line: Line, at: string): readonly string[] {
     }
     if (t.flat) {
       const f = num(t.flat);
-      const comparable = (b: Line["min"]): boolean => sameCurrency(b?.unit, t.flat!.unit);
+      const comparable = (b: Line["min"]): boolean => sameCurrency(b?.unit, defined(t.flat, "t.flat is there").unit);
       if (f !== null && min !== null && comparable(line.min) && f > min) out.push(`${step}'s flat price ${f} is above the line's minimum ${min}`);
       if (f !== null && rate !== null && (min === null || comparable(line.min)) && (max === null || comparable(line.max))) {
         // the line's price at the step's bottom, the size its top is in (dollars, as the flat price is)

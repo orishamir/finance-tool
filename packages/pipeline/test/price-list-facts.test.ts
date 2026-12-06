@@ -4,20 +4,20 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { averagesRecord, feesSnapshot, fundRecord, type FeesSnapshot } from "@finance-tool/schema";
+import { averagesRecord, feesSnapshot, fundRecord, type FeesSnapshot, defined } from "@finance-tool/schema";
 import { checkFundPromotions, checkLineFacts, checkSnapshotFacts } from "../src/price-list-facts.ts";
 
 const data = fileURLToPath(new URL("../../../data", import.meta.url));
 const read = <T>(path: string): T => JSON.parse(readFileSync(join(data, path), "utf8")) as T;
 const snap = (name: string) => feesSnapshot.parse(read<unknown>(`fees/${name}.json`));
-const line = (s: FeesSnapshot, id: string) => structuredClone(s.lines.find((l) => l.id === id)!);
+const line = (s: FeesSnapshot, id: string) => structuredClone(defined(s.lines.find((l) => l.id === id), "s.lines.find((l) => l.id === id) is there"));
 
 describe("a minimum in the trade's currency (§3.6a item 1)", () => {
   const ibi = snap("ibi@2026-11-12");
   it("the records pass", () => expect(checkLineFacts(line(ibi, "ibi-buy-sell-foreign-other-markets"), true)).toEqual([]));
   it("fails without the words naming the trade's currency", () => {
     const l = line(ibi, "ibi-buy-sell-foreign-other-markets");
-    l.min!.source.quote = "0.3%, מינימום 30";
+    defined(l.min, "l.min is there").source.quote = "0.3%, מינימום 30";
     expect(checkLineFacts(l, true).join()).toMatch(/מטבע העסקה/);
   });
   it("fails on a bound in the trade's currency on a line that is no trade line", () => {
@@ -60,12 +60,12 @@ describe("a custody maximum's scope (§3.6a item 2)", () => {
     expect(jerusalem.max_per_source?.strength).toBe("institution");
     expect(checkLineFacts(jerusalem, true)).toEqual([]);
     expect(checkLineFacts({ ...jerusalem, max_per: "unstated" }, true).join()).toMatch(/max_per_source cites/);
-    expect(checkLineFacts({ ...jerusalem, max_per_source: { ...jerusalem.max_per_source!, strength: "secondary" } }, true).join()).toMatch(/strength institution/);
+    expect(checkLineFacts({ ...jerusalem, max_per_source: { ...defined(jerusalem.max_per_source, "jerusalem.max_per_source is there"), strength: "secondary" } }, true).join()).toMatch(/strength institution/);
   });
   it("a maximum on the deposit stands beside one on each security, and not below it", () => {
     const l = line(leumi, "leumi-custody-israel");
     expect(checkLineFacts({ ...l, max_per: "deposit" }, true).join()).toMatch(/beside a maximum on each security/);
-    expect(checkLineFacts({ ...l, max_deposit: { ...l.max_deposit!, value: 100 } }, true).join()).toMatch(/below the maximum on each security/);
+    expect(checkLineFacts({ ...l, max_deposit: { ...defined(l.max_deposit, "l.max_deposit is there"), value: 100 } }, true).join()).toMatch(/below the maximum on each security/);
   });
 });
 
@@ -79,7 +79,7 @@ describe("a conversion priced by its size (§3.6a item 3)", () => {
   });
   it("steps run from the smallest up, the last open above", () => {
     const l = line(fibi, "fibi-fx-conversion-branch");
-    l.size_tiers = [...l.size_tiers!].reverse();
+    l.size_tiers = [...defined(l.size_tiers, "l.size_tiers is there")].reverse();
     expect(checkLineFacts(l, true).join()).toMatch(/smallest up/);
   });
   it("every recorded step passes the check that a step never raises the price", () => {
@@ -100,7 +100,7 @@ describe("a conversion priced by its size (§3.6a item 3)", () => {
   it("a flat step above the line's minimum, or above the line's price at the step's bottom, fails", () => {
     const l = line(fibi, "fibi-fx-conversion-branch");
     l.size_tiers![1]!.flat!.value = 7;
-    l.flat_up_to!.amount.value = 7;
+    defined(l.flat_up_to, "l.flat_up_to is there").amount.value = 7;
     expect(checkLineFacts(l, true).join()).toMatch(/flat price 7 is above the line's minimum 6.25/);
     // a line with no minimum: a flat 3 $ from 10 $ is above 0.175% of 10 $
     const { flat_up_to: _f, ...bare } = { ...line(fibi, "fibi-fx-conversion-branch"), min: null };
@@ -144,7 +144,7 @@ describe("distribution agreements (§3.6)", () => {
   const oneZero = snap("one-zero@2026-11-12");
   it("the record passes, and holds every report the search found with every fund number each lists", () => {
     expect(checkSnapshotFacts(oneZero)).toEqual([]);
-    const da = oneZero.distribution_agreements!;
+    const da = defined(oneZero.distribution_agreements, "oneZero.distribution_agreements is there");
     expect(da.reports).toHaveLength(13);
     expect(da.reports.reduce((n, r) => n + r.funds.length, 0)).toBe(1767);
     // what a page says of a fund no report names: open, with the rule and the open question
@@ -153,7 +153,7 @@ describe("distribution agreements (§3.6)", () => {
   });
   it("the class stays open for a fund no record names", () => {
     const s = structuredClone(oneZero);
-    s.availability = s.availability!.map((a) => (a.applies_to.includes("mutual_fund_units") ? { ...a, available: true } : a));
+    s.availability = defined(s.availability, "s.availability is there").map((a) => (a.applies_to.includes("mutual_fund_units") ? { ...a, available: true } : a));
     expect(checkSnapshotFacts(s).join()).toMatch(/fund by fund/);
   });
 });
@@ -184,27 +184,27 @@ describe("the averages a house charged (§3.9)", () => {
   it("a cell outside the reporting period, or two cells for one band, fail", () => {
     const r = read<{ averages: { rows: { rate: { effective_to: string } }[] } }>(`averages/${files[0]}`);
     const moved = structuredClone(r);
-    moved.averages.rows[0]!.rate.effective_to = "2026-12-31";
+    defined(moved.averages.rows[0], "moved.averages.rows[0] is there").rate.effective_to = "2026-12-31";
     expect(averagesRecord.safeParse(moved).success).toBe(false);
     const twice = structuredClone(r);
-    twice.averages.rows.push(twice.averages.rows[0]!);
+    twice.averages.rows.push(defined(twice.averages.rows[0], "twice.averages.rows[0] is there"));
     expect(averagesRecord.safeParse(twice).success).toBe(false);
   });
   it("an empty cell without a note fails", () => {
     const r = read<{ averages: { rows: { rate: { value: number | null; notes?: string } }[] } }>(`averages/${files[0]}`);
     const empty = structuredClone(r);
-    empty.averages.rows[0]!.rate.value = null;
-    delete empty.averages.rows[0]!.rate.notes;
+    defined(empty.averages.rows[0], "empty.averages.rows[0] is there").rate.value = null;
+    delete defined(empty.averages.rows[0], "empty.averages.rows[0] is there").rate.notes;
     expect(averagesRecord.safeParse(empty).success).toBe(false);
-    empty.averages.rows[0]!.rate.notes = "The sheet leaves this cell empty.";
+    defined(empty.averages.rows[0], "empty.averages.rows[0] is there").rate.notes = "The sheet leaves this cell empty.";
     expect(averagesRecord.safeParse(empty).success).toBe(true);
   });
   it("two bands of one column that overlap fail", () => {
     type Row = { fee: string; securities: string; band: { text_he: string; above_thousands_nis: number | null; up_to_thousands_nis: number | null } };
     const r = read<{ averages: { rows: Row[] } }>(`averages/${files[0]}`);
-    const first = r.averages.rows[0]!;
+    const first = defined(r.averages.rows[0], "r.averages.rows[0] is there");
     const overlap = structuredClone(r);
-    const other = overlap.averages.rows.find((x) => x.fee === first.fee && x.securities === first.securities && x.band.text_he !== first.band.text_he)!;
+    const other = defined(overlap.averages.rows.find((x) => x.fee === first.fee && x.securities === first.securities && x.band.text_he !== first.band.text_he), "overlap.averages.rows.find((x) => x.fee === first.fee && x.securiti... is there");
     other.band = { ...first.band, text_he: `${first.band.text_he} (planted)` };
     const parsed = averagesRecord.safeParse(overlap);
     expect(parsed.success).toBe(false);

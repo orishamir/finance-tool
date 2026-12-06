@@ -3,7 +3,7 @@
 // the text that carries the rule then.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { abroadRecord } from "@finance-tool/schema";
+import { abroadRecord, defined } from "@finance-tool/schema";
 import { supersededAbroad } from "../src/validate.ts";
 
 const kupat = abroadRecord.parse(JSON.parse(readFileSync(new URL("../../../data/abroad/kupat-gemel-lehashkaa.json", import.meta.url), "utf8")));
@@ -20,7 +20,7 @@ describe("supersededAbroad", () => {
     expect(out).toHaveLength(7);
   });
   it("rests every coming replacement on the repealing provision and the day it takes effect, each quoted", () => {
-    const italy = kupat.countries[3]!;
+    const italy = defined(kupat.countries[3], "kupat.countries[3] is there");
     if (!italy.found) throw new Error("Italy is found");
     for (const f of Object.values(italy.facts)) {
       if (!f.source.superseded) continue;

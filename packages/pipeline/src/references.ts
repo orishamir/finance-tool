@@ -1,5 +1,6 @@
 // Reads the IDs the validator cross-checks against: rule and open-question IDs from il-finance,
 // formula IDs from docs/method.md, and the PDFs the document library filed. Only headings and numbering are read; rules are not interpreted.
+import { defined } from "@finance-tool/schema";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -46,8 +47,8 @@ export function readOpenQuestionItems(referencesDir: string): readonly OpenQuest
     const text = readFileSync(join(referencesDir, file), "utf8");
     const oqStart = text.search(/^## Open questions/m);
     if (oqStart < 0) continue;
-    const section = text.slice(oqStart).split(/^## (?!Open questions)/m)[0]!;
-    for (const m of section.matchAll(/^(\d+)\. (.*)$/gm)) out.push({ id: `${prefix} OQ${String(m[1])}`, file, struck: m[2]!.trimStart().startsWith("~~") });
+    const section = defined(text.slice(oqStart).split(/^## (?!Open questions)/m)[0], "split gives a first piece");
+    for (const m of section.matchAll(/^(\d+)\. (.*)$/gm)) out.push({ id: `${prefix} OQ${String(m[1])}`, file, struck: defined(m[2], "the pattern has a group 2 that takes part in every match").trimStart().startsWith("~~") });
   }
   return out;
 }
@@ -55,7 +56,7 @@ export function readOpenQuestionItems(referencesDir: string): readonly OpenQuest
 /** The README's file table: rule-base file name to its open-question prefix (`tax-general.md` to `TXG`). */
 export function readQuestionPrefixes(referencesDir: string): ReadonlyMap<string, string> {
   const prefixOf = new Map<string, string>();
-  for (const m of readFileSync(join(referencesDir, "README.md"), "utf8").matchAll(/^\| `([a-z0-9-]+\.md)` \| ([A-Z0-9]+) \|/gm)) prefixOf.set(m[1]!, m[2]!);
+  for (const m of readFileSync(join(referencesDir, "README.md"), "utf8").matchAll(/^\| `([a-z0-9-]+\.md)` \| ([A-Z0-9]+) \|/gm)) prefixOf.set(defined(m[1], "the pattern has a group 1 that takes part in every match"), defined(m[2], "the pattern has a group 2 that takes part in every match"));
   return prefixOf;
 }
 
@@ -67,7 +68,7 @@ export function questionCodesIn(text: string): readonly string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b((?:(?:,| and|, and| to) OQ ?\d+\b)*)/g)) {
     out.push(`${String(m[1])} OQ${String(m[2])}`);
-    for (const n of m[3]!.matchAll(/OQ ?(\d+)/g)) out.push(`${String(m[1])} OQ${String(n[1])}`);
+    for (const n of defined(m[3], "the pattern has a group 3 that takes part in every match").matchAll(/OQ ?(\d+)/g)) out.push(`${String(m[1])} OQ${String(n[1])}`);
   }
   return out;
 }
@@ -104,14 +105,14 @@ export function readRuleBaseIds(referencesDir: string): RuleBaseIds {
     const text = readFileSync(join(referencesDir, file), "utf8");
     const defs = readLinkDefinitions(text);
     for (const m of text.matchAll(/^### ([A-Z0-9]+(?:-[A-Z0-9]+)+)\b[^\n]*\n([\s\S]*?)(?=^### |^## |(?![\s\S]))/gm)) {
-      blocks.set(m[1]!, { file, body: m[2]!, defs });
+      blocks.set(defined(m[1], "the pattern has a group 1 that takes part in every match"), { file, body: defined(m[2], "the pattern has a group 2 that takes part in every match"), defs });
     }
-    const ids = [...text.matchAll(/^### ([A-Z0-9]+(?:-[A-Z0-9]+)+)\b/gm)].map((m) => m[1]!);
+    const ids = [...text.matchAll(/^### ([A-Z0-9]+(?:-[A-Z0-9]+)+)\b/gm)].map((m) => defined(m[1], "the pattern has a group 1 that takes part in every match"));
     ids.forEach((id) => rules.add(id));
-    const prefixes = new Set(ids.map((id) => id.split("-")[0]!));
+    const prefixes = new Set(ids.map((id) => defined(id.split("-")[0], "split gives a first piece")));
     const oqStart = text.search(/^## Open questions/m);
     if (oqStart < 0) continue;
-    const oqSection = text.slice(oqStart).split(/^## (?!Open questions)/m)[0]!;
+    const oqSection = defined(text.slice(oqStart).split(/^## (?!Open questions)/m)[0], "split gives a first piece");
     for (const m of oqSection.matchAll(/^(\d+)\. /gm)) {
       prefixes.forEach((p) => openQuestions.add(`${p}-OQ${String(m[1])}`));
     }
@@ -121,13 +122,13 @@ export function readRuleBaseIds(referencesDir: string): RuleBaseIds {
 
 export function readFormulaIds(methodPath: string): ReadonlySet<string> {
   const text = readFileSync(methodPath, "utf8");
-  return new Set([...text.matchAll(/\*\*(F-\d{2,3})\b/g)].map((m) => m[1]!));
+  return new Set([...text.matchAll(/\*\*(F-\d{2,3})\b/g)].map((m) => defined(m[1], "the pattern has a group 1 that takes part in every match")));
 }
 
 /** `[ref]: url` lines of a markdown file (the switching file uses them), keyed by lower-cased name. */
 export function readLinkDefinitions(text: string): Readonly<Record<string, string>> {
   const defs: Record<string, string> = {};
-  for (const m of text.matchAll(/^\[([A-Za-z0-9_-]+)\]:\s*<?(\S+?)>?\s*$/gm)) defs[m[1]!.toLowerCase()] = m[2]!;
+  for (const m of text.matchAll(/^\[([A-Za-z0-9_-]+)\]:\s*<?(\S+?)>?\s*$/gm)) defs[defined(m[1], "the pattern has a group 1 that takes part in every match").toLowerCase()] = defined(m[2], "the pattern has a group 2 that takes part in every match");
   return defs;
 }
 

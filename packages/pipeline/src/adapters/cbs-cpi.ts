@@ -1,7 +1,7 @@
 // CBS adapter: the general consumer price index (code 120010) from the CBS price-index API.
 // Licence: CBS open licence v2.1 (data/series/cbs-cpi.json carries the attribution line).
 // Pure functions (normalise, mergeObservations, sanityCheck, diffSeries) do no I/O.
-import { seriesRecord, parseJson, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, parseJson, type SeriesObservation, type SeriesRecord, defined } from "@finance-tool/schema";
 import { USER_AGENT, type Downloaded } from "./cma.ts";
 import { keepChecked, lastDate, refreshSeries, type SeriesDiff, type SeriesRefreshOptions, type SeriesSpec, type SourceReport } from "./series-common.ts";
 
@@ -153,7 +153,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
     }
   }
   for (let i = 1; i < obs.length; i++) {
-    const [a, b] = [obs[i - 1]!, obs[i]!];
+    const [a, b] = [defined(obs[i - 1], "obs[i - 1] is there"), defined(obs[i], "obs[i] is there")];
     const expected = nextMonth(monthKey(a.date));
     if (monthKey(b.date) !== expected) {
       reasons.push(`month missing in the sequence: ${expected} (between ${monthKey(a.date)} and ${monthKey(b.date)})`);
