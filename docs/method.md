@@ -551,6 +551,15 @@ It is arithmetic of one price, not a statement about shares: it says nothing abo
 
 *Worked examples (the drawing, from a price of 100 ₪, round example numbers).* A fall of 50% leaves 50 ₪; returning needs 0.5 / 0.5 = 100%; a rise of 50% returns it to 50 × 1.5 = 75 ₪. A fall of 20% leaves 80 ₪; returning needs 0.2 / 0.8 = 25%; a rise of 20% returns it to 96 ₪. A fall of 5% needs 0.05 / 0.95 = 5.2631…%, and 5% returns it to 99.75 ₪. A fall of 95% leaves 5 ₪; returning needs 0.95 / 0.05 = 1,900%; a rise of 95% returns it to 9.75 ₪. From 240 ₪, a fall of 50% leaves 120 ₪, still needs 100%, and a rise of 50% returns it to 180 ₪.
 
+
+### 10.10 Research figures the site works out (no page yet)
+
+**F-138 Growth per year of a monthly return series (MKT-25).** Not built: no page shows it yet, and it is worked by hand from the file as filed in the library. For a window of `n` months with monthly returns `r_1 … r_n` in percent, the growth per year is `G = (∏ (1 + r_i/100))^(12/n) − 1`. MKT-25 applies it to Kenneth French's "Portfolios Formed on Size" (`Portfolios_Formed_on_ME.csv`, created from the 202609 CRSP database, library 05a799e6fcea1c6f), table "Average Value Weight Returns -- Monthly", columns "Lo 30", "Med 40" and "Hi 30", over July 1926 to September 2026 and January 1982 to September 2026.
+
+*Assumptions and limits.* The file's returns as printed: nominal US dollars, dividends reinvested, before costs and tax, value-weighted within each group. Raw growth, with no allowance for risk: a higher figure for smaller companies is not a size premium (MKT-24). A newer CRSP release adds months and may revise past ones, so the figures hold for this file only. A past record, never a forecast (D9).
+
+*Worked check.* 1,203 months from 192607 to 202609: Lo 30 11.68%, Med 40 11.56%, Hi 30 10.27% a year; 537 months from 198201 to 202609: 11.15%, 12.11%, 12.38% (run 2026-12-06).
+
 ---
 
 ## 11. Ranking, ties and sensitivity
