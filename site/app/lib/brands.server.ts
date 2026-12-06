@@ -1,7 +1,7 @@
 // The brands (D33): the companies of one group shown as one company under the name people know it by. One page
 // holds every product of every member (the managing company's tracks, the brokerage account, the funds its fund manager runs), each
 // under its own heading, and every member's old address shows that page. Server-only; the table is data/sources/brands.json.
-import { mayaFundHref } from "./sources";
+import { israeliFundPage, type IsraeliFundKind, type TasePage } from "./fund-id";
 import { exposurePath, guidePath } from "./site-paths";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -99,8 +99,8 @@ export interface BrandFundRow {
   readonly number: string | null;
   /** The index the fund follows (its short name, linking to its page under /exposure; not the index comparison), or a money-market fund's kind (linking to its guide). */
   readonly follows: { readonly kind: "index" | "money-market"; readonly name: string; readonly href: string } | null;
-  /** Maya's page of the fund: the fund's number links to it. */
-  readonly mayaHref: string | null;
+  /** The fund's own page, an ETF's on the exchange's market site and any other's on Maya (`israeliFundPage`): the fund's number links to it. */
+  readonly page: TasePage | null;
   /** What the fund is and does, from the index page's label set (fundLabels); an index fund only. */
   readonly labels: readonly Label[];
   readonly fixed: SiteValue | null;
@@ -136,6 +136,9 @@ export function brandFunds(brand: Brand): readonly BrandFundGroup[] {
     .filter((g) => g.funds.length > 0);
 }
 
+/** Where each kind's own page is (`israeliFundPage`): an ETF's on the market site, any other fund's on Maya. */
+const PAGE_KIND = { etf: "etf", tracking: "mutual", "money-market": "mutual", other: "mutual" } as const satisfies Readonly<Record<FundKind, IsraeliFundKind>>;
+
 function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf, rules: ScopedRules): BrandFundRow {
   // D31: the fund manager's own fee, shown on its own fund
   const fee = (key: "fixed_management" | "variable_management" | "trustee"): SiteValue | null => {
@@ -144,7 +147,7 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf,
   };
   const kind = fundKindOf(rec);
   const number = rec.identifiers.tase_number;
-  const mayaHref = rec.domicile === "IL" && number !== null && number !== "" ? mayaFundHref(number) : null;
+  const page = rec.domicile === "IL" && number !== null && number !== "" ? israeliFundPage(PAGE_KIND[kind], number) : null;
   const index = exposure && exposure.id.startsWith("index-") ? exposure : null;
   // the column's head carries the word "index", so the cell holds the index's name without it
   const follows: BrandFundRow["follows"] = index
@@ -155,5 +158,5 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf,
         : { kind: "money-market", name: brandsCopy.funds.moneyMarketKinds.daily, href: guidePath("money-market-fund-daily") }
       : null;
   const labels = index ? fundLabels(rec, refOfExposure(index), kind === "etf" ? "il-etf" : "il-tracking", rate, rules) : [];
-  return { id: rec.id, name: rec.names.he[0] ?? rec.names.en[0] ?? rec.id, number, follows, mayaHref, labels, fixed: fee("fixed_management"), variable: fee("variable_management"), trustee: fee("trustee"), noVariable: feeAbsent(rec, "variable_management"), noTrustee: feeAbsent(rec, "trustee"), promotions: fundPromotions(rec, today()) };
+  return { id: rec.id, name: rec.names.he[0] ?? rec.names.en[0] ?? rec.id, number, follows, page, labels, fixed: fee("fixed_management"), variable: fee("variable_management"), trustee: fee("trustee"), noVariable: feeAbsent(rec, "variable_management"), noTrustee: feeAbsent(rec, "trustee"), promotions: fundPromotions(rec, today()) };
 }

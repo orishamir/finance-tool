@@ -176,9 +176,6 @@ export function sourceLabel2(source: RuleSource): SourceNames {
   };
 }
 
-/** Maya's page of a fund listed in Israel. An ETF sits under the same address as any other fund; "etfs" does not exist there (47 of 47 checked). */
-export const mayaFundHref = (number: string): string => `https://maya.tase.co.il/he/funds/mutual-funds/${number}`;
-
 /**
  * A title as the reader sees it, without the rule codes a record's working title may carry in brackets ("אינטראקטיב ישראל: בורסה
  * ישראלית (BRK-41)"): a code tells the reader nothing, and stays in the rule's card (D101). An index's name ("TA-35") is not a code.

@@ -73,15 +73,19 @@ describe("the fund's number limits the answers drawn and opens its page", () => 
     // abroad, Israel is never an answer, whatever the number
     expect(countryChoices("europe-eur", readFundNumber(""))).toEqual(["IE", "LU", "US", "other"]);
   });
-  it("opens the fund on justETF by its ISIN, and on the Tel Aviv exchange's sites by its security number, by its country", () => {
+  it("opens the fund on justETF by its ISIN, and on the Tel Aviv exchange's sites by its security number, by its country and where it is bought", () => {
     const ie = readFundNumber("ie00b4k48x80");
     if (ie.kind !== "isin") throw new Error("an ISIN");
     expect(justEtfUrl(ie.isin)).toBe("https://www.justetf.com/en/etf-profile.html?isin=IE00B4K48X80");
     const n = readFundNumber("1159250");
     if (n.kind !== "tase") throw new Error("a security number");
-    expect(taseUrl(n.number, "IL")).toBe("https://maya.tase.co.il/he/funds/mutual-funds/1159250");
-    expect(taseUrl(n.number, null)).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
-    expect(taseUrl(n.number, "IE")).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
+    expect(taseUrl(n.number, { buyAt: null, country: "IL" })).toBe("https://maya.tase.co.il/he/funds/mutual-funds/1159250");
+    expect(taseUrl(n.number, { buyAt: "manager", country: "IL" })).toBe("https://maya.tase.co.il/he/funds/mutual-funds/1159250");
+    // an Israeli ETF's own page is on the market site: Maya's page of an ETF shows no data (1148162, 2026-12-06)
+    expect(taseUrl(n.number, { buyAt: "tase", country: "IL" })).toBe("https://market.tase.co.il/he/market_data/etf/1159250/major_data");
+    expect(taseUrl(n.number, { buyAt: null, country: null })).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
+    expect(taseUrl(n.number, { buyAt: "tase", country: null })).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
+    expect(taseUrl(n.number, { buyAt: "tase", country: "IE" })).toBe("https://market.tase.co.il/he/market_data/security/1159250/major_data");
   });
 });
 

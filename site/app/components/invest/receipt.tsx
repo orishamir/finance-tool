@@ -23,7 +23,7 @@ import { hostOf } from "../../lib/source-label";
 import type { CompanyLink } from "../../lib/scope";
 import { DocLink, FEE_WORDS_HELP, HeldMark, HelpMark, LabelChip, MixedName, PartFacts, ProductIdLink, ReceiptLine, ReceiptPaper, ReceiptRule, ReceiptStub, ReceiptTicket, SourcedTag, Tag, TicketPart, When } from "../kit";
 import { isCustomFund } from "../../lib/custom-entries";
-import { GapCell, gapNoteOf, gapStateOf, labelsOf, listChipsOf, mayaHrefOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
+import { GapCell, gapNoteOf, gapStateOf, labelsOf, listChipsOf, fundPageOf, pairVerdict, phoneOf, steadyOf, whole } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 import { OptionTag } from "./parts";
 import { brokerLabels, fundCostLeftOut, isChip } from "../../lib/labels";
@@ -294,12 +294,13 @@ function FundRefs({ fund }: { readonly fund: FundWay }): ReactElement | null {
   const publishersHe = useProvenanceData()?.publishersHe;
   const companies = useProvenanceData()?.companies;
   const doc = isCustomFund(fund.rec) ? null : (fund.rec.fees.fixed_management?.source ?? null);
+  const page = fundPageOf(fund);
   if (!fund.number && !doc) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       {fund.number && (
         <span className="inline-flex items-center gap-1">
-          {c.chosen.number} <ProductIdLink id={fund.number} href={mayaHrefOf(fund)} label={brands.funds.mayaLink(fund.number)} />
+          {c.chosen.number} <ProductIdLink id={fund.number} href={page?.href ?? null} label={page ? brands.funds.pageLink[page.site](fund.number) : fund.number} />
         </span>
       )}
       {doc && (

@@ -1,5 +1,6 @@
 // A brand's funds (D33) as the company page's product table (design-system 11 "Lists of products"): the
-// name with the fund's labels, the number as the link to Maya, the index it follows, and the manager's own three fees (D31).
+// name with the fund's labels, the number as the link to the fund's own page (an ETF's on the exchange's market site, any other's on
+// Maya), the index it follows, and the manager's own three fees (D31).
 // Only collected records (product.md dependency 6, D33): the full list is the manager's, on Maya.
 import { brands as copy, invest } from "../../copy";
 import type { BrandFundRow, FundKind } from "../../lib/brands.server";
@@ -29,9 +30,9 @@ function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boole
   return <ProductFigures items={items} inline={inline} />;
 }
 
-/** The fund's number, as the link to its page on Maya. */
+/** The fund's number, as the link to its own page (`BrandFundRow.page`). */
 function NumberLink({ f }: { readonly f: BrandFundRow }): ReactElement | null {
-  return f.number !== null && f.number !== "" ? <ProductIdLink id={f.number} href={f.mayaHref} label={c.mayaLink(f.number)} /> : null;
+  return f.number !== null && f.number !== "" ? <ProductIdLink id={f.number} href={f.page?.href ?? null} label={f.page ? c.pageLink[f.page.site](f.number) : f.number} /> : null;
 }
 
 /** What the fund follows: the index's name (a link inside the site: the chevron), or a money-market fund's kind. */
