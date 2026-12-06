@@ -709,6 +709,9 @@ function Choices(): ReactElement {
         <State label={`wrap, ${g.states.interactive}`}>
           <ChoiceChips ids={["0", "1", "2", "3"]} labels={labels} value={chip} onChange={setChip} ariaLabel={g.sample.title} wrap />
         </State>
+        <State label={`quiet: a thin edge and no fill, 36 px under a computer's pointer (a form of many questions), ${g.states.interactive}`}>
+          <ChoiceChips ids={["0", "1", "2", "3"]} labels={labels} value={chip} onChange={setChip} ariaLabel={g.sample.title} wrap quiet />
+        </State>
         <State label={`counts, line, ${g.states.interactive}`}>
           <ChoiceChips ids={["0", "1", "2", "3"]} labels={labels} value={chip} onChange={setChip} ariaLabel={g.sample.title} line counts={{ "0": 32, "1": 15, "2": 12, "3": 1 }} bleed="" />
         </State>
