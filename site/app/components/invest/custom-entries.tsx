@@ -795,15 +795,15 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
   const side = (
     <>
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">{c.preview}</p>
+        <p className="text-sm text-muted-foreground">{c.preview}</p>
         <FundPreview draft={previewDraft} index={index} world={world} editing={fund?.id ?? null} today={today} />
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">{c.needs.title}</p>
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <p className="text-sm text-muted-foreground">{c.needs.title}</p>
         <NeedList items={needs} />
         <LabelReasons items={labels} still />
       </div>
-      <p className="text-sm">{words.full}</p>
+      <p className="border-t border-border pt-4 text-sm">{words.full}</p>
     </>
   );
   return (
@@ -817,8 +817,9 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
           <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} paste={{ step: pasteStep, first: pasteFirst, yearsFromPage: yearsFromPage(draft, pasted) }} number={{ shown: numberShown, id: numberId }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
-        <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
-          {side}
+        <aside className="hidden @4xl/fund:flex flex-col gap-4 self-start sticky top-0 min-w-0">
+          {/* what the form makes, apart from the questions: the row, what the calculation needs and where the save stands */}
+          <Card pad="aside" className="flex flex-col gap-4">{side}</Card>
           {actions("here")}
         </aside>
       </div>
@@ -1080,7 +1081,7 @@ type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
 
 /** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
 const whereMark = (where: Where, rules?: readonly string[]): ReactElement => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
-const asked = (words: string, where: Where, rules?: readonly string[]): ReactElement => <HeldMark words={words} mark={whereMark(where, rules)} />;
+const asked = (words: string, where: Where, rules?: readonly string[]): ReactElement => <HeldMark words={words} mark={whereMark(where, rules)} quietTerm />;
 
 /** The fund a question's link is for: its number, read, and where it is bought and registered, which decide an Israeli fund's page. */
 type WhereAt = { readonly read: FundNumber; readonly place: FundPlace };
@@ -1224,7 +1225,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
     </div>
   );
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {paste.first ? (
         paste.step
       ) : (
@@ -1236,10 +1237,12 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
         </>
       )}
       <Step n={paste.step === null ? 2 : paste.first ? 2 : 3} done={fundDone} title={c.steps.fund}>
-        <div className="flex flex-col gap-4 max-w-xl">
+        {/* the questions further apart than a question's words and its answers */}
+        <div className="@container flex flex-col gap-6 max-w-2xl">
           {paste.first && number.shown && numberField(false)}
-          <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
-          <div id={`${ids}-fee`} className="contents">
+          <TextField className="max-w-md" label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
+          {/* a box as wide as a rate; an Israeli fund's three fees side by side where there is room */}
+          <div id={`${ids}-fee`} className={registered === "israel" ? "field-row grid gap-4 @lg:grid-cols-3" : "flex max-w-xs flex-col"}>
             {registered === "abroad" ? (
               percent("fixed", w.yearly, markAt(fee.where, at, fee.rules))
             ) : registered === "not-known" ? (
@@ -1264,10 +1267,13 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
               <>
                 {held("payout-none", `${ids}-payout`)}
                 {draft.payout === "distributing" && (
-                  <div id={`${ids}-yield`} className="flex flex-col gap-3">
-                    <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} externalError={draft.yield === null && errors.includes("yield-none") ? c.errors["yield-none"] : null} optional />
-                    <div id={`${ids}-per-year`} className="flex flex-col gap-1.5">
-                      <span className="text-sm">{asked(w.perYear, c.where.perYear)}</span>
+                  // what a distributing fund asks, set in under its answer
+                  <div id={`${ids}-yield`} className="mt-2 flex flex-col gap-4 border-s-2 border-border ps-4">
+                    <div className="max-w-xs">
+                      <NumberField label={w.yield} mark={whereMark(c.where.yield)} unit="pct_per_year" value={draft.yield} isEntered={draft.yield !== null} validate={pctCheck} onCommit={(n) => set("yield", n)} onReset={() => set("yield", null)} externalError={draft.yield === null && errors.includes("yield-none") ? c.errors["yield-none"] : null} optional />
+                    </div>
+                    <div id={`${ids}-per-year`} className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">{asked(w.perYear, c.where.perYear)}</span>
                       <ChoiceChips ids={PER_YEAR_IDS} labels={c.perYearNames} value={draft.perYear === null ? null : String(draft.perYear)} onChange={(v) => set("perYear", PER_YEAR.find((n) => String(n) === v) ?? null)} ariaLabel={w.perYear} wrap />
                       {draft.perYear === null && held("per-year-none", `${ids}-per-year`)}
                     </div>
@@ -1316,7 +1322,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             </div>
           </Question>
           {priceUnit && (
-            <div id={`${ids}-unit-price`} className="contents">
+            <div id={`${ids}-unit-price`} className="flex max-w-xs flex-col">
               <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={markAt(unitPriceWhere(priceUnit), at, ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
             </div>
           )}
@@ -1351,33 +1357,36 @@ function YearsQuestion({ id, draft, set, at, index, block, errors, pasted }: { r
   const setYear = (row: { readonly year: FundDraft["years"][number]["year"] }, fund: number | null): void => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
     <Question id={id} text={askedAt(c.ask.years, c.where.years, at, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /></>}>
-      {index && (
-        <div className="flex flex-col gap-1.5">
-          <TextField label={<HeldMark words={c.launched} mark={whereMark(c.launchedWhere)} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
-          <BlockLine block={block} kind="young" pasted={false} />
-        </div>
-      )}
-      {index && (
-        <div id={`${id}-currency`} className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">{c.yearsCurrencyAsk}</span>
-          <ChoiceChips ids={FUND_YEARS_CURRENCIES} labels={c.yearsCurrency} value={draft.yearsCurrency} onChange={(v: FundYearsCurrency) => set("yearsCurrency", v)} ariaLabel={c.yearsCurrencyAsk} wrap />
-          {errors.includes("years-currency-none") && <MissingLine text={c.errors["years-currency-none"]} question={`${id}-currency`} />}
-        </div>
-      )}
-      {index ? (
-        <div id={`${id}-grid`} className="grid grid-cols-[auto_minmax(0,16rem)] items-center gap-x-4 gap-y-2">
-          <span className="text-xs text-muted-foreground">{w.yearsYear}</span>
-          <span className="text-xs text-muted-foreground">{w.yearsFund}</span>
-          {index.rows.map((r) => (
-            <div key={r.year} className="contents">
-              <span className="text-sm tabular-nums">{r.year}</span>
-              <NumberField label={w.yearFund(r.year)} compact unit="pct" value={valueIn(r.year)} isEntered={valueIn(r.year) !== null} validate={periodReturnCheck} onCommit={(n) => setYear(r, n)} onReset={() => setYear(r, null)} signed optional />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-caution-foreground">{c.needs.yearsNeedIndex}</p>
-      )}
+      {/* the question's three parts, further apart than each part's words and its box */}
+      <div className="flex flex-col gap-5">
+        {index && (
+          <div className="flex flex-col gap-1.5">
+            <TextField className="max-w-56" label={<HeldMark words={c.launched} mark={whereMark(c.launchedWhere)} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
+            <BlockLine block={block} kind="young" pasted={false} />
+          </div>
+        )}
+        {index && (
+          <div id={`${id}-currency`} className="flex flex-col gap-2">
+            <span className="text-sm font-medium">{c.yearsCurrencyAsk}</span>
+            <ChoiceChips ids={FUND_YEARS_CURRENCIES} labels={c.yearsCurrency} value={draft.yearsCurrency} onChange={(v: FundYearsCurrency) => set("yearsCurrency", v)} ariaLabel={c.yearsCurrencyAsk} wrap />
+            {errors.includes("years-currency-none") && <MissingLine text={c.errors["years-currency-none"]} question={`${id}-currency`} />}
+          </div>
+        )}
+        {index ? (
+          <div id={`${id}-grid`} className="grid grid-cols-[auto_minmax(0,16rem)] items-center justify-start gap-x-6 gap-y-2">
+            <span className="text-xs text-muted-foreground">{w.yearsYear}</span>
+            <span className="text-xs text-muted-foreground">{w.yearsFund}</span>
+            {index.rows.map((r) => (
+              <div key={r.year} className="contents">
+                <span className="text-sm tabular-nums">{r.year}</span>
+                <NumberField label={w.yearFund(r.year)} compact unit="pct" value={valueIn(r.year)} isEntered={valueIn(r.year) !== null} validate={periodReturnCheck} onCommit={(n) => setYear(r, n)} onReset={() => setYear(r, null)} signed optional />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-caution-foreground">{c.needs.yearsNeedIndex}</p>
+        )}
+      </div>
     </Question>
   );
 }
@@ -1415,7 +1424,11 @@ function GapQuestion({ id, draft, set, today, held }: { readonly id: string; rea
     <Question id={id} text={draft.hedged === true ? asked(c.gapFormAsk, c.gapWhereHedged, ["ETF-75"]) : asked(c.gapFormAsk, c.gapWhere, ["ETF-08", "ETF-09"])}>
       <div className="flex flex-col gap-3">
         <ChoiceChips ids={gapFormsFor(draft.hedged)} labels={c.gapFormNames} value={form} onChange={(v) => set("gapForm", v as GapForm)} ariaLabel={c.gapFormAsk} wrap />
-        {form === "difference" && <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />}
+        {form === "difference" && (
+          <div className="max-w-sm">
+            <NumberField label={w.gap} unit="pct_per_year" value={draft.gap} isEntered={draft.gap !== null} validate={gapCheck} onCommit={(n) => set("gap", n)} onReset={() => set("gap", null)} hint={c.gapHint} signed optional />
+          </div>
+        )}
         {form === "returns" && (
           <div className="@container">
             <div className="grid gap-4 @xl:grid-cols-3">
