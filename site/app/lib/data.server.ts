@@ -69,7 +69,7 @@ export function dataAsOf(): string {
 }
 
 /** Every JSON record in a folder under the repository root, parsed by `schema`, in file-name order, with its file name. */
-export function readDirFiles<T extends z.ZodType>(sub: string, schema: T): { file: string; record: z.infer<T> }[] {
+export function readDirFiles<T extends z.ZodType>(sub: string, schema: T): { readonly file: string; readonly record: z.infer<T> }[] {
   const dir = join(root, sub);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -96,8 +96,8 @@ export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): 
 
 /** What a page ships of the rules its cards point at beyond its own (`pointedShipment`): `ProvenanceData.pointed` and `.heads`. */
 export interface PointedShipment {
-  pointed: Record<string, RuleRecord>;
-  heads: Record<string, RuleHead>;
+  readonly pointed: Record<string, RuleRecord>;
+  readonly heads: Record<string, RuleHead>;
 }
 
 /**
@@ -134,8 +134,8 @@ export function pointedShipment(have: Record<string, RuleRecord> | readonly Rule
 
 /** What a page ships of the rules its first view names (`namedShipment`): `ProvenanceData.heads` and `.figures`. */
 export interface NamedShipment {
-  heads: Record<string, RuleHead>;
-  figures: Record<string, RuleFigures>;
+  readonly heads: Record<string, RuleHead>;
+  readonly figures: Record<string, RuleFigures>;
 }
 
 /**
@@ -145,7 +145,7 @@ export interface NamedShipment {
  * shows them, and the card comes from the rule's own file when it opens (`ruleCardData`), with the records and heads its own text and
  * chips need.
  */
-export function namedShipment({ named, figured }: { named: Iterable<string>; figured: Iterable<string> }, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
+export function namedShipment({ named, figured }: { readonly named: Iterable<string>; readonly figured: Iterable<string> }, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
   const slots = { rules: all, today: today() };
   const heads: Record<string, RuleHead> = {};
   const figures: Record<string, RuleFigures> = {};
@@ -192,30 +192,30 @@ export function loadFees(): FeesSnapshot[] {
 // ---------------------------------------------------------------- CMA
 
 export interface Company {
-  id: string;
-  name: string;
-  classifications: string[];
+  readonly id: string;
+  readonly name: string;
+  readonly classifications: string[];
   trackCount: number;
 }
 
 export interface Track {
-  fundId: number;
-  dataset: CmaPeriodFile["dataset"];
-  name: string;
-  companyId: string;
-  companyName: string;
-  classification: string;
-  specialization: string;
-  subSpecialization: string;
-  inception: string | null;
-  reportPeriod: string;
+  readonly fundId: number;
+  readonly dataset: CmaPeriodFile["dataset"];
+  readonly name: string;
+  readonly companyId: string;
+  readonly companyName: string;
+  readonly classification: string;
+  readonly specialization: string;
+  readonly subSpecialization: string;
+  readonly inception: string | null;
+  readonly reportPeriod: string;
   /** The open question that holds whether new members may join the track (`joining_open`), or null where the readings settle it. */
-  joiningOpen: string | null;
+  readonly joiningOpen: string | null;
   /** The investment-tracks circular covers the track as far as the readings say: false where its fund is, or may be, of a kind it leaves out (`outside_circular`). */
-  inTracksCircular: boolean;
-  wrapperId: WrapperId | null;
+  readonly inTracksCircular: boolean;
+  readonly wrapperId: WrapperId | null;
   /** A self-directed (IRA) fund: the site's product for it, which has its own guide, cap and checks (lib/self-directed.ts); else null. */
-  selfDirected: SelfDirectedProduct | null;
+  readonly selfDirected: SelfDirectedProduct | null;
 }
 
 /**
@@ -235,11 +235,11 @@ export const classificationToWrapper: Record<string, WrapperId | null> = {
 };
 
 export interface CmaData {
-  files: { dataset: CmaPeriodFile["dataset"]; period: string; source: CmaPeriodFile["source"]; checked: string }[];
-  companies: Company[];
-  tracks: Track[];
+  readonly files: { readonly dataset: CmaPeriodFile["dataset"]; readonly period: string; readonly source: CmaPeriodFile["source"]; readonly checked: string }[];
+  readonly companies: Company[];
+  readonly tracks: Track[];
   /** The latest report period across datasets, as a value object for the page line. */
-  periodValue: SiteValue;
+  readonly periodValue: SiteValue;
 }
 
 
@@ -262,8 +262,8 @@ function latestCmaFiles(): Map<string, CmaPeriodFile> {
 export const openTracksOf = (f: CmaPeriodFile): CmaPeriodFile => ({ ...f, funds: f.funds.filter(takesNewMembers) });
 
 /** The regulator's two fee averages of every track in the latest period, as the file holds them (value objects). */
-export function loadCmaFees(): Map<number, { balance: ValueObject; deposit: ValueObject }> {
-  const out = new Map<number, { balance: ValueObject; deposit: ValueObject }>();
+export function loadCmaFees(): Map<number, { readonly balance: ValueObject; readonly deposit: ValueObject }> {
+  const out = new Map<number, { readonly balance: ValueObject; readonly deposit: ValueObject }>();
   for (const f of latestCmaFiles().values()) for (const fund of f.funds) out.set(fund.fund_id, { balance: fund.fees.avg_annual_management_fee, deposit: fund.fees.avg_deposit_fee });
   return out;
 }
@@ -346,9 +346,9 @@ export function loadCma(): CmaData {
 // ---------------------------------------------------------------- glossary and terms
 
 export interface ChecklistRow {
-  id: string;
-  name: string;
-  explanation: string;
+  readonly id: string;
+  readonly name: string;
+  readonly explanation: string;
 }
 
 /** data/dimensions/: the 26 checklist rows, in the order of the schema's `dimensionId` enum (docs/glossary.md section 2). */
@@ -360,26 +360,26 @@ export function loadChecklistRows(): ChecklistRow[] {
 }
 
 export interface TermSource {
-  title: string;
-  url: string;
-  checked: string;
-  strength: ValueObject["source"]["strength"];
+  readonly title: string;
+  readonly url: string;
+  readonly checked: string;
+  readonly strength: ValueObject["source"]["strength"];
 }
 
 export interface TermRow {
-  he: string;
-  explanation: string;
-  variants: string[];
-  ruleIds: string[];
-  source: TermSource | null;
+  readonly he: string;
+  readonly explanation: string;
+  readonly variants: string[];
+  readonly ruleIds: string[];
+  readonly source: TermSource | null;
   /** The places a reader meets the term (data-schema 3.11 `where`). */
-  where: string[];
+  readonly where: string[];
   /** The guide pages (wrapper ids) the term belongs to. */
-  wrapperIds: string[];
+  readonly wrapperIds: string[];
   /** The exposure records the term belongs to. */
-  exposureIds: string[];
+  readonly exposureIds: string[];
   /** The guides with no product record behind them (idea guides) the term belongs to. */
-  guideIds: string[];
+  readonly guideIds: string[];
 }
 
 /**
@@ -417,11 +417,11 @@ export function termsFor(words: Iterable<string>, product: string, guide?: strin
 }
 
 export interface NotCoveredRow {
-  he: string;
-  explanation: string;
-  variants: string[];
-  ruleIds: string[];
-  source: TermSource | null;
+  readonly he: string;
+  readonly explanation: string;
+  readonly variants: string[];
+  readonly ruleIds: string[];
+  readonly source: TermSource | null;
 }
 
 /** docs/glossary.md section 3: the products the "not covered yet" page lists. */
@@ -466,12 +466,12 @@ export const WORKING_MARK = /<!-- working: (F-\d{2,3}) -->\s*\$`([^`]+)`\$/g;
 
 /** The Hebrew name of each source host (`data/sources/publishers.json`): a data file names its company in English ("Bank Leumi le-Israel B.M."), and the sheet's source line shows the Hebrew one. */
 export function loadPublishersHe(): Record<string, string> {
-  const rows = readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { publisher_he?: string }>;
+  const rows = readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { readonly publisher_he?: string }>;
   return Object.fromEntries(Object.entries(rows).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
 }
 
 /** What a question sheet knows about an open question, by its code (`TX2 OQ6`): its status and its Hebrew lines. */
-export type OpenQuestionView = { status: "open" | "narrowed"; title_he?: string; blocks_he?: string; meanwhile_he?: string };
+export type OpenQuestionView = { readonly status: "open" | "narrowed"; readonly title_he?: string; readonly blocks_he?: string; readonly meanwhile_he?: string };
 
 /**
  * data/open-questions.json (data-schema 3.15) for every page's sheets, through the root loader: every question, each with its status
@@ -510,17 +510,17 @@ export function loadParameterAnchors(): Record<string, string> {
 // ---------------------------------------------------------------- P-09 pinned rules
 
 export interface PinnedRules {
-  rows: { ids: string[]; question_he: string; answer_he?: string }[];
+  readonly rows: { readonly ids: string[]; readonly question_he: string; readonly answer_he?: string }[];
   /** The "הידעת?" block of the rules page: a sentence per rule, its figures in {ID:figure} slots, most interesting first. */
-  facts: { id: string; text_he: string }[];
+  readonly facts: { readonly id: string; readonly text_he: string }[];
   /** Wrapper id → two or three rule ids for its guide page's "worth knowing" block. */
-  guide_blocks: Record<string, string[]>;
-  rationale_he?: string;
+  readonly guide_blocks: Record<string, string[]>;
+  readonly rationale_he?: string;
 }
 
 /** data/parameters/home-guide-door.json (P-10): the guide pages the first page's guide door names, as id and name, in order. */
-export function loadHomeGuideDoor(): { id: string; name: string }[] {
-  const ids = (readJsonCached(join(root, "data/parameters/home-guide-door.json")) as { wrappers: string[] }).wrappers;
+export function loadHomeGuideDoor(): { readonly id: string; readonly name: string }[] {
+  const ids = (readJsonCached(join(root, "data/parameters/home-guide-door.json")) as { readonly wrappers: string[] }).wrappers;
   const names = new Map<string, string>(loadProducts().map((w) => [w.id, w.names.he[0]!]));
   return ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
 }
@@ -537,7 +537,7 @@ export function loadPinnedRules(): PinnedRules {
 }
 
 /** The site and data ids the export file carries (the transfer page's loader): the run date, and the regulator's period and newest check. */
-export function exportSiteInfo(): { version: string; data: string } {
+export function exportSiteInfo(): { readonly version: string; readonly data: string } {
   const t = today();
   const cma = loadCma();
   const checked = cma.files.map((f) => f.checked).sort().at(-1) ?? t;

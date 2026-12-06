@@ -44,7 +44,7 @@ export function loadFxHistory(): FxHistory | null {
   if (cachedHistory) return cachedHistory;
   const p = join(root, "data/series/ecb-fx-month-end.json");
   if (!existsSync(p)) return null;
-  const rec = readJsonCached(p) as { observations: { key?: string; date: string; value: unknown; checked: string; source: FxHistory["source"] }[]; terms_of_use: { attribution?: string } };
+  const rec = readJsonCached(p) as { readonly observations: { readonly key?: string; readonly date: string; readonly value: unknown; readonly checked: string; readonly source: FxHistory["source"] }[]; readonly terms_of_use: { readonly attribution?: string } };
   const by = new Map<string, Record<string, number>>();
   let checked = "";
   for (const o of rec.observations) {

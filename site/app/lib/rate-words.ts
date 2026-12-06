@@ -16,18 +16,18 @@ export type RatePer = "trade" | "eachTrade" | "share" | "conversion" | "month" |
 
 /** One figure of a rate as the record prints it: the rate itself, a bound, a ceiling as a share of the trade, a flat price up to a sum, a conversion spread. */
 export interface RatePart {
-  kind: "rate" | "min" | "max" | "cap" | "flat" | "spread";
-  value: Figure;
+  readonly kind: "rate" | "min" | "max" | "cap" | "flat" | "spread";
+  readonly value: Figure;
   /** A flat price's sum: an order or a conversion up to it pays `value` (the record's `flat_up_to`). */
-  upTo?: Figure;
+  readonly upTo?: Figure;
   /** What the figure is of; null where its unit already says it ("1.5 אגורות לדולר") or where a bound needs no word. */
-  per: RatePer | null;
+  readonly per: RatePer | null;
 }
 
 /** The rate of one record line: its parts in order, and whether it is the line for a purchase by standing order (said before it). */
 export interface RateWords {
-  standing: boolean;
-  parts: RatePart[];
+  readonly standing: boolean;
+  readonly parts: RatePart[];
 }
 
 /** The record's base for each line of the account's cost; a line with none (the current account) is read apart. */
@@ -168,13 +168,13 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
  * line set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints no such bound.
  */
 export interface MonthlyBound {
-  kind: "min" | "cap" | "fixed";
-  figure: Figure;
+  readonly kind: "min" | "cap" | "fixed";
+  readonly figure: Figure;
   /** The price list's line the figure is printed on, as the run priced it: what its record says of the bound (`cap_over_min`) is said beside it. */
-  line: SnapLine;
-  all: boolean;
-  count: number;
-  of: number;
+  readonly line: SnapLine;
+  readonly all: boolean;
+  readonly count: number;
+  readonly of: number;
 }
 
 export function monthlyBound(priced: PairCosts["priced"], monthly: number, orders: MonthlyOrders | null): MonthlyBound | null {

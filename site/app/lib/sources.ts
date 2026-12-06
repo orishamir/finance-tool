@@ -14,37 +14,37 @@ export type { SourceStrength };
 
 /** A link written in an il-finance reference under a rule's heading. */
 export interface RefLink {
-  href: string;
-  title: string;
-  ruleId: string;
+  readonly href: string;
+  readonly title: string;
+  readonly ruleId: string;
 }
 
 /** One entry of a rule record's `sources` (synthesis 3.2). */
 export interface RuleSource {
-  url: string;
-  title: string;
-  title_he?: string;
-  publisher: string;
-  publisher_he?: string;
-  kind?: string;
-  strength: SourceStrength;
-  locator?: string;
-  locator_he?: string;
-  page?: number;
-  anchor?: string;
-  quote?: string;
-  fragment?: TextFragment;
-  checked: string;
-  qualifier?: string;
+  readonly url: string;
+  readonly title: string;
+  readonly title_he?: string;
+  readonly publisher: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly strength: SourceStrength;
+  readonly locator?: string;
+  readonly locator_he?: string;
+  readonly page?: number;
+  readonly anchor?: string;
+  readonly quote?: string;
+  readonly fragment?: TextFragment;
+  readonly checked: string;
+  readonly qualifier?: string;
   /** What the source is where it is not the binding text in force that its kind names (data-schema 3.1). */
-  standing?: SourceStanding;
+  readonly standing?: SourceStanding;
 }
 
 /** The rule fields this layer reads, whether or not the schema export carries them yet. */
 export type SourcedRule = Pick<RuleRecord, "id" | "title" | "title_he" | "text_he" | "strength" | "likely_to_change" | "recheck_date" | "checked"> & {
-  figures?: RuleRecord["figures"];
-  sources?: RuleSource[];
-  derived_from?: string[];
+  readonly figures?: RuleRecord["figures"];
+  readonly sources?: RuleSource[];
+  readonly derived_from?: string[];
 };
 
 /**
@@ -56,7 +56,7 @@ export const SOURCE_AGE_WARNING_MONTHS = 6;
 const rank: Record<string, number> = { research: 0, primary: 0, institution: 1, secondary: 2 };
 const rankOf = (s: string) => rank[s] ?? 9;
 
-type FigureValue = { source: { url: string; title: string; publisher: string; strength: string }; checked: string };
+type FigureValue = { readonly source: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked: string };
 
 function figureValues(figures: RuleRecord["figures"] | undefined): FigureValue[] {
   const out: FigureValue[] = [];
@@ -100,10 +100,10 @@ export const isPdfUrl = (url: string): boolean =>
 
 /** The words a link to a web page opens at (`#:~:text=`), as data/sources/fragments.json keeps them: the page's own characters, checked on the page. */
 export interface TextFragment {
-  prefix?: string;
-  start: string;
-  end?: string;
-  suffix?: string;
+  readonly prefix?: string;
+  readonly start: string;
+  readonly end?: string;
+  readonly suffix?: string;
 }
 
 /**
@@ -112,10 +112,10 @@ export interface TextFragment {
  * where the quoted words were found on the page as it prints them.
  */
 export interface CitedPlace {
-  url: string;
-  page?: number | null;
-  anchor?: string;
-  fragment?: TextFragment;
+  readonly url: string;
+  readonly page?: number | null;
+  readonly anchor?: string;
+  readonly fragment?: TextFragment;
 }
 
 /** One term of a text directive, percent-encoded with "-", "," and "&" escaped too (the spec's term syntax). */
@@ -159,10 +159,10 @@ export function publicUrl(url: string): string {
 const REPO_FILES = "https://github.com/orishamir/finance-tool/blob/main/";
 
 export interface SourceNames {
-  publisher: string;
-  title: string;
-  locator: string | null;
-  pdf: boolean;
+  readonly publisher: string;
+  readonly title: string;
+  readonly locator: string | null;
+  readonly pdf: boolean;
 }
 
 /** The names a source is shown by: the Hebrew field when the record has one. */
@@ -187,7 +187,7 @@ export const withoutCodes = (title: string): string => title.replace(/\s*\((?:(?
 
 /** The title as shown, in this order: a Hebrew title as it is; the document kind's word
  * ("מסמך של החברה", "עמוד של הרשות"); the link's host. The English working title is never shown (F1 and F4). */
-export function shownTitle(title: string, url: string, kind?: string): { text: string; host: boolean } {
+export function shownTitle(title: string, url: string, kind?: string): { readonly text: string; readonly host: boolean } {
   if (isHebrewTitle(title)) return { text: hebrewCitation(withoutCodes(title)), host: false };
   const word = kind ? documentsCopy.kinds[kind] : undefined;
   if (word) return { text: word, host: false };
@@ -236,31 +236,31 @@ export function documentKey(url: string): string {
 
 /** One place a source cites in its document, as a line under the document's names shows it. */
 export interface SourcePlace {
-  source: RuleSource;
+  readonly source: RuleSource;
   /** The link to the place: the PDF's page, the page's anchor and quoted words. */
-  href: string;
-  locator: string | null;
-  quote: string | null;
-  checked: string;
+  readonly href: string;
+  readonly locator: string | null;
+  readonly quote: string | null;
+  readonly checked: string;
   /** The place's own shown title when it is not the document's (a second article under one address). */
-  title: string | null;
+  readonly title: string | null;
 }
 
 /** A document a list of sources cites, named once for all its places. */
 export interface SourceView {
   /** The document's address (`documentKey`). */
-  key: string;
+  readonly key: string;
   /** The head link: the document itself, at no place in it. */
-  href: string;
+  readonly href: string;
   /** Null when the shown title names the publisher already, or the title is the host and the publisher's name holds it. */
-  publisher: string | null;
-  title: { text: string; host: boolean } | null;
+  readonly publisher: string | null;
+  readonly title: { readonly text: string; readonly host: boolean } | null;
   /** True when the shown title is Hebrew: a title read right to left. A host or an English name is not. */
-  hebrew: boolean;
-  pdf: boolean;
-  places: [SourcePlace, ...SourcePlace[]];
+  readonly hebrew: boolean;
+  readonly pdf: boolean;
+  readonly places: [SourcePlace, ...SourcePlace[]];
   /** The dates its places were read, each once, in the order of the places. */
-  checked: string[];
+  readonly checked: string[];
 }
 
 /** The names a document is shown by: a Hebrew title in the group before any other, and the publisher left out wherever the title holds it. */

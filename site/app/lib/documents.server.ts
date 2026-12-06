@@ -23,48 +23,48 @@ export type SectionId = "laws" | "regulators" | "exchange" | "institutions" | "r
 export const sectionOrder: SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
 
 export interface DocumentCard {
-  key: string;
-  title: string;
+  readonly key: string;
+  readonly title: string;
   /** True when only an English title was left: the page isolates it as left-to-right text. */
-  titleEnglish: boolean;
-  publisher: string;
-  kind: string;
-  url: string;
-  strength: Strength;
-  checked: string;
-  rules: { id: string; title: string; href: string }[];
-  section: SectionId;
+  readonly titleEnglish: boolean;
+  readonly publisher: string;
+  readonly kind: string;
+  readonly url: string;
+  readonly strength: Strength;
+  readonly checked: string;
+  readonly rules: { readonly id: string; readonly title: string; readonly href: string }[];
+  readonly section: SectionId;
   /** Shown as a full card (named in documents.json, or three or more rules rest on it); the rest are one-line rows. */
-  featured: boolean;
+  readonly featured: boolean;
 }
 
 interface TableDoc {
-  id: string;
-  match: string[];
-  title_he?: string;
-  publisher_he?: string;
-  kind?: string;
-  official_url?: string | null;
+  readonly id: string;
+  readonly match: string[];
+  readonly title_he?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly official_url?: string | null;
   /** A document filed for the law and terms browser (`doc_kind`), which does not name a card on this page. */
-  doc_kind?: string;
+  readonly doc_kind?: string;
 }
 interface PublisherRow {
-  publisher?: string;
-  publisher_he?: string;
-  kind?: string;
+  readonly publisher?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
 }
 
 /** One source entry, from a rule's `sources[]` or from a figure's own `source`. */
 interface Entry {
-  ruleId: string;
-  url: string;
-  title: string;
-  title_he?: string;
-  publisher?: string;
-  publisher_he?: string;
-  kind?: string;
-  strength?: Strength;
-  checked?: string;
+  readonly ruleId: string;
+  readonly url: string;
+  readonly title: string;
+  readonly title_he?: string;
+  readonly publisher?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly strength?: Strength;
+  readonly checked?: string;
 }
 
 // a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
@@ -116,7 +116,7 @@ function readJson<T>(rel: string, fallback: T, root: string): T {
 /** The table document an entry belongs to: the longest `match` token found in its url or titles, case-insensitive. */
 function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
   const hay = [e.url, e.title, e.title_he ?? ""].join("\n").toLowerCase();
-  let best: { doc: TableDoc; len: number } | null = null;
+  let best: { readonly doc: TableDoc; readonly len: number } | null = null;
   for (const doc of table) {
     for (const tok of doc.match ?? []) {
       const t = tok.toLowerCase();
@@ -126,7 +126,7 @@ function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
   return best?.doc ?? null;
 }
 
-type Sourced = { source?: { url: string; title: string; publisher: string; strength: string }; checked?: string };
+type Sourced = { readonly source?: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked?: string };
 /** The value objects inside a figure (a figure may be one value, a bracket list or a nested record). */
 function valueObjects(x: unknown): Sourced[] {
   if (!x || typeof x !== "object") return [];
@@ -139,7 +139,7 @@ function valueObjects(x: unknown): Sourced[] {
 export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
   const out: Entry[] = [];
   for (const rule of Object.values(rules)) {
-    const sources = ((rule as unknown as { sources?: Omit<Entry, "ruleId">[] }).sources ?? []);
+    const sources = ((rule as unknown as { readonly sources?: Omit<Entry, "ruleId">[] }).sources ?? []);
     const seen = new Set<string>();
     for (const s of sources) {
       out.push({ ...s, ruleId: rule.id });
@@ -173,7 +173,7 @@ function sectionOf(kind: string, strength: Strength, host: string, publisherKind
 /** The grouping itself, on given inputs (the tests use fixtures). */
 /** `hrefOf`: where a rule's link goes; by default the rules page (a company's term goes to where it is listed, D30: loadDocuments passes that). */
 export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): DocumentCard[] {
-  const groups = new Map<string, { doc: TableDoc | null; entries: Entry[] }>();
+  const groups = new Map<string, { readonly doc: TableDoc | null; readonly entries: Entry[] }>();
   const all = entriesOf(rules);
   const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
   // the same address is the same document whatever a link called it ("[1](url)"): the table match found by any entry of an address serves them all
@@ -232,12 +232,12 @@ export function loadDocuments(): DocumentCard[] {
 /** A kind of document on the documents page, as its first HTML carries it: the count on its head, and the anchors of its documents, so a link
  *  to one opens its group (and the fold of the short rows) before the cards come from `/documents-data.json`. */
 export interface DocumentSection {
-  id: SectionId;
-  count: number;
+  readonly id: SectionId;
+  readonly count: number;
   /** The documents shown as cards. */
-  cards: string[];
+  readonly cards: string[];
   /** The documents shown as one-line rows under the group's second fold. */
-  rows: string[];
+  readonly rows: string[];
 }
 
 export function documentSections(docs: readonly DocumentCard[]): DocumentSection[] {
@@ -253,24 +253,24 @@ export function documentSections(docs: readonly DocumentCard[]): DocumentSection
 // ---------------------------------------------------------------- the data part
 
 export interface DataCard {
-  key: string;
-  title: string;
+  readonly key: string;
+  readonly title: string;
   /** A line under the title (date, manager, ...). */
-  line?: string;
-  missing?: boolean;
-  href: string | null;
+  readonly line?: string;
+  readonly missing?: boolean;
+  readonly href: string | null;
   /** The unit and value of a series' newest observation, for a `Num` (a single-key series only). */
-  value?: import("./value").SiteValue;
-  valueDate?: string;
-  attribution?: string;
-  lines?: number;
+  readonly value?: import("./value").SiteValue;
+  readonly valueDate?: string;
+  readonly attribution?: string;
+  readonly lines?: number;
 }
 export interface DocumentData {
-  tariffs: (DataCard & { dated: TariffDated })[];
-  funds: DataCard[];
-  deposits: DataCard[];
-  series: DataCard[];
-  datasetsHref: string;
+  readonly tariffs: (DataCard & { readonly dated: TariffDated })[];
+  readonly funds: DataCard[];
+  readonly deposits: DataCard[];
+  readonly series: DataCard[];
+  readonly datasetsHref: string;
 }
 
 export async function loadDocumentData(): Promise<DocumentData> {
@@ -307,8 +307,8 @@ export async function loadDocumentData(): Promise<DocumentData> {
   for (const id of ["cbs-cpi", "mof-child-savings-rates", "mof-gov-bond-auction-coupons", "ecb-fx", "ecb-fx-month-end"]) {
     const p = join(root, "data/series", id + ".json");
     if (!existsSync(p)) continue;
-    const rec = readJsonCached(p) as { observations?: (import("./value").SiteValue & { date: string; key?: string })[]; names?: { he?: string[] }; terms_of_use?: { attribution?: string } };
-    const newest = [...(rec.observations ?? [])].sort((a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date)).at(-1);
+    const rec = readJsonCached(p) as { readonly observations?: (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
+    const newest = [...(rec.observations ?? [])].sort((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
     const single = newest && !newest.key;
     series.push({
       key: id,
@@ -323,7 +323,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
 }
 
 /** The rows of data/sources/documents.json read for where each topic sits: the rules page leads a claim to their pages. */
-export function loadCompanyDocRows(): { id: string; publisher_he: string; title_he: string; version?: string; official_url: string; doc_kind?: string; topics: { topic: string; page: number }[] }[] {
-  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as { id: string; publisher_he: string; title_he: string; version?: string; official_url: string; doc_kind?: string; topics?: { topic: string; page: number }[] }[];
-  return rows.filter((d): d is typeof d & { topics: { topic: string; page: number }[] } => (d.topics?.length ?? 0) > 0);
+export function loadCompanyDocRows(): { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics: { readonly topic: string; readonly page: number }[] }[] {
+  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics?: { readonly topic: string; readonly page: number }[] }[];
+  return rows.filter((d): d is typeof d & { readonly topics: { readonly topic: string; readonly page: number }[] } => (d.topics?.length ?? 0) > 0);
 }

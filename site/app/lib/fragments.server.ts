@@ -55,7 +55,7 @@ export function withFragments<T>(value: T, dataFile: string): T {
   if (!byKey || byKey.size === 0) return value;
   const put = (place: unknown, words: unknown) => {
     if (!place || typeof place !== "object" || typeof words !== "string") return;
-    const p = place as { url?: unknown; fragment?: TextFragment };
+    const p = place as { readonly url?: unknown; fragment?: TextFragment };
     if (typeof p.url !== "string") return;
     const f = byKey.get(key(p.url, words));
     if (f) p.fragment = f;
@@ -65,7 +65,7 @@ export function withFragments<T>(value: T, dataFile: string): T {
     if (!n || typeof n !== "object") return;
     const o = n as Record<string, unknown>;
     if (typeof o.url === "string" && typeof o.quote === "string") put(o, o.quote);
-    for (const k of Object.keys(o)) if (k.endsWith("_source") && !(o[k] as { fragment?: unknown } | null)?.fragment) put(o[k], o[`${k.slice(0, -7)}_he`]);
+    for (const k of Object.keys(o)) if (k.endsWith("_source") && !(o[k] as { readonly fragment?: unknown } | null)?.fragment) put(o[k], o[`${k.slice(0, -7)}_he`]);
     for (const v of Object.values(o)) walk(v);
   };
   walk(value);

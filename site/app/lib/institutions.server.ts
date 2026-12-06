@@ -48,7 +48,7 @@ const isStale = (snapshot: string, t: string) => daysBetween(snapshot, t) > stal
 export { latestSnapshots };
 
 /** Banks and brokers only: a provident manager's snapshot stays with the manager's page (design-spec 20). */
-function institutionSnapshots(): (FeesSnapshot & { kind: InstitutionKind })[] {
+function institutionSnapshots(): (FeesSnapshot & { readonly kind: InstitutionKind })[] {
   return latestSnapshots()
     .filter((s) => s.provider.class === "bank" || s.provider.class === "broker")
     .map((s) => ({ ...s, kind: s.provider.class as InstitutionKind }));
@@ -131,7 +131,7 @@ function dateValue(date: string, from: Pick<ValueObject, "source">, checked: str
   }, owner);
 }
 
-function textValue(value: string, from: { source: ValueObject["source"]; checked: string }, notes: string, owner: string): SiteValue {
+function textValue(value: string, from: { readonly source: ValueObject["source"]; readonly checked: string }, notes: string, owner: string): SiteValue {
   return ownBy({ value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes }, owner);
 }
 
@@ -221,7 +221,7 @@ const cardRuleIds = (s: FeesSnapshot) => [
 function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffUrl: string): TariffLineRow {
   const docOf = (u: string) => u.replace(/#.*$/, "");
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
-  const placeOf = (src: { url?: string; title?: string; page?: number; fragment?: TextFragment }): TariffLineRow["where"] =>
+  const placeOf = (src: { readonly url?: string; readonly title?: string; readonly page?: number; readonly fragment?: TextFragment }): TariffLineRow["where"] =>
     src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
   const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source);
   // a spread the documents do not limit is said so, never shown as zero (D56)
@@ -304,7 +304,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
 // ---------------------------------------------------------------- a brand's brokerage account (D33)
 
 /** The tariff card of a broker or a foreign broker, with the records its card cites; null when no snapshot has that id. */
-export function brokeragePart(id: string): { kind: InstitutionKind; tariff: TariffCardData; rules: Record<string, RuleRecord> } | null {
+export function brokeragePart(id: string): { readonly kind: InstitutionKind; readonly tariff: TariffCardData; readonly rules: Record<string, RuleRecord> } | null {
   const snap = latestSnapshots().find((s) => s.id === id && (s.provider.class === "broker" || s.provider.class === "foreign_broker"));
   if (!snap) return null;
   const allRules = loadRules();
@@ -381,14 +381,14 @@ export function buildInstitution(id: string): InstitutionPageData | null {
 // ---------------------------------------------------------------- the search index
 
 export interface InstitutionSearchEntry {
-  name: string;
-  line: string;
-  href: string;
-  extra?: string;
+  readonly name: string;
+  readonly line: string;
+  readonly href: string;
+  readonly extra?: string;
 }
 
 /** Bank and broker names, and the names every deposit record carries (447, app, ad, abbreviation). */
-export function institutionSearchEntries(words: { bank: string; broker: string }): InstitutionSearchEntry[] {
+export function institutionSearchEntries(words: { readonly bank: string; readonly broker: string }): InstitutionSearchEntry[] {
   const out: InstitutionSearchEntry[] = [];
   const names = new Map<string, string>(institutionRows().map((r) => [r.id, r.name]));
   for (const r of institutionRows()) out.push({ name: r.name, line: r.kind === "bank" ? words.bank : words.broker, href: companyPath(r.id), extra: r.id });
@@ -444,7 +444,7 @@ export function companyLinks(): Record<string, CompanyLink> {
 function loadCmaCompanyIds(): string[] {
   const ids = new Set<string>();
   for (const f of readdirSync(join(root, "data/cma")).filter((x) => x.endsWith(".json"))) {
-    const d = readJsonCached(join(root, "data/cma", f)) as { funds: { managing_corporation: { legal_id: string }; closed_to_joiners?: unknown }[] };
+    const d = readJsonCached(join(root, "data/cma", f)) as { readonly funds: { readonly managing_corporation: { readonly legal_id: string }; readonly closed_to_joiners?: unknown }[] };
     // a company is the site's by a track the site shows (D51: not one its own terms close)
     for (const fund of d.funds) if (takesNewMembers(fund)) ids.add(fund.managing_corporation.legal_id);
   }
@@ -462,11 +462,11 @@ export function registryIdsOfPage(pageId: string): string[] {
 
 export interface CompanyTermGroup {
   /** The topic's key (the rule-base file) and its Hebrew name. */
-  key: string;
-  title: string;
-  ids: string[];
+  readonly key: string;
+  readonly title: string;
+  readonly ids: string[];
   /** The products a product record names an entry under (its `company_terms`), by entry; an entry no record names is about the whole topic. */
-  about: Record<string, string[]>;
+  readonly about: Record<string, string[]>;
 }
 
 /** A product record's id → the company page's id for that product, where they differ. */
@@ -486,7 +486,7 @@ function termProducts(): Record<string, string[]> {
   return out;
 }
 
-let ownDocsCache: { rules: Record<string, RuleRecord>; out: OwnDocs } | null = null;
+let ownDocsCache: { readonly rules: Record<string, RuleRecord>; readonly out: OwnDocs } | null = null;
 
 /**
  * Per record that is not general, the companies it names whose own document it cites (the registry's `own_hosts` and
@@ -534,7 +534,7 @@ function groupByTopic(list: RuleRecord[], topic: (file: string) => string): Comp
  * then what is not a rule ("לא נכלל ככלל", the tag every not-rule's card carries): every not-rule the rule base keeps, general or not,
  * among them every record no company's section lists.
  */
-export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { companies: { id: string; name: string; ids: string[] }[]; none: string[] } {
+export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { readonly companies: { readonly id: string; readonly name: string; readonly ids: string[] }[]; readonly none: string[] } {
   const links = companyLinks();
   const byId = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
   const listed = Object.values(rules)

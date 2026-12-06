@@ -21,18 +21,18 @@ import type { SiteValue } from "./value";
 
 /** The view of one plan on one index. */
 interface ViewAsk {
-  index: IndexRef;
-  plan: WorkbenchInputs;
-  yourBroker: string | null;
+  readonly index: IndexRef;
+  readonly plan: WorkbenchInputs;
+  readonly yourBroker: string | null;
 }
 
 /** F-89 and F-90 on the pair the page prices: each share of `shares` is a percent. */
 interface ChangesAsk {
-  index: IndexRef;
-  plan: WorkbenchInputs;
-  house: string;
-  fund: string;
-  shares: number[];
+  readonly index: IndexRef;
+  readonly plan: WorkbenchInputs;
+  readonly house: string;
+  readonly fund: string;
+  readonly shares: number[];
 }
 
 /** The plan numbers F-89 changes: each one's field in the plan, and how its slider reads it (a return is a fraction in the plan, percent on the slider). */
@@ -41,32 +41,32 @@ const CHANGED = [
   { id: "monthly", key: "monthly", scale: 1 },
   { id: "years", key: "years", scale: 1 },
   { id: "ret", key: "grossReturn", scale: 100 },
-] as const satisfies readonly { id: string; key: keyof WorkbenchInputs; scale: number }[];
+] as const satisfies readonly { readonly id: string; readonly key: keyof WorkbenchInputs; readonly scale: number }[];
 
 /**
  * F-89 and F-90: the value left on the plan (F-65's figure, with what it reads), and for each number the values it is changed to and what is
  * left after each; with the pair it was worked out for (the index, the house and the fund), and its plan and shares.
  */
 export interface PlanChanges {
-  index: string;
-  house: string;
-  fund: string;
-  plan: WorkbenchInputs;
-  shares: number[];
-  base: SiteValue;
-  lines: { id: (typeof CHANGED)[number]["id"]; key: (typeof CHANGED)[number]["key"]; scale: number; tos: number[]; ys: (number | null)[] }[];
+  readonly index: string;
+  readonly house: string;
+  readonly fund: string;
+  readonly plan: WorkbenchInputs;
+  readonly shares: number[];
+  readonly base: SiteValue;
+  readonly lines: { readonly id: (typeof CHANGED)[number]["id"]; readonly key: (typeof CHANGED)[number]["key"]; readonly scale: number; readonly tos: number[]; readonly ys: (number | null)[] }[];
 }
 
 /** F-131 on one fund: which account leaves the most at each mix of today's amount and monthly deposit, the plan's other numbers held. */
 interface MapAsk {
-  index: IndexRef;
-  plan: WorkbenchInputs;
-  fund: string;
+  readonly index: IndexRef;
+  readonly plan: WorkbenchInputs;
+  readonly fund: string;
 }
 
 /** F-131 over a window the person moved the map of `MapAsk` to. */
 interface WindowAsk extends MapAsk {
-  window: MapWindow;
+  readonly window: MapWindow;
 }
 
 /**
@@ -75,11 +75,11 @@ interface WindowAsk extends MapAsk {
  * null where it names none; `today`: the day the fund list dates its differences on.
  */
 interface WayAsk extends ViewAsk {
-  fund: CustomFund;
-  customs: readonly CustomIndex[];
-  editing: string | null;
-  address: PickAddress | null;
-  today: string;
+  readonly fund: CustomFund;
+  readonly customs: readonly CustomIndex[];
+  readonly editing: string | null;
+  readonly address: PickAddress | null;
+  readonly today: string;
 }
 
 /**
@@ -87,22 +87,22 @@ interface WayAsk extends ViewAsk {
  * dollar's range against the pair the page will then show (F-94, `crossAfter`).
  */
 export interface WayAnswer {
-  way: FundWay;
-  cross: { x: Cross } | null;
+  readonly way: FundWay;
+  readonly cross: { readonly x: Cross } | null;
 }
 
 /** F-131's answer: the map, or none, where no account prices the fund. */
-export type MapAnswer = { kind: "map"; map: AccountMap } | { kind: "unranked" };
+export type MapAnswer = { readonly kind: "map"; readonly map: AccountMap } | { readonly kind: "unranked" };
 
 /** Each kind of work: what it is asked, and what it answers. */
 export interface Works {
-  view: { ask: ViewAsk; answer: InvestView };
-  changes: { ask: ChangesAsk; answer: PlanChanges | null };
-  map: { ask: MapAsk; answer: MapAnswer };
+  readonly view: { readonly ask: ViewAsk; readonly answer: InvestView };
+  readonly changes: { readonly ask: ChangesAsk; readonly answer: PlanChanges | null };
+  readonly map: { readonly ask: MapAsk; readonly answer: MapAnswer };
   /** Null where no account is ranked at the plan, where the plan's map is none either. */
-  window: { ask: WindowAsk; answer: WindowMap | null };
+  readonly window: { readonly ask: WindowAsk; readonly answer: WindowMap | null };
   /** Null where the fund's kind is not one the index has (`fundWayAt`). */
-  way: { ask: WayAsk; answer: WayAnswer | null };
+  readonly way: { readonly ask: WayAsk; readonly answer: WayAnswer | null };
 }
 export type WorkKind = keyof Works;
 
@@ -186,7 +186,7 @@ function mapOf(bundle: IndicesBundle, a: MapAsk): MapAnswer {
 /** How many views the worker keeps (`viewOf`): the page's own and the one before it, as its data. */
 const KEPT_VIEWS = 2;
 /** The views built last, each with the data and the request it is of. */
-const views: { bundle: IndicesBundle; key: string; view: InvestView }[] = [];
+const views: { readonly bundle: IndicesBundle; readonly key: string; readonly view: InvestView }[] = [];
 
 /**
  * The view of a plan on an index (`buildInvest`), kept: the view the page shows is the one it asked of this worker last, so a fund the
@@ -228,7 +228,7 @@ export const work: { [K in WorkKind]: (bundle: IndicesBundle, ask: Works[K]["ask
 export const KEPT_DATA = 2;
 
 /** What the page sends the worker: a request on the data of its number, with the data the first time; every message is answered once. */
-export type ToWorker = { id: number; data: number; bundle?: IndicesBundle } & { [K in WorkKind]: { kind: K; ask: Works[K]["ask"] } }[WorkKind];
+export type ToWorker = { readonly id: number; readonly data: number; readonly bundle?: IndicesBundle } & { [K in WorkKind]: { readonly kind: K; readonly ask: Works[K]["ask"] } }[WorkKind];
 
 /** What the worker answers a request: its result, or the error it threw. */
-export type FromWorker = { id: number; answer: Works[WorkKind]["answer"] } | { id: number; failed: string };
+export type FromWorker = { readonly id: number; readonly answer: Works[WorkKind]["answer"] } | { readonly id: number; readonly failed: string };

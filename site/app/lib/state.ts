@@ -37,65 +37,65 @@ export type TransferBar = (typeof transferBars)[number];
 
 /** One account the person already has, entered from the annual statement (design-spec 11.2). Figures are `entered` value objects. */
 export interface Holding {
-  id: string;
-  wrapperId: WrapperId;
+  readonly id: string;
+  readonly wrapperId: WrapperId;
   /** The managing company, or for a child plan at a bank the bank. */
-  company: { name: string; legalId?: string };
+  readonly company: { readonly name: string; readonly legalId?: string };
   /** The track found in the regulator's data. */
-  track?: { fundId: number; name: string };
+  readonly track?: { readonly fundId: number; readonly name: string };
   /** The name as typed when no track was found (also recorded as "not catalogued yet"). */
-  typedName?: string;
-  balance: ValueObject;
+  readonly typedName?: string;
+  readonly balance: ValueObject;
   /** Fee on balance (% a year) and fee on deposits (% of each deposit), as the statement states them; absent for a child plan (the NII pays until 21). */
-  feeBalance?: ValueObject;
-  feeDeposit?: ValueObject;
-  directExpenses?: ValueObject;
-  monthlyOwn?: ValueObject;
-  monthlyEmployer?: ValueObject;
+  readonly feeBalance?: ValueObject;
+  readonly feeDeposit?: ValueObject;
+  readonly directExpenses?: ValueObject;
+  readonly monthlyOwn?: ValueObject;
+  readonly monthlyEmployer?: ValueObject;
   /** Kupat gemel lehashkaa: the gain already inside the balance, from the detailed statement (PF-36), NIS. */
-  embeddedGain?: ValueObject;
+  readonly embeddedGain?: ValueObject;
   /** The bars of PF-17 the person says apply (the transfer is barred while one does); left out means not stated. */
-  bars?: Partial<Record<TransferBar, boolean>>;
+  readonly bars?: Partial<Record<TransferBar, boolean>>;
   /** `YYYY-MM-DD`, a study fund's first deposit (TXH-09). */
-  firstDeposit?: ValueObject;
+  readonly firstDeposit?: ValueObject;
   /** A study fund: the first deposit was more than six years ago, so the fund is liquid (TXH-09); entered boolean true, in place of an exact date. */
-  firstDepositOverSix?: ValueObject;
+  readonly firstDepositOverSix?: ValueObject;
   /** `YYYY-MM-DD`, the date the statement is correct to. */
-  statementDate: ValueObject;
-  child?: { route: "provident" | "bank" };
+  readonly statementDate: ValueObject;
+  readonly child?: { readonly route: "provident" | "bank" };
   /** Set by import "add": the day it was imported. */
-  importedAt?: string;
-  order: number;
+  readonly importedAt?: string;
+  readonly order: number;
 }
 
 export interface Uncatalogued {
-  name: string;
-  seen: string;
-  context?: string;
-  importedAt?: string;
+  readonly name: string;
+  readonly seen: string;
+  readonly context?: string;
+  readonly importedAt?: string;
 }
 
 export interface ImportRecord {
-  at: string;
-  mode: "add" | "replace";
+  readonly at: string;
+  readonly mode: "add" | "replace";
   /** How many goals an import added: only in a record an earlier release wrote. */
-  goals?: number;
-  holdings: number;
-  names: number;
-  skipped: number;
+  readonly goals?: number;
+  readonly holdings: number;
+  readonly names: number;
+  readonly skipped: number;
   /** What an "add" import put on the device that is kept by id or key, not tagged: "מחיקת מה שיובא" takes exactly this away. Absent in a
    *  record written before, and in a "replace" (what it loaded is the device's own). */
-  brought?: Brought;
+  readonly brought?: Brought;
 }
 
 /** The index page's entries and the plan numbers an "add" import put on the device: ids and keys the device did not have. */
 interface Brought {
   /** The keys of the guide inputs only the file had (`inputs`). */
-  inputs: string[];
-  indices: string[];
-  funds: string[];
+  readonly inputs: string[];
+  readonly indices: string[];
+  readonly funds: string[];
   /** The typed securities accounts (`customBrokers`). */
-  accounts: string[];
+  readonly accounts: string[];
   /** The current broker, where the device had none. */
   broker: string | null;
 }
@@ -118,40 +118,40 @@ function broughtOf(imports: readonly unknown[]): Brought {
 }
 
 export interface StateV3 {
-  version: 3;
+  readonly version: 3;
   /** Always empty: kept so an older tab reads the document (no page reads goals). */
-  goals: [];
+  readonly goals: [];
   /** Always empty, for the same reason. */
-  savedComparisons: [];
+  readonly savedComparisons: [];
   /** The guide inputs (A-01, A-02, the P-05 amounts, age, employment), each a value object. */
   inputs: Record<string, ValueObject>;
   holdings: Holding[];
   uncatalogued: Uncatalogued[];
-  imports: ImportRecord[];
+  readonly imports: ImportRecord[];
   /** "השקעה במדד" (D28): the indices the person added, kept on the device and in the export file; an older document has none. */
-  customIndices?: CustomIndex[];
+  readonly customIndices?: CustomIndex[];
   /** The securities accounts typed on the index page before a deal took their place, kept until each moves into a deal (the move, method §10.4). */
-  customBrokers?: CustomBroker[];
+  readonly customBrokers?: CustomBroker[];
   /**
    * The index page's own: a fund the person typed (D44), on the device and in the export file; an older document has none. A fund saved
    * before a save asked for every one of its five answers, which lacks one, stays here as incomplete (`IncompleteFund`).
    */
-  customFunds?: SavedFund[];
+  readonly customFunds?: SavedFund[];
   /** The person's current broker (a fee snapshot id), optional; "החשבון שלכם" on the same page. */
-  broker?: string;
+  readonly broker?: string;
 }
 
 export interface StateFile {
-  format: "mekor-state";
-  version: number;
-  exported: string;
-  site: { version: string; data: string };
-  state: StateV3;
+  readonly format: "mekor-state";
+  readonly version: number;
+  readonly exported: string;
+  readonly site: { readonly version: string; readonly data: string };
+  readonly state: StateV3;
   /**
    * The entered offers, the variant assumptions and the playbook ticks, which live in their own device keys until the
    * founder approves their merge into the document. Absent in a file from before.
    */
-  sideStores?: SideStores;
+  readonly sideStores?: SideStores;
 }
 
 /** The export file's header, checked on import before its state is read. */
@@ -171,11 +171,11 @@ export const isoToday = (): string => todayLocal();
 export type Employment = "employee" | "self-employed";
 
 export interface InputsLike {
-  entered: Record<string, number>;
-  age: number | null;
-  employment: Employment | null;
+  readonly entered: Record<string, number>;
+  readonly age: number | null;
+  readonly employment: Employment | null;
   /** A-17: the insurance cost of a pension fund as a percent of each deposit (G-12), as the saved state holds it; no page enters it. Absent: not entered. */
-  insurance?: number | null;
+  readonly insurance?: number | null;
 }
 
 /** The release 1 inputs as the v2 document keeps them: every number a value object in state `entered`. */
@@ -205,12 +205,12 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 const readable = (v: unknown): boolean => v === 2 || v === STATE_VERSION;
 
 export type Refusal =
-  | { kind: "unreadable" }
-  | { kind: "format" }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "format" }
   /** The site's own file, cut short or changed by hand so it no longer reads. */
-  | { kind: "damaged" }
-  | { kind: "newer" }
-  | { kind: "invalid"; field: string };
+  | { readonly kind: "damaged" }
+  | { readonly kind: "newer" }
+  | { readonly kind: "invalid"; readonly field: string };
 
 const wrapperIds = new Set<string>([
   "kupat-gemel-lehashkaa",
@@ -301,9 +301,9 @@ function normalizeState(s: Record<string, unknown>): StateV3 {
 
 /** The v1 documents (the release 2 keys), or null where a key is absent or unreadable. */
 export interface V1Docs {
-  inputs?: unknown;
-  goals?: unknown;
-  uncatalogued?: unknown;
+  readonly inputs?: unknown;
+  readonly goals?: unknown;
+  readonly uncatalogued?: unknown;
 }
 
 /** Migration v1 → v3: the three release 2 documents become one, nothing of the goals document. Returns null when there was nothing to carry over. */
@@ -326,7 +326,7 @@ export function migrateV1(v1: V1Docs, today = isoToday()): StateV3 | null {
     found = true;
   }
   if (Array.isArray(v1.uncatalogued)) {
-    s.uncatalogued = v1.uncatalogued.filter((u): u is { name: string; date?: string } => isObj(u) && typeof u.name === "string").map((u) => ({ name: u.name, seen: typeof u.date === "string" ? u.date : today }));
+    s.uncatalogued = v1.uncatalogued.filter((u): u is { readonly name: string; readonly date?: string } => isObj(u) && typeof u.name === "string").map((u) => ({ name: u.name, seen: typeof u.date === "string" ? u.date : today }));
     if (s.uncatalogued.length > 0) found = true;
   }
   return found ? s : null;
@@ -336,7 +336,7 @@ export function migrateV1(v1: V1Docs, today = isoToday()): StateV3 | null {
  * Reads a state of any version: version 1 (the goals document alone, as a file from before release 3 would carry)
  * is migrated by the same chain the load uses; a newer version is refused; an invalid one names its first field.
  */
-export function readState(raw: unknown, version: number): { ok: true; state: StateV3; migrated: boolean } | { ok: false; refusal: Refusal } {
+export function readState(raw: unknown, version: number): { readonly ok: true; readonly state: StateV3; readonly migrated: boolean } | { readonly ok: false; readonly refusal: Refusal } {
   if (!Number.isInteger(version) || version < 1) return { ok: false, refusal: { kind: "format" } };
   if (version > STATE_VERSION) return { ok: false, refusal: { kind: "newer" } };
   if (version === 1) {
@@ -357,14 +357,14 @@ export function readState(raw: unknown, version: number): { ok: true; state: Sta
 export type StoreStatus = "loading" | "ok" | "old-version" | "unavailable";
 
 export interface Snapshot {
-  status: StoreStatus;
+  readonly status: StoreStatus;
   /** False until the device has been read after hydration (the pre-rendered page has no state). */
-  ready: boolean;
+  readonly ready: boolean;
   /** False when the last write failed (private mode, full storage): the visit still works. */
-  saved: boolean;
-  state: StateV3;
+  readonly saved: boolean;
+  readonly state: StateV3;
   /** Bumped by changes that did not come from a provider's own edit: import, delete imported, another tab. */
-  external: number;
+  readonly external: number;
 }
 
 let storage: Store | null | undefined;
@@ -426,7 +426,7 @@ export function useStateStore(): Snapshot {
 }
 
 /** What the store keeps under `key`: nothing, text that is not JSON (no `value`), or the JSON; or why the store can't be read. */
-function readJson(s: Store, key: string): Result<{ present: boolean; value?: unknown }, Thrown> {
+function readJson(s: Store, key: string): Result<{ readonly present: boolean; readonly value?: unknown }, Thrown> {
   return mapResult(s.get(key), (raw) => {
     if (raw === null) return { present: false };
     const v = parseJson(raw);
@@ -679,7 +679,7 @@ export function useInvestState() {
 // ---------------------------------------------------------------- imported items
 
 /** What "add" imports put on the device that is still there: holdings and names by their tag, the rest as their records say (`Brought`). */
-export function importedCount(s: StateV3): { holdings: number; names: number; inputs: number; indices: number; funds: number; accounts: number; total: number } {
+export function importedCount(s: StateV3): { readonly holdings: number; readonly names: number; readonly inputs: number; readonly indices: number; readonly funds: number; readonly accounts: number; readonly total: number } {
   const b = broughtOf(s.imports);
   const holdings = s.holdings.filter((h) => h.importedAt).length;
   const names = s.uncatalogued.filter((u) => u.importedAt).length;
@@ -762,7 +762,7 @@ export function isEmptyState(s: StateV3, side?: SideStores): boolean {
   return c.holdings === 0 && c.names === 0 && !c.inputs && c.indices === 0 && c.funds === 0 && c.accounts === 0 && c.offers + c.variants + c.ticks + c.ownRates + c.deals === 0;
 }
 
-export function buildStateFile(s: StateV3, site: { version: string; data: string }, now = new Date(), side?: SideStores): StateFile {
+export function buildStateFile(s: StateV3, site: { readonly version: string; readonly data: string }, now = new Date(), side?: SideStores): StateFile {
   return { format: "mekor-state", version: STATE_VERSION, exported: now.toISOString(), site, state: s, ...(side && !sideIsEmpty(side) ? { sideStores: side } : {}) };
 }
 
@@ -800,24 +800,24 @@ export function peekExportName(date = isoToday()): string {
 
 export interface ImportPreviewData {
   /** The file's header: when and by which build it was written. */
-  file: StateFileHeader;
+  readonly file: StateFileHeader;
   /** The file's state as this release reads it (an older version already migrated), without the items that failed their check. */
-  state: StateV3;
-  migrated: boolean;
-  counts: ImportCounts;
+  readonly state: StateV3;
+  readonly migrated: boolean;
+  readonly counts: ImportCounts;
   /** The file's side stores that passed their check, or null when the file has none. */
-  side: SideStores | null;
+  readonly side: SideStores | null;
   /** Holdings and inputs left out for a field that failed (A33), and side-store items likewise. */
-  rejected: Rejected[];
-  sideProblems: SideProblem[];
+  readonly rejected: Rejected[];
+  readonly sideProblems: SideProblem[];
   /** Saved deals in the file that are not deals (`readDeal`), left out. */
-  dealProblems: DealProblem[];
+  readonly dealProblems: DealProblem[];
 }
 
 /** What a file holds, by kind: the state's items and the side stores' (`inputs`: whether it holds plan numbers). */
-type ImportCounts = { holdings: number; names: number; inputs: boolean; indices: number; funds: number; accounts: number } & SideCounts;
+type ImportCounts = { readonly holdings: number; readonly names: number; readonly inputs: boolean; readonly indices: number; readonly funds: number; readonly accounts: number } & SideCounts;
 
-export type ImportRead = { ok: true; preview: ImportPreviewData } | { ok: false; refusal: Refusal };
+export type ImportRead = { readonly ok: true; readonly preview: ImportPreviewData } | { readonly ok: false; readonly refusal: Refusal };
 
 /** Parses and checks text or a file's content, each plan number against its bound (`bounds`, P-05's). Nothing on the device changes. */
 export function readImport(text: string, bounds: PlanBounds): ImportRead {
@@ -851,17 +851,17 @@ export function readImport(text: string, bounds: PlanBounds): ImportRead {
 
 /** What makes an item the same item on another device: everything but its id, its place in the list and the import tag. */
 const fingerprint = (x: object): string => {
-  const { id: _id, order: _order, importedAt: _imported, ...rest } = x as { id?: string; order?: number; importedAt?: string };
+  const { id: _id, order: _order, importedAt: _imported, ...rest } = x as { readonly id?: string; readonly order?: number; readonly importedAt?: string };
   return JSON.stringify(rest);
 };
 
 /** What a load added, by kind (`inputs`: how many plan numbers only the file had). */
-export type ImportAdded = { holdings: number; names: number; inputs: number; indices: number; funds: number; accounts: number };
+export type ImportAdded = { readonly holdings: number; readonly names: number; readonly inputs: number; readonly indices: number; readonly funds: number; readonly accounts: number };
 
 export interface ImportResult {
-  state: StateV3;
-  added: ImportAdded;
-  skipped: number;
+  readonly state: StateV3;
+  readonly added: ImportAdded;
+  readonly skipped: number;
 }
 
 /**
@@ -882,11 +882,11 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
   }
   let skipped = 0;
   const added = { holdings: 0, names: 0 };
-  const strip = <T extends { importedAt?: string }>(x: T): T => {
+  const strip = <T extends { readonly importedAt?: string }>(x: T): T => {
     const { importedAt: _drop, ...rest } = x;
     return rest as T;
   };
-  const merge = <T extends { id: string; importedAt?: string }>(have: T[], incomingItems: T[], reid: (x: T, id: string) => T): T[] => {
+  const merge = <T extends { readonly id: string; readonly importedAt?: string }>(have: T[], incomingItems: T[], reid: (x: T, id: string) => T): T[] => {
     const out = [...have];
     for (const item of incomingItems) {
       // the same id and content, or a copy this device took in by an earlier import under a new id (not two accounts of the person's own that happen to read alike)
@@ -917,7 +917,7 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
   }
   const newInputs = Object.keys(incoming.inputs).filter((k) => !(k in current.inputs));
   // an entry the device already has (by id) stays as it is and counts as skipped; the file's others are added
-  const fresh = <T extends { id: string }>(have: T[] = [], file: T[] = []) => {
+  const fresh = <T extends { readonly id: string }>(have: T[] = [], file: T[] = []) => {
     const add = file.filter((c) => !have.some((x) => x.id === c.id));
     skipped += file.length - add.length;
     return { all: [...have, ...add], ids: add.map((c) => c.id) };
@@ -946,7 +946,7 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
 }
 
 /** Merges a file's side stores into the device's and writes them. Returns what was added and skipped. */
-export function applySideImport(file: SideStores | null, mode: "add" | "replace"): SideMerge & { written: boolean } {
+export function applySideImport(file: SideStores | null, mode: "add" | "replace"): SideMerge & { readonly written: boolean } {
   const r = mergeSide(currentSideStores(), file, mode);
   const st = theStorage();
   const written = file ? writeSideStores(st, r.merged) : true;

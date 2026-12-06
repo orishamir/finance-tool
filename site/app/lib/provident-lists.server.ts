@@ -14,7 +14,7 @@ type FeeLine = FeesSnapshot["lines"][number];
 /** A provident wrapper's collected list fees (F-105): the latest snapshot of each manager whose list prints both a balance and a deposit fee for it. */
 export function providentLists(id: string, snapshots: readonly FeesSnapshot[]): readonly { readonly snap: FeesSnapshot; readonly balance: ValueObject; readonly deposit: ValueObject; readonly lines: { readonly balance: FeeLine; readonly deposit: FeeLine } }[] {
   const latest = latestSnapshots(snapshots.filter((s) => s.lines.some((l) => l.applies_to.includes(id) && l.level === "list")));
-  const out: { snap: FeesSnapshot; balance: ValueObject; deposit: ValueObject; lines: { balance: FeeLine; deposit: FeeLine } }[] = [];
+  const out: { readonly snap: FeesSnapshot; readonly balance: ValueObject; readonly deposit: ValueObject; readonly lines: { readonly balance: FeeLine; readonly deposit: FeeLine } }[] = [];
   for (const snap of latest) {
     const line = (base: string) => snap.lines.find((l) => l.applies_to.includes(id) && l.level === "list" && l.base === base && typeof l.rate.value === "number");
     const balance = line("balance");

@@ -51,16 +51,16 @@ export const isRuleKind = (kind: SearchKind) => kind === "rule" || kind === "com
 export const termKey = (id: string): string => `term:${id}`;
 
 export interface SearchHit {
-  entry: SearchEntry;
-  score: number;
+  readonly entry: SearchEntry;
+  readonly score: number;
   /** Other names of the same page that matched. */
-  also: string[];
+  readonly also: string[];
   /** The figure that matched, when the query was a number. */
-  fig?: SearchFig;
+  readonly fig?: SearchFig;
   /** True when the match is in the record's text, not its title: the row shows a snippet. */
-  viaText?: boolean;
+  readonly viaText?: boolean;
   /** The group the row shows in, when not its own kind's (a guide's section and its comparison page sit with the guide). */
-  group?: SearchKind;
+  readonly group?: SearchKind;
 }
 
 /** Which kind comes first when two entries match equally well: pages that explain, then rules and parameters, then names, then the catalogue. */
@@ -154,7 +154,7 @@ export function forms(word: string): string[] {
 const tokenize = (norm: string): string[] => norm.split(/[^\p{L}\p{N}%&]+/u).filter(Boolean);
 
 interface EntryTokens {
-  forms: Set<string>;
+  readonly forms: Set<string>;
 }
 const entryCache = new WeakMap<SearchEntry, EntryTokens>();
 function entryTokens(entry: SearchEntry): EntryTokens {
@@ -180,9 +180,9 @@ function altForms(entry: SearchEntry): Set<string> {
 
 // ------------------------------------------------------------------------------------------------ ids and numbers
 
-const idFormsMemo = new Map<string, { forms: string[]; prefix: string }>();
+const idFormsMemo = new Map<string, { readonly forms: string[]; readonly prefix: string }>();
 /** `TXG-02` is also typed `txg-02`, `txg 2`, `txg2`, `txg-2`, `txg 02`, `txg02`. */
-function idForms(key: string): { forms: string[]; prefix: string } {
+function idForms(key: string): { readonly forms: string[]; readonly prefix: string } {
   let r = idFormsMemo.get(key);
   if (!r) {
     const k = key.toLowerCase();
@@ -201,9 +201,9 @@ function idForms(key: string): { forms: string[]; prefix: string } {
 
 export type NumUnit = "pct" | "nis" | "days" | "years" | "months";
 export interface NumberQuery {
-  n: number;
+  readonly n: number;
   /** The unit mark the person typed, or null for a bare number. */
-  unit: NumUnit | null;
+  readonly unit: NumUnit | null;
 }
 
 const unitMarks: [NumUnit, string[]][] = [
@@ -244,21 +244,21 @@ const keyPriority = (k?: string) => (k === "rate" || k === "ceiling" || k === "t
 
 export interface Variant {
   /** The phrase matched as a whole (the query, an alias rewrite of it, or the content words of a question). */
-  phrase: string;
-  words: string[];
+  readonly phrase: string;
+  readonly words: string[];
   /** Added to every score: an alias rewrite ranks just below the same match of what was typed. */
-  pen: number;
+  readonly pen: number;
 }
 
 export type QueryType = "name" | "question" | "number";
 
 export interface Analysis {
-  q: string;
-  type: QueryType;
-  num?: NumberQuery;
-  variants: Variant[];
+  readonly q: string;
+  readonly type: QueryType;
+  readonly num?: NumberQuery;
+  readonly variants: Variant[];
   /** The content words of the query as typed (a question without its question words). */
-  content: string[];
+  readonly content: string[];
 }
 
 const aliasIndex = aliasRows.flatMap((row) => row.from.map((f) => ({ from: normalize(f).split(" "), to: row.to.map(normalize) })));
@@ -316,8 +316,8 @@ export function analyze(raw: string): Analysis {
 // ------------------------------------------------------------------------------------------------ texts
 
 interface TextDoc {
-  tokens: string[];
-  forms: Set<string>;
+  readonly tokens: string[];
+  readonly forms: Set<string>;
 }
 const textCache = new WeakMap<SearchTexts, Map<string, TextDoc>>();
 function textDocs(texts: SearchTexts): Map<string, TextDoc> {
@@ -366,8 +366,8 @@ function phraseIn(doc: TextDoc, wf: string[][]): boolean {
 
 /** Tier 5 (the phrase in the text) and tier 6 (enough of the content words in title and text); null when neither. */
 /** The words of a variant `textScore` looks for, with their forms; null when too few. The same for every entry, so worked out once a variant. */
-const textWordsMemo = new WeakMap<Variant, { ws: string[]; wf: string[][] } | null>();
-function textWordsOf(v: Variant): { ws: string[]; wf: string[][] } | null {
+const textWordsMemo = new WeakMap<Variant, { readonly ws: string[]; readonly wf: string[][] } | null>();
+function textWordsOf(v: Variant): { readonly ws: string[]; readonly wf: string[][] } | null {
   let t = textWordsMemo.get(v);
   if (t === undefined) {
     const ws = v.words.filter((w) => !stopWords.has(w) && !softWords.has(w) && w.length >= 2);
@@ -377,7 +377,7 @@ function textWordsOf(v: Variant): { ws: string[]; wf: string[][] } | null {
   return t;
 }
 
-function textScore(entry: SearchEntry, doc: TextDoc, v: Variant): { score: number; title: boolean } | null {
+function textScore(entry: SearchEntry, doc: TextDoc, v: Variant): { readonly score: number; readonly title: boolean } | null {
   const words = textWordsOf(v);
   if (!words) return null;
   const { ws, wf } = words;
@@ -405,12 +405,12 @@ function textScore(entry: SearchEntry, doc: TextDoc, v: Variant): { score: numbe
 // ------------------------------------------------------------------------------------------------ scoring
 
 interface Raw {
-  norm: string;
-  ids?: string[];
+  readonly norm: string;
+  readonly ids?: string[];
 }
 
 /** What `tiers` reads of a query, worked out once for the query rather than once for each entry it is held against (a search holds a few). */
-const tierQueries = new Map<string, { digits: boolean; spaced: string; words: string[] }>();
+const tierQueries = new Map<string, { readonly digits: boolean; readonly spaced: string; readonly words: string[] }>();
 function tierQueryOf(q: string) {
   let t = tierQueries.get(q);
   if (!t) {
@@ -480,8 +480,8 @@ const ID_PREFIX_SCORE = 0.9;
 
 interface Scored {
   score: number;
-  fig?: SearchFig;
-  viaText?: boolean;
+  readonly fig?: SearchFig;
+  readonly viaText?: boolean;
 }
 
 function scoreFull(entry: SearchEntry, a: Analysis, docs: Map<string, TextDoc> | null): Scored | null {
@@ -619,8 +619,8 @@ function oneRowEach(hits: SearchHit[]): SearchHit[] {
 }
 
 /** The hits grouped by kind, groups in the order their best hit appears. */
-export function groupHits(hits: SearchHit[]): { kind: SearchKind; items: SearchHit[] }[] {
-  const groups: { kind: SearchKind; items: SearchHit[] }[] = [];
+export function groupHits(hits: SearchHit[]): { readonly kind: SearchKind; readonly items: SearchHit[] }[] {
+  const groups: { readonly kind: SearchKind; readonly items: SearchHit[] }[] = [];
   for (const h of hits) {
     const kind = h.group ?? h.entry.kind;
     let g = groups.find((x) => x.kind === kind);
@@ -642,15 +642,15 @@ const tooPlain = new Set(N(["חיסכון", "ממשלתית"]));
 const wordIs = (t: string, w: string) => t === w || (HEB.test(w) && (forms(t).includes(w) || (Math.min(t.length, w.length) >= 5 && sameWord(t, w))));
 
 interface GuideName {
-  words: string[];
-  guides: string[];
+  readonly words: string[];
+  readonly guides: string[];
 }
 interface GuideTable {
-  names: GuideName[];
-  sections: SearchEntry[];
-  compares: SearchEntry[];
+  readonly names: GuideName[];
+  readonly sections: SearchEntry[];
+  readonly compares: SearchEntry[];
   /** A guide's first row in the index: its own name, the page's title. */
-  first: Map<string, SearchEntry>;
+  readonly first: Map<string, SearchEntry>;
 }
 const guideTables = new WeakMap<SearchEntry[], GuideTable>();
 /** Every name a guide page is known by, and the alias table's names that stand for one, as words with the guides each names. */
@@ -688,8 +688,8 @@ function guideTable(index: SearchEntry[]): GuideTable {
 }
 
 interface Span {
-  at: number;
-  len: number;
+  readonly at: number;
+  readonly len: number;
   guides: string[];
 }
 /** The products a query names, in the order it names them: the longest name at each place ("קרן השתלמות בניהול אישי" before "קרן השתלמות"). */
@@ -712,7 +712,7 @@ export function namedGuides(index: SearchEntry[], toks: string[]): Span[] {
 const topicMemo = sectionTopicWords.map(({ topic, words }) => ({ topic, words: words.map((w) => tokenize(normalize(w))) }));
 /** The parts of a guide the words outside the product's name ask about, in the order the query says them. */
 export function askedTopics(toks: string[], free: (i: number) => boolean): GuideTopic[] {
-  const at: { topic: GuideTopic; i: number }[] = [];
+  const at: { readonly topic: GuideTopic; readonly i: number }[] = [];
   for (const { topic, words } of topicMemo) {
     let best = Infinity;
     for (const w of words) for (let i = 0; i + w.length <= toks.length && i < best; i++) if (w.every((x, j) => free(i + j) && wordIs(toks[i + j]!, x))) best = i;
@@ -828,7 +828,7 @@ const sameWord = (a: string, b: string) => forms(a).some((f) => forms(b).include
 type Concept = string[][];
 
 /** The claim as ideas: the longest family phrase at each place, a family word, or a word on its own; numbers apart. */
-export function claimConcepts(q: string): { concepts: Concept[]; numbers: number[] } {
+export function claimConcepts(q: string): { readonly concepts: Concept[]; readonly numbers: number[] } {
   const toks = tokenize(normalize(q));
   const concepts: Concept[] = [];
   const numbers: number[] = [];

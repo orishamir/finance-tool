@@ -11,19 +11,19 @@ import { heCollator } from "./format";
 
 /** What the loader ships for a page with a visual. Plain data: bundles to run, sourced figures by name, and what is missing. */
 export interface SignatureData {
-  id: string;
+  readonly id: string;
   /** Engine bundles by wrapper id: the page's own and the ones it is set against. */
-  bundles: Record<string, Bundle>;
+  readonly bundles: Record<string, Bundle>;
   /** Sourced figures by name (a record's rate, a rule's figure, P-05's assumption). */
-  facts: Record<string, SiteValue>;
+  readonly facts: Record<string, SiteValue>;
   /** The banks whose current-account record the site holds, one each (the current-account page and the ladder read them). */
   banks?: AccountBank[];
   /** The banks whose one-year fixed-rate deposit the site holds, one each (F-86: the range on the ladder and the makam page). */
   depositBanks?: AccountBank[];
   /** Things the visual needs that the data does not hold yet: each shows "עוד לא חושב" with its reason (copy `guideSignature.gaps`). */
-  gaps: string[];
+  readonly gaps: string[];
   /** Rule ids the visual cites beyond those its bundles read. */
-  ruleIds: string[];
+  readonly ruleIds: string[];
 }
 
 /**
@@ -85,34 +85,34 @@ const totalFees = (r: RunResult) => Object.values(r.fees).reduce((a, b) => a + b
 /** One bank's current-account record as the page reads it: what it prints, as sourced figures, and the plain-Hebrew text the record carries. */
 export interface AccountBank {
   /** The deposit-terms record id. */
-  id: string;
-  bank: string;
+  readonly id: string;
+  readonly bank: string;
   /** The bank's short Hebrew name. */
-  name: string;
+  readonly name: string;
   /** The printed rate (0 for a bank that prints that it offers no interest, BANK-09). */
-  rate: SiteValue;
+  readonly rate: SiteValue;
   /** The balance that earns the rate (`amount_range.max`), when the record prints one. */
-  ceiling: SiteValue | null;
+  readonly ceiling: SiteValue | null;
   /** `conditions_he` of the record. */
-  conditions: string | null;
+  readonly conditions: string | null;
   /** How often the bank credits the interest, where its record prints it (`interest_calc.periods_per_year`, F-26). */
-  periodsPerYear?: number;
+  readonly periodsPerYear?: number;
   /** The record's printed conditions on the balance itself (`balance_conditions`, F-26), each figure the bank's own. */
-  balanceConditions: AccountCondition[];
+  readonly balanceConditions: AccountCondition[];
   /** The last day of the offer, when the record prints one. */
-  until: string | null;
+  readonly until: string | null;
   /** The bank printed the sentence that says it offers no interest (BANK-09), not a rate. */
-  noOffer: boolean;
+  readonly noOffer: boolean;
   /** A one-year deposit's break terms (value `not_allowed`, `none` or the penalty kind): the bank's own, on the line that names it. */
-  exit?: SiteValue;
+  readonly exit?: SiteValue;
 }
 
 /** One printed condition on a balance: what it measures, its bound, whether the figure itself is in, and the figure. */
 export interface AccountCondition {
-  measure: "daily_balance" | "average_balance" | "total_assets";
-  bound: "min" | "max";
-  inclusive: boolean;
-  value: SiteValue;
+  readonly measure: "daily_balance" | "average_balance" | "total_assets";
+  readonly bound: "min" | "max";
+  readonly inclusive: boolean;
+  readonly value: SiteValue;
 }
 
 const rateOf = (b: AccountBank) => Number(b.rate.value);
@@ -135,13 +135,13 @@ export function largestCeiling(d: SignatureData): SiteValue | null {
 
 export interface AccountFact {
   /** Banks that print a rate above 0 / banks collected (F-85). */
-  paying: SiteValue;
-  of: SiteValue;
+  readonly paying: SiteValue;
+  readonly of: SiteValue;
   /** The largest ceiling, when every paying bank prints one. */
-  ceiling: SiteValue | null;
-  top: AccountBank;
+  readonly ceiling: SiteValue | null;
+  readonly top: AccountBank;
   /** Every paying bank states conditions (the record carries them). */
-  allConditional: boolean;
+  readonly allConditional: boolean;
 }
 
 /** The "worth knowing" fact of the page, computed from the published records: how many banks pay, on what terms, and the most. Null when none pays or the counts are missing. */
@@ -170,20 +170,20 @@ export function bundleAtBank(bundle: Bundle, bank: AccountBank): Bundle {
 
 export interface AccountModel {
   /** In today's money, year 0 to `years`. */
-  points: { year: number; account: number; fund: number }[];
-  start: number;
+  readonly points: { readonly year: number; readonly account: number; readonly fund: number }[];
+  readonly start: number;
   /** The two lines' values at the end, in today's money; the page works out the cost and the account's change from them as it writes them (method §13). */
-  end: {
-    account: number;
-    fund: number;
+  readonly end: {
+    readonly account: number;
+    readonly fund: number;
   };
   /** The rate the account line runs on: the chosen bank's printed rate, else the rate most banks pay (F-85). */
-  rate: SiteValue;
+  readonly rate: SiteValue;
   /** The ceiling of the balance that earns it, for a paying bank. */
-  ceiling: SiteValue | null;
-  bank: AccountBank | null;
+  readonly ceiling: SiteValue | null;
+  readonly bank: AccountBank | null;
   /** The rules each side's run at the end read, with how it used each: each side's figure lists those that changed it (`rulesOfRun`). */
-  rules: { account: UsedRule[]; fund: UsedRule[] };
+  readonly rules: { readonly account: UsedRule[]; readonly fund: UsedRule[] };
 }
 
 /**
@@ -191,7 +191,7 @@ export interface AccountModel {
  * in today's money with no monthly deposit. The account runs on the rate most banks pay (F-85, 0% on the published data) or, when
  * `bankId` names a bank, on that bank's printed rate and ceiling, assuming the person meets its conditions.
  */
-export function currentAccountModel(d: SignatureData, c: { balance: number; years: number; bankId?: string | null }): AccountModel | null {
+export function currentAccountModel(d: SignatureData, c: { readonly balance: number; readonly years: number; readonly bankId?: string | null }): AccountModel | null {
   const account = d.bundles["current-account"];
   const fund = d.bundles["money-market-fund-daily"];
   if (!account || !fund) return null;
@@ -203,7 +203,7 @@ export function currentAccountModel(d: SignatureData, c: { balance: number; year
   if (a.kind !== "ok" || f.kind !== "ok") return null;
   const points = [{ year: 0, account: c.balance, fund: c.balance }, ...a.years.map((p, i) => ({ year: p.year, account: p.real, fund: f.years[i]!.real }))];
   const last = points[points.length - 1]!;
-  const base = (bundle.p05 as unknown as { inputs: { cash_rate: SiteValue } }).inputs.cash_rate;
+  const base = (bundle.p05 as unknown as { readonly inputs: { readonly cash_rate: SiteValue } }).inputs.cash_rate;
   return {
     points,
     start: c.balance,
@@ -226,7 +226,7 @@ export function bankYearlyMax(bank: AccountBank, balance: number, tax: Percent):
 }
 
 /** The y-axis of the account chart: the data with some room, not forced down to 0, so a gap of a few percent is visible. */
-export function accountAxis(values: number[]): { lo: number; hi: number } {
+export function accountAxis(values: number[]): { readonly lo: number; readonly hi: number } {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const pad = Math.max((max - min) * 0.12, max * 0.01, 1);
@@ -237,25 +237,25 @@ export function accountAxis(values: number[]): { lo: number; hi: number } {
 
 export interface PlanRow {
   /** Month the deposit goes in, counted from the plan's start (0 is the first). */
-  from: number;
+  readonly from: number;
   /** The month it is paid out: the plan's end, the same for every deposit (F-22). */
-  unlock: number;
+  readonly unlock: number;
 }
 
 /** How many deposits are free, locked and not yet made at a month, and the locked ones' face. */
 interface PlanAt {
-  free: number;
-  locked: number;
-  lockedPrincipal: number;
-  notYet: number;
+  readonly free: number;
+  readonly locked: number;
+  readonly lockedPrincipal: number;
+  readonly notYet: number;
 }
 
 interface PlanBase {
-  term: number;
+  readonly term: number;
   /** One deposit a month, from the plan's start up to the month before its end. */
-  rows: PlanRow[];
+  readonly rows: PlanRow[];
   /** The rules each deposit's run read, merged (`mergedRules`): the plan's value at its end lists those that changed it. */
-  rules: UsedRule[];
+  readonly rules: UsedRule[];
 }
 
 /**
@@ -264,14 +264,14 @@ interface PlanBase {
  */
 export type PlanModel =
   | (PlanBase & {
-      kind: "paid";
+      readonly kind: "paid";
       /** Each deposit's net value at the plan's end, by its row: an engine run of the plan's record for one deposit, from its month to the end. */
-      values: number[];
+      readonly values: number[];
       /** The whole plan's net value at its end: the deposits' values summed. */
-      endValue: number;
-      at: (month: number) => PlanAt & { freeValue: number };
+      readonly endValue: number;
+      readonly at: (month: number) => PlanAt & { readonly freeValue: number };
     })
-  | (PlanBase & { kind: "blocked"; blocked: string; at: (month: number) => PlanAt });
+  | (PlanBase & { readonly kind: "blocked"; readonly blocked: string; readonly at: (month: number) => PlanAt });
 
 /** Throws where a savings plan's record is not one whose terms are read as paying every deposit out at the plan's end (F-22, G-42). */
 export function planEndCheck(recordId: string): void {
@@ -323,16 +323,16 @@ export type Speed = "any-time" | "trading-day" | "fixed-dates" | "at-maturity";
 export const speedOrder: Speed[] = ["any-time", "trading-day", "fixed-dates", "at-maturity"];
 
 export interface LadderRow {
-  id: string;
-  speed: Speed;
-  rate: SiteValue;
+  readonly id: string;
+  readonly speed: Speed;
+  readonly rate: SiteValue;
   /** `assumption`: the site's P-05 `cash_rate` (D20); `common`: the rate most of the collected banks publish (F-85); `range`: the
    *  lowest to the highest rate of the collected deposits (F-86), `rate` being the highest. */
-  kind: "assumption" | "common" | "range";
+  readonly kind: "assumption" | "common" | "range";
   /** The current account: how many collected banks print the row's rate, out of how many (F-85). */
-  banks?: { count: SiteValue; of: SiteValue };
+  readonly banks?: { readonly count: SiteValue; readonly of: SiteValue };
   /** The one-year deposit: the lowest rate and how many banks were collected (F-86). */
-  range?: { lo: SiteValue; count: SiteValue };
+  readonly range?: { readonly lo: SiteValue; readonly count: SiteValue };
 }
 
 /** The four products on the ladder, from the fastest to the slowest, each with its rate and where the rate comes from. */
@@ -378,23 +378,23 @@ export function slowerPayNoMore(rows: LadderRow[], id: string): boolean {
 
 interface MakamBase {
   /** Months to redemption at purchase (the ledger's series term). */
-  term: number;
-  yieldPct: number;
+  readonly term: number;
+  readonly yieldPct: number;
   /** Price per 100 face value at each month 0 to `term` (F-24, GOV-06). */
-  prices: number[];
+  readonly prices: number[];
   /** Price at the sale month. */
-  price: number;
+  readonly price: number;
   /** What was paid: the run's one amount. */
-  paid: number;
+  readonly paid: number;
   /**
    * The face value `paid` buys at the purchase price, `paid × 100 / prices[0]`, before the purchase commission: what the holding is worth
    * at redemption, the top of its value line (`paid × prices[m] / prices[0]` at month m, the prices in the reader's shekels).
    */
-  face: number;
+  readonly face: number;
   /** What the holding is worth at the sale month before fees and tax: `paid + gain`, so the two figures differ by the gain as printed. */
-  value: number;
+  readonly value: number;
   /** The gain before fees and tax, from the engine run (sale gain, or the discount at redemption). */
-  gain: number;
+  readonly gain: number;
   /**
    * What the tax is the rate of, from the run (so a reader can redo it): on a sale, the capital gain (the sale's and the slices sold to pay
    * custody) less the year's custody and account fees (TXS-06); at redemption, the discount (TXI-11). The capital gains count the
@@ -404,28 +404,28 @@ interface MakamBase {
    * are the run's own figures, so `taxedBase + taxedSlices + taxedCommissions + taxedFees` is `gain` wherever no year's capital gains are a
    * loss; where the commissions are more than the gain, nothing is taxed or deducted, and `commissionsAboveGain` says so.
    */
-  taxedBase: number;
-  taxedSlices: number;
-  taxedCommissions: number;
-  taxedFees: number;
-  commissionsAboveGain: boolean;
-  fees: number;
+  readonly taxedBase: number;
+  readonly taxedSlices: number;
+  readonly taxedCommissions: number;
+  readonly taxedFees: number;
+  readonly commissionsAboveGain: boolean;
+  readonly fees: number;
   /** Of `fees`: the custody fee (F-14), paid where the tariff's house may charge it on makam (a non-bank member, BRK-52). */
-  custody: number;
+  readonly custody: number;
   /** True when the sale month is the redemption (the discount is taxed as interest, TXI-11) rather than a capital gain (TXI-12). */
-  atRedemption: boolean;
+  readonly atRedemption: boolean;
   /** The rules the run read, with how it used each: each figure lists those that changed its part (`rulesOfRun`). */
-  rules: UsedRule[];
+  readonly rules: UsedRule[];
   /** The run's own flags, each with the month and figure it carries, and its labels, for the figures of its tax (G-20, G-39; TXS-47). */
-  flags: readonly Flag[];
-  labels: readonly Label[];
+  readonly flags: readonly Flag[];
+  readonly labels: readonly Label[];
 }
 
 /**
  * The holding at the sale month with its tax and what is left (`taxed`), or a sale whose run was listed on a rule before its exit tax
  * (`blocked`, `endValue`): its tax and what is left are not computed, so it has neither, only the rule.
  */
-export type MakamModel = (MakamBase & { kind: "taxed"; tax: number; net: number }) | (MakamBase & { kind: "blocked"; blocked: string });
+export type MakamModel = (MakamBase & { readonly kind: "taxed"; readonly tax: number; readonly net: number }) | (MakamBase & { readonly kind: "blocked"; readonly blocked: string });
 
 /** A bundle's cash rate (P-05 `cash_rate`) as a fraction in the form a formula reads it, by its unit (F-60, `cashRateIn`). */
 function cashRateOf(b: Bundle, form: AnnualRateForm): number {
@@ -433,7 +433,7 @@ function cashRateOf(b: Bundle, form: AnnualRateForm): number {
   return cashRateIn((v.value as number) / 100, rateBasisOf(v.unit), form);
 }
 
-export function makamModel(d: SignatureData, c: { amount: number; month: number }): MakamModel | null {
+export function makamModel(d: SignatureData, c: { readonly amount: number; readonly month: number }): MakamModel | null {
   const b = d.bundles["makam"];
   if (!b) return null;
   const month = Math.min(Math.max(c.month, 1), b.terms.makam?.termMonths ?? 12);
@@ -485,24 +485,24 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
 // ---------------------------------------------------------------- government bond
 
 export interface BondModel {
-  couponPct: number;
-  perYear: number;
-  years: number;
-  shiftPct: number;
+  readonly couponPct: number;
+  readonly perYear: number;
+  readonly years: number;
+  readonly shiftPct: number;
   /** Price per 100 face after the move (F-25, bondPrice); a sale today at this price. */
-  price: number;
+  readonly price: number;
   /** The change of the price from par, percent. */
-  changePct: number;
+  readonly changePct: number;
   /** The same shift on a makam of the ledger's term, percent (F-24): the short instrument the bond is set against. */
-  makamChangePct: number;
+  readonly makamChangePct: number;
   /** Of `amount`: what a sale today brings against the amount paid (before fees and tax). */
-  saleValue: number;
+  readonly saleValue: number;
   /** Held to redemption: the face value comes back (GOV-11) and the coupons were paid on the way. */
-  redemption: number;
-  coupons: number;
+  readonly redemption: number;
+  readonly coupons: number;
 }
 
-export function bondModel(d: SignatureData, c: { amount: number; years: number; shiftPct: number }): BondModel | null {
+export function bondModel(d: SignatureData, c: { readonly amount: number; readonly years: number; readonly shiftPct: number }): BondModel | null {
   const b = d.bundles["government-bond"];
   const every = factNumber(d, "couponEvery");
   if (!b || every === null) return null;
@@ -531,10 +531,10 @@ export function bondModel(d: SignatureData, c: { amount: number; years: number; 
 
 /** F-104's counts over the banks as computed values, and each bank whose deposits can be broken, named (its penalty is its own term). */
 export interface BreakTerms {
-  deposits: SiteValue;
-  banks: SiteValue;
-  lockedBanks: SiteValue;
-  lockedBanksWithExits: SiteValue;
+  readonly deposits: SiteValue;
+  readonly banks: SiteValue;
+  readonly lockedBanks: SiteValue;
+  readonly lockedBanksWithExits: SiteValue;
   /** `rules`: the break rules of the bank's counted records, so a bank whose break terms the prose does not word links its own. */
-  breakable: { id: string; name: string; deposits: SiteValue; withPenalty: SiteValue; free: SiteValue; rules: string[] }[];
+  readonly breakable: { readonly id: string; readonly name: string; readonly deposits: SiteValue; readonly withPenalty: SiteValue; readonly free: SiteValue; readonly rules: string[] }[];
 }

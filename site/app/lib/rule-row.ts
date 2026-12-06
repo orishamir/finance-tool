@@ -46,11 +46,11 @@ export interface RowPill {
    * What the figure is, the record's name for it ("תקרת הבסיס בחוק"), so a base amount in the law never reads as this year's figure; null
    * where the name is longer than a chip holds (`CHIP_WORDS`), and the rule's card names it.
    */
-  name: string | null;
+  readonly name: string | null;
   /** The number as the site writes it ("2.5%", "20,566 ₪", "6"). */
-  text: string;
+  readonly text: string;
   /** The unit's word after it, when the number has no sign ("שנים"). */
-  word: string | null;
+  readonly word: string | null;
 }
 
 /**
@@ -85,7 +85,7 @@ export function firstSentence(text: string | undefined | null): string {
 }
 
 /** The row's source: who published the rule's first source (the Hebrew name, by its host when the record has none), and how many sources it cites. */
-export function rowSource(rule: SourcedRule, publishersHe: Record<string, string>): { authority: string; count: number } {
+export function rowSource(rule: SourcedRule, publishersHe: Record<string, string>): { readonly authority: string; readonly count: number } {
   const list = pickSources(rule);
   const first = list[0];
   if (!first) return { authority: "", count: 0 };

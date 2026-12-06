@@ -23,13 +23,13 @@ import { numberOf } from "./value";
 const savingsOrder = ["keren-hishtalmut", "kupat-gemel-lehashkaa", "provident-for-annuity", "מרכזית לפיצויים", "child-savings-provident", "pension-comprehensive", "pension-general", "מטרה אחרת"];
 const fundOrder = ["etf", "tracking", "money-market", "other"] as const;
 /** A bank's products as its page groups them (the deposit records' wrappers). */
-const bankProducts: { id: string; name: string; unit: FocusProductKind["unit"] }[] = [
+const bankProducts: { readonly id: string; readonly name: string; readonly unit: FocusProductKind["unit"] }[] = [
   { id: "bank-deposit", name: r4catalogue.groups.deposits, unit: "deposits" },
   { id: "savings-plan", name: r4catalogue.groups.savings, unit: "plans" },
   { id: "current-account", name: r4catalogue.groups.current, unit: "has" },
 ];
 
-type Built = { kind: FocusProductKind; product: FocusProduct; figures?: FocusFigures[string]["products"][string] };
+type Built = { readonly kind: FocusProductKind; readonly product: FocusProduct; readonly figures?: FocusFigures[string]["products"][string] };
 
 /** A managing company's provident products, from the same data its page's list reads. */
 function savingsProducts(tb: TbData, pageId: string): Built[] {
@@ -53,16 +53,16 @@ function brokerageProduct(t: TariffCardData | null | undefined, pageId: string):
 /** What a page's securities account card holds, for the companies route to name its sections. The route adds the two that rest on what the
  *  house publishes beside its price list (D57), which nothing in lib/ reads. */
 export interface AccountParts {
-  house: string;
-  fees: boolean;
-  canBuy: boolean;
+  readonly house: string;
+  readonly fees: boolean;
+  readonly canBuy: boolean;
 }
 const partsOf = (t: TariffCardData | null | undefined, house: string | null): AccountParts | null => (t && !t.missing && house ? { house, fees: t.lines.length > 0, canBuy: t.availability.length > 0 } : null);
 
-let cache: { data: FocusData; figures: FocusFigures; accounts: Record<string, AccountParts> } | null = null;
+let cache: { readonly data: FocusData; readonly figures: FocusFigures; readonly accounts: Record<string, AccountParts> } | null = null;
 
 /** The page's data, the figures' sourced values, and by company id what its securities account card holds (its `sections` are left empty). */
-export function buildCompanyFocus(): { data: FocusData; figures: FocusFigures; accounts: Record<string, AccountParts> } {
+export function buildCompanyFocus(): { readonly data: FocusData; readonly figures: FocusFigures; readonly accounts: Record<string, AccountParts> } {
   if (cache) return cache;
   const cma = loadCma();
   const rules = loadRules();

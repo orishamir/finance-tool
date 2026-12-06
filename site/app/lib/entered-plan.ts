@@ -19,7 +19,7 @@ export interface EnteredPlan {
  *  holds outside its bound (`bounds`, P-05's) reads as not entered: the fields refuse it, and a run on it (a thousand years) would hold the page. */
 export function enteredPlan(bundle: Pick<IndicesBundle, "p05" | "today">, released: InputsState, bounds: PlanBounds): EnteredPlan {
   const { p05 } = bundle;
-  const inp = (p05 as unknown as { inputs: Record<string, ValueObject> }).inputs;
+  const inp = (p05 as unknown as { readonly inputs: Record<string, ValueObject> }).inputs;
   const num = (key: string) => inp[key]!.value as number;
   const e = withinBounds(released.entered, bounds);
   const age = released.age !== null && !boundProblem(bounds.age, released.age) ? released.age : null;

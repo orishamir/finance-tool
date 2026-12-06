@@ -87,7 +87,7 @@ export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { readonly pro
 
 /** The lines of a group's prices that state numbers, by fee. */
 export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> {
-  const out: Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> = {};
+  const out: Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> = {};
   for (const price of g?.prices ?? []) if (price.value) out[price.fee] = { price, value: price.value };
   return out;
 }

@@ -48,7 +48,7 @@ const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
  */
 export function symbolsIn(tex: string, symbols: readonly string[]): readonly { readonly at: number; readonly symbol: string }[] {
   const longest = [...new Set(symbols)].sort((a, b) => b.length - a.length);
-  const out: { at: number; symbol: string }[] = [];
+  const out: { readonly at: number; readonly symbol: string }[] = [];
   for (let i = 0; i < tex.length; ) {
     const before = tex[i - 1];
     const found = isLetter(before) || (before !== undefined && "\\_^".includes(before)) ? undefined : longest.find((s) => tex.startsWith(s, i) && !isLetter(tex[i + s.length]) && !"_^".includes(tex[i + s.length] ?? " "));
@@ -145,7 +145,7 @@ export function withValues(tex: string, working: FormulaWorking, inputs: Record<
   const symbols = [...keysOf.keys()];
   const found = symbolsIn(right, symbols);
   // each sum over a symbol, its operator and limits with the symbol after them
-  const sums: { from: number; to: number; text: string }[] = [];
+  const sums: { readonly from: number; readonly to: number; readonly text: string }[] = [];
   for (const m of right.matchAll(/\\sum/g)) {
     let j = m.index + 4;
     for (let k = 0; k < 2 && (right[j] === "_" || right[j] === "^"); k++) j = scriptEnd(right, j + 1);

@@ -74,7 +74,7 @@ function brokerSnapshotIds(): ReadonlySet<string> {
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".json")) continue;
-    const s = readJsonCached(join(dir, f)) as { id: string; provider: { class: string } };
+    const s = readJsonCached(join(dir, f)) as { readonly id: string; readonly provider: { readonly class: string } };
     if (s.provider.class === "broker" || s.provider.class === "foreign_broker") out.add(s.id);
   }
   return out;

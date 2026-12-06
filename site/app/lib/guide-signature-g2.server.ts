@@ -26,7 +26,7 @@ function addFigures(d: SignatureData, c: SignatureCtx, list: [name: string, rule
 }
 
 /** A text (a name) with the source of the record it came from. */
-function textFact(value: string, from: { source: ValueObject["source"]; checked: string }, notes: string): SiteValue {
+function textFact(value: string, from: { readonly source: ValueObject["source"]; readonly checked: string }, notes: string): SiteValue {
   return { value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes };
 }
 
@@ -41,13 +41,13 @@ function indexKeys(e: ExposureRecord): string[] {
 const namesIndex = (names: string[], keys: string[]) => names.some((n) => keys.some((k) => norm(n).includes(k)));
 
 interface IndexTrack {
-  id: number;
-  name: string;
-  company: string;
+  readonly id: number;
+  readonly name: string;
+  readonly company: string;
   /** The managing company's id, for the track's page on the site (/companies/:id/:fund). */
-  companyId: string;
-  fee: SiteValue | null;
-  deposit: SiteValue | null;
+  readonly companyId: string;
+  readonly fee: SiteValue | null;
+  readonly deposit: SiteValue | null;
 }
 
 /** The regulator's tracks of one product type that follow the index, with the fees they report. */
@@ -69,7 +69,7 @@ function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecor
  * match (data/catalog/ maps an institution-facing name to the regulator's track). `institution` is the catalogue's id of the manager;
  * `kupa` the regulator's fund number the entry belongs to, when P-05 names one.
  */
-function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { kupa?: number; institution?: string }): { entry: CatalogEntry; trackId: number } | null {
+function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { readonly kupa?: number; readonly institution?: string }): { readonly entry: CatalogEntry; readonly trackId: number } | null {
   const keys = indexKeys(exposure);
   const entry = loadCatalog()
     .filter((e) => e.maps_to.wrapper_id === wrapperId && e.maps_to.track_ids.length > 0 && namesIndex(e.names.he, keys))
@@ -79,7 +79,7 @@ function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { ku
 }
 
 /** What the brokerage account holds in P-05: its fund and that fund's exposure. */
-function brokerageHolding(c: SignatureCtx): { fund: FundRecord; exposure: ExposureRecord } | null {
+function brokerageHolding(c: SignatureCtx): { readonly fund: FundRecord; readonly exposure: ExposureRecord } | null {
   const spec = c.p05.instruments?.["brokerage-account"];
   const fund = spec?.fund !== undefined ? c.funds.find((f) => f.id === String(spec.fund)) : undefined;
   const exposure = fund ? loadExposures().find((e) => e.id === fund.exposure_id) : undefined;
@@ -87,7 +87,7 @@ function brokerageHolding(c: SignatureCtx): { fund: FundRecord; exposure: Exposu
 }
 
 /** The facts both containers' visuals show about the index and the two holdings: names, numbers and the range of fees across managers. */
-function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRecord; exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string) {
+function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund: FundRecord; readonly exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string) {
   const { fund, exposure } = holding;
   const src = fund.fees.trustee?.source ?? fund.fees.fixed_management?.source;
   d.facts.indexName = textFact(exposure.names.he[0] ?? exposure.id, { source: { url: `data/instruments/exposures/${exposure.id}.json`, title: "רשומת החשיפה במאגר האתר", publisher: "האתר", strength: "primary" }, checked: exposure.checked }, "שם המדד כפי שהוא ברשומת החשיפה");
@@ -122,7 +122,7 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRec
 }
 
 /** The ledger bundle of a provident-family wrapper on the index track's fees; the terms are filled in by the visual (employment, A-12). */
-function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { bundle: Bundle | null; gap?: string } {
+function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { readonly bundle: Bundle | null; readonly gap?: string } {
   const record = c.wrappers.find((w) => w.id === wrapperId);
   if (!record) return { bundle: null, gap: `bundle:${wrapperId}` };
   const reg = regulatorAverageFees(wrapperId, { track: track.id }, loadCmaFees(), c.allRules, c.t);

@@ -11,28 +11,28 @@ export const LANES: readonly Lane[] = ["account", "kind", "fund"];
 
 export interface Pos {
   /** The account (house) id. */
-  a: string;
+  readonly a: string;
   /** The fund record id. */
-  f: string;
+  readonly f: string;
 }
 
 /** Why a pair has no price: not sold there (a sourced fact), no price in the data, or the documents leave it open (`doubtOf`). */
 export type Why = "u" | "n" | "d";
 
 export interface StairFund {
-  id: string;
+  readonly id: string;
   /** The kind of fund (an `OptionId` on the page): the "another kind" lane changes it. */
-  kind: string;
-  hedged: boolean;
+  readonly kind: string;
+  readonly hedged: boolean;
 }
 
 export interface Grid {
-  accounts: readonly string[];
-  funds: readonly StairFund[];
+  readonly accounts: readonly string[];
+  readonly funds: readonly StairFund[];
   /** The kinds in the order the lane lists them. */
-  kinds: readonly string[];
+  readonly kinds: readonly string[];
   /** Real value left at the horizon (F-65); null when the pair has no price. */
-  cell(a: string, f: string): { v: number } | null;
+  cell(a: string, f: string): { readonly v: number } | null;
   why(a: string, f: string): Why;
 }
 
@@ -71,17 +71,17 @@ const val = (g: Grid, p: Pos): number | null => g.cell(p.a, p.f)?.v ?? null;
 const fundsOfKind = (g: Grid, kind: string): StairFund[] => g.funds.filter((x) => x.kind === kind);
 
 export interface Row {
-  lane: Lane;
-  to: Pos;
+  readonly lane: Lane;
+  readonly to: Pos;
   /** Stable across plans: the lane and what changes. */
-  key: string;
+  readonly key: string;
   /** For the kind lane, the kind it changes to. */
-  kind: string | null;
-  v: number | null;
+  readonly kind: string | null;
+  readonly v: number | null;
   /** The value left at `to` less the value left at the current position, each in whole shekels as shown, so the figures on the page add up; null when either has no price. */
-  d: number | null;
-  hedged: boolean;
-  why: Why | null;
+  readonly d: number | null;
+  readonly hedged: boolean;
+  readonly why: Why | null;
 }
 
 /** Every single change from one holding: another account, another kind of fund, another fund of the same kind. */
@@ -150,8 +150,8 @@ export const byGain = (x: Row, y: Row): number => (y.d ?? -Infinity) - (x.d ?? -
 export const ranks = (r: Row): boolean => r.d != null && !r.hedged;
 
 export interface Top {
-  v: number;
-  pos: Pos;
+  readonly v: number;
+  readonly pos: Pos;
 }
 
 /** The most left over every priced pair that ranks. */
@@ -183,32 +183,32 @@ export function climbFrom(g: Grid, from: Pos, limit = 6): Row[] {
 // ---------------------------------------------------------------- the chain
 
 export interface Taken {
-  lane: Lane;
-  to: Pos;
+  readonly lane: Lane;
+  readonly to: Pos;
 }
 export interface StairsState {
-  start: Pos;
-  taken: Taken[];
+  readonly start: Pos;
+  readonly taken: Taken[];
 }
 export interface Stair {
-  pos: Pos;
+  readonly pos: Pos;
   /** What changed to get here; null for the start. */
-  lane: Lane | null;
+  readonly lane: Lane | null;
   /** Taken by the person (the start counts as taken). */
-  taken: boolean;
-  v: number;
+  readonly taken: boolean;
+  readonly v: number;
   /** The value left here less the stair before; null for the start. */
-  d: number | null;
+  readonly d: number | null;
 }
 export interface Chain {
   /** The start, what was taken, then the largest single gain left each time. */
-  chain: Stair[];
+  readonly chain: Stair[];
   /** The index in `chain` of where the person is now. */
-  here: number;
-  at: Pos;
-  ceiling: Top;
+  readonly here: number;
+  readonly at: Pos;
+  readonly ceiling: Top;
   /** The steps kept: a taken step whose pair the plan no longer prices ends the taken part. */
-  taken: Taken[];
+  readonly taken: Taken[];
 }
 
 /** The chain on the grid, or null when the start has no price or nothing at all is priced. */
@@ -235,7 +235,7 @@ export function chainOf(g: Grid, s: StairsState): Chain | null {
 
 /** The levels the plot spans: from a little under the lowest that matters, rounded down, to the highest. The low end ignores the lowest 5% of
  *  the priced pairs. */
-export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { LO: number; HI: number } {
+export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { readonly LO: number; readonly HI: number } {
   const all: number[] = [];
   for (const f of g.funds) if (!f.hedged) for (const a of g.accounts) { const c = g.cell(a, f.id); if (c) all.push(c.v); }
   all.sort((x, y) => x - y);

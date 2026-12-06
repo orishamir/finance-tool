@@ -60,16 +60,16 @@ export const sideIsEmpty = (s: SideStores) => sideTotal(s) === 0;
 
 export interface SideProblem {
   /** Which side store and which item, for the message. */
-  store: "offers" | "variants" | "ticks" | "ownRates";
-  item: string;
-  reason: "structure" | "not-number";
+  readonly store: "offers" | "variants" | "ticks" | "ownRates";
+  readonly item: string;
+  readonly reason: "structure" | "not-number";
 }
 
 /** A saved deal in an import file that is not a deal (`readDeal`): its id where it has one. Kept apart from `SideProblem`, whose stores are the ones the transfer panel names. */
 export interface DealProblem {
-  store: "deals";
-  item: string;
-  reason: "structure";
+  readonly store: "deals";
+  readonly item: string;
+  readonly reason: "structure";
 }
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -118,7 +118,7 @@ function assumptionsProblem(v: unknown): "structure" | "not-number" | null {
 }
 
 /** Reads the `sideStores` of an import file: what is sound, and one problem per item that is not (a deal's in `dealProblems`). */
-export function readSideFile(raw: unknown): { side: SideStores | null; problems: SideProblem[]; dealProblems: DealProblem[] } {
+export function readSideFile(raw: unknown): { readonly side: SideStores | null; readonly problems: SideProblem[]; readonly dealProblems: DealProblem[] } {
   if (raw === undefined) return { side: null, problems: [], dealProblems: [] };
   const problems: SideProblem[] = [];
   const dealProblems: DealProblem[] = [];
@@ -252,12 +252,12 @@ export function removeImportedSide(s: Store | null): boolean {
 
 /** The result of merging a file's side stores into the device's. */
 export interface SideMerge {
-  merged: SideStores;
-  added: SideCounts;
+  readonly merged: SideStores;
+  readonly added: SideCounts;
   /** Items the file had that the device already held (same provider, same exposure, same tick, same deal id). */
-  skipped: number;
+  readonly skipped: number;
   /** Only the items this merge put in (for the "delete what was imported" record). */
-  addedItems: SideStores;
+  readonly addedItems: SideStores;
 }
 
 /**

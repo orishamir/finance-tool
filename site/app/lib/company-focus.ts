@@ -22,55 +22,55 @@ export type CountUnit = "tracks" | "funds" | "deposits" | "plans" | "has";
 
 /** One product the page can filter by: its id is the company page's own id for it (its `?product=`), so the arrow opens it there. */
 export interface FocusProductKind {
-  id: string;
-  name: string;
-  type: ProductType;
-  unit: CountUnit;
+  readonly id: string;
+  readonly name: string;
+  readonly type: ProductType;
+  readonly unit: CountUnit;
 }
 
 /** One product of one company, with what its row's quiet line says. The figures here are plain numbers, so the page draws at once;
  *  their sourced values (with what each was computed from) come from /company-figures.json once the page is open (`FocusFigures`). */
 export interface FocusProduct {
-  id: string;
+  readonly id: string;
   /** The number of tracks, funds, deposits or plans; null for a product said with "יש". */
-  count: number | null;
+  readonly count: number | null;
   /** A provident product: the company's assets in it, NIS millions (F-99), and the range of its tracks' fees from savings (F-100). */
-  assets?: number | null;
-  fees?: { low: number; high: number } | null;
+  readonly assets?: number | null;
+  readonly fees?: { readonly low: number; readonly high: number } | null;
   /** A securities account: the names of its price list's groups of fees. */
-  tariffGroups?: string[];
+  readonly tariffGroups?: string[];
   /** Deposits and savings plans: the oldest and the newest "נכון ליום" of the bank's records of them, ISO. */
-  asOf?: DateSpan<string> | null;
+  readonly asOf?: DateSpan<string> | null;
   /** Where the arrow opens the product on the company's page. */
-  href: string;
+  readonly href: string;
 }
 
 /** The one line under a company's name in the pane. `at`: the day the price list was collected, ISO. */
-export type FocusLine = { kind: "tariff"; at: string } | { kind: "class"; text: string };
+export type FocusLine = { readonly kind: "tariff"; readonly at: string } | { readonly kind: "class"; readonly text: string };
 
 /** The sourced values behind a company's figures, by company id: its line's date and each product's figures. */
-export type FocusFigures = Record<string, { line?: SiteValue; products: Record<string, { assets?: SiteValue | null; fees?: { low: SiteValue; high: SiteValue } | null; asOf?: DateSpan<SiteValue> | null }> }>;
+export type FocusFigures = Record<string, { line?: SiteValue; readonly products: Record<string, { readonly assets?: SiteValue | null; readonly fees?: { readonly low: SiteValue; readonly high: SiteValue } | null; readonly asOf?: DateSpan<SiteValue> | null }> }>;
 
 export interface FocusCompany {
   /** The address of its page, `/companies/<id>`. */
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** Its name in the list, one short word or two that fit the narrow column (copy `companyFocus.shortNames`, else `shortName`). */
-  short: string;
-  group: CompanyGroup;
+  readonly short: string;
+  readonly group: CompanyGroup;
   /** Every name the search finds it by (its legal companies' too). */
-  match: string;
-  line: FocusLine | null;
-  products: FocusProduct[];
+  readonly match: string;
+  readonly line: FocusLine | null;
+  readonly products: FocusProduct[];
   /** The further sections its page has, each landing on its fixed id. */
-  sections: { id: string; title: string }[];
+  readonly sections: { readonly id: string; readonly title: string }[];
   /** The number of entries under its page's "מה כתוב במסמכים". */
-  terms: number;
+  readonly terms: number;
 }
 
 export interface FocusData {
-  kinds: FocusProductKind[];
-  companies: FocusCompany[];
+  readonly kinds: FocusProductKind[];
+  readonly companies: FocusCompany[];
 }
 
 // ---------------------------------------------------------------- the filters

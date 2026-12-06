@@ -48,14 +48,14 @@ export function rulesTouched(bundle: Bundle): Set<string> {
 
 /** A deposit record P-05 names for a wrapper: its published rate, ceiling and the record itself. */
 export interface PublishedDeposit {
-  record: DepositTerms;
-  rate: SiteValue;
+  readonly record: DepositTerms;
+  readonly rate: SiteValue;
   /** The balance that earns the rate, for a current account only (`amount_range.max`, BANK-09). */
-  ceiling?: SiteValue;
+  readonly ceiling?: SiteValue;
 }
 
 /** The deposit record P-05's `instruments` names for the wrapper, with its rate as a value object; null when there is none or the rate is not a number. */
-export function publishedDeposit(wrapperId: string, spec: { deposit_terms?: string } | undefined, deposits: DepositTerms[]): PublishedDeposit | null {
+export function publishedDeposit(wrapperId: string, spec: { readonly deposit_terms?: string } | undefined, deposits: DepositTerms[]): PublishedDeposit | null {
   if (!spec?.deposit_terms) return null;
   const record = deposits.find((d) => d.id === spec.deposit_terms && d.wrapper_id === wrapperId);
   const rate = record?.rate_offered;
@@ -118,13 +118,13 @@ export function accountBanks(records: DepositTerms[]): AccountBank[] {
 
 /** The rate most banks pay (F-85) as a computed value over the banks' printed rates, with the counts the page says beside it. */
 export interface CommonAccountRate {
-  rate: SiteValue;
+  readonly rate: SiteValue;
   /** Banks that print exactly that rate, banks collected, banks that print a rate above 0. */
-  count: SiteValue;
-  of: SiteValue;
-  paying: SiteValue;
+  readonly count: SiteValue;
+  readonly of: SiteValue;
+  readonly paying: SiteValue;
   /** The balance that earns that rate when it is above 0 and every bank that prints it prints a ceiling: the largest of them. Null otherwise (a rate of 0 pays on no balance). */
-  ceiling: SiteValue | null;
+  readonly ceiling: SiteValue | null;
 }
 
 /** `_rules` is unused: the rate and its counts list no rule. */
@@ -151,9 +151,9 @@ export function commonAccountRate(banks: AccountBank[], _rules: Record<string, R
 
 /** The range of a one-year deposit's rate across the banks (F-86) as computed values over the banks' printed rates. */
 export interface DepositRange {
-  lo: SiteValue;
-  hi: SiteValue;
-  count: SiteValue;
+  readonly lo: SiteValue;
+  readonly hi: SiteValue;
+  readonly count: SiteValue;
 }
 
 export function depositRange(banks: AccountBank[], today: string): DepositRange | null {
@@ -202,7 +202,7 @@ export function buildInstrumentBundle(
   p05: ParameterRecord,
   allRules: Record<string, RuleRecord>,
   t: string,
-): { bundle: Bundle | null; published: PublishedDeposit | null } {
+): { readonly bundle: Bundle | null; readonly published: PublishedDeposit | null } {
   const spec = p05.instruments?.[record.id];
   const deposits = loadDepositTerms();
   const built = buildInstrumentTerms(record.id, family, spec, { fees: loadFees(), funds: loadFunds(), deposits, rules: allRules, today: t });
@@ -242,14 +242,14 @@ export function buildInstrumentBundle(
 
 /** One collected tariff's run of an account or a security held in one, on the example plan (P-05's amount, monthly deposit and horizon). */
 export interface AccountRun {
-  id: string;
-  name: string;
-  gain: number;
+  readonly id: string;
+  readonly name: string;
+  readonly gain: number;
   /** The run's real value at the horizon, which F-80 ranks and ties on. */
-  real: number;
-  bundle: Bundle;
-  source: ValueObject["source"];
-  checked: string;
+  readonly real: number;
+  readonly bundle: Bundle;
+  readonly source: ValueObject["source"];
+  readonly checked: string;
 }
 
 /** The classes a tariff needs a buy and sell line for, for each product the example prices on a collected tariff (F-63, "No line, no price"; D42). */
@@ -293,8 +293,8 @@ export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05
  * read for it, its link and the day it was read; a house priced on more documents (a provident manager's bylaws cap, A-19) lists each
  * after the first under its name. The house's own documents about its own product (D31).
  */
-export function documentInputs(rows: readonly { id: string; name: string; source: { url: string; title: string }; checked: string; more?: readonly { url: string; title: string }[] }[]): Record<string, SiteValue> {
-  const doc = (r: (typeof rows)[number], d: { url: string; title: string }): SiteValue =>
+export function documentInputs(rows: readonly { readonly id: string; readonly name: string; readonly source: { readonly url: string; readonly title: string }; readonly checked: string; readonly more?: readonly { readonly url: string; readonly title: string }[] }[]): Record<string, SiteValue> {
+  const doc = (r: (typeof rows)[number], d: { readonly url: string; readonly title: string }): SiteValue =>
     ownBy({ value: d.title, unit: "text", source: { url: d.url, title: d.title, publisher: r.name, strength: "institution" }, checked: r.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced" }, r.name);
   return Object.fromEntries(
     rows.flatMap((r) => {
@@ -337,7 +337,7 @@ export function breakInput(rec: DepositTerms, name: string): SiteValue {
  * the kind most of them are, so that like is compared with like. Not the highest: a deposit that can be broken and opens only at a branch
  * is another product, and the collected deposits are not the whole market, so no rate here is called the market's highest or the site's pick.
  */
-export function depositExample(deposits: DepositTerms[]): { record: DepositTerms; count: number } | null {
+export function depositExample(deposits: DepositTerms[]): { readonly record: DepositTerms; readonly count: number } | null {
   const alike = oneYearDepositRecords(deposits).filter((r) => typeof r.rate_offered.value === "number" && !r.break.allowed);
   const sorted = [...alike].sort((a, b) => Number(a.rate_offered.value) - Number(b.rate_offered.value));
   const at = middleIndex(sorted.length);

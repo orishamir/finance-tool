@@ -52,7 +52,7 @@ function seenBy(c: [number, number, number], kind: "protan" | "deutan"): Lab {
 const dist = (p: Lab, q: Lab) => 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 
 /** ΔE of two oklch colours under normal vision, and the smaller of protan and deutan. */
-export function deltaE(a: [number, number, number], b: [number, number, number]): { normal: number; colourBlind: number } {
+export function deltaE(a: [number, number, number], b: [number, number, number]): { readonly normal: number; readonly colourBlind: number } {
   const normal = dist(toLab(toLinear(fromLch(a))), toLab(toLinear(fromLch(b))));
   const colourBlind = Math.min(dist(seenBy(a, "protan"), seenBy(b, "protan")), dist(seenBy(a, "deutan"), seenBy(b, "deutan")));
   return { normal: Math.round(normal * 10) / 10, colourBlind: Math.round(colourBlind * 10) / 10 };

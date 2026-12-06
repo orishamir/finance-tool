@@ -24,124 +24,124 @@ export const CHILD_SAVINGS = "child-savings-provident";
 
 /** One track, as shipped. Short keys: a product holds up to 182 of these. */
 export interface TbRow {
-  f: number; // fund id
-  c: number; // index into `companies`
-  n: string; // the name as the regulator's file writes it
-  sub: string; // SUB_SPECIALIZATION, as written
-  sp: string; // SPECIALIZATION
-  inc: string | null; // inception date
-  b: CompactFee; // average fee from savings
-  d: CompactFee; // average fee from deposits
-  h: CompactHoldings | null; // assets, stock exposure, currency exposure (NIS millions at the period end)
-  y3: CompactFee | null; // average annual yield, 3 years
-  y5: CompactFee | null; // average annual yield, 5 years
-  s?: 1; // a self-managed (IRA) fund: each member directs its money (IRA-01), so it has no one yield to show
-  jo?: string; // the open question that holds whether new members may join (`joining_open`)
+  readonly f: number; // fund id
+  readonly c: number; // index into `companies`
+  readonly n: string; // the name as the regulator's file writes it
+  readonly sub: string; // SUB_SPECIALIZATION, as written
+  readonly sp: string; // SPECIALIZATION
+  readonly inc: string | null; // inception date
+  readonly b: CompactFee; // average fee from savings
+  readonly d: CompactFee; // average fee from deposits
+  readonly h: CompactHoldings | null; // assets, stock exposure, currency exposure (NIS millions at the period end)
+  readonly y3: CompactFee | null; // average annual yield, 3 years
+  readonly y5: CompactFee | null; // average annual yield, 5 years
+  readonly s?: 1; // a self-managed (IRA) fund: each member directs its money (IRA-01), so it has no one yield to show
+  readonly jo?: string; // the open question that holds whether new members may join (`joining_open`)
 }
 
 export interface TbTemplates {
-  balance: SiteValue;
-  deposit: SiteValue;
-  holdings: HoldingsTemplate | null;
-  y3: SiteValue | null;
-  y5: SiteValue | null;
+  readonly balance: SiteValue;
+  readonly deposit: SiteValue;
+  readonly holdings: HoldingsTemplate | null;
+  readonly y3: SiteValue | null;
+  readonly y5: SiteValue | null;
 }
 
 export interface TbProduct {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** A type the site has no guide or tracks page for (a company's page only): its id is the regulator's type. */
-  noPage?: true;
-  dataset: "gemelnet" | "pensia-net";
+  readonly noPage?: true;
+  readonly dataset: "gemelnet" | "pensia-net";
   /** The report period of this product's tracks ("2026-09"). */
-  period: string;
-  templates: TbTemplates;
-  rows: TbRow[];
+  readonly period: string;
+  readonly templates: TbTemplates;
+  readonly rows: TbRow[];
 }
 
 export interface TbData {
-  today: string;
+  readonly today: string;
   /** The month the regulator's figures are as of ("2026-09"). */
-  reportPeriod: string;
+  readonly reportPeriod: string;
   /** The calendar year the fee averages belong to, as a sourced text value (its sheet is the fee average's), or null. */
-  feeYear: SiteValue | null;
+  readonly feeYear: SiteValue | null;
   /** The report period as a sourced value (the page's line, with the stale clock). */
-  period: SiteValue;
+  readonly period: SiteValue;
   /** The companies that have a track in any of the products: the short name the site calls them, the legal name, the address of the page. */
-  companies: { id: string; name: string; fullName: string }[];
-  products: TbProduct[];
+  readonly companies: { readonly id: string; readonly name: string; readonly fullName: string }[];
+  readonly products: TbProduct[];
 }
 
 // ---------------------------------------------------------------- one product, expanded
 
 export interface TbTrack {
-  id: number;
+  readonly id: number;
   /** The regulator's file the track is in: where its fund number links. */
-  dataset: TbProduct["dataset"];
+  readonly dataset: TbProduct["dataset"];
   /** Index into `TbData.companies`. */
-  company: number;
-  companyName: string;
+  readonly company: number;
+  readonly companyName: string;
   /** The name as the regulator's file writes it: the search matches it, the track page shows it. */
-  fullName: string;
+  readonly fullName: string;
   /** The name without the words every track of its company begins with (lib/track-names.ts). */
   short: string;
   /** The regulator's kind (SUBSPECIALIZATION) as the page words it, "" for a product without kinds. */
   sub: string;
   /** The regulator's kind (SPECIALIZATION). */
-  kind: string;
-  isNew: boolean;
+  readonly kind: string;
+  readonly isNew: boolean;
   /** The inception date and the report period: what the labels beside the name read (lib/track-labels.ts). */
-  inception: string | null;
-  reportPeriod: string;
+  readonly inception: string | null;
+  readonly reportPeriod: string;
   /** The open question that holds whether new members may join, or null: the labels beside the name say so. */
-  joiningOpen: string | null;
-  fee: SiteValue;
-  deposit: SiteValue;
-  exposure: ExposureShares | null;
-  assets: SiteValue | null;
-  y3: SiteValue | null;
-  y5: SiteValue | null;
+  readonly joiningOpen: string | null;
+  readonly fee: SiteValue;
+  readonly deposit: SiteValue;
+  readonly exposure: ExposureShares | null;
+  readonly assets: SiteValue | null;
+  readonly y3: SiteValue | null;
+  readonly y5: SiteValue | null;
   /** The track is younger than the window: its empty yield says "less than N years" and not "not reported". */
-  young3: boolean;
-  young5: boolean;
+  readonly young3: boolean;
+  readonly young5: boolean;
   /** A self-managed (IRA) fund: each member directs its money (IRA-01); its yields are not shown, its cell says why. */
-  selfManaged: boolean;
+  readonly selfManaged: boolean;
   /** F-87, for the order of the kinds and the sort. */
-  stock: number | null;
+  readonly stock: number | null;
   /** Its company has another track of the same kind in this product: in the one list of a kind, its name tells the two apart. */
   twin: boolean;
-  href: string;
+  readonly href: string;
 }
 
 export interface TbCompany {
-  index: number;
-  id: string;
-  name: string;
-  fullName: string;
-  tracks: TbTrack[];
+  readonly index: number;
+  readonly id: string;
+  readonly name: string;
+  readonly fullName: string;
+  readonly tracks: TbTrack[];
   /** F-99, over every track of the company in this product, whatever the filter. */
-  assets: SiteValue | null;
+  readonly assets: SiteValue | null;
 }
 
 export interface TbKind {
-  sub: string;
-  kind: string;
-  count: number;
+  readonly sub: string;
+  readonly kind: string;
+  readonly count: number;
   /** The median of F-87 over the kind's tracks (F-100). */
-  median: number | null;
+  readonly median: number | null;
 }
 
 export interface ProductView {
-  id: string;
-  name: string;
-  noPage?: true;
-  dataset: TbProduct["dataset"];
-  hasKinds: boolean;
-  tracks: TbTrack[];
+  readonly id: string;
+  readonly name: string;
+  readonly noPage?: true;
+  readonly dataset: TbProduct["dataset"];
+  readonly hasKinds: boolean;
+  readonly tracks: TbTrack[];
   /** In the order of the groups by company: the company with the most assets in this product first. */
-  companies: TbCompany[];
+  readonly companies: TbCompany[];
   /** In the order of the groups by kind: the highest median stock share first. */
-  kinds: TbKind[];
+  readonly kinds: TbKind[];
 }
 
 
@@ -245,7 +245,7 @@ export type GroupBy = "company" | "kind";
 export type SortId = "name" | "fee" | "dep" | "stock" | "assets";
 
 /** What each column head sorts by. `natural` is the direction the first click gives: 1 smallest first (the lowest fee, A to ת), -1 largest first (the most stocks, the largest assets). */
-export const SORTS: Record<SortId, { natural: 1 | -1 }> = {
+export const SORTS: Record<SortId, { readonly natural: 1 | -1 }> = {
   name: { natural: 1 },
   fee: { natural: 1 },
   dep: { natural: 1 },
@@ -327,30 +327,30 @@ export function matchesSearch(x: TbTrack, company: TbCompany | undefined, q: str
   return String(x.id).includes(n) || [x.fullName, x.companyName, company?.fullName ?? ""].some((name) => searchKey(name).includes(n));
 }
 
-export function filterTracks(view: ProductView, query: { kind: string; q: string }): TbTrack[] {
+export function filterTracks(view: ProductView, query: { readonly kind: string; readonly q: string }): TbTrack[] {
   const byIndex = new Map(view.companies.map((c) => [c.index, c]));
   return view.tracks.filter((x) => (!query.kind || x.sub === query.kind) && matchesSearch(x, byIndex.get(x.company), query.q));
 }
 
 export interface TbGroup {
-  key: string;
-  by: GroupBy;
+  readonly key: string;
+  readonly by: GroupBy;
   /** The company, or the kind. */
-  title: string;
+  readonly title: string;
   /** The company's page. */
-  companyId?: string;
+  readonly companyId?: string;
   /** The tracks shown, in the chosen order. */
-  tracks: TbTrack[];
+  readonly tracks: TbTrack[];
   /** The tracks of the group before the filter (a company's own). */
-  total: number;
+  readonly total: number;
   /** F-99: a company's assets in this product. */
-  assets: SiteValue | null;
+  readonly assets: SiteValue | null;
   /** F-100: the lowest and the highest fee among the shown tracks, null when none reported one. */
-  fees: { low: SiteValue; high: SiteValue } | null;
+  readonly fees: { readonly low: SiteValue; readonly high: SiteValue } | null;
 }
 
 /** F-100's fee range of a group's shown tracks as two computed values over the fees it read. `about`: the sheets' headers, the group's by default. */
-export function feeRangeOf(list: readonly TbTrack[], today: string, about: { low: string; high: string } = { low: t.about.feeLow, high: t.about.feeHigh }): TbGroup["fees"] {
+export function feeRangeOf(list: readonly TbTrack[], today: string, about: { readonly low: string; readonly high: string } = { low: t.about.feeLow, high: t.about.feeHigh }): TbGroup["fees"] {
   const range = groupFeeRange(list.map((x) => numberOf(x.fee)));
   if (!range) return null;
   const inputs = Object.fromEntries(list.filter((x) => numberOf(x.fee) !== null).map((x) => [`${x.companyName}: ${x.fullName} (${x.id})`, x.fee]));

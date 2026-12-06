@@ -81,7 +81,7 @@ export function buildDepositBrowser(): DbData {
   const p11 = parameters.find((p) => p.method_id === "P-11");
   const p05 = parameters.find((p) => p.method_id === "P-05");
   if (!p11 || !p05) throw new Error("data/parameters: the deposits page needs P-11 (its amounts) and P-05 (the amount it starts at)");
-  const steps = (p11 as unknown as { steps: ValueObject[] }).steps;
+  const steps = (p11 as unknown as { readonly steps: ValueObject[] }).steps;
   return { today: t, banks, offers, amounts: steps.map((v) => asParameter(p11, v)), start: p05Number(p05, "amount_now"), amountMax: p05AmountMax(p05) };
 }
 

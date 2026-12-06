@@ -28,8 +28,8 @@ export type ReaderKind = FlagKind | WeakStrength | DatedKind;
 
 /** A dated chip's words: the day, and the words bound before it ("מ־", "לא עודכן מאז "). */
 export interface ChipDate {
-  iso: string;
-  lead: string;
+  readonly iso: string;
+  readonly lead: string;
 }
 
 /** The mark after a figure: the uncertain kinds share the amber "~", and the chip in the sheet says which. */
@@ -39,7 +39,7 @@ export type MarkKind = "uncertain" | "assumption" | "date";
 const MARK_RANK: Record<MarkKind, number> = { uncertain: 0, assumption: 1, date: 2 };
 
 /** Each kind's mark, and its place among the kinds of that mark in a sheet. */
-const KINDS: Record<ReaderKind, { mark: MarkKind; rank: number }> = {
+const KINDS: Record<ReaderKind, { readonly mark: MarkKind; readonly rank: number }> = {
   reading: { mark: "uncertain", rank: 0 },
   "not-known": { mark: "uncertain", rank: 1 },
   institution: { mark: "uncertain", rank: 2 },

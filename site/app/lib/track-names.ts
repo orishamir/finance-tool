@@ -41,7 +41,7 @@ export function kindWordSet(kinds: Iterable<string>): Set<string> {
  * tracks that begin with the company's name, and the others keep theirs. A company with one track loses only its own name (the words
  * of `company`), when the name begins with them. A leading dash or "מסלול" goes too. A name that would be left empty stays whole.
  */
-export function shortTrackNames<T extends { key: string | number; name: string }>(company: string, tracks: readonly T[], kindWords: ReadonlySet<string>): Map<string | number, string> {
+export function shortTrackNames<T extends { readonly key: string | number; readonly name: string }>(company: string, tracks: readonly T[], kindWords: ReadonlySet<string>): Map<string | number, string> {
   const split = tracks.map((t) => words(t.name));
   const own = words(company);
   const isKindWord = (w: string) => {

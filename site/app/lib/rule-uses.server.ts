@@ -15,20 +15,20 @@ import { fileProducts, commonRulesFile, ruleIdProducts, shelfOf, tier2RuleFiles,
 import { readTextCached } from "./read-cache.server";
 
 export interface RuleUsePage {
-  href: string;
-  label: string;
+  readonly href: string;
+  readonly label: string;
 }
 
 export interface RuleUse {
-  pages: RuleUsePage[];
-  engine: boolean;
+  readonly pages: RuleUsePage[];
+  readonly engine: boolean;
   /** Collection name → number of records that cite the rule (wrappers also appear in `pages` as their guide page). */
-  collections: Record<string, number>;
-  score: number;
+  readonly collections: Record<string, number>;
+  readonly score: number;
 }
 
 /** The shape the rule card takes (`RuleUses` in provenance.tsx). */
-export type RuleUsesSlim = Record<string, { pages: RuleUsePage[]; engine: boolean }>;
+export type RuleUsesSlim = Record<string, { readonly pages: RuleUsePage[]; readonly engine: boolean }>;
 
 const empty: RuleUse = { pages: [], engine: false, collections: {}, score: 0 };
 
@@ -105,7 +105,7 @@ const libFolderKey: Record<string, string> = {
 };
 
 interface Scan {
-  uses: Record<string, RuleUse>;
+  readonly uses: Record<string, RuleUse>;
 }
 
 let cache: Scan | null = null;
@@ -300,7 +300,7 @@ export function ruleProducts(): Record<string, string[]> {
  * A bundle's records with what their cards point at (`pointedShipment`): in full, the records whose figures fill their slots; of the
  * rest, only heads, each card fetched from its own file when its chip is tapped. Where each record in full is used comes with them.
  */
-function withPointed(rules: Record<string, RuleRecord>, all: Record<string, RuleRecord>): { rules: Record<string, RuleRecord>; heads: Record<string, RuleHead>; ruleUses: RuleUsesSlim } {
+function withPointed(rules: Record<string, RuleRecord>, all: Record<string, RuleRecord>): { readonly rules: Record<string, RuleRecord>; readonly heads: Record<string, RuleHead>; readonly ruleUses: RuleUsesSlim } {
   const { pointed, heads } = pointedShipment(rules, all);
   const full = { ...rules, ...pointed };
   return { rules: full, heads, ruleUses: loadRuleUses(Object.keys(full)) };

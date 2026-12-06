@@ -46,11 +46,11 @@ export type Employment = "employee" | "self-employed";
 // ---------------------------------------------------------------- one engine run, with the terms and the profile changed
 
 export interface RunOver {
-  terms?: InstrumentTerms;
-  profile?: Profile;
+  readonly terms?: InstrumentTerms;
+  readonly profile?: Profile;
 }
 
-export type RunOutcome = { run: RunResult } | { error: string };
+export type RunOutcome = { readonly run: RunResult } | { readonly error: string };
 
 /** One engine run of `bundle`'s ledger stopped after `months` months, with `over` replacing the bundle's terms or profile. The reason when it cannot run. */
 export function runWithResult(bundle: Bundle, entered: Partial<Record<P05Input, number>>, months: number, over: RunOver = {}): RunOutcome {
@@ -77,13 +77,13 @@ export const runWith = (bundle: Bundle, entered: Partial<Record<P05Input, number
  * costs by the same index (the site's convention, as the timeline's table).
  */
 export interface Side {
-  run: RunResult;
-  net: number;
-  paidIn: number;
+  readonly run: RunResult;
+  readonly net: number;
+  readonly paidIn: number;
   /** What is left less what was paid in. */
-  gain: number;
-  tax: number;
-  fees: number;
+  readonly gain: number;
+  readonly tax: number;
+  readonly fees: number;
 }
 
 export function sideOf(run: RunResult, amountNow: number): Side {
@@ -100,15 +100,15 @@ export const settled = (r: RunResult) => r.outcome.code === "eligible";
 export type HishtalmutGap = "self-employed-early" | "blocked" | "no-run";
 
 export interface DiffRange {
-  low: number;
-  high: number;
+  readonly low: number;
+  readonly high: number;
   /** Where the range is over bundles: the bundle each end ran on, so its figure can name that bundle's terms. */
-  lowOf?: string;
-  highOf?: string;
+  readonly lowOf?: string;
+  readonly highOf?: string;
 }
 
 /** The study fund's terms for the person: employment and the start of the six-year clock (A-12); `early` opts into withdrawing before the lock ends (B3, F-47). */
-export function hishtalmutTerms(bundle: Bundle, c: { employment: Employment; income: number; early: boolean }): InstrumentTerms {
+export function hishtalmutTerms(bundle: Bundle, c: { readonly employment: Employment; readonly income: number; readonly early: boolean }): InstrumentTerms {
   const h: NonNullable<InstrumentTerms["hishtalmut"]> = c.employment === "employee" ? { employment: "employee", monthlySalary: c.income, clockStartMonth: 0 } : { employment: "self-employed", clockStartMonth: 0 };
   return { ...bundle.terms, hishtalmut: c.early ? { ...h, earlyWithdrawal: true } : h };
 }
@@ -120,17 +120,17 @@ function withBalanceFee(terms: InstrumentTerms, feePct: number): InstrumentTerms
 
 /** The plan the study fund's drawing runs. An employee's two deposits are a share of the salary; a self-employed person has one deposit, the net outlay. */
 export interface StudyStoryCase {
-  employment: Employment;
+  readonly employment: Employment;
   /** An employee's monthly salary, or a self-employed person's monthly income (A-12). */
-  income: number;
+  readonly income: number;
   /** The person's own monthly deposit: for a self-employed person, what it costs after the deduction. */
-  ownMonthly: number;
+  readonly ownMonthly: number;
   /** The employer's monthly deposit; 0 for a self-employed person. */
-  employerMonthly: number;
+  readonly employerMonthly: number;
   /** A-01, percent a year. */
-  returnPct: number;
+  readonly returnPct: number;
   /** The fund's balance fee, percent a year, when the person typed one; otherwise the track's. */
-  feePct?: number | null;
+  readonly feePct?: number | null;
 }
 
 export type StudySlice = MoneyStory;
@@ -140,11 +140,11 @@ export type StudySlice = MoneyStory;
  * points each year shared by the two runs (`creditPointsOnSum`); `relief` on a self-employed person's tax back (`creditPointsOnRelief`).
  */
 interface StudyMarks {
-  left: Flag[];
-  relief: Flag[];
+  readonly left: Flag[];
+  readonly relief: Flag[];
 }
 
-export type StudyYear = { slice: StudySlice; gap: null; runs: RunResult[]; marks: StudyMarks } | { slice: null; gap: HishtalmutGap; runs: [] };
+export type StudyYear = { readonly slice: StudySlice; readonly gap: null; readonly runs: RunResult[]; readonly marks: StudyMarks } | { readonly slice: null; readonly gap: HishtalmutGap; readonly runs: [] };
 
 const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: [...creditPointsOnSum(runs, study)], relief: [...creditPointsOnRelief(runs, study)] });
 
@@ -200,7 +200,7 @@ export function studyYear(study: Bundle, lockYears: number, c: StudyStoryCase, y
  * paid in grows by `more`, and the income tax paid at the withdrawal falls by `saved`. The deposits of the years between and the tax the salary
  * pays on the employer's money above the limit (TXH-03, `taxFromSalary`) are paid either way, so neither counts.
  */
-export function waitFigures(at: MoneyStory, lock: MoneyStory): { more: number; saved: number } {
+export function waitFigures(at: MoneyStory, lock: MoneyStory): { readonly more: number; readonly saved: number } {
   const above = (s: MoneyStory) => s.net + s.taxFromSalary - s.own - s.extra;
   const atWithdrawal = (s: MoneyStory) => s.tax - s.taxFromSalary;
   return { more: above(lock) - above(at), saved: atWithdrawal(at) - atWithdrawal(lock) };
@@ -215,7 +215,7 @@ export function studyYears(d: SignatureData, c: StudyStoryCase, years: number): 
 
 export type StudyStanding = LimitStanding & {
   /** The salary passes the ceiling within the strip, so what is above the limit keeps growing in today's money (TXH-02). */
-  grows: boolean;
+  readonly grows: boolean;
 };
 
 /** F-97 over the runs of the strip's last year, which hold every deposit. */
@@ -233,12 +233,12 @@ export const taxedAfterLock = (years: readonly StudyYear[], lockYears: number) =
 
 export interface StudyRange {
   /** What is left at the dearest and the cheapest fee reported on the index (rule 3), everything else the same. */
-  fund: DiffRange | null;
+  readonly fund: DiffRange | null;
   /**
    * A self-employed person only: the same outlay in a securities account on the same index, and how far it moves with the bank or broker;
    * `rules`, what the account's run read and how it used each.
    */
-  account: { net: number; range: DiffRange | null; rules: UsedRule[] } | null;
+  readonly account: { readonly net: number; readonly range: DiffRange | null; readonly rules: UsedRule[] } | null;
 }
 
 /** What depends on who is chosen, at the year picked. */
@@ -267,21 +267,21 @@ export function studyRange(d: SignatureData, c: StudyStoryCase, year: number): S
 
 export interface PensionCase {
   /** Monthly gross salary (A-12). */
-  salary: number;
-  years: number;
+  readonly salary: number;
+  readonly years: number;
   /** A-17, entered by the person: the insurance cost as a percent of each deposit; null when not entered. */
-  insurancePct: number | null;
+  readonly insurancePct: number | null;
 }
 
 export interface PensionModel {
   /** The salary the minimum rates apply to: the lower of the salary and the average wage (PEN-04). */
-  wage: number;
-  rates: { employee: number; employer: number; severance: number };
+  readonly wage: number;
+  readonly rates: { readonly employee: number; readonly employer: number; readonly severance: number };
   /** Gross monthly deposits at the minimum rates, in NIS. */
-  you: number;
-  employer: number;
-  severance: number;
-  total: number;
+  readonly you: number;
+  readonly employer: number;
+  readonly severance: number;
+  readonly total: number;
   /**
    * The yearly relief on the person's own deposit (F-31 credit, or F-32 with a deduction for a beneficiary member), and per month. The
    * credit is capped at the year's tax (TXP-01, TXP OQ20); `flags` are the open readings it rests on (`reliefReadings`: TXP-OQ20), and G-23
@@ -289,26 +289,26 @@ export interface PensionModel {
    * with the readings only that lower value rests on, in their floor wording (`floorOnlyReadings`),
    * and `labels` how the rules it read must be labelled, as a run's (D10).
    */
-  relief: { formula: "F-31" | "F-32"; beneficiary: boolean; yearly: number; monthly: number; credit: number; deductionValue: number; flags: FlagIn[]; labels: Label[] };
+  readonly relief: { readonly formula: "F-31" | "F-32"; readonly beneficiary: boolean; readonly yearly: number; readonly monthly: number; readonly credit: number; readonly deductionValue: number; readonly flags: FlagIn[]; readonly labels: Label[] };
   /** What the person's own deposit costs after the relief, per month. */
-  netYou: number;
+  readonly netYou: number;
   /** F-53: the insurance cost inside the fund per month at A-17, or null when A-17 is not entered (or the product has none). */
-  insuranceMonthly: number | null;
+  readonly insuranceMonthly: number | null;
   /**
    * The engine's end balance of the deposits, both lines, in today's money, before the fund turns it into a pension (F-49 blocked), with
    * the rules both runs read and how each used them.
    */
-  balance: { real: number; years: number; flags: Flag[]; labels: Label[]; rules: UsedRule[] } | null;
+  readonly balance: { readonly real: number; readonly years: number; readonly flags: Flag[]; readonly labels: Label[]; readonly rules: UsedRule[] } | null;
   /** Why there is no balance: no fees for the wrapper, or a run that failed. */
-  balanceGap: "no-fees" | "no-run" | null;
+  readonly balanceGap: "no-fees" | "no-run" | null;
   /**
    * The rules the model's own reads used, each with the part it went into (`RuleUse`): the minimum rates (PEN-03) on the deposit, and the
    * comprehensive fund's ceiling (PEN-08) looked at there; the average wage (PEN-04) on it only where the salary is above it; the relief's
    * rules on the relief. Each figure lists those of its part (`rulesOfRun`).
    */
-  used: UsedRule[];
+  readonly used: UsedRule[];
   /** Rule ids the model read: the forward relief and the engine runs, which the page ships so a run in the browser finds every one. */
-  rules: string[];
+  readonly rules: string[];
 }
 
 /**

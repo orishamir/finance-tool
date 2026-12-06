@@ -38,8 +38,8 @@ type Draft<T> = { -readonly [K in keyof T]: T[K] };
 const PROMOTION_LABEL = { fixed_management: "fundManagement", variable_management: "fundVariable", trustee: "fundTrustee" } as const;
 
 /** Of several dated files of one record id (`<id>@<date>.json`), the one with the latest date in its name. */
-function latestPerId<T extends { id: string }>(rows: { file: string; record: T }[]): T[] {
-  const best = new Map<string, { date: string; record: T }>();
+function latestPerId<T extends { readonly id: string }>(rows: { readonly file: string; readonly record: T }[]): T[] {
+  const best = new Map<string, { readonly date: string; readonly record: T }>();
   for (const { file, record } of rows) {
     const date = /@(\d{4}-\d{2}(?:-\d{2})?)\.json$/.exec(file)?.[1] ?? "";
     const prev = best.get(record.id);
@@ -87,7 +87,7 @@ export function loadCatalog(): CatalogEntry[] {
 }
 
 /** The company (legal id) each catalogue institution is: the one the tracks its entries name belong to. */
-export function institutionCompanies(catalog: CatalogEntry[], tracks: { fundId: number; companyId: string }[]): Map<string, string> {
+export function institutionCompanies(catalog: CatalogEntry[], tracks: { readonly fundId: number; readonly companyId: string }[]): Map<string, string> {
   const votes = new Map<string, Map<string, number>>();
   for (const c of catalog) {
     for (const id of c.maps_to.track_ids) {
@@ -132,15 +132,15 @@ type InstrumentSpec = NonNullable<ParameterRecord["instruments"]>[string];
 type Family = "deposit" | "securities" | "makam" | "bond";
 
 export interface InstrumentSources {
-  fees: FeesSnapshot[];
-  funds: FundRecord[];
-  deposits: DepositTerms[];
-  rules: Record<string, RuleRecord>;
-  today: string;
+  readonly fees: FeesSnapshot[];
+  readonly funds: FundRecord[];
+  readonly deposits: DepositTerms[];
+  readonly rules: Record<string, RuleRecord>;
+  readonly today: string;
 }
 
 /** `feeLabels`: a figure's own label, by its key in `feeValues`, where the terms table's word for the key does not say which figure it is. */
-export type InstrumentResult = { terms: InstrumentTerms; feeValues: Record<string, SiteValue>; feeLabels: Record<string, string> } | { missing: string[] };
+export type InstrumentResult = { readonly terms: InstrumentTerms; readonly feeValues: Record<string, SiteValue>; readonly feeLabels: Record<string, string> } | { readonly missing: string[] };
 
 const pct = (v: ValueObject) => (v.value as number) / 100;
 const isNum = (v: ValueObject | null | undefined): v is ValueObject => !!v && typeof v.value === "number" && Number.isFinite(v.value);
@@ -184,7 +184,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
         if (!noTerm && rec.term_days && typeof rec.term_days.value === "number") deposit.termDays = rec.term_days.value;
         // the printed effective rate is read with the nominal rate printed beside it and the decimals it is printed to, from which the run
         // takes Schedule A's m
-        const num = (v: { value: unknown } | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
+        const num = (v: { readonly value: unknown } | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
         const eff = num(rec.interest_calc?.effective_annual);
         const decimals = num(rec.interest_calc?.effective_decimals);
         const calc = interestCalcOf(num(rec.rate_offered), eff !== null && decimals !== null ? { pct: eff, decimals } : null, num(rec.interest_calc?.periods_per_year));
@@ -268,11 +268,11 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
  * The illustrative run uses what P-05's `instruments` entry says; an employee's salary would be the person's entered
  * profile, so an `employee` entry has no salary here and is reported missing rather than guessed.
  */
-export function buildHishtalmutTerms(wrapperId: string, spec: InstrumentSpec | undefined, p05: ParameterRecord): { hishtalmut: NonNullable<InstrumentTerms["hishtalmut"]>; feeValues: Record<string, SiteValue> } | { missing: string[] } {
+export function buildHishtalmutTerms(wrapperId: string, spec: InstrumentSpec | undefined, p05: ParameterRecord): { readonly hishtalmut: NonNullable<InstrumentTerms["hishtalmut"]>; readonly feeValues: Record<string, SiteValue> } | { readonly missing: string[] } {
   if (!spec?.employment) return { missing: [`${wrapperId}: P-05 instruments names no employment for the study-fund run`] };
   if (spec.employment === "employee") return { missing: [`${wrapperId}: an employee's run needs a salary, which comes from the person's entered profile, not from P-05`] };
   // the employment is P-05's choice: its value carries the source and date of P-05's own inputs
-  const from = (p05 as unknown as { inputs?: Record<string, ValueObject> }).inputs?.amount_now;
+  const from = (p05 as unknown as { readonly inputs?: Record<string, ValueObject> }).inputs?.amount_now;
   if (!from) return { missing: [`${wrapperId}: P-05 has no amount_now input to date the study-fund run's employment by`] };
   return {
     hishtalmut: { employment: spec.employment, clockStartMonth: 0 },
@@ -467,7 +467,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     }
     // F-92 (b): the variable fee counted forward as the invest page's engine counts it (fundOf), the mean charged in the years at
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
-    const exposure = (rec as { exposure_id?: string }).exposure_id;
+    const exposure = (rec as { readonly exposure_id?: string }).exposure_id;
     if (kind === "israeli-fund" && exposure && rec.tracking_record) {
       const forward = fundOf(rec, kind).fund.drag?.variable;
       const listed = rec.fees.variable_management;
@@ -684,7 +684,7 @@ function buildIraFee(wrapperId: string, spec: InstrumentSpec, src: InstrumentSou
 
 // ---------------------------------------------------------------- the regulator's average fees (method 2.4)
 
-export type RegulatorFees = { fees: { balance: number; deposit: number; direct: number }; feeValues: Record<string, SiteValue> } | { missing: string[] };
+export type RegulatorFees = { readonly fees: { readonly balance: number; readonly deposit: number; readonly direct: number }; readonly feeValues: Record<string, SiteValue> } | { readonly missing: string[] };
 
 /**
  * A provident-family wrapper's fees when no managing company publishes a list fee for it (or only one of the two): the regulator's average
@@ -696,11 +696,11 @@ export type RegulatorFees = { fees: { balance: number; deposit: number; direct: 
 export function regulatorAverageFees(
   wrapperId: string,
   spec: InstrumentSpec | undefined,
-  cmaFees: Map<number, { balance: ValueObject; deposit: ValueObject }>,
+  cmaFees: Map<number, { readonly balance: ValueObject; readonly deposit: ValueObject }>,
   rules: Record<string, RuleRecord>,
   today: string,
   /** Fees a list line already gives: the track then supplies only the other one. */
-  have: { balance?: boolean; deposit?: boolean } = {},
+  have: { readonly balance?: boolean; readonly deposit?: boolean } = {},
 ): RegulatorFees | null {
   if (spec?.track === undefined) return null;
   const rec = cmaFees.get(spec.track);

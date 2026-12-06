@@ -10,7 +10,7 @@ export type FeeLines = readonly FeeType[];
  * One part of a run a figure is made of: a part by name ("fees" is every fee line, "taxDuring" every line of the tax during the run), some
  * fee lines only, or the tax during the run less some of its lines (`DISTRIBUTION_TAX`).
  */
-export type RunSel = Exclude<RunPart, "fees"> | "fees" | { part: "fees"; lines: readonly FeeType[] } | { part: "taxDuring"; without: readonly TaxLine[] };
+export type RunSel = Exclude<RunPart, "fees"> | "fees" | { readonly part: "fees"; readonly lines: readonly FeeType[] } | { readonly part: "taxDuring"; readonly without: readonly TaxLine[] };
 
 /** The parts a figure is made of: "all" for a figure of the whole result (what is left), which reads the root book's uses too. */
 export type RunParts = "all" | readonly RunSel[];
@@ -31,8 +31,8 @@ export const DISTRIBUTION_TAX: RunSel = { part: "taxDuring", without: ["surtax"]
 
 /** A figure of `rules`, as a computed value lists it (`computed` options' `rules`). */
 export interface ListedRule {
-  id: string;
-  strength: Strength;
+  readonly id: string;
+  readonly strength: Strength;
 }
 
 function selects(parts: RunParts, use: UsedRule["uses"][number]): boolean {
@@ -62,7 +62,7 @@ export function rulesOfRun(rules: readonly UsedRule[], parts: RunParts): ListedR
 }
 
 /** `rulesOfRun` over several runs a figure rests on, their uses merged first (a use changed in any run is changed). */
-export function rulesOfRuns(runs: readonly { rules?: readonly UsedRule[] }[], parts: RunParts): ListedRule[] {
+export function rulesOfRuns(runs: readonly { readonly rules?: readonly UsedRule[] }[], parts: RunParts): ListedRule[] {
   return rulesOfRun(mergedRules(runs), parts);
 }
 

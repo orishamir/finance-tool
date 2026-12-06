@@ -33,15 +33,15 @@ import { loadHouseAverages } from "./house-averages.server";
  * Each track's short name under its company, as the track browser works it out (D54: `shortTrackNames` over one company's tracks in one
  * product, never cutting a word of the product's kinds), by fund id, where the full name is the one the fee page lists.
  */
-function shortNames(): Map<number, { name: string; short: string }> {
+function shortNames(): Map<number, { readonly name: string; readonly short: string }> {
   const tb = buildTrackBrowser();
-  const out = new Map<number, { name: string; short: string }>();
+  const out = new Map<number, { readonly name: string; readonly short: string }>();
   for (const p of tb.products) for (const t of buildProductView(tb, p.id)?.tracks ?? []) out.set(t.id, { name: t.fullName, short: t.short });
   return out;
 }
 
 /** A fee's name as the page writes it: the guide's for a base the records list, else the page's own (words.tsx, `feeName`). */
-const feeNameOf = (kind: string): string | undefined => (guideBlocks.fees[kind] as { name?: string } | undefined)?.name ?? feeDeal.names[kind];
+const feeNameOf = (kind: string): string | undefined => (guideBlocks.fees[kind] as { readonly name?: string } | undefined)?.name ?? feeDeal.names[kind];
 
 function cmaFiles() {
   const dir = join(root, "data/cma");
@@ -151,7 +151,7 @@ export function feesData(): FeesData {
  * rules or those records), which the page's provenance gives the terms.
  * Null where the house's list starts no deal (`startsDeal`): the fee page's houses are those.
  */
-export function houseTermsData(id: string, today: string, held: { rules: ReadonlySet<string>; pointed: ReadonlySet<string> }): HouseTermsData | null {
+export function houseTermsData(id: string, today: string, held: { readonly rules: ReadonlySet<string>; readonly pointed: ReadonlySet<string> }): HouseTermsData | null {
   const all = feesData();
   const template = all.houses.find((h) => h.id === id);
   const deal = template ? houseDeal(`house:${id}`, all, today) : null;

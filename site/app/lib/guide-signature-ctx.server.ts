@@ -5,15 +5,15 @@ import type { SignatureData } from "./guide-signature";
 import { ruleFigure, type SiteValue } from "./value";
 
 export interface SignatureCtx {
-  p05: ParameterRecord;
-  allRules: Record<string, RuleRecord>;
-  wrappers: ProductRecord[];
-  deposits: DepositTerms[];
-  funds: FundRecord[];
-  t: string;
+  readonly p05: ParameterRecord;
+  readonly allRules: Record<string, RuleRecord>;
+  readonly wrappers: ProductRecord[];
+  readonly deposits: DepositTerms[];
+  readonly funds: FundRecord[];
+  readonly t: string;
   /** The page's own bundle, when it has one (already built by the page). */
-  own: Bundle | null;
-  id: string;
+  readonly own: Bundle | null;
+  readonly id: string;
 }
 
 export const emptyData = (id: string): SignatureData => ({ id, bundles: {}, facts: {}, gaps: [], ruleIds: [] });
