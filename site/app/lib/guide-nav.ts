@@ -65,7 +65,7 @@ export const withdrawalRules = (guideId: string): readonly string[] => [...(prov
 /** Some product ids in the guides' order (`productGuideOrder`); ids it does not know keep their order after them. */
 export function inGuideOrder(ids: readonly string[]): readonly string[] {
   const order = productGuideOrder;
-  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const rank = (id: string): number => (order.includes(id) ? order.indexOf(id) : order.length);
   return [...ids].toSorted((a, b) => rank(a) - rank(b));
 }
 
@@ -79,7 +79,7 @@ export function firstInGuideOrder(ids: readonly string[]): string | undefined {
 
 /** The il-finance files that hold rules shared by many products or by tax in general, not one product's own rules. */
 const sharedFiles = new Set(["regulators-and-protection.md", "provident-family-common.md", "switching-and-transfers.md", "tax-general.md", "tracks-catalogue-and-decoder.md"]);
-const isTaxFile = (file: string) => file.startsWith("tax-");
+const isTaxFile = (file: string): boolean => file.startsWith("tax-");
 
 /**
  * The /rules anchor (without "#") for "all the rules of this product": the topic file most of the page's own
@@ -89,7 +89,7 @@ const isTaxFile = (file: string) => file.startsWith("tax-");
 export function rulesAnchor(rules: readonly { readonly id: string; readonly il_finance_file: string }[]): string {
   const count = new Map<string, number>();
   for (const r of rules) count.set(r.il_finance_file, (count.get(r.il_finance_file) ?? 0) + 1);
-  const rank = (file: string) => (sharedFiles.has(file) ? 2 : isTaxFile(file) ? 1 : 0);
+  const rank = (file: string): 0 | 1 | 2 => (sharedFiles.has(file) ? 2 : isTaxFile(file) ? 1 : 0);
   let best: string | null = null;
   for (const [file, n] of count) {
     if (best === null) best = file;

@@ -23,8 +23,8 @@ export function docGroup(publisher: string, docKind: string | undefined): DocGro
   return docKind === "regulations" ? "fund" : "other";
 }
 
-const clean = (s: string) => s.replace(/[?!.,:;()]/g, " ");
-const hasWord = (words: readonly string[], word: string) => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(w[0]!) && w.slice(1) === word));
+const clean = (s: string): string => s.replace(/[?!.,:;()]/g, " ");
+const hasWord = (words: readonly string[], word: string): boolean => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(w[0]!) && w.slice(1) === word));
 
 /** The document topics a claim names. */
 export function claimTopics(claim: string): readonly string[] {
@@ -41,7 +41,7 @@ export function docsForTopics(docs: readonly CompanyDoc[], topics: readonly stri
 }
 
 /** A link to the page inside the document: a PDF opens at the page (any `#` it had gives way), another document at its start. */
-export const pageHref = (url: string, page: number) => sourceHref({ url: isPdfUrl(url) ? url.split("#")[0]! : url, page });
+export const pageHref = (url: string, page: number): string => sourceHref({ url: isPdfUrl(url) ? url.split("#")[0]! : url, page });
 
 /** An edition for the table: "2026-03-15" as 15.03.2026, "2026-03" as 03.2026, anything else as it stands. */
 export function editionText(version: string | null): string | null {

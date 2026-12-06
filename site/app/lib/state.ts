@@ -388,7 +388,7 @@ function theStorage(): Store | null {
 }
 
 /** For tests: replaces the device storage and forgets everything read. */
-export function resetStore(s?: Parameters<typeof storeOver>[0] | null) {
+export function resetStore(s?: Parameters<typeof storeOver>[0] | null): void {
   storage = s === undefined || s === null ? s : storeOver(s);
   snap = { status: "loading", ready: false, saved: true, state: emptyState(), external: 0 };
   memory = null;
@@ -400,11 +400,11 @@ export function resetStore(s?: Parameters<typeof storeOver>[0] | null) {
   listeners.forEach((l) => l());
 }
 
-function emit() {
+function emit(): void {
   listeners.forEach((l) => l());
 }
 
-function set(next: Partial<Snapshot>) {
+function set(next: Partial<Snapshot>): void {
   snap = { ...snap, ...next };
   emit();
 }
@@ -437,7 +437,7 @@ function readJson(s: Store, key: string): Result<{ readonly present: boolean; re
 /** Removes the v1 keys once the document that replaces them is written: whether the store let it. */
 const removeV1Keys = (s: Store): boolean => [V1_INPUTS, V1_GOALS, V1_UNCAT].every((k) => s.remove(k).ok);
 
-function listen() {
+function listen(): void {
   if (listening || typeof window === "undefined") return;
   listening = true;
   window.addEventListener("pagehide", () => flush());
@@ -491,7 +491,7 @@ export function ensureLoaded(): Snapshot {
         // an older document, or one that still holds goals or saved comparisons, is written in the current shape at once
         const norm = normalizeState(v);
         set({ ready: true, status: "ok", state: norm });
-        const held = (k: string) => (Array.isArray(v[k]) && (v[k] as readonly unknown[]).length > 0) || (k === "currentId" && k in v);
+        const held = (k: string): boolean => (Array.isArray(v[k]) && (v[k] as readonly unknown[]).length > 0) || (k === "currentId" && k in v);
         if (v.version !== STATE_VERSION || ["goals", "savedComparisons", "currentId"].some(held)) schedule();
       } else {
         // a newer or unreadable document is left exactly as it is
@@ -546,7 +546,7 @@ export function flush(force = false): boolean {
   return false;
 }
 
-function schedule() {
+function schedule(): void {
   dirty = true;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => flush(), 300);

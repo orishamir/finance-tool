@@ -78,7 +78,7 @@ export function runAtMonths(bundle: Bundle, entered: Partial<Record<P05Input, nu
   }
 }
 
-const totalFees = (r: RunResult) => Object.values(r.fees).reduce((a, b) => a + b, 0);
+const totalFees = (r: RunResult): number => Object.values(r.fees).reduce((a, b) => a + b, 0);
 
 // ---------------------------------------------------------------- current account
 
@@ -115,7 +115,7 @@ export interface AccountCondition {
   readonly value: SiteValue;
 }
 
-const rateOf = (b: AccountBank) => Number(b.rate.value);
+const rateOf = (b: AccountBank): number => Number(b.rate.value);
 
 /** The bank's printed condition on the balance that `balance` itself breaks, the balance flat over the year (F-26), or null. */
 export const brokenCondition = (bank: AccountBank, balance: number): AccountCondition | null => brokenBalanceCondition(balance, bank.balanceConditions);
@@ -447,7 +447,7 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
   // the yield to redemption is an effective annual rate (F-24)
   const y = cashRateOf(b, { kind: "effective" });
   // the price at month m; the purchase price, at month 0, is the line's start and sets the face value the amount buys
-  const priceAt = (m: number) => makamPrice(y, (365 * (term - m)) / 12);
+  const priceAt = (m: number): number => makamPrice(y, (365 * (term - m)) / 12);
   const prices = Array.from({ length: term + 1 }, (_, m) => priceAt(m));
   const fees = totalFees(run);
   const tax = run.taxDuring + run.taxAtExit;
@@ -463,7 +463,7 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
   // the base, the slices' gain taxed at their sales, the commissions and the fees add up to the gain wherever the run's figures do: the
   // commissions take the rounding where the gain counts any, else the fees, where some were deducted, and only the rounding (at most one
   // and a half agorot)
-  const agorot = (v: number) => Math.round(v * 100);
+  const agorot = (v: number): number => Math.round(v * 100);
   const commissions = run.detail.commissionsInGains ?? 0;
   const deducted = run.detail.deductedFees ?? 0;
   // the slices' gain taxed at their sales takes the rounding where nothing else of the gain is printed beside the base
@@ -471,7 +471,7 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
   const slicesRest = (agorot(gain) - agorot(taxedBase)) / 100;
   const taxedSlices = slicesRun > 0 && commissions === 0 && deducted === 0 && Math.abs(slicesRest - slicesRun) <= 0.015 + 1e-9 ? slicesRest : agorot(slicesRun) / 100;
   // what the gain leaves for one figure once the base, the slices and the other are printed, where that is the figure up to the rounding
-  const printed = (v: number, other: number) => {
+  const printed = (v: number, other: number): number => {
     const rest = (agorot(gain) - agorot(taxedBase) - agorot(taxedSlices) - agorot(other)) / 100;
     return !commissionsAboveGain && v > 0 && Math.abs(rest - v) <= 0.015 + 1e-9 ? rest : agorot(v) / 100;
   };

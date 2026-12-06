@@ -67,7 +67,7 @@ export function rulesOfRuns(runs: readonly { readonly rules?: readonly UsedRule[
 }
 
 /** A use of the F-52 salary tax: the run's `salaryTax` line of the tax during the run (`TaxLine`), which its `taxDuring` field does not hold. */
-const salaryTaxUse = (u: UsedRule["uses"][number]) => u.part === "taxDuring" && u.line === "salaryTax";
+const salaryTaxUse = (u: UsedRule["uses"][number]): boolean => u.part === "taxDuring" && u.line === "salaryTax";
 
 /** The run's rules without the uses of the F-52 salary tax: for a figure of the run's tax fields, or of a balance before that tax. */
 export function withoutSalaryTax(rules: readonly UsedRule[]): readonly UsedRule[] {

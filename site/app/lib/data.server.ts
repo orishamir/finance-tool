@@ -149,7 +149,7 @@ export function namedShipment({ named, figured }: { readonly named: Iterable<str
   const slots = { rules: all, today: today() };
   const heads: Record<string, RuleHead> = {};
   const figures: Record<string, RuleFigures> = {};
-  const head = (id: string) => {
+  const head = (id: string): void => {
     const r = all[id];
     if (r && !heads[id]) heads[id] = ruleHeadOf(r, slots);
   };
@@ -410,7 +410,7 @@ export function loadTerms(): TermRow[] {
  */
 export function termsFor(words: Iterable<string>, product: string, guide?: string): Record<string, TermRow> {
   const wanted = new Set(words);
-  const own = (t: TermRow) => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
+  const own = (t: TermRow): number => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
   const out: Record<string, TermRow> = {};
   for (const t of loadTerms().filter((x) => wanted.has(x.he)).toSorted((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
   return out;
@@ -491,7 +491,7 @@ export function loadOpenQuestions(): Record<string, OpenQuestionView> {
  * a card that is not there. */
 export function loadParameterAnchors(): Record<string, string> {
   const out: Record<string, string> = {};
-  const scan = (node: unknown, card: string) => {
+  const scan = (node: unknown, card: string): void => {
     if (Array.isArray(node)) node.forEach((n) => scan(n, card));
     else if (node && typeof node === "object")
       for (const [k, v] of Object.entries(node)) {

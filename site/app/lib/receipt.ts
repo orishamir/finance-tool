@@ -59,7 +59,7 @@ export function receiptChain(pc: PairCosts): ReceiptChain {
 
 /** The receipt's whole shekels with every figure at the horizon times `scale` (1: today's money) and what was paid in as given. */
 function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAmounts {
-  const of = (v: SiteValue) => (typeof v.value === "number" ? v.value * scale : 0);
+  const of = (v: SiteValue): number => (typeof v.value === "number" ? v.value * scale : 0);
   const paidIn = Math.round(paidInGiven);
   const base = Math.round(pc.base * scale);
   const left = Math.round((pc.left.value as number) * scale);

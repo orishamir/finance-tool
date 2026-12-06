@@ -42,7 +42,7 @@ import { loadHouseAverages } from "./house-averages.server";
 /** The cadence until `docs/data-schema.md` §3.6 writes `staleTariff` (flow 33 data note): 90 days. */
 const staleDays = 90;
 
-const isStale = (snapshot: string, t: string) => daysBetween(snapshot, t) > staleDays;
+const isStale = (snapshot: string, t: string): boolean => daysBetween(snapshot, t) > staleDays;
 
 // the company pages read the newest snapshots through here
 export { latestSnapshots };
@@ -209,7 +209,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
  * A distribution fee, by the price list's own words ("עמלת הפצה"): the fund manager pays it to the distributor under a distribution
  * agreement (MF-24); a bank's line is what it may charge the unit's holder where it has no agreement for the fund (MF-26).
  */
-const isDistributionFee = (l: FeeLine) => l.base === "distribution_handling" && /עמלת הפצ/.test(l.names.tariff.join(" "));
+const isDistributionFee = (l: FeeLine): boolean => l.base === "distribution_handling" && /עמלת הפצ/.test(l.names.tariff.join(" "));
 /** The records the account's card cites beside the snapshot's own: those over its distribution fees. */
 const cardRuleIds = (s: FeesSnapshot) => [
   ...(s.lines.some((l) => l.level === "list" && isDistributionFee(l)) ? distributionRuleIds(s.provider.class === "bank" ? "bank" : "broker") : []),
@@ -219,7 +219,7 @@ const cardRuleIds = (s: FeesSnapshot) => [
 
 
 function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffUrl: string): TariffLineRow {
-  const docOf = (u: string) => u.replace(/#.*$/, "");
+  const docOf = (u: string): string => u.replace(/#.*$/, "");
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
   const placeOf = (src: { readonly url?: string; readonly title?: string; readonly page?: number; readonly fragment?: TextFragment }): TariffLineRow["where"] =>
     src.url !== undefined && src.url !== "" && src.title !== undefined && src.title !== "" ? { url: src.url, title: src.title, ...(src.page !== undefined && src.page !== 0 && !Number.isNaN(src.page) ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
@@ -536,7 +536,7 @@ function groupByTopic(list: readonly RuleRecord[], topic: (file: string) => stri
  */
 export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: string[] }[]; readonly none: string[] } {
   const links = companyLinks();
-  const byId = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+  const byId = (a: string, b: string): number => a.localeCompare(b, "en", { numeric: true });
   const listed = Object.values(rules)
     .filter((r) => r.scope !== "general")
     .map((r) => ({ id: r.id, at: listedCompanies(r, ownDocs).map((c) => c.id) }));

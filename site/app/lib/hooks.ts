@@ -48,7 +48,7 @@ const EMPTY = new URLSearchParams();
 export function useAddressParams(): { readonly params: URLSearchParams; readonly update: (changes: Record<string, string | null>) => void; readonly hydrated: boolean } {
   const [search, setSearch] = useSearchParams();
   const hydrated = useHydrated();
-  const update = (changes: Record<string, string | null>) => {
+  const update = (changes: Record<string, string | null>): void => {
     const next = new URLSearchParams(search);
     for (const [k, v] of Object.entries(changes)) {
       if (v !== null && v !== "") next.set(k, v);
@@ -69,7 +69,7 @@ export function useWiderThan(ref: RefObject<HTMLElement | null>, minPx: number, 
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setWide(el.getBoundingClientRect().width >= minPx);
+    const read = (): void => setWide(el.getBoundingClientRect().width >= minPx);
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);

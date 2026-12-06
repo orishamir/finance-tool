@@ -28,7 +28,7 @@ function findFile(from: string): string | null {
   return null;
 }
 
-const key = (url: string, words: string) => `${url}\u0000${words}`;
+const key = (url: string, words: string): string => `${url}\u0000${words}`;
 
 function rowsFor(dataFile: string): ReadonlyMap<string, TextFragment> | null {
   const path = table?.path ?? findFile(dataFile);
@@ -53,14 +53,14 @@ export function withFragments<T>(value: T, dataFile: string): T {
   if (!dataFile.includes(`${sep}data${sep}`) || dataFile.endsWith(join("sources", "fragments.json"))) return value;
   const byKey = rowsFor(dataFile);
   if (!byKey || byKey.size === 0) return value;
-  const put = (place: unknown, words: unknown) => {
+  const put = (place: unknown, words: unknown): void => {
     if (!place || typeof place !== "object" || typeof words !== "string") return;
     const p = place as { readonly url?: unknown; fragment?: TextFragment };
     if (typeof p.url !== "string") return;
     const f = byKey.get(key(p.url, words));
     if (f) p.fragment = f;
   };
-  const walk = (n: unknown) => {
+  const walk = (n: unknown): void => {
     if (Array.isArray(n)) return n.forEach(walk);
     if (!n || typeof n !== "object") return;
     const o = n as Record<string, unknown>;

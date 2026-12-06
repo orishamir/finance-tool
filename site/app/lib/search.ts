@@ -45,7 +45,7 @@ export function highlightRanges(name: string, query: string): [number, number][]
 // ------------------------------------------------------------------------------------------------ entries
 
 /** A rule of either group (D30, spec 2026-10-25-rules-scope §4): "rule" holds the general ones, "companyRule" the companies' own terms and the unsettled ones. */
-export const isRuleKind = (kind: SearchKind) => kind === "rule" || kind === "companyRule";
+export const isRuleKind = (kind: SearchKind): boolean => kind === "rule" || kind === "companyRule";
 
 /** The key of a glossary term's rows in the index and in the texts file: its record's id, since several records share one name. */
 export const termKey = (id: string): string => `term:${id}`;
@@ -82,7 +82,7 @@ export function shownEntry(e: SearchEntry): SearchEntry {
 export function ruleFigs(figures: unknown, names: Record<string, string> | undefined): SearchFig[] {
   const out: SearchFig[] = [];
   const seen = new Set<string>();
-  const walk = (v: unknown, key: string) => {
+  const walk = (v: unknown, key: string): void => {
     if (!v || typeof v !== "object") return;
     const o = v as Record<string, unknown>;
     if ("value" in o && "unit" in o) {
@@ -238,7 +238,7 @@ function figMatches(f: SearchFig, nq: NumberQuery): boolean {
   return nq.n <= 100 ? fam === "pct" : fam !== "pct";
 }
 
-const keyPriority = (k?: string) => (k === "rate" || k === "ceiling" || k === "threshold" ? 0 : 1);
+const keyPriority = (k?: string): 0 | 1 => (k === "rate" || k === "ceiling" || k === "threshold" ? 0 : 1);
 
 // ------------------------------------------------------------------------------------------------ query analysis
 
@@ -335,7 +335,7 @@ function textDocs(texts: SearchTexts): Map<string, TextDoc> {
   return m;
 }
 
-const matchesForms = (token: string, wordForms: string[]) => forms(token).some((f) => wordForms.includes(f));
+const matchesForms = (token: string, wordForms: string[]): boolean => forms(token).some((f) => wordForms.includes(f));
 
 /** The forms of each token of a text, worked out once per text (its token list is kept, `textDocs`, `wordsOf`), not on every query. */
 const tokenFormsMemo = new WeakMap<readonly string[], string[][]>();
@@ -511,7 +511,7 @@ function scoreFull(entry: SearchEntry, a: Analysis, docs: Map<string, TextDoc> |
     }
   }
   let best: Scored | null = null;
-  const take = (score: number, extra?: Partial<Scored>) => {
+  const take = (score: number, extra?: Partial<Scored>): void => {
     if (!best || score < best.score) best = { score, ...extra };
   };
   const own = entryTokens(entry).forms;
@@ -639,7 +639,7 @@ const tooPlain = new Set(N(["חיסכון", "ממשלתית"]));
  * One word of a query read as one word of a name: the same, or the same after a prefix or a light suffix comes off the query's word
  * (בקרן, קרנות); two long words also when they share a stem (כספיות, כספית). A short word never reads as a longer one ("כסף" is not "כספית").
  */
-const wordIs = (t: string, w: string) => t === w || (HEB.test(w) && (forms(t).includes(w) || (Math.min(t.length, w.length) >= 5 && sameWord(t, w))));
+const wordIs = (t: string, w: string): boolean => t === w || (HEB.test(w) && (forms(t).includes(w) || (Math.min(t.length, w.length) >= 5 && sameWord(t, w))));
 
 interface GuideName {
   readonly words: string[];
@@ -658,7 +658,7 @@ function guideTable(index: SearchEntry[]): GuideTable {
   let t = guideTables.get(index);
   if (t) return t;
   const byName = new Map<string, Set<string>>();
-  const add = (norm: string, href: string) => {
+  const add = (norm: string, href: string): void => {
     const words = tokenize(norm);
     if (words.length === 0 || (words.length === 1 && tooPlain.has(words[0]!))) return;
     const k = words.join(" ");
@@ -733,7 +733,7 @@ function leadRows(index: SearchEntry[], a: Analysis, hits: SearchHit[]): SearchH
   if (toks.length < 2) return hits;
   const spans = namedGuides(index, toks);
   if (spans.length === 0) return hits;
-  const free = (i: number) => !spans.some((s) => i >= s.at && i < s.at + s.len);
+  const free = (i: number): boolean => !spans.some((s) => i >= s.at && i < s.at + s.len);
   const topics = askedTopics(toks, free);
   const nameAlone = toks.every((t, i) => !free(i) || isFiller(t));
   if (a.type !== "question" && topics.length === 0 && spans.length < 2 && !nameAlone) return hits;
@@ -791,7 +791,7 @@ export function relaxedHits(index: SearchEntry[], texts: SearchTexts | null | un
   const docs = texts ? textDocs(texts) : null;
   const rules = index.filter((e) => isRuleKind(e.kind));
   const wf = words.map(forms);
-  const has = (e: SearchEntry, f: string[]) => f.some((x) => entryTokens(e).forms.has(x)) || (docs?.get(e.key ?? "")?.forms ? f.some((x) => docs.get(e.key!)!.forms.has(x)) : false);
+  const has = (e: SearchEntry, f: string[]): boolean => f.some((x) => entryTokens(e).forms.has(x)) || (docs?.get(e.key ?? "")?.forms ? f.some((x) => docs.get(e.key!)!.forms.has(x)) : false);
   const idf = wf.map((f) => {
     const df = rules.filter((e) => has(e, f)).length;
     return df === 0 ? 0 : Math.log(1 + rules.length / df);
@@ -817,12 +817,12 @@ const claimStop = new Set(
 );
 
 /** A word of a sentence with nothing to say: on the list as it stands, or after "ש" or "ו" at its start (שעדיף, ולא, שעל), or "ה" or "ב" before three letters or more (בלבד, but not בעל). */
-const isFiller = (t: string) => claimStop.has(t) || stopWords.has(t) || ("שו".includes(t[0]!) && t.length > 2 && claimStop.has(t.slice(1))) || ("הב".includes(t[0]!) && t.length > 3 && claimStop.has(t.slice(1)));
+const isFiller = (t: string): boolean => claimStop.has(t) || stopWords.has(t) || ("שו".includes(t[0]!) && t.length > 2 && claimStop.has(t.slice(1))) || ("הב".includes(t[0]!) && t.length > 3 && claimStop.has(t.slice(1)));
 
 /** Each family as its members, each member as its normalised words; `aliasRows` count as families too. */
 const familyIndex: string[][][] = [...wordFamilies, ...aliasRows.map((r) => [...r.from, ...r.to])].map((row) => row.map((m) => normalize(m).split(" ")));
 
-const sameWord = (a: string, b: string) => forms(a).some((f) => forms(b).includes(f));
+const sameWord = (a: string, b: string): boolean => forms(a).some((f) => forms(b).includes(f));
 
 /** What must be found for one idea of the claim: any one of these members, each a list of words next to each other. */
 type Concept = string[][];
@@ -938,9 +938,9 @@ export function claimHits(index: SearchEntry[], texts: SearchTexts | null | unde
   const { concepts, numbers } = claimConcepts(q);
   if (concepts.length === 0) return [];
   const docs = texts ? textDocs(texts) : null;
-  const inTitle = (e: SearchEntry, c: Concept) => c.some((m) => memberInTitle(e.norm, entryTokens(e).forms, m));
-  const inAlt = (e: SearchEntry, c: Concept) => Boolean(e.alt) && c.some((m) => memberIn(wordsOf(e.alt!), altForms(e), m));
-  const inText = (e: SearchEntry, c: Concept) => {
+  const inTitle = (e: SearchEntry, c: Concept): boolean => c.some((m) => memberInTitle(e.norm, entryTokens(e).forms, m));
+  const inAlt = (e: SearchEntry, c: Concept): boolean => Boolean(e.alt) && c.some((m) => memberIn(wordsOf(e.alt!), altForms(e), m));
+  const inText = (e: SearchEntry, c: Concept): boolean => {
     const d = docs?.get(e.key ?? "");
     return !!d && c.some((m) => memberIn(d.tokens, d.forms, m));
   };
@@ -953,7 +953,7 @@ export function claimHits(index: SearchEntry[], texts: SearchTexts | null | unde
   const total = idf.reduce((x, y) => x + y, 0);
   if (total === 0) return [];
   // a share of the claim's weight, or less when no rule holds that much (a word of the claim the rules never use must not empty the list)
-  const shareOf = (row: number[]) => row.reduce((sum, w, i) => sum + (w > 0 ? idf[i]! : 0), 0) / total;
+  const shareOf = (row: number[]): number => row.reduce((sum, w, i) => sum + (w > 0 ? idf[i]! : 0), 0) / total;
   // a long sentence says more than any one rule answers, so the bar is lower the more ideas it holds
   const floor = Math.min(concepts.length >= 5 ? 0.3 : 0.5, Math.max(...matrix.map(shareOf)) * 0.8);
   const out: SearchHit[] = [];

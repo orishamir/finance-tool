@@ -233,7 +233,7 @@ export function groupCustody(c: Custody | undefined, v: GroupPriceValue, run: La
   if (v.exempt) return { rate: 0, everyMonths: c?.everyMonths ?? 3 };
   if (v.discount_pct !== undefined) return c ? { ...c, rate: c.rate * (1 - fractionOf(v.discount_pct)) } : undefined;
   const every = v.per ? (v.per === "trade" ? (c?.everyMonths ?? 3) : MONTHS[v.per]) : (c?.everyMonths ?? 3);
-  const perMonth = (b: number | undefined) => (b === undefined || !c ? undefined : (b / c.everyMonths) * every);
+  const perMonth = (b: number | undefined): number | undefined => (b === undefined || !c ? undefined : (b / c.everyMonths) * every);
   const min = v.min !== undefined ? inShekels(v.min, v.currency, run) : perMonth(c?.min);
   const max = v.max !== undefined ? inShekels(v.max, v.currency, run) : perMonth(c?.max);
   return { rate: v.rate_pct === undefined ? 0 : fractionOf(v.rate_pct), everyMonths: every, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
@@ -262,7 +262,7 @@ export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff,
   const side = run.instrumentClass === "foreign_securities" ? "abroad" : "israel";
   const out: Part[] = [];
   const adopted = g?.adopted ?? [];
-  const add = (fee: Part["fee"], at: (typeof values)[GroupFee]) => {
+  const add = (fee: Part["fee"], at: (typeof values)[GroupFee]): void => {
     if (!at || !(at.price.names_fund || adopted.includes(at.price.fee))) return;
     out.push({ fee, value: at.value, side: at.value.side, end: Math.min(at.value.for_months ?? Infinity, stayMonths ?? Infinity) });
   };
@@ -322,7 +322,7 @@ export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTarif
   const custody = (): Custody => {
     const every = base.custody?.everyMonths ?? list.custody?.everyMonths ?? 1;
     // the list's bound is printed for the list's period; per month it is the same in every period (F-14)
-    const fromList = (b: number | undefined) => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
+    const fromList = (b: number | undefined): number | undefined => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
     const keptMin = base.custody?.min ?? fromList(list.custody?.min);
     const keptMax = base.custody?.max ?? fromList(list.custody?.max);
     // typed as a percent a year and shekels a month: a period of `every` months is `every / 12` of the year and `every` months (F-14)

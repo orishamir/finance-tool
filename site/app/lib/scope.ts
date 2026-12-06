@@ -24,7 +24,7 @@ export interface CompanyLink {
 /** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
 export const companyTermsAnchor = "company-terms";
 /** The anchor of one company's group in that section on /documents. */
-export const noPageAnchor = (id: string) => `terms-${id}`;
+export const noPageAnchor = (id: string): string => `terms-${id}`;
 /** The group on /documents for records that are not general and that no company's section lists: the not-rules (a list, a count, a site's terms). */
 export const noCompanyAnchor = "terms-none";
 
@@ -107,7 +107,7 @@ export function isOwnSourceOf(rule: Pick<RuleRecord, "id" | "scope_institutions"
 export function pageView(rule: RuleRecord, page: readonly string[], companies: Record<string, CompanyLink> | undefined): RuleRecord {
   const scoped = pageScope(rule, page);
   if (scoped === rule) return rule;
-  const foreign = (s: { readonly url: string; readonly title: string; readonly title_he?: string }) => {
+  const foreign = (s: { readonly url: string; readonly title: string; readonly title_he?: string }): boolean => {
     const c = sourceCompany(rule, s, companies);
     return !!c && !page.includes(c.id);
   };
@@ -143,7 +143,7 @@ export function sourceCompany(rule: Pick<RuleRecord, "scope_institutions">, sour
  * The order within each part is kept.
  */
 export function sourcesForPage<S extends { readonly url: string; readonly title: string; readonly title_he?: string }>(rule: Pick<RuleRecord, "scope_institutions">, sources: readonly S[], page: readonly string[], companies: Record<string, CompanyLink> | undefined): readonly S[] {
-  const rank = (s: S) => {
+  const rank = (s: S): 0 | 1 | 2 => {
     const c = sourceCompany(rule, s, companies);
     return !c ? 1 : page.includes(c.id) ? 0 : 2;
   };

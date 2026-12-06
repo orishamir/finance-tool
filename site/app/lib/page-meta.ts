@@ -16,7 +16,7 @@ export const SITE_URL = "https://orishamir.github.io/finance-tool/";
 export const PREVIEW_PICTURE = { file: "preview.png", width: 1200, height: 630 } as const;
 
 /** The text a card shows: one run of spaces for any run of white space, and an abbreviation's straight quote from the data as the gershayim. */
-const oneLine = (s: string) => gershayim(s.replace(/\s+/g, " ").trim());
+const oneLine = (s: string): string => gershayim(s.replace(/\s+/g, " ").trim());
 
 /**
  * The page's absolute address: the site's address and the path under the basename, with a last slash, as Pages serves a

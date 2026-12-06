@@ -93,7 +93,7 @@ export function sideOf(run: RunResult, amountNow: number): Side {
 }
 
 /** Whether the run is a real end value: not held back by an open rule (B3), so its tax is counted. */
-export const settled = (r: RunResult) => r.outcome.code === "eligible";
+export const settled = (r: RunResult): boolean => r.outcome.code === "eligible";
 
 // ---------------------------------------------------------------- study fund
 
@@ -201,8 +201,8 @@ export function studyYear(study: Bundle, lockYears: number, c: StudyStoryCase, y
  * pays on the employer's money above the limit (TXH-03, `taxFromSalary`) are paid either way, so neither counts.
  */
 export function waitFigures(at: MoneyStory, lock: MoneyStory): { readonly more: number; readonly saved: number } {
-  const above = (s: MoneyStory) => s.net + s.taxFromSalary - s.own - s.extra;
-  const atWithdrawal = (s: MoneyStory) => s.tax - s.taxFromSalary;
+  const above = (s: MoneyStory): number => s.net + s.taxFromSalary - s.own - s.extra;
+  const atWithdrawal = (s: MoneyStory): number => s.tax - s.taxFromSalary;
   return { more: above(lock) - above(at), saved: atWithdrawal(at) - atWithdrawal(lock) };
 }
 
@@ -229,7 +229,7 @@ export function studyStanding(d: SignatureData, c: StudyStoryCase, years: readon
 }
 
 /** Whether any year from the lock's end has tax: what is above the limit is taxed only where it earned more than prices rose or was the employer's (F-46, F-52). */
-export const taxedAfterLock = (years: readonly StudyYear[], lockYears: number) => years.some((y, i) => i + 1 >= lockYears && (y.slice?.tax ?? 0) > 1);
+export const taxedAfterLock = (years: readonly StudyYear[], lockYears: number): boolean => years.some((y, i) => i + 1 >= lockYears && (y.slice?.tax ?? 0) > 1);
 
 export interface StudyRange {
   /** What is left at the dearest and the cheapest fee reported on the index (rule 3), everything else the same. */
@@ -247,11 +247,11 @@ export function studyRange(d: SignatureData, c: StudyStoryCase, year: number): S
   const lockYears = factNumber(d, "lockYears");
   const low = d.facts.rangeMin?.value;
   const high = d.facts.rangeMax?.value;
-  const netAt = (fee: unknown) => (study && lockYears !== null && typeof fee === "number" ? (studyYear(study, lockYears, c, year, fee).slice?.net ?? null) : null);
+  const netAt = (fee: unknown): number | null => (study && lockYears !== null && typeof fee === "number" ? (studyYear(study, lockYears, c, year, fee).slice?.net ?? null) : null);
   const [dear, cheap] = [netAt(high), netAt(low)];
   const fund = dear !== null && cheap !== null ? { low: Math.min(dear, cheap), high: Math.max(dear, cheap) } : null;
   if (c.employment !== "self-employed") return { fund, account: null };
-  const accountRun = (key: string) => {
+  const accountRun = (key: string): RunResult | null => {
     const b = d.bundles[key];
     const run = b ? runWith(b, { amount_now: 0, monthly_deposit: c.ownMonthly, "A-01": c.returnPct }, year * 12, { profile: { annualIncome: 12 * c.income } }) : null;
     return run && settled(run) ? run : null;

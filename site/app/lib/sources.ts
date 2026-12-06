@@ -54,7 +54,7 @@ export const SOURCE_AGE_WARNING_MONTHS = 6;
 
 /** Preference order, strongest first. */
 const rank: Record<string, number> = { research: 0, primary: 0, institution: 1, secondary: 2 };
-const rankOf = (s: string) => rank[s] ?? 9;
+const rankOf = (s: string): number => rank[s] ?? 9;
 
 type FigureValue = { readonly source: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked: string };
 
@@ -119,7 +119,7 @@ export interface CitedPlace {
 }
 
 /** One term of a text directive, percent-encoded with "-", "," and "&" escaped too (the spec's term syntax). */
-const fragmentTerm = (s: string) => encodeURIComponent(s).replace(/-/g, "%2D");
+const fragmentTerm = (s: string): string => encodeURIComponent(s).replace(/-/g, "%2D");
 
 /** `text=[prefix-,]start[,end][,-suffix]`. */
 export function textDirective(f: TextFragment): string {
@@ -177,7 +177,7 @@ export function sourceLabel2(source: RuleSource): SourceNames {
 }
 
 /** Maya's page of a fund listed in Israel. An ETF sits under the same address as any other fund; "etfs" does not exist there (47 of 47 checked). */
-export const mayaFundHref = (number: string) => `https://maya.tase.co.il/he/funds/mutual-funds/${number}`;
+export const mayaFundHref = (number: string): string => `https://maya.tase.co.il/he/funds/mutual-funds/${number}`;
 
 /**
  * A title as the reader sees it, without the rule codes a record's working title may carry in brackets ("אינטראקטיב ישראל: בורסה

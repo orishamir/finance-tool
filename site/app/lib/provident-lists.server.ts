@@ -67,10 +67,10 @@ export function providentPick(
   if (named) return { id: named.snap.id, count: lists.length };
   const min = minDiscountMonths(allRules);
   const priced = lists.map((l) => ({ id: l.snap.id, b: pricedLine(l.lines.balance, min), d: pricedLine(l.lines.deposit, min) }));
-  const at = (p: ReturnType<typeof pricedLine>, m: number) => (m <= p.months ? p.rate : p.after);
+  const at = (p: ReturnType<typeof pricedLine>, m: number): number => (m <= p.months ? p.rate : p.after);
   // the prices are steps: comparing at month 1 and the month after each discount ends compares them in every month
   const months = [...new Set([1, ...priced.flatMap((p) => [p.b.months + 1, p.d.months + 1])])];
-  const noHigher = (a: (typeof priced)[number], b: (typeof priced)[number]) => months.every((m) => at(a.b, m) <= at(b.b, m) && at(a.d, m) <= at(b.d, m));
+  const noHigher = (a: (typeof priced)[number], b: (typeof priced)[number]): boolean => months.every((m) => at(a.b, m) <= at(b.b, m) && at(a.d, m) <= at(b.d, m));
   const best = priced.filter((a) => priced.every((b) => noHigher(a, b)));
   if (best.length === 0) return null;
   return { id: best[0]!.id, count: lists.length, ...(best.length > 1 ? { tied: best.map((b) => b.id) } : {}) };
@@ -100,7 +100,7 @@ export function providentTerms(
   const balance = line("balance");
   const deposit = line("deposit");
   const direct = line("direct_expenses");
-  const pct = (v: ValueObject) => (v.value as number) / 100;
+  const pct = (v: ValueObject): number => (v.value as number) / 100;
   // D31: a list fee is that company's own; the guide's terms block names the company whose list the example reads
   const own = (v: ValueObject): SiteValue => (snap ? ownBy({ ...v }, shortName(snap.id, snap.provider.name_he)) : ({ ...v }));
   if (balance && deposit) {

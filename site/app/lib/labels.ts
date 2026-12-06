@@ -292,7 +292,7 @@ export function label(id: Exclude<ChipLabelId, ListingLabelId | "hedged-into">, 
   if (def.ofRows) throw new Error(`label ${id} speaks of the rows of F-107 (b) its case reads: it is made with them (rowsLabel)`);
   if (id === "index-version-read") throw new Error("label index-version-read says a version read from a fund's printed returns: it is made with the reading (versionReadLabel)");
   const words = c.labels[id] as { readonly text: string | ((ccy: string) => string); readonly explain: string | ((ccy: string) => string) };
-  const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
+  const say = (w: string | ((ccy: string) => string)): string => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
@@ -544,7 +544,7 @@ export const DIVIDEND_TAX_COUNTS = {
 export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Label[] {
   const [first, ...rest] = lists;
   if (!first || rest.length === 0) return [];
-  const same = (a: Label, b: Label) => a.id === b.id && a.text === b.text && a.explain === b.explain;
+  const same = (a: Label, b: Label): boolean => a.id === b.id && a.text === b.text && a.explain === b.explain;
   return first.filter((l) => Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id) && isChip(l) && rest.every((ls) => ls.some((x) => same(x, l))));
 }
 

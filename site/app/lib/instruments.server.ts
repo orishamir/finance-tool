@@ -142,7 +142,7 @@ export interface InstrumentSources {
 /** `feeLabels`: a figure's own label, by its key in `feeValues`, where the terms table's word for the key does not say which figure it is. */
 export type InstrumentResult = { readonly terms: InstrumentTerms; readonly feeValues: Record<string, SiteValue>; readonly feeLabels: Record<string, string> } | { readonly missing: string[] };
 
-const pct = (v: ValueObject) => (v.value as number) / 100;
+const pct = (v: ValueObject): number => (v.value as number) / 100;
 const isNum = (v: ValueObject | null | undefined): v is ValueObject => !!v && typeof v.value === "number" && Number.isFinite(v.value);
 const monthsOf = { month: 1, quarter: 3, year: 12 } as const;
 
@@ -336,9 +336,9 @@ const securityTypesOf: Record<string, string[]> = {
  */
 function listLines(snap: FeesSnapshot, wrapperId: string, base: FeeLine["base"]): FeeLine[] {
   const types = securityTypesOf[wrapperId] ?? [];
-  const rank = (l: FeeLine) => (l.channel === null || l.channel === "direct" ? 0 : 1);
+  const rank = (l: FeeLine): 0 | 1 => (l.channel === null || l.channel === "direct" ? 0 : 1);
   // a line that excludes the product's own security type (a bank's custody line leaves out makam, BRK-17) does not apply to it
-  const excluded = (l: FeeLine) => (l.excludes ?? []).some((x) => types.includes(x));
+  const excluded = (l: FeeLine): boolean => (l.excludes ?? []).some((x) => types.includes(x));
   const lines = snap.lines.filter((l) => l.level === "list" && l.base === base && l.band !== STANDING_ORDER_BAND && l.band !== REDEMPTION_BAND && (l.applies_to.includes(wrapperId) || l.applies_to.includes("all") || l.applies_to.some((a) => types.includes(a))) && !excluded(l)).toSorted((a, b) => rank(a) - rank(b));
   // a bond's own line wins over a line for shares and bonds, as in the engine's tariff step (F-63, `lineClasses`): Psagot prints one
   const own = wrapperId === "government-bond" ? lines.filter((l) => l.applies_to.includes("tase_bonds")) : [];
@@ -419,7 +419,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
   if (kind !== "money-market-renewable") {
     const drag: Draft<NonNullable<Fund["drag"]>> = {};
     const notCollected: string[] = [];
-    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersionNotSaid">, label: string) => {
+    const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersionNotSaid">, label: string): undefined => {
       const v = rec.fees[field];
       if (!v || v.value === null) {
         // a fee the record could not collect runs as 0; the terms block shows the manager's and the trustee's, which every fund charges,
@@ -551,7 +551,7 @@ function buildTariff(
   // makam and a government bond are securities held in the securities account (D6): the account's custody line for their class
   // and its monthly fee apply to them too (F-14, F-17); a bank's custody on makam is barred in the run itself (BRK-17)
   const wants = family === "makam" || family === "bond" ? ["trade", "custody", "fixed_period"] : ["trade", "custody", "fx", "fixed_period"];
-  const nis = (v: ValueObject | null) => (isNum(v) && (v.unit === "nis_per_trade" || v.unit === "nis" || v.unit === "nis_per_month") ? (v.value as number) : undefined);
+  const nis = (v: ValueObject | null): number | undefined => (isNum(v) && (v.unit === "nis_per_trade" || v.unit === "nis" || v.unit === "nis_per_month") ? (v.value as number) : undefined);
 
   const trade = wants.includes("trade") ? listLines(snap, wrapperId, "trade") : [];
   if (trade.length > 0) {
@@ -614,7 +614,7 @@ function buildTariff(
     if (isNum(line.rate) && unitOk && every) {
       const c: Draft<NonNullable<Tariff["custody"]>> = { rate: pct(line.rate), everyMonths: every };
       // F-14: a bound printed per month is per charging period here, so a yearly line with a monthly minimum charges twelve of them.
-      const perPeriod = (b: typeof line.min) => (b?.unit === "nis_per_month" ? every : 1);
+      const perPeriod = (b: typeof line.min): 1 | 3 | 12 => (b?.unit === "nis_per_month" ? every : 1);
       const min = nis(line.min);
       const max = nis(line.max);
       if (min !== undefined) c.min = min * perPeriod(line.min);

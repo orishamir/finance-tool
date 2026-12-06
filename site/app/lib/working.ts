@@ -40,7 +40,7 @@ export function receiptLines(working: Exclude<Working, FormulaWorking>, inputs: 
   }
 }
 
-const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
+const isLetter = (c: string | undefined): boolean => !!c && /[A-Za-z]/.test(c);
 
 /**
  * Where each of `symbols` stands in a line of TeX, left to right: the longest that starts at a place, and only as a whole symbol, so `C` is

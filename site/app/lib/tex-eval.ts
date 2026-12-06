@@ -46,14 +46,14 @@ export function evalTex(line: string): number {
   const at = line.indexOf("=");
   const ts = tokens(at < 0 ? line : line.slice(at + 1));
   let i = 0;
-  const peek = () => ts[i];
-  const isOp = (v: string) => {
+  const peek = (): Token | undefined => ts[i];
+  const isOp = (v: string): boolean => {
     const t = peek();
     return t?.kind === "op" && t.value === v;
   };
   /** The operator at the place, taken. */
   const op = (): string => String(ts[i++]?.value);
-  const take = (v: string) => {
+  const take = (v: string): void => {
     if (!isOp(v)) throw new Error(`tex-eval: expected "${v}" at token ${i} of ${line}`);
     i++;
   };

@@ -102,7 +102,7 @@ const movesAcross = (f: FundWay): boolean => {
 };
 
 /** The pair in the receipt's name in a difference's inputs: the receipt's words for it (`invest.shownPair`) and its fund. */
-export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
+export const pickKeyOf = (chosen: boolean, fundName: string): string => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
 
 /** A fund of the other kind against the pair in the receipt, over the dollar's range (F-94): each end's difference, and the two figures its sheet opens. */
 export interface Cross {
@@ -121,10 +121,10 @@ export function crossOf(a: { readonly bundle: IndicesBundle; readonly index: Ind
   const range = a.bundle.dollarRange;
   if (!range) return null;
   const bound = { lo: dollarBound(a.bundle, "lo"), hi: dollarBound(a.bundle, "hi") };
-  const at = (f: { readonly id: string; readonly name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
+  const at = (f: { readonly id: string; readonly name: string }, end: "lo" | "hi"): SiteValue | null => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
   const pLo = at({ id: a.pick.fund, name: a.pickName }, "lo"), pHi = at({ id: a.pick.fund, name: a.pickName }, "hi");
   if (!pLo || !pHi) return null;
-  const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
+  const gap = (v: SiteValue, name: string, p: SiteValue): SiteValue => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
   return (f) => {
     const lo = at(f, "lo"), hi = at(f, "hi");
     return lo && hi ? { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) } : null;

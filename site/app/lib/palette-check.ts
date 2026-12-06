@@ -22,7 +22,7 @@ export function resolveOklch(vars: Record<string, string>, name: string, depth =
   return o ? [Number(o[1]), Number(o[2]), Number(o[3])] : null;
 }
 
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
+const clamp = (x: number): number => Math.min(1, Math.max(0, x));
 const fromLch = ([L, C, h]: [number, number, number]): Lab => [L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)];
 /** OKLab to linear sRGB, clamped into the screen's gamut. */
 function toLinear([L, a, b]: Lab): Lab {
@@ -49,7 +49,7 @@ function seenBy(c: [number, number, number], kind: "protan" | "deutan"): Lab {
   const x = toLinear(fromLch(c));
   return toLab(MACHADO[kind].map((row) => clamp(row[0] * x[0] + row[1] * x[1] + row[2] * x[2])) as Lab);
 }
-const dist = (p: Lab, q: Lab) => 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const dist = (p: Lab, q: Lab): number => 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 
 /** ΔE of two oklch colours under normal vision, and the smaller of protan and deutan. */
 export function deltaE(a: [number, number, number], b: [number, number, number]): { readonly normal: number; readonly colourBlind: number } {

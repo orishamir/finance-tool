@@ -126,7 +126,7 @@ function fixedParts(l: SnapLine): readonly RatePart[] | null {
 const PARTS: Record<string, (l: SnapLine) => readonly RatePart[] | null> = { trade: tradeParts, custody: custodyParts, fx: fxParts, fixed_period: fixedParts };
 
 /** A standing order's line, or a recurring plan's conversion line: what a monthly buy is priced on where the house prints one. */
-const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
+const isStanding = (l: SnapLine): boolean => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
 
 /**
  * The rate of one line of the account's cost, as the price list prints it, from the lines the run priced; null where it cannot be said

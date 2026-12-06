@@ -111,7 +111,7 @@ function planChanges(bundle: IndicesBundle, a: ChangesAsk): PlanChanges | null {
   const pair = { bundle, index: a.index, fundId: a.fund, providerId: a.house };
   const base = pairCosts({ ...pair, plan: a.plan })?.left ?? null;
   if (!base) return null;
-  const left = (p: WorkbenchInputs) => pairLeft({ ...pair, plan: p });
+  const left = (p: WorkbenchInputs): number | null => pairLeft({ ...pair, plan: p });
   const lines = CHANGED.map(({ id, key, scale }) => {
     const tos = a.shares.map((sh) => changedByShare(a.plan[key] * scale, sh / 100, id === "years"));
     return { id, key, scale, tos, ys: [...sweep(left, a.plan, key, tos, scale)] };
@@ -155,7 +155,7 @@ export const mapCache = () => surfaces.size();
  *  the reach of the plan's sliders (P-05). */
 function mapInputs(bundle: IndicesBundle, a: MapAsk) {
   // the reach is P-05's: with no slider range there is no axis to draw, and a map on 0 would be points at NaN, so the work fails, naming it
-  const reach = (key: string) => {
+  const reach = (key: string): number => {
     const max = p05Range(bundle.p05, "sliders", key)?.max;
     if (!(typeof max === "number" && max > 0)) throw new Error(`F-131: P-05 has no slider range for ${key}, so the account map has no reach`);
     return max;

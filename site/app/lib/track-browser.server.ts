@@ -48,7 +48,7 @@ export function buildTrackBrowser(companyId?: string): TbData {
   const wrappers = loadWrappers();
 
   const companyIds: string[] = [];
-  const own = (x: (typeof cma.tracks)[number]) => (companyId === undefined || companyId === "") || x.companyId === companyId;
+  const own = (x: (typeof cma.tracks)[number]): boolean => (companyId === undefined || companyId === "") || x.companyId === companyId;
   // a self-directed (IRA) fund is a product of its own, with its own guide and cap (lib/self-directed.ts), on the tracks page and on a
   // company's page alike: its regulator type's list, range and count leave it out (method F-100)
   const selfDirected = (id: string): boolean => (SELF_DIRECTED_PRODUCTS as readonly string[]).includes(id);
@@ -117,7 +117,7 @@ function withoutAbout(v: SiteValue): SiteValue {
 /** Every rule id any value of the products' templates names: the sheets open on them, so the page's loader ships these rules. */
 export function templateRuleIds(data: TbData): ReadonlySet<string> {
   const out = new Set<string>();
-  const walk = (x: unknown) => {
+  const walk = (x: unknown): void => {
     if (Array.isArray(x)) for (const v of x) walk(v);
     else if (x && typeof x === "object") {
       for (const [k, v] of Object.entries(x)) {

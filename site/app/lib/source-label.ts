@@ -40,7 +40,7 @@ export interface SourceLabel {
   readonly english: string | null;
 }
 
-const iso = (s: string) => `\u2066${s}\u2069`;
+const iso = (s: string): string => `\u2066${s}\u2069`;
 /**
  * A Hebrew title's Maya citation in Hebrew, its number isolated: "(Maya filing 1725200, PDF)" read "(1725200, PDF), עמ' 1" and
  * "Maya filing)" in two places of a fund's fee sheet. The data keeps its working words; only the line on screen changes.

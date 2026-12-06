@@ -70,11 +70,11 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
   const companies: Omit<FocusCompany, "short">[] = [];
   const figures: FocusFigures = {};
   const accounts: Record<string, AccountParts> = {};
-  const account = (id: string, t: TariffCardData | null | undefined, house: string | null) => {
+  const account = (id: string, t: TariffCardData | null | undefined, house: string | null): void => {
     const parts = partsOf(t, house);
     if (parts) accounts[id] = parts;
   };
-  const termsOf = (pageId: string) => companyTermGroups(registryIdsOfPage(pageId), rules, topicName).reduce((n, g) => n + g.ids.length, 0);
+  const termsOf = (pageId: string): number => companyTermGroups(registryIdsOfPage(pageId), rules, topicName).reduce((n, g) => n + g.ids.length, 0);
   const take = (id: string, list: readonly Built[]): FocusProduct[] => {
     for (const x of list) {
       if (!kinds.has(x.kind.id)) kinds.set(x.kind.id, x.kind);
@@ -143,7 +143,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
 
   // the kinds in the page's order: by type, then the designer's order inside each; each company's products in that order
   const typeRank = { savings: 0, funds: 1, trade: 2, bank: 3 } as const;
-  const rank = (k: FocusProductKind) => {
+  const rank = (k: FocusProductKind): number => {
     if (k.type === "savings") return savingsOrder.indexOf(k.id) + 1 || 99;
     if (k.type === "funds") return fundOrder.indexOf(k.id.replace("funds-", "") as (typeof fundOrder)[number]) + 1 || 99;
     if (k.type === "bank") return bankProducts.findIndex((p) => p.id === k.id) + 1 || 99;

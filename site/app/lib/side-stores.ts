@@ -45,18 +45,18 @@ export interface SideCounts {
 }
 
 export const noSideCounts = (): SideCounts => ({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
-const countRates = (r: OwnRates) => Object.values(r).reduce((n, w) => n + Object.keys(w).length, 0);
+const countRates = (r: OwnRates): number => Object.values(r).reduce((n, w) => n + Object.keys(w).length, 0);
 
 export function sideCounts(s: SideStores): SideCounts {
   return { offers: s.offers.length, variants: Object.keys(s.variantAssumptions).length, ticks: Object.values(s.playbookTicks).reduce((n, ids) => n + ids.length, 0), ownRates: countRates(s.ownRates), deals: s.deals.length };
 }
 
-export const sideTotal = (s: SideStores) => {
+export const sideTotal = (s: SideStores): number => {
   const c = sideCounts(s);
   return c.offers + c.variants + c.ticks + c.ownRates + c.deals;
 };
 
-export const sideIsEmpty = (s: SideStores) => sideTotal(s) === 0;
+export const sideIsEmpty = (s: SideStores): boolean => sideTotal(s) === 0;
 
 export interface SideProblem {
   /** Which side store and which item, for the message. */

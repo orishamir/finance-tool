@@ -23,7 +23,7 @@ export function normalizeMap(raw: string): Normalized {
   const out: string[] = [];
   const map: number[] = [];
   let space = false;
-  const push = (c: string, i: number) => {
+  const push = (c: string, i: number): void => {
     for (const ch of c) {
       out.push(ch);
       map.push(i);

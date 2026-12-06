@@ -277,9 +277,9 @@ const keyOf = (x: TbTrack, id: SortId): number | null => {
  */
 export function sortTracks(list: readonly TbTrack[], s: SortState, by: GroupBy): TbTrack[] {
   const d = s.dir * SORTS[s.id].natural;
-  const tie = (a: TbTrack, b: TbTrack) => (numberOf(a.fee) ?? 1e9) - (numberOf(b.fee) ?? 1e9) || heCollator.compare(a.companyName, b.companyName) || heCollator.compare(a.short, b.short) || a.id - b.id;
+  const tie = (a: TbTrack, b: TbTrack): number => (numberOf(a.fee) ?? 1e9) - (numberOf(b.fee) ?? 1e9) || heCollator.compare(a.companyName, b.companyName) || heCollator.compare(a.short, b.short) || a.id - b.id;
   if (s.id === "name") {
-    const label = (x: TbTrack) => (by === "company" ? x.short : x.companyName);
+    const label = (x: TbTrack): string => (by === "company" ? x.short : x.companyName);
     return [...list].toSorted((a, b) => d * heCollator.compare(label(a), label(b)) || tie(a, b));
   }
   return [...list].toSorted((a, b) => {
@@ -354,7 +354,7 @@ export function feeRangeOf(list: readonly TbTrack[], today: string, about: { rea
   const range = groupFeeRange(list.map((x) => numberOf(x.fee)));
   if (!range) return null;
   const inputs = Object.fromEntries(list.filter((x) => numberOf(x.fee) !== null).map((x) => [`${x.companyName}: ${x.fullName} (${x.id})`, x.fee]));
-  const make = (value: number, header: string) => computed(value, "pct_per_year", "F-100", inputs, { today, about: header });
+  const make = (value: number, header: string): SiteValue => computed(value, "pct_per_year", "F-100", inputs, { today, about: header });
   return { low: make(range.low, about.low), high: make(range.high, about.high) };
 }
 

@@ -7,7 +7,7 @@ import { readTextCached } from "./read-cache.server";
 /** Read from the raw text, so a record that fails its schema still counts; empty when no record carries a date. */
 export function newestChecked(dir: string): string {
   let best = "";
-  const walk = (d: string) => {
+  const walk = (d: string): void => {
     for (const entry of readdirSync(d, { withFileTypes: true })) {
       const path = join(d, entry.name);
       if (entry.isDirectory()) walk(path);

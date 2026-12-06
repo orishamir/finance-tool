@@ -97,7 +97,7 @@ export interface Group {
   readonly ids: string[];
 }
 
-const byScore = (a: LightRule, b: LightRule) => b.score - a.score || a.id.localeCompare(b.id, "en", { numeric: true });
+const byScore = (a: LightRule, b: LightRule): number => b.score - a.score || a.id.localeCompare(b.id, "en", { numeric: true });
 
 /** One question's rules by the rule-base file they come from, the files in `fileRank` order and the rules by score. */
 export function shelfGroups(rules: readonly LightRule[], shelf: ShelfId): readonly Group[] {

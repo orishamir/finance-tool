@@ -5,7 +5,7 @@
 // none is left at either end or twice in a row. Nothing else in the name is cut.
 
 /** Quotes as the records write them and as the page writes them (gershayim): one character for the match. */
-const sameQuotes = (s: string) => s.replace(/["״]/g, '"');
+const sameQuotes = (s: string): string => s.replace(/["״]/g, '"');
 const wordChar = /[\p{L}\p{N}]/u;
 /** A dash, a middle dot or a comma between parts of a name, with the spaces around it. */
 const SEP = "\\s*[-–—·,]\\s*";

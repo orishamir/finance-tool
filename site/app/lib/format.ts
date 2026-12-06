@@ -37,7 +37,7 @@ const percentPrinted = numberFormat({ style: "percent", maximumFractionDigits: 6
 /** An ECB reference rate, to the four decimals the ECB publishes it with. */
 const ecbRate = numberFormat({ maximumFractionDigits: 4 });
 const compactNumber = numberFormat({ maximumFractionDigits: 1 });
-const compactFormat = (v: number) => withMinus(compactNumber.format(v));
+const compactFormat = (v: number): string => withMinus(compactNumber.format(v));
 const date = new Intl.DateTimeFormat(he, { day: "2-digit", month: "2-digit", year: "numeric" });
 const period = new Intl.DateTimeFormat(he, { month: "long", year: "numeric" });
 const monthAlone = new Intl.DateTimeFormat(he, { month: "long" });
@@ -47,12 +47,12 @@ const monthAlone = new Intl.DateTimeFormat(he, { month: "long" });
  * spreadsheet they travel as invisible characters; the number is isolated by its own element on the page
  * (`<bdi dir="ltr">`, `unicode-bidi: isolate`), so the right-to-left mark is dropped and the space is an ordinary one (the left-to-right mark before a minus sign stays).
  */
-const plainMarks = (text: string) => text.replace(/\u200f/g, "").replace(/[\u00a0\u202f]/g, " ");
+const plainMarks = (text: string): string => text.replace(/\u200f/g, "").replace(/[\u00a0\u202f]/g, " ");
 
 // a straight quote between two Hebrew letters is a gershayim ("ת"א"): drawn as one, a fund's name quoted in a title keeps its own quotes
 export const GERSHAYIM = /(?<=[\u05d0-\u05ea])"(?=[\u05d0-\u05ea])/g;
 /** An abbreviation's straight quote written as the gershayim (docs/copy.md 10.4): the data spells ני"ע, the page shows ני״ע. */
-export const gershayim = (text: string) => text.replace(GERSHAYIM, "\u05f4");
+export const gershayim = (text: string): string => text.replace(GERSHAYIM, "\u05f4");
 
 /** A scale mark's number and word: from a billion in billions, the word a figure's short form uses (`nisBillions`), so an axis and the figure above it read in one form. */
 function compactNisParts(v: number): { readonly num: string; readonly word: string | null } {
@@ -68,7 +68,7 @@ function compactNisParts(v: number): { readonly num: string; readonly word: stri
  * one with two read as different precisions.
  */
 const billions = numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nisBillions = (v: number) => `${withMinus(billions.format(v / 1e9))} ${numbers.billion} ₪`;
+const nisBillions = (v: number): string => `${withMinus(billions.format(v / 1e9))} ${numbers.billion} ₪`;
 /** Millions or billions to one decimal, a trailing zero dropped (`fmt.countInMillions`, `fmt.nisMillionsInBillions`). */
 const oneDecimal = numberFormat({ maximumFractionDigits: 1 });
 
@@ -521,8 +521,8 @@ export function groupTyped(raw: string, before: string): string {
   if (!/^[\d,\s]*$/.test(raw)) return raw;
   const digits = raw.replace(/\D/g, "");
   if (digits === "") return raw.trim() === "" ? "" : raw;
-  const regroup = (text: string) => formatTyped(Number(text.replace(/\D/g, "")));
-  const commas = (text: string) => text.split(",").length - 1;
+  const regroup = (text: string): string => formatTyped(Number(text.replace(/\D/g, "")));
+  const commas = (text: string): number => text.split(",").length - 1;
   // the box held its own grouping (or nothing), and no comma came in: the commas in `raw` are the box's
   const boxs = before.trim() === "" || (/^[\d,]+$/.test(before) && before === regroup(before));
   if (boxs && commas(raw) <= commas(before)) return regroup(raw);

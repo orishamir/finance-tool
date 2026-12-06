@@ -119,12 +119,12 @@ export function rowsAt(g: Grid, pos: Pos): Row[] {
  */
 export function laneCases(g: Grid): Record<Lane, Row[][]> {
   const seen: Record<Lane, Map<string, Row[]>> = { account: new Map(), kind: new Map(), fund: new Map() };
-  const add = (lane: Lane, rows: Row[]) => {
+  const add = (lane: Lane, rows: Row[]): void => {
     if (!rows.length) return;
     const sig = rows.map((r) => `${r.key}:${String(r.d == null ? r.why : "p")}:${r.hedged ? 1 : 0}:${r.lane === "kind" ? r.to.f : ""}`).join(",");
     if (!seen[lane].has(sig)) seen[lane].set(sig, rows);
   };
-  const anyAt = (pick: (a: string) => number | null) => {
+  const anyAt = (pick: (a: string) => number | null): number | null => {
     for (const a of g.accounts) {
       const v = pick(a);
       if (v != null) return v;
@@ -272,7 +272,7 @@ export function unitOf(rows: readonly Row[]): number {
  * it (and rank) are ordered by value and the middle one is taken. Null when nothing is priced.
  */
 export function middleStart(g: Grid, order: readonly string[] = ["il-etf", "tase-foreign", "il-tracking", "abroad"]): Pos | null {
-  const median = (xs: number[]) => [...xs].toSorted((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
+  const median = (xs: number[]): number => [...xs].toSorted((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
   const pricedBy = (f: StairFund) => g.accounts.flatMap((a) => { const c = g.cell(a, f.id); return c ? [{ a, v: c.v }] : []; });
   for (const kind of order) {
     const funds = fundsOfKind(g, kind).filter((f) => !f.hedged && pricedBy(f).length > 0);

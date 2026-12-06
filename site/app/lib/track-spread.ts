@@ -98,7 +98,7 @@ export function spreadView(product: SpreadProductData, name: SpreadName, today: 
   // the spread's ends are places in `tracks`, the list it was computed over
   if (!low || !high) throw new Error("track-spread: the spread names a track outside the list it was computed over");
   const companies = new Set(tracks.map((t) => t.company)).size;
-  const end = (t: SpreadTrack) => computed(t.value, "pct", "F-135", { share: t.share }, { today });
+  const end = (t: SpreadTrack): SiteValue => computed(t.value, "pct", "F-135", { share: t.share }, { today });
   return {
     tracks,
     low,

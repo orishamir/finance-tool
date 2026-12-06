@@ -133,7 +133,7 @@ export function commonAccountRate(banks: readonly AccountBank[], _rules: Record<
   if (!result) return null;
   const inputs = Object.fromEntries(banks.map((b) => [b.name, b.rate]));
   // the rate and the counts are a tally of the banks' printed rates (F-85): no rule sets them, so they list none; each bank's rate opens its own
-  const make = (value: number, unit: SiteValue["unit"], about: string) => computed(value, unit, "F-85", inputs, { today, about });
+  const make = (value: number, unit: SiteValue["unit"], about: string): SiteValue => computed(value, unit, "F-85", inputs, { today, about });
   const same = banks.filter((b) => Math.abs(Number(b.rate.value) - result.rate) < 1e-9);
   const ceilings = same.map((b) => b.ceiling);
   const ceiling =
@@ -160,7 +160,7 @@ export function depositRange(banks: readonly AccountBank[], today: string): Depo
   const result = rateRange(banks.map((b) => Number(b.rate.value)));
   if (!result) return null;
   const inputs = Object.fromEntries(banks.map((b) => [b.name, b.rate]));
-  const make = (value: number, unit: SiteValue["unit"], about: string) => computed(value, unit, "F-86", inputs, { today, about });
+  const make = (value: number, unit: SiteValue["unit"], about: string): SiteValue => computed(value, unit, "F-86", inputs, { today, about });
   return {
     lo: make(result.lo, "pct_per_year", guideSignature.deposit.about.rangeLo),
     hi: make(result.hi, "pct_per_year", guideSignature.deposit.about.rangeHi),

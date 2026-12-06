@@ -19,7 +19,7 @@ export type GuideGroup = { readonly id: GuideGroupId; readonly kind: "cards"; re
 
 /** The well-known indices in the order the founder drew them; an index record not named here follows, in file order. */
 export const indexChipOrder: readonly string[] = ["index-sp500", "index-nasdaq100", "index-msci-world", "index-msci-acwi", "index-ta35", "index-ta90", "index-ta125"];
-const chipRank = (id: string) => (indexChipOrder.includes(id) ? indexChipOrder.indexOf(id) : indexChipOrder.length);
+const chipRank = (id: string): number => (indexChipOrder.includes(id) ? indexChipOrder.indexOf(id) : indexChipOrder.length);
 /** Puts index ids in the list's order; a stable sort keeps file order among the unnamed. */
 export const inIndexChipOrder = <T extends { readonly id: string }>(items: readonly T[]): readonly T[] => [...items].toSorted((a, b) => chipRank(a.id) - chipRank(b.id));
 

@@ -117,7 +117,7 @@ export interface FigureRow {
  * a slot draw it alike.
  */
 export function figureRows(rule: RuleRecord, today: string, year?: number): readonly FigureRow[] {
-  const own = (v: { readonly rule_ids?: readonly string[] | undefined }) => !v.rule_ids?.length || v.rule_ids.includes(rule.id);
+  const own = (v: { readonly rule_ids?: readonly string[] | undefined }): boolean => !v.rule_ids?.length || v.rule_ids.includes(rule.id);
   const as = (v: SiteValue, key: string, taxYear: string | null): SiteValue => {
     const he = rule.figure_names_he?.[key];
     return { ...v, rule_ids: v.rule_ids ?? [rule.id], stale: figureStale(rule, v.update_rule, today), ...(he !== undefined && he !== "" ? { about: taxYear !== null && taxYear !== "" ? `${he} ${taxYear}` : he } : {}) };

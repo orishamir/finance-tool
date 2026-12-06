@@ -88,7 +88,7 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     if (sent.length > KEPT_DATA) sent.shift();
     return { data: n, bundle };
   };
-  const reply = (m: FromWorker) => {
+  const reply = (m: FromWorker): void => {
     const w = waiting.get(m.id);
     if (!w) return;
     clearTimeout(w.timer);
@@ -96,8 +96,8 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     w.reply(m);
   };
   // on the page: after the task that asked, as an answer from the worker comes
-  const here = (i: number, w: Waiting) => setTimeout(() => reply(answerHere(i, w.run)), 0);
-  const send = (i: number, w: Waiting) => {
+  const here = (i: number, w: Waiting): NodeJS.Timeout => setTimeout(() => reply(answerHere(i, w.run)), 0);
+  const send = (i: number, w: Waiting): void => {
     if (!worker) {
       here(i, w);
       return;
@@ -106,7 +106,7 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     w.timer = setTimeout(() => fail(`no answer to a request within ${ANSWER_WITHIN_MS / 1000} s`), ANSWER_WITHIN_MS);
     worker.postMessage({ id: i, ...dataOf(w.bundle), kind: w.kind, ask: w.ask });
   };
-  const fail = (why: string) => {
+  const fail = (why: string): void => {
     worker?.terminate();
     worker = null;
     sent = [];
@@ -179,7 +179,7 @@ const clientOf = (kind: WorkKind): Client =>
 export function channelOf<K extends WorkKind, A extends Asked<K> = Asked<K>>(kind: K) {
   let busy = false;
   let next: Job<K, A> | null = null;
-  const send = (job: Job<K, A>, c: Client) => {
+  const send = (job: Job<K, A>, c: Client): void => {
     busy = true;
     c.post(kind, job.asked, (m) => {
       busy = false;
@@ -191,11 +191,11 @@ export function channelOf<K extends WorkKind, A extends Asked<K> = Asked<K>>(kin
     });
   };
   return {
-    ask(job: Job<K, A>, c: Client) {
+    ask(job: Job<K, A>, c: Client): void {
       if (busy) next = job;
       else send(job, c);
     },
-    drop(job: Job<K, A>) {
+    drop(job: Job<K, A>): void {
       job.live = false;
       if (next === job) next = null;
     },

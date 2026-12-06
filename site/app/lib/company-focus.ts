@@ -109,8 +109,8 @@ export function toggleFromPane(kinds: readonly FocusProductKind[], s: Pick<Focus
   return chooseProduct(kinds, { type: "all", product: null }, id);
 }
 
-const has = (c: FocusCompany, id: string) => c.products.some((p) => p.id === id);
-const hasType = (kinds: readonly FocusProductKind[], c: FocusCompany, type: ProductType) => c.products.some((p) => kinds.find((k) => k.id === p.id)?.type === type);
+const has = (c: FocusCompany, id: string): boolean => c.products.some((p) => p.id === id);
+const hasType = (kinds: readonly FocusProductKind[], c: FocusCompany, type: ProductType): boolean => c.products.some((p) => kinds.find((k) => k.id === p.id)?.type === type);
 
 /** The company offers what the type and product ask for. */
 export function offers(kinds: readonly FocusProductKind[], c: FocusCompany, s: Pick<FocusState, "type" | "product">): boolean {

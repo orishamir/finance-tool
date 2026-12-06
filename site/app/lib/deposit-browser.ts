@@ -116,7 +116,7 @@ export function foldedOffers(offers: readonly DbOffer[], amount: number, show: {
 }
 
 /** Whether a cell or a bar may pick the offer: unlinked and open to every customer (F-108). */
-export const forCell = (o: DbOffer) => o.linkage === "none" && !o.limited;
+export const forCell = (o: DbOffer): boolean => o.linkage === "none" && !o.limited;
 
 /**
  * Why a period's bar has no rate: no offer of the kind is open to everyone at this amount, but some of the other kind is ("רק משתנה"); the
@@ -242,12 +242,12 @@ export interface DbCell {
  * name two offers share kept only one of them: Discount prints "פקדון לשנה" from 250 ₪ three times, apart only in its exit points.
  */
 export function sheetNames(data: DbData): ReadonlyMap<string, string> {
-  const bankName = (id: string) => data.banks.find((b) => b.id === id)?.name ?? id;
+  const bankName = (id: string): string => data.banks.find((b) => b.id === id)?.name ?? id;
   const out = new Map<string, string>();
   const taken = new Map<string, number>();
   for (const o of [...data.offers].toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     const twins = data.offers.filter((x) => x.bank === o.bank && x.name === o.name);
-    const differ = (f: (x: DbOffer) => unknown) => new Set(twins.map((x) => JSON.stringify(f(x)))).size > 1;
+    const differ = (f: (x: DbOffer) => unknown): boolean => new Set(twins.map((x) => JSON.stringify(f(x)))).size > 1;
     const parts = [bankName(o.bank), o.name];
     const min = numberOf(o.amount_range.min);
     if (differ((x) => numberOf(x.amount_range.min)) && min !== null) parts.push(`${t.grid.from}${fmt.nis(min)}`);
@@ -345,10 +345,10 @@ export interface RowSplit {
   readonly break: boolean;
 }
 
-const rowKey = (o: DbOffer) => [o.bank, o.term, o.kind, o.linkage, o.limited, o.labels.map((l) => l.id).join(","), o.anchor ?? "", o.name].join("|");
-const rateOf = (o: DbOffer) => numberOf(o.rate_offered) ?? -Infinity;
-const minOf = (o: DbOffer) => numberOf(o.amount_range.min) ?? Infinity;
-const byId = (a: DbOffer, b: DbOffer) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const rowKey = (o: DbOffer): string => [o.bank, o.term, o.kind, o.linkage, o.limited, o.labels.map((l) => l.id).join(","), o.anchor ?? "", o.name].join("|");
+const rateOf = (o: DbOffer): number => numberOf(o.rate_offered) ?? -Infinity;
+const minOf = (o: DbOffer): number => numberOf(o.amount_range.min) ?? Infinity;
+const byId = (a: DbOffer, b: DbOffer): -1 | 0 | 1 => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** The offers as rows, one per name (`DbRow`); each row's offers by rate from the highest, then by amount from the smallest. */
 export function rowsOf(offers: readonly DbOffer[]): readonly DbRow[] {
@@ -363,7 +363,7 @@ export function rowsOf(offers: readonly DbOffer[]): readonly DbRow[] {
 
 /** Which of the row's columns differ between its offers. */
 export function rowSplit(row: DbRow): RowSplit {
-  const differ = (f: (o: DbOffer) => unknown) => new Set(row.offers.map((o) => JSON.stringify(f(o)))).size > 1;
+  const differ = (f: (o: DbOffer) => unknown): boolean => new Set(row.offers.map((o) => JSON.stringify(f(o)))).size > 1;
   return {
     amount: differ((o) => [numberOf(o.amount_range.min), o.amount_range.max ? numberOf(o.amount_range.max) : null]),
     exits: differ((o) => [o.exits.exists, o.exits.everyMonths, o.exits.firstMonths]),

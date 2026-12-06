@@ -78,7 +78,7 @@ const hostOf = (url: string): string => {
     return "";
   }
 };
-const hostIs = (host: string, base: string) => host === base || host.endsWith("." + base);
+const hostIs = (host: string, base: string): boolean => host === base || host.endsWith("." + base);
 
 /** A short stable slug for a document the table does not name: "doc-" and eight hex digits of a hash of its url (an anchor id must not be a raw url). */
 function slugOf(url: string): string {
@@ -225,7 +225,7 @@ export function loadDocuments(): readonly DocumentCard[] {
   // the rules page lists general rules only (D30): a company's term links to where it is listed
   const links = companyLinks();
   const ownDocs = ownDocuments(rules);
-  const hrefOf = (id: string) => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
+  const hrefOf = (id: string): string => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
   return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => (d.doc_kind === undefined || d.doc_kind === "")), publishers, hrefOf);
 }
 
@@ -280,7 +280,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
   const { indexPath } = await import("./site-paths");
   // an index fund on its index's page, any other on its holding's page (the funds page is gone)
   const indexIds = new Set(loadExposures().filter((e) => e.kind === "equity_index").map((e) => e.id));
-  const fundHref = (exposureId: string) => (indexIds.has(exposureId) ? indexPath(exposureId) : exposureHref(exposureId));
+  const fundHref = (exposureId: string): string => (indexIds.has(exposureId) ? indexPath(exposureId) : exposureHref(exposureId));
   const { latestSnapshots, companyLinks } = await import("./providers.server");
   const snaps = latestSnapshots();
   const institutions = new Set(institutionIds());

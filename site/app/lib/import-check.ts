@@ -42,7 +42,7 @@ const voNumber = (v: unknown): { readonly ok: true; readonly n: number } | { rea
   return { ok: true, n: r.data.value };
 };
 
-const isDate = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const isDate = (v: unknown): boolean => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
 const WRAPPERS = new Set(["kupat-gemel-lehashkaa", "keren-hishtalmut", "pension-comprehensive", "pension-general", "provident-for-annuity", "ira-hishtalmut", "ira-provident", "child-savings-provident", "child-savings-bank"]);
 

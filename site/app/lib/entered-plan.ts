@@ -20,7 +20,7 @@ export interface EnteredPlan {
 export function enteredPlan(bundle: Pick<IndicesBundle, "p05" | "today">, released: InputsState, bounds: PlanBounds): EnteredPlan {
   const { p05 } = bundle;
   const inp = (p05 as unknown as { readonly inputs: Record<string, ValueObject> }).inputs;
-  const num = (key: string) => inp[key]!.value as number;
+  const num = (key: string): number => inp[key]!.value as number;
   const e = withinBounds(released.entered, bounds);
   const age = released.age !== null && !boundProblem(bounds.age, released.age) ? released.age : null;
   // each is a field's value on the page, its default or what the reader typed: a plain number wherever it shows

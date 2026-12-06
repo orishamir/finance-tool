@@ -161,7 +161,7 @@ export function houseTermsData(id: string, today: string, held: { readonly rules
   const asks = house.distribution ? distributionRuleIds(house.provider === "bank" ? "bank" : "broker") : [];
   const rules = [...ruleIdsIn({ deal, house }, new Set(asks))].filter((r) => !held.rules.has(r)).toSorted().flatMap((r) => (allRules[r] ? [allRules[r]] : []));
   const shipment = pointedShipment(rules, allRules);
-  const unheld = (id: string) => !held.rules.has(id) && !held.pointed.has(id);
+  const unheld = (id: string): boolean => !held.rules.has(id) && !held.pointed.has(id);
   const pointed = Object.values(shipment.pointed).filter((r) => unheld(r.id));
   const heads = Object.fromEntries(Object.entries(shipment.heads).filter(([id]) => unheld(id)));
   return { deal, house, data: { rules, pointed, heads, kinds: all.kinds.filter((k) => k.id === ACCOUNT_KIND), terms: {} } };

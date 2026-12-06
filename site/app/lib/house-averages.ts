@@ -33,7 +33,7 @@ const TASE_CLASSES = ["tase_shares_bonds", "tase_bonds"];
  */
 export function columnOf(line: Pick<FeeLine, "base" | "applies_to" | "band" | "level">): AverageColumn | null {
   if (line.level !== "list" || line.band !== null) return null;
-  const has = (c: string) => line.applies_to.includes(c);
+  const has = (c: string): boolean => line.applies_to.includes(c);
   if (line.base === "trade") {
     const cols = [TASE_CLASSES.some(has) && "il_shares_bonds", has("makam") && "il_makam", has("foreign_securities") && "foreign"].filter((x): x is "il_shares_bonds" | "il_makam" | "foreign" => Boolean(x));
     return cols.length === 1 ? { fee: "trade", securities: cols[0]! } : null;
@@ -46,7 +46,7 @@ export function columnOf(line: Pick<FeeLine, "base" | "applies_to" | "band" | "l
   return null;
 }
 
-const sameColumn = (a: AverageColumn, b: AverageColumn) => a.fee === b.fee && a.securities === b.securities;
+const sameColumn = (a: AverageColumn, b: AverageColumn): boolean => a.fee === b.fee && a.securities === b.securities;
 
 /** The column's average among a house's, where its sheet prints one. */
 export const averageOf = (h: HouseAverages | null | undefined, column: AverageColumn | null): ColumnAverage | null => (h && column ? (h.columns.find((c) => sameColumn(c.column, column)) ?? null) : null);

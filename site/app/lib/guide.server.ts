@@ -130,7 +130,7 @@ function exitInput(r: DepositTerms, name: string): SiteValue {
  */
 export function depositSheetNames(records: readonly DepositTerms[]): ReadonlyMap<string, string> {
   const words = r4catalogue.depositKind;
-  const base = (r: DepositTerms) => `${shortName(r.bank, r.bank)} · ${depositName(r)}`;
+  const base = (r: DepositTerms): string => `${shortName(r.bank, r.bank)} · ${depositName(r)}`;
   const count = new Map<string, number>();
   for (const r of records) count.set(base(r), (count.get(base(r)) ?? 0) + 1);
   const out = new Map<string, string>();
@@ -165,10 +165,10 @@ export function depositBreakTerms(t: string): BreakTerms | null {
     Object.fromEntries(list.map((r) => [sheet.get(r.id)!, input(r, shortName(r.bank, r.bank))]));
   const breaks = inputsOf(records, breakInput);
   const about = guideSignature.deposit.breakAbout;
-  const make = (value: number, words: string, inputs = breaks) => computed(value, "count", "F-104", inputs, { today: t, about: words });
+  const make = (value: number, words: string, inputs = breaks): SiteValue => computed(value, "count", "F-104", inputs, { today: t, about: words });
   // the bank's full name (not "דיסקונט", which also reads as Mercantile Discount)
   const registry = new Map(loadInstitutionRegistry().map((i) => [i.id, i.name_he]));
-  const nameOf = (id: string) => registry.get(id) ?? shortName(id, id);
+  const nameOf = (id: string): string => registry.get(id) ?? shortName(id, id);
   return {
     deposits: make(result.deposits, about.deposits),
     banks: make(result.banks, about.banks),
@@ -252,7 +252,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
           // F-80: with several managers' lists collected the terms block names the pick and how many were compared
           const lists = r.pick ? providentLists(id, loadFees()) : [];
           const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l.balance }, shortName(l.snap.id, l.snap.provider.name_he))]));
-          const nameOf = (pid: string) => { const l = lists.find((x) => x.snap.id === pid); return l ? shortName(l.snap.id, l.snap.provider.name_he) : pid; };
+          const nameOf = (pid: string): string => { const l = lists.find((x) => x.snap.id === pid); return l ? shortName(l.snap.id, l.snap.provider.name_he) : pid; };
           const tied = r.pick?.tied ? { names: r.pick.tied.map(nameOf) } : undefined;
           const pick = r.pick ? { kind: "manager" as const, id: r.pick.id, count: computed(r.pick.count, "count", "F-80", inputs, { today: t, about: guideBlocks.terms.pick.managerCount }), ...(tied ? { tied } : {}) } : undefined;
           bundle = { ...draft, rules: Object.values(allRules).filter((r) => touched.has(r.id)), ...(pick ? { pick } : {}) };
@@ -355,7 +355,7 @@ export interface BlockGroup { readonly kind: "tax" | "annuity" | "other"; readon
 /** A product's exit blockers by what they leave open, so the tag says it: a tax question (TX…), the annuity's conversion factors
  *  (PEN OQ7, PEN OQ19), or anything else not computed yet. */
 export function blockGroups(ids: readonly string[]): readonly BlockGroup[] {
-  const kindOf = (q: string) => (/^TX/.test(q) ? "tax" : /^PEN[ -]OQ(7|19)$/.test(q) ? "annuity" : "other");
+  const kindOf = (q: string): "annuity" | "other" | "tax" => (/^TX/.test(q) ? "tax" : /^PEN[ -]OQ(7|19)$/.test(q) ? "annuity" : "other");
   return (["annuity", "tax", "other"] as const).map((kind) => ({ kind, ids: ids.filter((q) => kindOf(q) === kind) })).filter((g) => g.ids.length > 0);
 }
 

@@ -57,7 +57,7 @@ export function tableRows(products: readonly ProductRowData[]): readonly TableRo
 export function kindGroups(rows: readonly TableRow[]): readonly KindGroup[] {
   const by = new Map<string, readonly TableRow[]>();
   for (const r of rows) by.set(r.lines[0]!.type447, [...(by.get(r.lines[0]!.type447) ?? []), r]);
-  const minDays = (list: readonly TableRow[]) => Math.min(...list.map((r) => termDays(r.lines[0]!)));
+  const minDays = (list: readonly TableRow[]): number => Math.min(...list.map((r) => termDays(r.lines[0]!)));
   return [...by]
     .map(([kind, list]) => ({ kind, rows: [...list].toSorted((a, b) => termDays(a.lines[0]!) - termDays(b.lines[0]!) || a.lines[0]!.name.localeCompare(b.lines[0]!.name, "he")) }))
     .toSorted((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
@@ -127,7 +127,7 @@ export interface Shared {
 }
 
 export function sharedFacts(products: readonly ProductRowData[]): Shared {
-  const one = (f: (p: ProductRowData) => unknown) => products.length > 0 && new Set(products.map((p) => JSON.stringify(f(p)))).size === 1;
+  const one = (f: (p: ProductRowData) => unknown): boolean => products.length > 0 && new Set(products.map((p) => JSON.stringify(f(p)))).size === 1;
   // whether a deposit can be broken, and the rules its words open; where some have exit points, the exits column says so on their rows
   const breakShared = one((p) => [p.breakTerms.penalty, p.breakTerms.rules]);
   return {
@@ -211,11 +211,11 @@ export function termRange(products: readonly ProductRowData[]): string | null {
   const timed = products.filter((p) => termDays(p) !== Infinity).toSorted((a, b) => termDays(a) - termDays(b));
   if (timed.length === 0) return null;
   // whole years of months are said in years: "15 שנים", not "180 חודשים"
-  const words = (t: ProductRowData["term"]) => termWords(t.unit === "months" && typeof t.value === "number" && t.value >= 12 && t.value % 12 === 0 ? { value: t.value / 12, unit: "years" } : t)!;
+  const words = (t: ProductRowData["term"]): string => termWords(t.unit === "months" && typeof t.value === "number" && t.value >= 12 && t.value % 12 === 0 ? { value: t.value / 12, unit: "years" } : t)!;
   const low = words(timed[0]!.term);
   const high = words(timed.at(-1)!.term);
   if (low === high) return high;
-  const from = (w: string) => (w === copy.term.day ? copy.amount.fromDay : /^\d/.test(w) ? `${copy.amount.from}${w}` : `${copy.amount.fromWord}${w}`);
+  const from = (w: string): string => (w === copy.term.day ? copy.amount.fromDay : /^\d/.test(w) ? `${copy.amount.from}${w}` : `${copy.amount.fromWord}${w}`);
   const a = /^([\d,.]+) (.+)$/.exec(low);
   const b = /^([\d,.]+) (.+)$/.exec(high);
   if (a && b && a[2] === b[2]) return `${copy.amount.from}${a[1]} ${copy.amount.to} ${b[1]} ${b[2]}`;

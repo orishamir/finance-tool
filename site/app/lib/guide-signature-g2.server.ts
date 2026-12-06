@@ -17,7 +17,7 @@ import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signa
 
 
 /** Rule figures a visual shows by name: each one is the rule record's own value object, or a gap that names the rule. */
-function addFigures(d: SignatureData, c: SignatureCtx, list: readonly [name: string, rule: string, figure: string][]) {
+function addFigures(d: SignatureData, c: SignatureCtx, list: readonly [name: string, rule: string, figure: string][]): void {
   for (const [name, rule, figure] of list) {
     const v = figureOf(c, rule, figure);
     if (v) d.facts[name] = v;
@@ -32,13 +32,13 @@ function textFact(value: string, from: { readonly source: ValueObject["source"];
 
 // ---------------------------------------------------------------- the same index in another container
 
-const norm = (s: string) => s.toLowerCase().replace(/[\s\-_.״"'׳,]/g, "");
+const norm = (s: string): string => s.toLowerCase().replace(/[\s\-_.״"'׳,]/g, "");
 /** The distinctive part of an index's names ("s&p500"): the names without the words that only say it is an index. */
 function indexKeys(e: ExposureRecord): string[] {
   const names = [...e.names.he, ...e.names.en].map((n) => norm(n.replace(/עוקב|מדד/g, "")));
   return [...new Set(names.filter((n) => n.length >= 4))];
 }
-const namesIndex = (names: string[], keys: string[]) => names.some((n) => keys.some((k) => norm(n).includes(k)));
+const namesIndex = (names: string[], keys: string[]): boolean => names.some((n) => keys.some((k) => norm(n).includes(k)));
 
 interface IndexTrack {
   readonly id: number;
@@ -87,7 +87,7 @@ function brokerageHolding(c: SignatureCtx): { readonly fund: FundRecord; readonl
 }
 
 /** The facts both containers' visuals show about the index and the two holdings: names, numbers and the range of fees across managers. */
-function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund: FundRecord; readonly exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string) {
+function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund: FundRecord; readonly exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string): void {
   const { fund, exposure } = holding;
   const src = fund.fees.trustee?.source ?? fund.fees.fixed_management?.source;
   d.facts.indexName = textFact(exposure.names.he[0] ?? exposure.id, { source: { url: `data/instruments/exposures/${exposure.id}.json`, title: "רשומת החשיפה במאגר האתר", publisher: "האתר", strength: "primary" }, checked: exposure.checked }, "שם המדד כפי שהוא ברשומת החשיפה");
@@ -159,7 +159,7 @@ function brokerageBundle(c: SignatureCtx): Bundle | null {
  * providers at the ends of the range on the same fund and the example plan (P-05's amount, monthly deposit and horizon): the one that leaves
  * the person the most and the one that leaves the least, so the visual can show how far the difference moves with the choice.
  */
-function addBrokerRange(d: SignatureData, c: SignatureCtx) {
+function addBrokerRange(d: SignatureData, c: SignatureCtx): void {
   const record = c.wrappers.find((w) => w.id === "brokerage-account");
   if (!record) return;
   const rows = accountRuns(record, "securities", c.p05, c.allRules, c.t);
@@ -180,7 +180,7 @@ function addBrokerRange(d: SignatureData, c: SignatureCtx) {
  * The brokerage side is priced at the collected tariff that leaves the example plan the most, the pick of F-80, named as
  * such; P-05's bank tariff (Leumi) made the account look far dearer than a reader who shops for a broker would pay.
  */
-function priceAtBestBroker(d: SignatureData) {
+function priceAtBestBroker(d: SignatureData): void {
   const best = d.bundles["brokerage-best"];
   if (!best) return;
   d.bundles["brokerage-account"] = best;

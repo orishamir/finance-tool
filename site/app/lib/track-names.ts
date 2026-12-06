@@ -44,7 +44,7 @@ export function kindWordSet(kinds: Iterable<string>): ReadonlySet<string> {
 export function shortTrackNames<T extends { readonly key: string | number; readonly name: string }>(company: string, tracks: readonly T[], kindWords: ReadonlySet<string>): ReadonlyMap<string | number, string> {
   const split = tracks.map((t) => words(t.name));
   const own = words(company);
-  const isKindWord = (w: string) => {
+  const isKindWord = (w: string): boolean => {
     const n = normName(w);
     return kindWords.has(n) || (n.length > 3 && PREFIXES.includes(n[0]!) && kindWords.has(n.slice(1)));
   };

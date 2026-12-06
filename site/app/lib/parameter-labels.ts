@@ -6,7 +6,7 @@ import type { SiteValue } from "./value";
 /** The label of one parameter field, in words only (no assumption or parameter code). */
 export function fieldLabel(methodId: string, path: string): string {
   const parts = path.split(".");
-  const fill = (key: string, vars: Record<string, string>) => (copy.fields[key] ?? "").replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
+  const fill = (key: string, vars: Record<string, string>): string => (copy.fields[key] ?? "").replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
   if (methodId === "P-02" && parts[0] === "bounds") return fill(`P-02.bounds.${String(parts[2])}`, { name: copy.boundNames[parts[1]!] ?? "" });
   return copy.fields[`${methodId}.${path}`] ?? "";
 }
