@@ -3,6 +3,7 @@
 // its `years_printed`; this test reads the report itself, where its text is in the research library (research/library/store, not in git,
 // so the test runs on the founder's machine and skips elsewhere), and checks that `years_printed` is what the report prints and that
 // every year's two figures stand on the cited page.
+import { defined } from "@finance-tool/schema";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,16 +34,16 @@ function printedYears(page: string): number[] | null {
     // (a fund younger than the chart leaves the first years blank)
     at = lines.findIndex((l) => /^\s*((19|20)\d\d\s+){2,}(19|20)\d\d\s*$/.test(l));
     if (at < 0) return null;
-    const all = lines[at]!.trim().split(/\s+/).map(Number);
+    const all = defined(lines[at], "lines[at] is there").trim().split(/\s+/).map(Number);
     const row = lines.slice(at + 1).find((l) => (l.match(/-?\d+(?:\.\d+)?/g) ?? []).length >= 2);
-    const n = row ? row.match(/-?\d+(?:\.\d+)?/g)!.length : all.length;
+    const n = row ? defined(row.match(/-?\d+(?:\.\d+)?/g), "row.match(/-?\\d+(?:\\.\\d+)?/g) is there").length : all.length;
     return all.slice(Math.max(0, all.length - n));
   }
   const text = head.join(" ");
   const years = new Set<number>();
   for (const t of text.split(/\s+/)) if (/^(19|20)\d\d$/.test(t)) years.add(Number(t));
   for (const m of text.matchAll(/0?1[./]0?1[./]((?:19|20)\d\d)/g)) {
-    const y = m[1]!;
+    const y = defined(m[1], "the pattern has a group 1 that takes part in every match");
     if (new RegExp(`31[./]12[./]${y}`).test(text)) years.add(Number(y));
   }
   return [...years].sort();
@@ -105,14 +106,14 @@ export function returnRows(page: string): { fund: number[][]; index: number[][];
     const trackAt = rows.findIndex((l, i) => i > fundAt && /נכס\S*\s*(?:ה)?מעקב|המעקב/.test(l));
     const idxLine = rows.find((l, i) => i >= (trackAt < 0 ? fundAt + 1 : trackAt) && i > fundAt && (l.match(num) ?? []).length >= width);
     if (!idxLine) return null;
-    const idxNums = idxLine.match(num)!.slice(0, width).map(toNum);
+    const idxNums = defined(idxLine.match(num), "idxLine.match(num) is there").slice(0, width).map(toNum);
     // the returns are one of each pair (deviation, return); a table of returns alone is the whole row
     const decode = (xs: number[]) => [xs.filter((_, i) => i % 2 === 1), xs.filter((_, i) => i % 2 === 0), xs];
     return { fund: decode(fundNums), index: decode(idxNums), israeli: true };
   }
   const head = lines.findIndex((l) => /^\s*((19|20)\d\d\s+){2,}(19|20)\d\d\s*$/.test(l));
   if (head < 0) return null;
-  const years = lines[head]!.trim().split(/\s+/).length;
+  const years = defined(lines[head], "lines[head] is there").trim().split(/\s+/).length;
   const rows = lines
     .slice(head + 1, head + 8)
     .filter((l) => !/Market\s*Price/i.test(l))
@@ -120,16 +121,16 @@ export function returnRows(page: string): { fund: number[][]; index: number[][];
     .filter((r) => r.length >= 2);
   if (rows.length < 2) return null;
   const pad = (r: number[]) => [...Array<number>(years - r.length).fill(Number.NaN), ...r];
-  return { fund: [pad(rows[0]!)], index: [pad(rows[1]!)], israeli: false };
+  return { fund: [pad(defined(rows[0], "rows[0] is there"))], index: [pad(defined(rows[1], "rows[1] is there"))], israeli: false };
 }
 
 /** The column of each year: the years, oldest first, in consecutive columns, every year's two figures in its own column. */
 export function yearsInColumns(t: { years: Year[] }, rows: { fund: number[][]; index: number[][]; israeli: boolean }, printed: number[]): boolean {
   const ys = [...t.years].sort((a, b) => a.year - b.year);
   for (let d = 0; d < rows.fund.length; d++) {
-    const fund = rows.fund[d]!, index = rows.index[d]!;
+    const fund = defined(rows.fund[d], "rows.fund[d] is there"), index = defined(rows.index[d], "rows.index[d] is there");
     // an Israeli report sets the full years together, a part year before them, after them or both (1209444); a factsheet's years are its head's own
-    const offsets = rows.israeli ? [...Array(Math.max(0, fund.length - ys.length + 1)).keys()] : [fund.length - printed.length + printed.indexOf(ys[0]!.year)];
+    const offsets = rows.israeli ? [...Array(Math.max(0, fund.length - ys.length + 1)).keys()] : [fund.length - printed.length + printed.indexOf(defined(ys[0], "ys[0] is there").year)];
     for (const o of offsets) if (o >= 0 && ys.every((y, k) => fund[o + k] === y.fund_pct && index[o + k] === y.tracking_pct)) return true;
   }
   return false;
@@ -148,7 +149,7 @@ export function feeColumns(page: string): Record<Fee, Map<number, number>> {
   const start = lines.findIndex((l) => /הוצ\s*אות\s*שנפרעו|הוצאות\s*שנפרעו/.test(l));
   const cols: { pos: number; year: number | null }[] = [];
   for (let i = Math.max(0, start); i < start + 7 && i < lines.length; i++) {
-    const l = lines[i]!;
+    const l = defined(lines[i], "lines[i] is there");
     if (/%/.test(l)) break;
     const dates = /\d{1,2}[./]\d{1,2}[./]20\d\d/g;
     for (const m of l.matchAll(dates)) cols.push({ pos: m.index + m[0].length / 2, year: null });
@@ -164,12 +165,12 @@ export function feeColumns(page: string): Record<Fee, Map<number, number>> {
   for (const [fee, re] of labels) {
     const at = lines.findIndex((l, k) => k > start && re.test(l));
     if (at < 0) continue;
-    let line = lines[at]!;
+    let line = defined(lines[at], "lines[at] is there");
     if (!/\d\s?%|\s-\s|\*/.test(line)) {
       let k = at - 1;
-      while (k > start && !lines[k]!.trim()) k--;
-      if (!figures(lines[k]!)) continue;
-      line = lines[k]!;
+      while (k > start && !defined(lines[k], "lines[k] is there").trim()) k--;
+      if (!figures(defined(lines[k], "lines[k] is there"))) continue;
+      line = defined(lines[k], "lines[k] is there");
     }
     for (const m of line.matchAll(/(\^?\s?-?\d+(?:\.\d+)?%)|((?<=\s)-(?=\s|$))|(\*(?=\s|$))/g)) {
       const p = m.index + m[0].length / 2;
@@ -245,15 +246,15 @@ describe.skipIf(!hasLibrary)("tracking records against their reports in the libr
     { year: 2023, fund_pct: 3.91, tracking_pct: 4.27 },
   ];
   it("ties each year's two figures to that year's column (S2)", () => {
-    const rows = returnRows(mtf)!;
+    const rows = defined(returnRows(mtf), "returnRows(mtf) is there");
     expect(yearsInColumns({ years: mtfYears }, rows, [2023, 2024, 2025])).toBe(true);
     // the same figures under swapped year labels fail, though every figure is on the page
-    const swapped = mtfYears.map((y, i) => ({ ...y, year: [2023, 2024, 2025][i]! }));
+    const swapped = mtfYears.map((y, i) => ({ ...y, year: defined([2023, 2024, 2025][i], "[2023, 2024, 2025][i] is there") }));
     expect(yearsInColumns({ years: swapped }, rows, [2023, 2024, 2025])).toBe(false);
     // a factsheet: the fund's row fills only the last years
     const sheet = "   2016   2017   2018   2019   2020   2021\nFund\n   18.0%   28.4%\nIndex\n   17.8%   28.2%";
-    expect(yearsInColumns({ years: [{ year: 2021, fund_pct: 28.4, tracking_pct: 28.2 }, { year: 2020, fund_pct: 18, tracking_pct: 17.8 }] }, returnRows(sheet)!, [2020, 2021])).toBe(true);
-    expect(yearsInColumns({ years: [{ year: 2020, fund_pct: 28.4, tracking_pct: 28.2 }, { year: 2021, fund_pct: 18, tracking_pct: 17.8 }] }, returnRows(sheet)!, [2020, 2021])).toBe(false);
+    expect(yearsInColumns({ years: [{ year: 2021, fund_pct: 28.4, tracking_pct: 28.2 }, { year: 2020, fund_pct: 18, tracking_pct: 17.8 }] }, defined(returnRows(sheet), "returnRows(sheet) is there"), [2020, 2021])).toBe(true);
+    expect(yearsInColumns({ years: [{ year: 2020, fund_pct: 28.4, tracking_pct: 28.2 }, { year: 2021, fund_pct: 18, tracking_pct: 17.8 }] }, defined(returnRows(sheet), "returnRows(sheet) is there"), [2020, 2021])).toBe(false);
   });
   it("ties each fee charged to its year's column and its row (independent check of pass 5)", () => {
     // MTF TA-90 1150259's table of fees charged (p. 8), as the library holds it: the variable fee's figures sit on the line above its label
@@ -275,14 +276,14 @@ describe.skipIf(!hasLibrary)("tracking records against their reports in the libr
     expect([...s.trustee]).toEqual([[2022, 0], [2024, 0], [2025, 0.02]]);
   });
   it("catches a year dropped from both `years` and `years_printed`, which the validator alone passes (S4)", () => {
-    const printed = printedYears(mtf)!;
+    const printed = defined(printedYears(mtf), "printedYears(mtf) is there");
     const dropped = { years: mtfYears.filter((y) => y.year !== 2023), years_printed: [2024, 2025] };
     expect(dropped.years_printed).not.toEqual(printed);
     expect(printed).toEqual([2023, 2024, 2025]);
   });
 
   it("has the text of every record's source, or names the record's excuse (S1)", () => {
-    const missing = records.filter((r) => !libraryText(r.tracking_record!.source.url) && !EXCUSED[r.id]).map((r) => r.id);
+    const missing = records.filter((r) => !libraryText(defined(r.tracking_record, "r.tracking_record is there").source.url) && !EXCUSED[r.id]).map((r) => r.id);
     expect(missing, "records whose source is not in the library: file it with library.mjs add").toEqual([]);
     const stale = Object.keys(EXCUSED).filter((id) => !records.some((r) => r.id === id) || libraryText(records.find((r) => r.id === id)!.tracking_record!.source.url));
     expect(stale, "excused records that are now in the library or gone: remove them from EXCUSED").toEqual([]);
@@ -304,29 +305,29 @@ describe.skipIf(!hasLibrary)("tracking records against their reports in the libr
   }
 
   for (const r of records.filter((x) => !EXCUSED[x.id] && !annualOf(x))) {
-    const t = r.tracking_record!;
+    const t = defined(r.tracking_record, "r.tracking_record is there");
     it(`${r.id}: every full year the report prints, each year's figures in its own column, and the fees charged on their page`, () => {
       const text = libraryText(t.source.url);
       expect(text, `${r.id}: the source is not in the library`).not.toBeNull();
-      const pages = text!.split("\f");
-      const page = t.page ? pages[t.page - 1]! : text!;
+      const pages = defined(text, "text is there").split("\f");
+      const page = t.page ? defined(pages[t.page - 1], "pages[t.page - 1] is there") : defined(text, "text is there");
       // a minus the PDF's text layer set apart from its figure ("*- 21.78%") still counts
       const numbers = new Set([...page.replace(bidi, "").matchAll(num)].map((m) => toNum(m[0])));
       for (const y of t.years) {
-        expect(numbers.has(y.fund_pct), `${r.id} ${y.year}: the fund's ${y.fund_pct} is not on page ${t.page}`).toBe(true);
-        expect(numbers.has(y.tracking_pct), `${r.id} ${y.year}: the index's ${y.tracking_pct} is not on page ${t.page}`).toBe(true);
+        expect(numbers.has(y.fund_pct), `${r.id} ${y.year}: the fund's ${String(y.fund_pct)} is not on page ${String(t.page)}`).toBe(true);
+        expect(numbers.has(y.tracking_pct), `${r.id} ${y.year}: the index's ${String(y.tracking_pct)} is not on page ${String(t.page)}`).toBe(true);
       }
       const printed = printedYears(page);
-      expect(printed, `${r.id}: no returns table read on page ${t.page}`).not.toBeNull();
-      expect(t.years_printed, `${r.id}: the report on page ${t.page} prints ${printed!.join(", ")}`).toEqual(printed);
+      expect(printed, `${r.id}: no returns table read on page ${String(t.page)}`).not.toBeNull();
+      expect(t.years_printed, `${r.id}: the report on page ${String(t.page)} prints ${defined(printed, "printed is there").join(", ")}`).toEqual(printed);
       const rows = returnRows(page);
-      expect(rows, `${r.id}: the fund's and the index's rows not read on page ${t.page}`).not.toBeNull();
-      expect(yearsInColumns(t, rows!, printed!), `${r.id}: a year's figures are not in that year's column on page ${t.page}`).toBe(true);
+      expect(rows, `${r.id}: the fund's and the index's rows not read on page ${String(t.page)}`).not.toBeNull();
+      expect(yearsInColumns(t, defined(rows, "rows is there"), defined(printed, "printed is there")), `${r.id}: a year's figures are not in that year's column on page ${String(t.page)}`).toBe(true);
       // F-92 (b): each fee charged, as printed, on the page of "הוצאות שנפרעו מנכסי הקרן"
       if (t.fees_page) {
-        const fp = pages[t.fees_page - 1]!.replace(bidi, "");
+        const fp = defined(pages[t.fees_page - 1], "pages[t.fees_page - 1] is there").replace(bidi, "");
         expect(fp, `${r.id}: page ${t.fees_page} is not the table of fees charged`).toMatch(/הוצ\s*אות\s*שנפרעו|הוצאות\s*שנפרעו/);
-        const pct = new Set([...fp.matchAll(/((?:[-−]\s?)?\d+(?:\.\d+)?)\s?%/g)].map((m) => toNum(m[1]!)));
+        const pct = new Set([...fp.matchAll(/((?:[-−]\s?)?\d+(?:\.\d+)?)\s?%/g)].map((m) => toNum(defined(m[1], "the pattern has a group 1 that takes part in every match"))));
         const cells = feeColumns(fp);
         for (const y of t.years)
           for (const [k, v] of Object.entries(y.fees_charged ?? {}) as [Fee, number][]) {
@@ -340,11 +341,11 @@ describe.skipIf(!hasLibrary)("tracking records against their reports in the libr
       }
       // F-92 (b), pass 6: the table "שינויים במאפייני הקרן" dates a change of the variable rate exactly where the record does
       if (t.changes_page) {
-        const cp = pages[t.changes_page - 1]!.replace(bidi, "");
+        const cp = defined(pages[t.changes_page - 1], "pages[t.changes_page - 1] is there").replace(bidi, "");
         expect(cp, `${r.id}: page ${t.changes_page} is not the table of changes`).toMatch(/מהות\s*השינוי/);
         const seen = variableChanges(cp);
         if (t.variable_rate_since === null) expect(seen, `${r.id}: page ${t.changes_page} shows a change of the variable fee; variable_rate_since is null`).toEqual({ counted: false, dates: [] });
-        else if (t.variable_rate_since) expect(seen.dates.some((d) => sameDay(d, t.variable_rate_since!)), `${r.id}: ${t.variable_rate_since} is not a date of the variable fee's change on page ${t.changes_page} (${seen.dates.join(", ")})`).toBe(true);
+        else if (t.variable_rate_since) expect(seen.dates.some((d) => sameDay(d, defined(t.variable_rate_since, "t.variable_rate_since is there"))), `${r.id}: ${t.variable_rate_since} is not a date of the variable fee's change on page ${t.changes_page} (${seen.dates.join(", ")})`).toBe(true);
       }
     });
   }

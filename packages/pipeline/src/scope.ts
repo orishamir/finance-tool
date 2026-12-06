@@ -3,7 +3,7 @@
 // (scripts/extract-sources.ts) writes what `scopeFromLine` returns; the validator re-reads the line and fails a record that drifted.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { companyTermRule, generalSourceKinds, listedAt, notRuleAllowedIn, notRules, ownContextExposures, ownContextGuides, ownDocumentCompanies, type CompanyTermRef, type InstitutionRegistryRow, type RuleScope, type ScopeInstitution } from "@finance-tool/schema";
+import { companyTermRule, generalSourceKinds, listedAt, notRuleAllowedIn, notRules, ownContextExposures, ownContextGuides, ownDocumentCompanies, type CompanyTermRef, type InstitutionRegistryRow, type RuleScope, type ScopeInstitution, defined } from "@finance-tool/schema";
 import type { RuleBaseIds } from "./references.ts";
 
 export interface ScopeFields {
@@ -55,7 +55,7 @@ export function scopeFromLine(line: string, ruleId: string, registry: readonly I
   if (line === "general") return { fields: { scope: "general" }, problems };
   const inst = /^institution:\s*(.+)$/.exec(line);
   if (inst) {
-    const list = resolve(splitNames(inst[1]!));
+    const list = resolve(splitNames(defined(inst[1], "inst[1] is there")));
     if (problems.length > 0) return { problems };
     if (list.length === 0) return { problems: [`Scope line "${line}" names no company`] };
     return { fields: { scope: "institution", scope_institutions: list }, problems };
@@ -232,8 +232,8 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
       report(file, `scope: ${rule.id} is ${rule.scope} (${names}) but cites no own document of a company it names; a company's section lists only records from that company's own documents (add the company's site to own_hosts, or its filing names to filing_names, in data/sources/institutions.json)`);
     }
     if (rule.scope === "general") {
-      for (const d of rule.derived_from ?? []) if (rules.has(d) && rules.get(d)!.scope !== "general") report(file, `derived_from: a general rule derives from general rules only; ${d} is ${String(rules.get(d)!.scope)} (a company's term it mentions is an example: re-run npm run extract:sources -w @finance-tool/pipeline)`);
-      for (const d of rule.examples ?? []) if (rules.has(d) && rules.get(d)!.scope === "general") report(file, `examples: ${d} is general; a general rule it points to belongs in derived_from`);
+      for (const d of rule.derived_from ?? []) if (rules.has(d) && defined(rules.get(d), "rules.get(d) is there").scope !== "general") report(file, `derived_from: a general rule derives from general rules only; ${d} is ${String(defined(rules.get(d), "rules.get(d) is there").scope)} (a company's term it mentions is an example: re-run npm run extract:sources -w @finance-tool/pipeline)`);
+      for (const d of rule.examples ?? []) if (rules.has(d) && defined(rules.get(d), "rules.get(d) is there").scope === "general") report(file, `examples: ${d} is general; a general rule it points to belongs in derived_from`);
       const first = rule.sources?.[0];
       if (!first) warn("general rule with no source to check", rule.id);
       else if (first.kind === "institution_doc" || first.strength === "institution") report(file, `scope: a general rule's first source is a company's document (${first.kind}, ${first.strength}); cite the law or regulator first, or the scope is not general`);
@@ -319,7 +319,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
     for (const { id, path } of ruleIdsWithPaths(readJson(file))) {
       if (!trackedNotRule(id)) continue;
       notRuleCites.set(repoPath(file), (notRuleCites.get(repoPath(file)) ?? new Set()).add(id));
-      if (!notRuleAllowedIn(id, repoPath(file))) report(file, `${path}: ${id} is a not-rule (${notRules[id]!.why}, ${scopeWord(id)}) cited in ${repoPath(file)}, which its entry in notRules (packages/schema/src/scope.ts) does not name`);
+      if (!notRuleAllowedIn(id, repoPath(file))) report(file, `${path}: ${id} is a not-rule (${defined(notRules[id], "notRules[id] is there").why}, ${scopeWord(id)}) cited in ${repoPath(file)}, which its entry in notRules (packages/schema/src/scope.ts) does not name`);
     }
   }
   for (const [id, entry] of Object.entries(notRules)) {

@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -187,7 +188,7 @@ describe("new collections", () => {
     expect(run({ "funds/a@2026-10-31.json": fund })).toEqual([]);
     const problems = run({ "funds/a@2026-10-31.json": withLoad(0.5) });
     expect(problems).toHaveLength(1);
-    expect(problems[0]!.message).toMatch(/load on purchase of 0\.5%.*does not yet price it/);
+    expect(defined(problems[0], "problems[0] is there").message).toMatch(/load on purchase of 0\.5%.*does not yet price it/);
   });
 
   it("rejects an unknown exposure kind and an unknown dimension id", () => {
@@ -238,7 +239,7 @@ describe("new collections", () => {
     const other = { ...term, id: "kupat-gemel-b", meaning: "הסבר אחר" };
     const problems = run({ "terms/kupat-gemel.json": term, "terms/kupat-gemel-b.json": other });
     expect(problems).toHaveLength(1);
-    expect(problems[0]!.message).toMatch(/two records on the same pages \(kupat-gemel-lehashkaa\): kupat-gemel-b and kupat-gemel;/);
+    expect(defined(problems[0], "problems[0] is there").message).toMatch(/two records on the same pages \(kupat-gemel-lehashkaa\): kupat-gemel-b and kupat-gemel;/);
     expect(run({ "terms/kupat-gemel.json": term, "terms/kupat-gemel-b.json": { ...other, wrapper_ids: ["keren-hishtalmut"] } })).toEqual([]);
     expect(run({ "terms/a.json": { ...term, id: "a", exposure_ids: ["index-sp500"], wrapper_ids: [] }, "terms/b.json": { ...other, id: "b", exposure_ids: ["index-sp500"], wrapper_ids: [] } })).toHaveLength(1);
   });
@@ -534,7 +535,7 @@ describe("fund lists (data-schema 3.14)", () => {
 });
 
 describe("open questions (data-schema 3.15, 2026-10-26; an answered one is deleted, 2026-11-08)", () => {
-  const items = ruleBase.questions!;
+  const items = defined(ruleBase.questions, "ruleBase.questions is there");
   const fromMarkdown = items.map((q) => ({ id: q.id, status: "open" }));
   const run = (files: Record<string, unknown>, citing?: string[]) => {
     const lines: string[] = [];
@@ -665,7 +666,7 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     const behind = fromMarkdown.filter((q) => q.id !== "BANK OQ1");
     const { problems, lines } = run({ "open-questions.json": [...behind, { id: "ZZZ OQ1", status: "open" }] });
     expect(problems).toEqual([]);
-    const line = lines.find((l) => l.includes("behind the rule base"))!;
+    const line = defined(lines.find((l) => l.includes("behind the rule base")), "lines.find((l) => l.includes(\"behind the rule base\")) is there");
     expect(line).toMatch(/BANK OQ1 missing/);
     expect(line).toMatch(/ZZZ OQ1 not in the markdown/);
   });
@@ -690,7 +691,7 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     writeFileSync(doc, "G-06 closed (TXP-18; TXP OQ3 closed); still open: PEN OQ7, GOV OQ2, OQ99.");
     const md = join(dir, "tax-pension-gemel-lekitzba.md");
     writeFileSync(md, "The base is the whole amount (open question 3, closed 2026-10-26). See open question 6 and `pension-and-gemel-lekitzba.md` open question 7; domain question 3 is the landscape report's.");
-    const found = run({ "open-questions.json": fromMarkdown }, [doc, md]).problems.map((p) => `${p.file.split(/[\\/]/).pop()}: ${p.message.split(" is ")[0]}`);
+    const found = run({ "open-questions.json": fromMarkdown }, [doc, md]).problems.map((p) => `${String(p.file.split(/[\\/]/).pop())}: ${String(p.message.split(" is ")[0])}`);
     expect(found.sort()).toEqual(["method.md: GOV OQ99", "method.md: TXP OQ3", "tax-pension-gemel-lekitzba.md: TXP OQ3"]);
   });
 

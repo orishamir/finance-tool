@@ -59,7 +59,7 @@ const figureValues = (figure: unknown): readonly { readonly source: SourceLike; 
 /** The document a source's link opens: its address without the place in it. */
 const documentOf = (source: SourceLike): string => (typeof source.url === "string" ? (source.url.split("#")[0] ?? "") : "");
 
-function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence> {
+function titleOffences(cards: ReadonlyMap<string, RuleCard>): ReadonlyMap<string, Offence> {
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {
     const cited = new Set(sourcesOf(card).map(documentOf));
@@ -76,7 +76,7 @@ function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offenc
   return found;
 }
 
-function billOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence> {
+function billOffences(cards: ReadonlyMap<string, RuleCard>): ReadonlyMap<string, Offence> {
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {
     const unpassed = sourcesOf(card).some((s) => s.standing === "bill" || s.standing === "draft");
@@ -89,13 +89,13 @@ function billOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence
 /** Each shared portal's own names: its host, "www." and the host, and the publishers table's names for it. */
 function portalNames(data: CheckData): ReadonlyMap<string, ReadonlySet<string>> {
   const table = readData(join(data.dataDir, "sources", "publishers.json"));
-  const rows = table && typeof table === "object" ? (table as Readonly<Record<string, { readonly publisher?: unknown; readonly publisher_he?: unknown } | undefined>>) : {};
+  const rows = table !== null && typeof table === "object" ? (table as Readonly<Record<string, { readonly publisher?: unknown; readonly publisher_he?: unknown } | undefined>>) : {};
   return new Map(
     [...SHARED_PORTAL_HOSTS].map((host) => [host, new Set([host, `www.${host}`, ...[rows[host]?.publisher, rows[host]?.publisher_he].filter((n): n is string => typeof n === "string")])]),
   );
 }
 
-function portalOffences(cards: ReadonlyMap<string, RuleCard>, data: CheckData): Map<string, Offence> {
+function portalOffences(cards: ReadonlyMap<string, RuleCard>, data: CheckData): ReadonlyMap<string, Offence> {
   const names = portalNames(data);
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {

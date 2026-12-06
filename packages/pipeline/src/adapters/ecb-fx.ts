@@ -3,7 +3,7 @@
 // The daily file keeps the latest reference day only, one observation per currency (`key` = ISO code, value = units of
 // that currency per one euro). Terms: https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html (read):
 // free use if the information appears accurately, the ECB is cited, and any modification is stated.
-import { seriesRecord, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, type SeriesObservation, type SeriesRecord, defined } from "@finance-tool/schema";
 import { USER_AGENT, type Downloaded } from "./cma.ts";
 import { keepChecked, lastDate, refreshSeries, type SeriesDiff, type SeriesRefreshOptions, type SeriesSpec, type SourceReport } from "./series-common.ts";
 
@@ -61,13 +61,13 @@ export function parseEcbXml(xml: string): EcbDay {
   const day = /<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]\s*>([\s\S]*?)<\/Cube>/.exec(xml);
   if (!day) throw new Error("ECB XML: no <Cube time='...'> element");
   const rates: Record<string, number> = {};
-  for (const m of day[2]!.matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]\s*\/>/g)) {
+  for (const m of defined(day[2], "day[2] is there").matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]\s*\/>/g)) {
     const n = Number(m[2]);
     if (!Number.isFinite(n) || n <= 0) throw new Error(`ECB XML: bad rate for ${String(m[1])}: ${String(m[2])}`);
-    rates[m[1]!] = n;
+    rates[defined(m[1], "the pattern has a group 1 that takes part in every match")] = n;
   }
   for (const code of ["USD", "ILS"]) if (!Object.hasOwn(rates, code)) throw new Error(`ECB XML: no ${code} rate (the site needs it)`);
-  return { date: day[1]!, rates };
+  return { date: defined(day[1], "day[1] is there"), rates };
 }
 
 /** The series file for one ECB day, checked (read) on `ctx.runDate`. */
@@ -117,9 +117,9 @@ export interface MonthRate {
 }
 
 /** Reads the Data Portal's CSV: a header row naming CURRENCY, TIME_PERIOD and OBS_VALUE, one row per month and currency. */
-export function parseMonthCsv(csv: string): MonthRate[] {
+export function parseMonthCsv(csv: string): readonly MonthRate[] {
   const [head, ...rows] = csv.trim().split(/\r?\n/);
-  const cols = head!.split(",");
+  const cols = defined(head, "head is there").split(",");
   const iC = cols.indexOf("CURRENCY"), iT = cols.indexOf("TIME_PERIOD"), iV = cols.indexOf("OBS_VALUE");
   if (iC < 0 || iT < 0 || iV < 0) throw new Error("ECB CSV: no CURRENCY, TIME_PERIOD or OBS_VALUE column");
   const out: MonthRate[] = [];
@@ -128,7 +128,7 @@ export function parseMonthCsv(csv: string): MonthRate[] {
     const c = r.split(",");
     const rate = Number(c[iV]);
     if (!/^\d{4}-\d{2}$/.test(c[iT] ?? "") || !Number.isFinite(rate) || rate <= 0) throw new Error(`ECB CSV: bad row ${r.slice(0, 60)}`);
-    out.push({ code: c[iC]!, month: c[iT]!, rate });
+    out.push({ code: defined(c[iC], "c[iC] is there"), month: defined(c[iT], "c[iT] is there"), rate });
   }
   for (const code of CODES) if (!out.some((x) => x.code === code)) throw new Error(`ECB CSV: no ${code} rows`);
   return out;
@@ -164,7 +164,7 @@ export function buildMonthSeries(rates: readonly MonthRate[], ctx: BuildCtx): Se
     observations: months.flatMap((m) =>
       CODES.map((code) => {
         const date = lastDay(m);
-        return { key: code, date, value: rates.find((r) => r.code === code && r.month === m)!.rate, unit: FX_UNIT as never, source, checked: ctx.runDate, effective_from: date, effective_to: date, update_rule: "market" as const, state: "sourced" as const };
+        return { key: code, date, value: defined(rates.find((r) => r.code === code && r.month === m), "rates.find((r) => r.code === code && r.month === m) is there").rate, unit: FX_UNIT as never, source, checked: ctx.runDate, effective_from: date, effective_to: date, update_rule: "market" as const, state: "sourced" as const };
       }),
     ),
   };
@@ -179,7 +179,7 @@ export function keepStored(next: SeriesRecord, previous: SeriesRecord | null): S
 }
 
 /** Reasons the new file must not be written; empty when it is fine. `previous` may hold an earlier reference day. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   const prevLast = previous && lastDate(previous);
   const nextLast = lastDate(next);
@@ -215,7 +215,7 @@ const fetchEcb = (name: string, url: string) => async (): Promise<Downloaded> =>
 const decode = (dl: Downloaded): string => new TextDecoder("utf-8").decode(dl.bytes);
 const validated = (file: SeriesRecord, previous: SeriesRecord | null): { readonly file: SeriesRecord; readonly problems: readonly string[] } => ({ file: keepStored(seriesRecord.parse(file), previous), problems: [] });
 
-const archive = (id: string) => ({
+const archive = (id: string): { readonly tag: (runDate: string) => string; readonly title: string; readonly notes: string } => ({
   tag: (runDate: string) => `raw-${id}-${runDate.slice(0, 7)}`,
   title: `Raw ECB downloads (${id})`,
   notes: `Raw gzipped response from the European Central Bank (docs/architecture.md section 3.3). Evidence for data/series/${id}.json.`,

@@ -555,7 +555,7 @@ async function main() {
   const fresh = new Set(todo.filter((c) => { const r = pages.get(pageOf(c.url)); return r && !r.error; }).map((c) => `${c.url}\u0000${c.words}`));
   const earlier = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : [];
   const kept = earlier.filter((e) => cited.has(`${e.url}\u0000${e.words}`) && !fresh.has(`${e.url}\u0000${e.words}`));
-  const out = [...kept, ...rows].sort((a, b) => a.url.localeCompare(b.url) || a.words.localeCompare(b.words));
+  const out = [...kept, ...rows].toSorted((a, b) => a.url.localeCompare(b.url) || a.words.localeCompare(b.words));
   writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n");
   console.log(`wrote ${out.length} rows to ${relative(root, OUT)} (${rows.length} read now, ${kept.length} kept from before)`);
 }

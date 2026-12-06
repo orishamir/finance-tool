@@ -15,7 +15,7 @@ function openedIds(node: Readonly<Record<string, unknown>>): readonly string[] {
   const joiners = node.closed_to_joiners;
   return [
     ...(isValueObject(node) ? strings(node.rule_ids) : []),
-    ...(joiners && typeof joiners === "object" ? strings((joiners as { readonly rule_ids?: unknown }).rule_ids) : []),
+    ...(joiners !== null && typeof joiners === "object" ? strings((joiners as { readonly rule_ids?: unknown }).rule_ids) : []),
     ...strings(node.context_rule_ids),
   ];
 }

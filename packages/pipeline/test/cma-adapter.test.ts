@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile } from "@finance-tool/schema";
+import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile, defined } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import {
   DATASETS,
@@ -44,15 +44,15 @@ import {
 } from "../src/adapters/cma.ts";
 import { readRuleBaseIds } from "../src/references.ts";
 
-const gemel = DATASETS[0]!;
-const pensia = DATASETS[1]!;
+const gemel = defined(DATASETS[0], "DATASETS[0] is there");
+const pensia = defined(DATASETS[1], "DATASETS[1] is there");
 const fixture = readFileSync(fileURLToPath(new URL("./fixtures/gemelnet-sample.cp1255.csv", import.meta.url)));
 const ctx = { config: gemel, runDate: "2026-10-23", sha256: "a".repeat(64), lastModified: "2026-10-23T04:00:20Z" };
 
 function good(): CmaPeriodFile {
   const r = normalise(decodeWindows1255(fixture), ctx);
   expect(r.problems).toEqual([]);
-  return r.file!;
+  return defined(r.file, "r.file is there");
 }
 const clone = (f: CmaPeriodFile): CmaPeriodFile => JSON.parse(JSON.stringify(f));
 
@@ -88,7 +88,7 @@ describe("normalise", () => {
   });
 
   it("writes the shape the hand-made snapshot has", () => {
-    const f = file.funds[0]!;
+    const f = defined(file.funds[0], "file.funds[0] is there");
     expect(f).toEqual({
       fund_id: 103,
       names: { cma: ["מיטב גמל לבני 50 עד 60"] },
@@ -134,9 +134,9 @@ describe("normalise", () => {
   });
 
   it("keeps text exactly as received (trailing spaces, newlines in names) and empty fees as empty strings", () => {
-    expect(file.funds.find((f) => f.fund_id === 229)!.managing_corporation.name.endsWith(" ")).toBe(true);
-    expect(file.funds.find((f) => f.fund_id === 7635)!.names.cma[0]).toContain("\n");
-    expect(file.funds.find((f) => f.fund_id === 15995)!.raw_fields).toMatchObject({
+    expect(defined(file.funds.find((f) => f.fund_id === 229), "file.funds.find((f) => f.fund_id === 229) is there").managing_corporation.name.endsWith(" ")).toBe(true);
+    expect(defined(file.funds.find((f) => f.fund_id === 7635), "file.funds.find((f) => f.fund_id === 7635) is there").names.cma[0]).toContain("\n");
+    expect(defined(file.funds.find((f) => f.fund_id === 15995), "file.funds.find((f) => f.fund_id === 15995) is there").raw_fields).toMatchObject({
       AVG_ANNUAL_MANAGEMENT_FEE: "",
       AVG_DEPOSIT_FEE: "",
       SHARPE_RATIO: "",
@@ -149,8 +149,8 @@ describe("normalise", () => {
       '"1589","קרן","קרנות חדשות","בקרה","מנהלת","202609","2015-12-31T00:00:00","0.11","1.25","512065202"\n';
     const r = normalise(csv, { ...ctx, config: pensia });
     expect(r.problems).toEqual([]);
-    expect(r.file!.dataset).toBe("pensia-net");
-    expect(r.file!.funds[0]).toMatchObject({ target_population: "", specialization: "", sub_specialization: "" });
+    expect(defined(r.file, "r.file is there").dataset).toBe("pensia-net");
+    expect(defined(r.file, "r.file is there").funds[0]).toMatchObject({ target_population: "", specialization: "", sub_specialization: "" });
     // a file without the amount columns writes no holdings and keeps only the columns it has
     expect(r.file!.funds[0]!.holdings).toBeUndefined();
     expect(Object.keys(r.file!.funds[0]!.raw_fields)).toEqual(["AVG_ANNUAL_MANAGEMENT_FEE", "AVG_DEPOSIT_FEE"]);
@@ -205,7 +205,7 @@ describe("normalise", () => {
       [15367, "self-directed"],
     ]);
     // every track the circular's readings name is a general track of a provident fund for annuity in the stored file's terms
-    const general = TRACK_READINGS.gemelnet.families.find((f) => f.id === "general")!;
+    const general = defined(TRACK_READINGS.gemelnet.families.find((f) => f.id === "general"), "TRACK_READINGS.gemelnet.families.find((f) => f.id === \"general\") is there");
     const track = (fundId: number, name: string, classification: string) => ({ fundId, name, classification, specialization: "כללי", parentFund: null });
     for (const [id, r] of gemel) if (r.reading !== "company-closed") expect(general.holds(track(id, r.name, "תגמולים ואישית לפיצויים"), [])).toBe(true);
     expect(general.holds(track(880, "מיטב השתלמות כללי", "קרנות השתלמות"), [])).toBe(false);
@@ -359,10 +359,10 @@ describe("normalise", () => {
     const dataDir = mkdtempSync(join(tmpdir(), "cma-parents-"));
     const base = { dataDir, runDate: "2026-10-23", dryRun: true, archive: false, force: false, datasets: [gemel], fetchRaw: async (): Promise<Downloaded> => ({ bytes: fixture, lastModified: null }), log: () => {} };
     const failed = await refreshCma({ ...base, fetchParents: async () => { throw new Error("HTTP 403"); } });
-    expect(failed[0]!.status).toBe("sanity-failed");
-    expect(failed[0]!.reasons.join(" ")).toContain("parent funds not read (HTTP 403)");
+    expect(defined(failed[0], "failed[0] is there").status).toBe("sanity-failed");
+    expect(defined(failed[0], "failed[0] is there").reasons.join(" ")).toContain("parent funds not read (HTTP 403)");
     const partial = await refreshCma({ ...base, fetchParents: async () => new Map() });
-    expect(partial[0]!.reasons.join(" ")).toContain("gave no parent fund");
+    expect(defined(partial[0], "partial[0] is there").reasons.join(" ")).toContain("gave no parent fund");
   });
 
   it("reports a Pension-Net name ending in כללי with no reading, so it is not dropped or kept silently", () => {
@@ -383,18 +383,18 @@ describe("normalise", () => {
 
   it("leaves out a company on the excluded list, in a refresh and in the stored files", () => {
     const table = parseCsv(decodeWindows1255(fixture));
-    const col = table[0]!.indexOf("MANAGING_CORPORATION_LEGAL_ID");
-    const fundId = good().funds[0]!.fund_id;
+    const col = defined(table[0], "table[0] is there").indexOf("MANAGING_CORPORATION_LEGAL_ID");
+    const fundId = defined(good().funds[0], "good().funds[0] is there").fund_id;
     const [excludedId] = EXCLUDED_COMPANIES.keys();
-    for (const r of table) if (r[0] === String(fundId)) r[col] = excludedId!;
+    for (const r of table) if (r[0] === String(fundId)) r[col] = defined(excludedId, "excludedId is there");
     const csv = table.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\n");
-    const refreshed = normalise(csv, ctx).file!;
+    const refreshed = defined(normalise(csv, ctx).file, "normalise(csv, ctx).file is there");
     expect(refreshed.funds.map((f) => f.fund_id)).toEqual(good().funds.map((f) => f.fund_id).filter((id) => id !== fundId));
 
     const cmaDir = fileURLToPath(new URL("../../../data/cma", import.meta.url));
     for (const dataset of ["gemelnet", "pensia-net"] as const) {
       for (const period of listPeriods(cmaDir, dataset)) {
-        const left = readCmaFile(cmaDir, dataset, period).funds.filter((f) => EXCLUDED_COMPANIES.has(f.managing_corporation.legal_id.trim()) || closedTrack(f.target_population, f.names.cma[0]!, dataset, f.fund_id));
+        const left = readCmaFile(cmaDir, dataset, period).funds.filter((f) => EXCLUDED_COMPANIES.has(f.managing_corporation.legal_id.trim()) || closedTrack(f.target_population, defined(f.names.cma[0], "f.names.cma[0] is there"), dataset, f.fund_id));
         expect(left.map((f) => f.fund_id)).toEqual([]);
       }
     }
@@ -403,14 +403,14 @@ describe("normalise", () => {
   it("leaves out a Halacha or Sharia track, by its classification or its name, in a refresh and in the stored files", () => {
     const table = parseCsv(decodeWindows1255(fixture));
     const [head] = table;
-    const [nameCol, specCol, subCol] = ["FUND_NAME", "SPECIALIZATION", "SUB_SPECIALIZATION"].map((c) => head!.indexOf(c));
+    const [nameCol, specCol, subCol] = ["FUND_NAME", "SPECIALIZATION", "SUB_SPECIALIZATION"].map((c) => defined(head, "head is there").indexOf(c));
     const [byClass, byName] = good().funds.map((f) => f.fund_id);
     for (const r of table) {
-      if (r[0] === String(byClass)) [r[specCol!], r[subCol!]] = ["הלכתי", "הלכה יהודית"];
-      if (r[0] === String(byName)) r[nameCol!] = "הפניקס פנסיה משלימה- שריעה";
+      if (r[0] === String(byClass)) [r[defined(specCol, "specCol is there")], r[defined(subCol, "subCol is there")]] = ["הלכתי", "הלכה יהודית"];
+      if (r[0] === String(byName)) r[defined(nameCol, "nameCol is there")] = "הפניקס פנסיה משלימה- שריעה";
     }
     const csv = table.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\n");
-    expect(normalise(csv, ctx).file!.funds.map((f) => f.fund_id)).toEqual(good().funds.map((f) => f.fund_id).filter((id) => id !== byClass && id !== byName));
+    expect(defined(normalise(csv, ctx).file, "normalise(csv, ctx).file is there").funds.map((f) => f.fund_id)).toEqual(good().funds.map((f) => f.fund_id).filter((id) => id !== byClass && id !== byName));
 
     const cmaDir = fileURLToPath(new URL("../../../data/cma", import.meta.url));
     for (const dataset of ["gemelnet", "pensia-net"] as const) {
@@ -422,7 +422,7 @@ describe("normalise", () => {
   });
 
   it("keeps every further numeric column as received, for later use", () => {
-    const raw = good().funds.find((f) => f.fund_id === 103)!.raw_fields;
+    const raw = defined(good().funds.find((f) => f.fund_id === 103), "good().funds.find((f) => f.fund_id === 103) is there").raw_fields;
     for (const c of KEPT_COLUMNS.filter((c) => c !== "MONTHLY_DEPOSITS")) expect(raw).toHaveProperty(c);
     expect(raw.SHARPE_RATIO).toBe("1.09");
   });
@@ -432,14 +432,14 @@ describe("holdings (F-87 inputs)", () => {
   const base = { dataset: "gemelnet" as const, report_period: "2026-09", checked: "2026-10-23", source: good().source };
 
   it("an empty amount is null with a note, not zero; zero stays zero", () => {
-    const h = buildHoldings(base, { raw_fields: { TOTAL_ASSETS: "0", STOCK_MARKET_EXPOSURE: "" } })!;
+    const h = defined(buildHoldings(base, { raw_fields: { TOTAL_ASSETS: "0", STOCK_MARKET_EXPOSURE: "" } }), "buildHoldings(base, { raw_fields: { TOTAL_ASSETS: \"0\", STOCK_MARKET... is there");
     expect(h.total_assets.value).toBe(0);
     expect(h.stock_market_exposure.value).toBeNull();
     expect(h.stock_market_exposure.notes).toBe("הסיבה לא ידועה.");
   });
 
   it("says the exposure unit is not in the dictionary, and that the definition is silent on holdings through funds", () => {
-    const h = buildHoldings(base, { raw_fields: { TOTAL_ASSETS: "10", STOCK_MARKET_EXPOSURE: "5" } })!;
+    const h = defined(buildHoldings(base, { raw_fields: { TOTAL_ASSETS: "10", STOCK_MARKET_EXPOSURE: "5" } }), "buildHoldings(base, { raw_fields: { TOTAL_ASSETS: \"10\", STOCK_MARKE... is there");
     expect(h.stock_market_exposure.notes).toContain("OQ4");
     expect(h.stock_market_exposure.notes).toContain("דרך קרן");
     expect(buildHoldings(base, { raw_fields: { AVG_DEPOSIT_FEE: "0" } })).toBeUndefined();
@@ -453,7 +453,7 @@ describe("yields (the track browser's past returns, CAT-04, CAT-05)", () => {
   const base = { dataset: "gemelnet" as const, report_period: "2026-09", checked: "2026-10-23", source: good().source };
 
   it("reads the two average annual yields as sourced percents per year, nominal and before fees", () => {
-    const y = buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "13.16", AVG_ANNUAL_YIELD_TRAILING_5YRS: "8.19" }, inception_date: "1970-01-01" })!;
+    const y = defined(buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "13.16", AVG_ANNUAL_YIELD_TRAILING_5YRS: "8.19" }, inception_date: "1970-01-01" }), "buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: \"... is there");
     expect(y.avg_annual_yield_3y.value).toBe(13.16);
     expect(y.avg_annual_yield_5y.value).toBe(8.19);
     expect(y.avg_annual_yield_3y.unit).toBe("pct_per_year");
@@ -466,12 +466,12 @@ describe("yields (the track browser's past returns, CAT-04, CAT-05)", () => {
   });
 
   it("an empty yield is null, and says when the track is younger than the window", () => {
-    const y = buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "", AVG_ANNUAL_YIELD_TRAILING_5YRS: "" }, inception_date: "2022-05-01" })!;
+    const y = defined(buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "", AVG_ANNUAL_YIELD_TRAILING_5YRS: "" }, inception_date: "2022-05-01" }), "buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: \"... is there");
     expect(y.avg_annual_yield_3y.value).toBeNull();
     expect(y.avg_annual_yield_3y.notes).toBe("הסיבה לא ידועה.");
     expect(y.avg_annual_yield_5y.notes).toContain("עברו 5 שנים מלאות");
     // a negative return is a return, kept as reported
-    expect(buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "-1.5" }, inception_date: null })!.avg_annual_yield_3y.value).toBe(-1.5);
+    expect(defined(buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: "-1.5" }, inception_date: null }), "buildYields(base, { raw_fields: { AVG_ANNUAL_YIELD_TRAILING_3YRS: \"... is there").avg_annual_yield_3y.value).toBe(-1.5);
   });
 
   it("a file without the columns has no yields", () => {
@@ -487,15 +487,15 @@ describe("yields (the track browser's past returns, CAT-04, CAT-05)", () => {
   it("the stored files carry the yields of every track that reports them", () => {
     const cmaDir = fileURLToPath(new URL("../../../data/cma", import.meta.url));
     const gemel = readCmaFile(cmaDir, "gemelnet", "2026-09");
-    const t = gemel.funds.find((x) => x.fund_id === 103)!;
-    expect(t.yields!.avg_annual_yield_3y.value).toBe(13.16);
-    expect(t.yields!.avg_annual_yield_5y.value).toBe(8.19);
+    const t = defined(gemel.funds.find((x) => x.fund_id === 103), "gemel.funds.find((x) => x.fund_id === 103) is there");
+    expect(defined(t.yields, "t.yields is there").avg_annual_yield_3y.value).toBe(13.16);
+    expect(defined(t.yields, "t.yields is there").avg_annual_yield_5y.value).toBe(8.19);
   });
 });
 
 describe("fees", () => {
   const file = good();
-  const f = (id: number) => file.funds.find((x) => x.fund_id === id)!;
+  const f = (id: number) => defined(file.funds.find((x) => x.fund_id === id), "file.funds.find((x) => x.fund_id === id) is there");
 
   it("derives the calendar year of the average from the report period (CAT-36)", () => {
     expect(feeYear("2026-09")).toBe(2025);
@@ -620,7 +620,7 @@ describe("where each value comes from, and why an empty one is empty", () => {
 });
 
 describe("sanity checks", () => {
-  const header = decodeWindows1255(fixture).split("\r\n")[0]!;
+  const header = defined(decodeWindows1255(fixture).split("\r\n")[0], "split gives a first piece");
   const text = decodeWindows1255(fixture);
 
   it("reports a missing required column and writes no file", () => {
@@ -637,7 +637,7 @@ describe("sanity checks", () => {
 
   it("flags a row count under 80% of the previous period", () => {
     const prev = clone(good());
-    for (let i = 0; i < 20; i++) prev.funds.push({ ...prev.funds[0]!, fund_id: 1000 + i });
+    for (let i = 0; i < 20; i++) prev.funds.push({ ...defined(prev.funds[0], "prev.funds[0] is there"), fund_id: 1000 + i });
     const reasons = sanityCheck(good(), prev);
     expect(reasons.join()).toMatch(/row count 5 is below 80%/);
   });
@@ -651,8 +651,8 @@ describe("sanity checks", () => {
     expect(reasons.some((r) => /disappeared/.test(r))).toBe(true);
     // swap two ids for new ones: count stays 5, 40% of ids vanish
     const swapped = clone(good());
-    swapped.funds[0]!.fund_id = 9001;
-    swapped.funds[1]!.fund_id = 9002;
+    defined(swapped.funds[0], "swapped.funds[0] is there").fund_id = 9001;
+    defined(swapped.funds[1], "swapped.funds[1] is there").fund_id = 9002;
     const r2 = sanityCheck(swapped, prev);
     expect(r2).toHaveLength(1);
     expect(r2[0]).toMatch(/2 of 5 fund ids \(40%\) disappeared/);
@@ -685,8 +685,8 @@ describe("diff", () => {
     const next = clone(good());
     next.report_period = "2026-10";
     next.funds = next.funds.filter((f) => f.fund_id !== 117);
-    next.funds.push({ ...clone(good()).funds[0]!, fund_id: 20000 });
-    next.funds.find((f) => f.fund_id === 103)!.raw_fields.AVG_ANNUAL_MANAGEMENT_FEE = "0.60";
+    next.funds.push({ ...defined(clone(good()).funds[0], "clone(good()).funds[0] is there"), fund_id: 20000 });
+    defined(next.funds.find((f) => f.fund_id === 103), "next.funds.find((f) => f.fund_id === 103) is there").raw_fields.AVG_ANNUAL_MANAGEMENT_FEE = "0.60";
     const d = diffFiles(good(), next);
     expect(d.periodChanged).toBe(true);
     expect(d.added).toEqual([20000]);
@@ -697,12 +697,12 @@ describe("diff", () => {
   it("a file written before the amount columns were kept differs from one with them, so the refresh writes it", () => {
     const old = clone(good());
     for (const f of old.funds) {
-      f.raw_fields = { AVG_ANNUAL_MANAGEMENT_FEE: f.raw_fields.AVG_ANNUAL_MANAGEMENT_FEE!, AVG_DEPOSIT_FEE: f.raw_fields.AVG_DEPOSIT_FEE! };
+      f.raw_fields = { AVG_ANNUAL_MANAGEMENT_FEE: defined(f.raw_fields.AVG_ANNUAL_MANAGEMENT_FEE, "f.raw_fields.AVG_ANNUAL_MANAGEMENT_FEE is there"), AVG_DEPOSIT_FEE: defined(f.raw_fields.AVG_DEPOSIT_FEE, "f.raw_fields.AVG_DEPOSIT_FEE is there") };
       delete f.holdings;
     }
     const d = diffFiles(old, good());
     expect(d.isEmpty).toBe(false);
-    expect(d.changed[0]!.fields).toContain("raw_fields.STOCK_MARKET_EXPOSURE");
+    expect(defined(d.changed[0], "d.changed[0] is there").fields).toContain("raw_fields.STOCK_MARKET_EXPOSURE");
   });
 });
 
@@ -744,7 +744,7 @@ describe("refreshCma end to end with an injected download", () => {
   it("dry run writes nothing; the real run writes the file and archives; a repeat changes nothing", async () => {
     const { dataDir, run, uploads } = setup(() => fixture);
     const dry = await run({ dryRun: true });
-    expect(dry[0]!.status).toBe("new-period");
+    expect(defined(dry[0], "dry[0] is there").status).toBe("new-period");
     expect(readdirSync(join(dataDir, "cma"))).toEqual([]);
 
     const first = await run();
@@ -790,25 +790,25 @@ describe("refreshCma end to end with an injected download", () => {
     const before = readFileSync(join(dataDir, "cma", "gemelnet@2026-09.json"), "utf8");
     // a download with only two of the five funds of the period: 3 ids gone (60%)
     const lines = decodeWindows1255(fixture).split("\r\n");
-    const header = lines[0]!;
+    const header = defined(lines[0], "lines[0] is there");
     const small = [header, ...lines.slice(1).filter((l) => l.startsWith('"103"') && l.includes('"202609"'))].join("\r\n") + "\r\n";
     bytes = new TextEncoder().encode(small);
     const r = await run({ runDate: "2026-10-26" });
-    expect(r[0]!.status).toBe("sanity-failed");
-    expect(r[0]!.reasons.join()).toMatch(/row count|disappeared/);
+    expect(defined(r[0], "r[0] is there").status).toBe("sanity-failed");
+    expect(defined(r[0], "r[0] is there").reasons.join()).toMatch(/row count|disappeared/);
     expect(readFileSync(join(dataDir, "cma", "gemelnet@2026-09.json"), "utf8")).toBe(before);
     expect(existsSync(join(dataDir, "cma", "gemelnet@2026-10.json"))).toBe(false);
 
     const forced = await run({ runDate: "2026-10-26", force: true });
     expect(forced[0]).toMatchObject({ status: "updated", written: true });
-    expect(forced[0]!.reasons.length).toBeGreaterThan(0);
+    expect(defined(forced[0], "forced[0] is there").reasons.length).toBeGreaterThan(0);
   });
 
   it("a missing column is a sanity failure even with --force", async () => {
     const bad = new TextEncoder().encode(decodeWindows1255(fixture).replace("REPORT_PERIOD", "REPORT_PER"));
     const { run } = setup(() => bad);
     const r = await run({ force: true });
-    expect(r[0]!.status).toBe("sanity-failed");
-    expect(r[0]!.written).toBe(false);
+    expect(defined(r[0], "r[0] is there").status).toBe("sanity-failed");
+    expect(defined(r[0], "r[0] is there").written).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ const botCheck = /just a moment|attention required|enable javascript and cookies
 const lines = (p) => (existsSync(p) ? readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 const load = () => lines(indexPath);
 const save = (docs) => {
-  writeFileSync(`${indexPath}.tmp`, [...docs].sort((a, b) => a.id.localeCompare(b.id)).map((d) => JSON.stringify(d)).join("\n") + "\n");
+  writeFileSync(`${indexPath}.tmp`, [...docs].toSorted((a, b) => a.id.localeCompare(b.id)).map((d) => JSON.stringify(d)).join("\n") + "\n");
   renameSync(`${indexPath}.tmp`, indexPath);
 };
 // The mirror runs for hours beside the researchers, so every change to the index takes this lock.
@@ -265,7 +265,7 @@ if (command === "find") {
     }
   });
   const known = new Set([...load().map((d) => d.url), ...lines(unreachablePath).map((u) => u.url)]);
-  const todo = urls.filter((u) => !known.has(u)).sort((a, b) => Number(/\.pdf/i.test(b)) - Number(/\.pdf/i.test(a))).slice(0, Number(flag("limit") ?? Infinity));
+  const todo = urls.filter((u) => !known.has(u)).toSorted((a, b) => Number(/\.pdf/i.test(b)) - Number(/\.pdf/i.test(a))).slice(0, Number(flag("limit") ?? Infinity));
   console.log(`${urls.length} links cited, ${todo.length} to fetch`);
   const dir = mkdtempSync(join(tmpdir(), "library-"));
   const tally = { filed: 0, refused: 0 };
@@ -318,7 +318,7 @@ if (command === "find") {
   console.log(`${out.same} unchanged\n${out.changed.length} changed, read these again:\n${out.changed.join("\n")}\n${out.failed.length} could not be fetched:\n${out.failed.join("\n")}`);
 } else if (command === "status") {
   const docs = load();
-  const tally = (key, top = 12) => Object.entries(Object.groupBy(docs, key)).map(([k, v]) => [k, v.length]).sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, n]) => `${k} ${n}`).join(", ");
+  const tally = (key, top = 12) => Object.entries(Object.groupBy(docs, key)).map(([k, v]) => [k, v.length]).toSorted((a, b) => b[1] - a[1]).slice(0, top).map(([k, n]) => `${k} ${n}`).join(", ");
   console.log(`${docs.length} documents, ${docs.reduce((n, d) => n + (d.pages ?? 0), 0)} pages, ${(docs.reduce((n, d) => n + d.bytes, 0) / 1e6).toFixed(0)} MB`);
   console.log(`text: ${tally((d) => d.text)}`);
   console.log(`link known: ${tally((d) => (d.url ? "yes" : "no"))}`);

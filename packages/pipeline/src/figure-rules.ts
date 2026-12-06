@@ -66,7 +66,7 @@ const variableRate = (r: Json): boolean => field(r, "rate_type") === "variable";
 /** The record's tax bucket (`tax_bucket.value`): "unlinked_15", "linked_25" or null while open. */
 const bucket = (r: Json): unknown => {
   const t = field(r, "tax_bucket");
-  return t && typeof t === "object" ? (t as Json).value : undefined;
+  return t !== null && typeof t === "object" ? (t as Json).value : undefined;
 };
 const bankIs = (...banks: readonly string[]) => (r: Json) => banks.includes(String(field(r, "bank")));
 const savingsPlan = (r: Json): boolean => field(r, "wrapper_id") === "savings-plan";
@@ -113,7 +113,7 @@ const lineOf = (record: Json, at: FigurePlace): Json | undefined => {
   const m = /^\/lines\/(\d+)(?:\/|$)/.exec(at.pointer);
   const lines = field(record, "lines");
   const line = m && Array.isArray(lines) ? (lines[Number(m[1])] as unknown) : undefined;
-  return line && typeof line === "object" ? (line as Json) : undefined;
+  return line !== null && typeof line === "object" ? (line as Json) : undefined;
 };
 const lineBase = (record: Json, at: FigurePlace): unknown => lineOf(record, at)?.base;
 const lineClasses = (record: Json, at: FigurePlace): readonly string[] => {
@@ -135,7 +135,7 @@ const houseIs = (...ids: readonly string[]) => (record: Json) => ids.includes(St
 /** A figure of a rule card under data/rules/, its value when it is a number; undefined when the card has no such figure. */
 const cardFigure = (cards: Cards, id: string, name: string): number | undefined => {
   const f = cards.figures.get(id)?.[name];
-  const v = f && typeof f === "object" ? (f as Json).value : undefined;
+  const v = f !== null && typeof f === "object" ? (f as Json).value : undefined;
   return typeof v === "number" ? v : undefined;
 };
 /** The card's figure for a fee line's base: "balance_cap" on a balance line, "deposit_cap" on a deposit line. */
@@ -245,7 +245,7 @@ const promotionOf = (record: Json, at: FigurePlace): Json | undefined => {
   const m = /^\/promotions\/(\d+)\//.exec(at.pointer);
   const list = field(record, "promotions");
   const p = m && Array.isArray(list) ? (list[Number(m[1])] as unknown) : undefined;
-  return p && typeof p === "object" ? (p as Json) : undefined;
+  return p !== null && typeof p === "object" ? (p as Json) : undefined;
 };
 const ETF13 = "the cost layers an Israeli tracking fund's annual report lists: the report's layout, not this fee";
 const FOREIGN_ER = "a foreign fund's expense ratio is its own prospectus's figure, and this rule sets none of it";
@@ -769,7 +769,7 @@ export interface FigureRuleProblem {
 
 /** Every id the record's values name that the table does not admit, in document order. Run it on the snapshot the site reads. */
 export function figureRuleProblems(collection: FigureCollection, record: unknown, cards: Cards): readonly FigureRuleProblem[] {
-  if (!record || typeof record !== "object") return [];
+  if (record === null || typeof record !== "object") return [];
   return ruleHolders(collection, record).flatMap(({ pointer, value, ids }) =>
     ids.flatMap((id) => {
       const verdict = judgeId(collection, record as Json, pointer, value, id, cards);

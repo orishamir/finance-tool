@@ -11,7 +11,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
     .flatMap((file) =>
       objectsIn(readData(file)).flatMap(({ pointer, node }) => {
         const from = node.computed_from;
-        return from && typeof from === "object" && "working" in from
+        return from !== null && typeof from === "object" && "working" in from
           ? [{ file, message: `${relative(data.dataDir, file)}#${pointer}/computed_from/working: a working is never written in data/; the site builds it from the formula it draws` }]
           : [];
       }),

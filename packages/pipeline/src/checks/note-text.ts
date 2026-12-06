@@ -67,7 +67,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
   for (const place of places) {
     const found = new Map<NoteFlaw, Set<string>>(NOTE_FLAWS.map((flaw) => [flaw, new Set<string>()]));
     for (const note of place.notes)
-      for (const [flaw, what] of Object.entries(noteFlaws(note.text, { talk, chipTitles: note.chipTitles })) as [NoteFlaw, string][]) {
+      for (const [flaw, what] of Object.entries(noteFlaws(note.text, { talk, chipTitles: note.chipTitles })) as readonly [NoteFlaw, string][]) {
         found.get(flaw)?.add(note.key);
         if (place.lists[flaw]?.includes(note.key) !== true) out.push({ file: note.file, message: `${note.key} (${place.list(flaw)}): ${what}; a shown note says what the figure needs in a few plain words` });
       }
