@@ -18,7 +18,7 @@ import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/
 import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
 import { accountLinesOf, asWritten, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
 import { atHorizon } from "../../lib/horizon";
-import { computed, differenceOf, insideTaxPct, ownBy, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
+import { computed, differenceOf, insideTaxPct, ownBy, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { hostOf } from "../../lib/source-label";
 import type { CompanyLink } from "../../lib/scope";
@@ -513,8 +513,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
         <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
       </CatchesSaid>
       <CatchesSaid catches={ticket ? said.parts : said.fund}>
-        {/* what the tax rests on that every option shares, said in the step the receipt shows for it rather than by a mark (`stepSentences`) */}
-        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(r.tax)} />} sub={stepSentences(shown.tax).join(" ") || undefined} />
+        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(r.tax)} />} />
         <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
       </CatchesSaid>
     </div>

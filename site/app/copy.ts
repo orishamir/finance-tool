@@ -1461,10 +1461,10 @@ export type FlagWords = (
 
 /**
  * Where a card is said, where it is not by a mark on the figure it is raised on (design.md, "Say a catch only where it earns it"): `steps`,
- * only in the step-by-step explanation of the figure, by its `step` sentence where it has one (else the step's own words already say it);
- * `kept`, nowhere today, its words kept for a page that may need them. Either way the figure carries no mark for it.
+ * by the words of the step-by-step explanation's own line for the figure, which already say it; `kept`, nowhere today, its words kept for a
+ * page that may need them. Either way the figure carries no mark for it.
  */
-export type FlagPlace = { readonly said?: "steps" | "kept"; readonly step?: string };
+export type FlagPlace = { readonly said?: "steps" | "kept" };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Readonly<Record<string, FlagWords>> = {
@@ -1503,7 +1503,7 @@ export const flags: Readonly<Record<string, FlagWords>> = {
   "G-16": { kind: "assumption", line: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה.", text: "הסכום כאן יכול להיות גבוה ממה שאפשר למשוך בסוף התקופה. יש אז כסף בפיקדון שעוד לא הסתיים, והחישוב מחשיב אותו כאילו הסתיים באותו יום, עם הריבית שנצברה עד אז, ולא מחשב שבירת פיקדון. בפיקדון שאי אפשר לשבור, הכסף משתחרר רק כשהפיקדון מסתיים או בתחנת יציאה." }, // F-41: the run prices a piece inside its term at the horizon as matured and prices no break; an unlinked piece at an exit point takes G-34 instead (method G-16)
   "G-34": { kind: "assumption", line: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה.", text: "הסכום שמקבלים יכול להיות שונה מהסכום כאן, כי בסוף התקופה יש כסף בפיקדון שעוד לא הסתיים, והחישוב מניח שמושכים אותו אז בתחנת יציאה עם כל הריבית שנצברה. תחנת יציאה היא מועד שבו אפשר למשוך בלי לשבור את הפיקדון, אבל מה משלמים בה, ואם צריך להודיע מראש, קובע כל בנק בתנאי הפיקדון." }, // F-41: an unlinked piece at an exit point on the last day is priced with interest to date; it can be withdrawn there without a break (BANK-27); what an exit point pays and the notice it needs are each product's terms, not in the records, and a product may pay less or more (BANK OQ20, method G-34)
   // said under the receipt's tax line (`step`): every option's tax is the tax after the annual return, so it changes no choice (design.md)
-  "G-21": { said: "steps", step: "זה המס אחרי הדוח השנתי.", kind: "assumption", line: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי.", text: "מה שמנוכה במקור יכול להיות שונה מהמס כאן, שהוא המס אחרי הדוח השנתי. חלק מהמס, או החזר של חלק ממנו, מוסדר רק בדוח השנתי." },
+  "G-21": { said: "kept", kind: "assumption", line: "ביום המכירה מנכים מכם פחות ממס רווחי הון שכאן, ואת השאר משלמים בדוח השנתי.", text: "ביום המכירה בנק או בית השקעות בישראל מנכים מס רווחי הון בשיעור הרגיל בלבד. מס יסף לא מנוכה במכירה: משלמים אותו כשמגישים דוח שנתי. מגיל 60, מי שזכאי לשיעור נמוך יותר מקבל את ההפרש בחזרה בדוח שנתי או בטופס 0135." },
   "PF-13": { kind: "assumption", line: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות.", text: "ההנחה בדמי הניהול יכולה להסתיים מוקדם יותר, {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות או כשמושכים או מעבירים כסף, ואז יישאר לכם פחות. בחישוב היא נמשכת {PF-13:min_discount_years}, התקופה הקצרה ביותר שחוזר רשות שוק ההון מתיר, גם אם החברה כתבה תקופה קצרה יותר." },
   // D87, now the cautious reading (guidelines/research.md step 6): one deposit and no more, the run ends the discount after six months (PF OQ18)
   "PF-OQ18": { kind: "reading", line: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר.", text: "ייתכן שההנחה בדמי הניהול תימשך, ויישאר לכם יותר. בחישוב היא מסתיימת {PF-14:months_after_deposits_stop} אחרי ההפקדה, כי חוזר של רשות שוק ההון מתיר להעלות דמי ניהול {PF-14:months_after_deposits_stop} אחרי שההפקדות נפסקות. האתר לא מצא אם זה חל על מי שהפקיד פעם אחת בלבד." },
