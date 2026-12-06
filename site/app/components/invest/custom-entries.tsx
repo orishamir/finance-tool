@@ -1083,19 +1083,42 @@ const whereMark = (where: Where, rules?: readonly string[]): ReactElement => <He
 const asked = (words: string, where: Where, rules?: readonly string[]): ReactElement => <HeldMark words={words} mark={whereMark(where, rules)} />;
 
 /**
- * Under a question whose "?" names a page: this fund's page there, when its number gives that page (`whereUrl`), else nothing. A line of
- * text, not a button: it is a help beside the question, one under each, and the number's box keeps the buttons that open the fund's pages.
- * One-off: a kit `DocLink`, with this form's words.
+ * After a question's "?", on its own line: this fund's page where the "?" names one, when its number gives that page (`whereUrl`), else
+ * nothing. Inline, so it takes no row of its own; the number's box keeps the buttons that open the fund's pages. One-off: a kit `DocLink`
+ * in its inline look, with this form's words.
  */
 function WhereLink({ where, read }: { readonly where: Where; readonly read: FundNumber }): ReactElement | null {
   const href = whereUrl(where.page, read);
   if (href === null || where.page === null) return null;
   return (
-    <DocLink href={href} className="self-start text-sm">
-      {c.whereLink[where.page]}
-    </DocLink>
+    <>
+      {" "}
+      {/* the dot goes with the link, so a narrow line breaks before it, not between them */}
+      <span className="text-sm font-normal whitespace-nowrap">
+        {"· "}
+        <DocLink href={href} look="inline">
+          {c.whereLink[where.page]}
+        </DocLink>
+      </span>
+    </>
   );
 }
+
+/** A question asked with its "?" and, after it, this fund's page the "?" names (`WhereLink`). */
+const askedAt = (words: string, where: Where, read: FundNumber, rules?: readonly string[]): ReactElement => (
+  <>
+    {asked(words, where, rules)}
+    <WhereLink where={where} read={read} />
+  </>
+);
+
+/** A field's "?" and, after it, this fund's page the "?" names (`WhereLink`). */
+const markAt = (where: Where, read: FundNumber, rules?: readonly string[]): ReactElement => (
+  <>
+    {whereMark(where, rules)}
+    <WhereLink where={where} read={read} />
+  </>
+);
 
 function Question({ id, text, aside, children, after }: { readonly id: string; readonly text: ReactNode; readonly aside?: ReactNode; readonly children: ReactNode; readonly after?: ReactNode }): ReactElement {
   return (
@@ -1210,15 +1233,9 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
           <div id={`${ids}-fee`} className="contents">
             {registered === "abroad" ? (
-              <div className="flex flex-col gap-2">
-                {percent("fixed", w.yearly, whereMark(fee.where, fee.rules))}
-                <WhereLink where={fee.where} read={read} />
-              </div>
+              percent("fixed", w.yearly, markAt(fee.where, read, fee.rules))
             ) : registered === "not-known" ? (
-              <div className="flex flex-col gap-2">
-                {percent("fixed", w.fee, whereMark(fee.where, fee.rules))}
-                <WhereLink where={fee.where} read={read} />
-              </div>
+              percent("fixed", w.fee, markAt(fee.where, read, fee.rules))
             ) : (
               <>
                 {percent("fixed", w.fixed, whereMark(c.where.israeliFees, ["ETF-14"]))}
@@ -1228,13 +1245,13 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             )}
           </div>
           {asksHedge(index) && (
-            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" pasted={false} /><WhereLink where={c.where.hedged} read={read} /></>}>
+            <Question id={`${ids}-hedge`} text={askedAt(c.ask.hedged, c.where.hedged, read, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" pasted={false} /></>}>
               <ChoiceChips ids={HEDGE} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : "no"} onChange={(v) => set("hedged", v === "yes")} ariaLabel={c.ask.hedged} wrap />
             </Question>
           )}
           <Question
             id={`${ids}-payout`}
-            text={asked(c.ask.payout, c.where.payout, ["TXS-10", "TXF-10"])}
+            text={askedAt(c.ask.payout, c.where.payout, read, ["TXS-10", "TXF-10"])}
             after={
               <>
                 {held("payout-none", `${ids}-payout`)}
@@ -1248,8 +1265,6 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
                     </div>
                   </div>
                 )}
-                {/* one link for the block: the payout's, the yield's and the payments' "?"s all name the fund's justETF page */}
-                <WhereLink where={c.where.payout} read={read} />
               </>
             }
           >
@@ -1262,20 +1277,19 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           ) : (
             <Question
               id={`${ids}-country`}
-              text={asked(c.ask.country, c.where.country, ["TXF-53", "TXF-54", "ETF-133"])}
+              text={askedAt(c.ask.country, c.where.country, read, ["TXF-53", "TXF-54", "ETF-133"])}
               after={
                 <>
                   {filled(draft.fromNumber.country, c.numberFilled.country)}
                   {held("country-none", `${ids}-country`)}
                   <BlockLine block={block} kind="other-payout" pasted={false} />
-                  <WhereLink where={c.where.country} read={read} />
                 </>
               }
             >
               <ChoiceChips ids={countryIds} labels={c.countryNames} value={draft.country} onChange={chooseCountry} ariaLabel={c.ask.country} wrap />
             </Question>
           )}
-          <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={<>{held("place-none", `${ids}-buy`)}<WhereLink where={c.where.buyAt} read={read} /></>}>
+          <Question id={`${ids}-buy`} text={askedAt(c.ask.buyAt, c.where.buyAt, read, ["MF-11", "ETF-130"])} after={held("place-none", `${ids}-buy`)}>
             <div className="@container">
               <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
                 {israelBuy.length > 0 && (
@@ -1294,14 +1308,13 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             </div>
           </Question>
           {priceUnit && (
-            <div id={`${ids}-unit-price`} className="flex flex-col gap-2">
-              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(unitPriceWhere(priceUnit), ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
-              <WhereLink where={unitPriceWhere(priceUnit)} read={read} />
+            <div id={`${ids}-unit-price`} className="contents">
+              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={markAt(unitPriceWhere(priceUnit), read, ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
             </div>
           )}
           {on.kind === "answers" ? (
             <>
-              <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])} after={<>{held("tracking-none", `${ids}-tracking`)}<WhereLink where={c.where.tracking} read={read} /></>}>
+              <Question id={`${ids}-tracking`} text={askedAt(c.ask.tracking, c.where.tracking, read, ["ETF-11", "ETF-53", "TXF-53"])} after={held("tracking-none", `${ids}-tracking`)}>
                 <ChoiceChips ids={TRACKINGS} labels={c.trackingNames} value={draft.tracking} onChange={(v: FundTracking) => set("tracking", v)} ariaLabel={c.ask.tracking} wrap />
               </Question>
               <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
@@ -1329,7 +1342,7 @@ function YearsQuestion({ id, draft, set, read, index, block, errors, pasted }: {
   const valueIn = (year: number): number | null => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { readonly year: FundDraft["years"][number]["year"] }, fund: number | null): void => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
-    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /><WhereLink where={c.where.years} read={read} /></>}>
+    <Question id={id} text={askedAt(c.ask.years, c.where.years, read, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /></>}>
       {index && (
         <div className="flex flex-col gap-1.5">
           <TextField label={<HeldMark words={c.launched} mark={whereMark(c.launchedWhere)} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />

@@ -5091,8 +5091,8 @@ export const invest = {
     /** The buttons that open the fund's page, in a new tab: on justETF by its ISIN, on the Tel Aviv exchange's sites by its security number. */
     openJustEtf: "פתחו את הקרן ב־justETF ↗",
     openTase: "פתחו את הקרן באתר הבורסה בתל אביב ↗",
-    /** Under a question whose "?" names a page: the link to this fund's page there, by its number (fund-id.ts `whereUrl`); the link draws its own arrow. */
-    whereLink: { justetf: "לדף הקרן ב־justETF", "tase-market": "לדף הקרן באתר הבורסה" } satisfies Readonly<Record<WherePage, string>>,
+    /** After a question's "?", on its line: the link to this fund's page on the site the "?" names, by its number (fund-id.ts `whereUrl`); short, since it shares the question's line; the link draws its own arrow. */
+    whereLink: { justetf: "ל־justETF", "tase-market": "לאתר הבורסה" } satisfies Readonly<Record<WherePage, string>>,
     /**
      * Behind the paste step's "?": select the whole page and paste it; what fills the form (justetf-paste.ts); and how justETF works out the
      * returns it prints, in its own words (justETF, "Avoiding ETF performance pitfalls", 13 July 2021,
