@@ -16,6 +16,7 @@ import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signa
 import { buildPension, buildStudyFund } from "./guide-signature-g2.server";
 import { computed, ownBy, type SiteValue } from "./value";
 import { shortName } from "./providers";
+import { defined } from "@finance-tool/schema";
 
 type Builder = (c: SignatureCtx) => SignatureData;
 
@@ -74,7 +75,7 @@ function depositFacts(d: SignatureData, c: SignatureCtx, wrapperId: string, spec
 function addDepositBanks(d: SignatureData, c: SignatureCtx): ReturnType<typeof depositRange> {
   const records = oneYearDepositRecords(c.deposits);
   // each bank's own break terms, on the line that names the bank (D31)
-  const banks = accountBanks(records).map((b) => ({ ...b, exit: ownBy(breakFact(records.find((r) => r.id === b.id)!), b.name) }));
+  const banks = accountBanks(records).map((b) => ({ ...b, exit: ownBy(breakFact(defined(records.find((r) => r.id === b.id), "records.find((r) => r.id === b.id) is there")), b.name) }));
   d.depositBanks = banks;
   const range = depositRange(banks, c.t);
   if (!range) d.gaps.push("depositBanks");
@@ -195,7 +196,7 @@ builders["government-bond"] = (c) => {
   else d.gaps.push("rule:GOV-11");
   if (own?.feeValues.linkage) d.facts.linkage = own.feeValues.linkage;
   const series = c.p05.instruments?.[c.id]?.series_rule;
-  if (series) {
+  if (series !== undefined && series !== "") {
     const face = figureOf(c, series, "face_value");
     const min = figureOf(c, series, "term_min_months");
     if (face) d.facts.faceValue = face;

@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // Whole numbers that add up to a set total (largest remainder): a sentence of parts never disagrees with its total. The cost bars
 // (kit CostStack) and the index page's receipt (lib/receipt) share it.
 /**
@@ -5,7 +6,7 @@
  * `can`: the parts whose amounts are written; the rounding goes only to them, and an amount not written is only rounded.
  */
 export function wholeParts(xs: readonly number[], target = Math.round(xs.reduce((a, x) => a + x, 0)), can?: readonly boolean[]): readonly number[] {
-  const ok = (i: number) => !can || !!can[i];
+  const ok = (i: number): boolean => !can || Boolean(can[i]);
   // rounding moves each part by less than a shekel, and a target made of rounded figures (a bar's total is the rounded value without costs
   // less the rounded value left, less a group's rounded figure) is up to a shekel and a half from its exact sum: a target further off than
   // both is a part missing from the sum, never rounding (with the remainder dropped, its shekels went to the
@@ -22,11 +23,11 @@ export function wholeParts(xs: readonly number[], target = Math.round(xs.reduce(
   }
   // a part held as it is rounds alone, and a hair under zero rounds to 0, not to −0
   const out = xs.map((x, i) => (ok(i) ? Math.floor(x) : Math.round(x) + 0));
-  const order = xs.map((x, i) => ({ i, r: x - Math.floor(x) })).filter((x) => ok(x.i)).sort((a, b) => b.r - a.r);
+  const order = xs.map((x, i) => ({ i, r: x - Math.floor(x) })).filter((x) => ok(x.i)).toSorted((a, b) => b.r - a.r);
   if (order.length === 0) return out;
   let left = target - out.reduce((a, x) => a + x, 0);
-  for (let k = 0; left > 0; k++, left--) out[order[k % order.length]!.i]! += 1;
-  for (let k = order.length - 1; left < 0; k--, left++) out[order[((k % order.length) + order.length) % order.length]!.i]! -= 1;
+  for (let k = 0; left > 0; k++, left--) out[defined(order[k % order.length], "order[k % order.length] is there").i]! += 1;
+  for (let k = order.length - 1; left < 0; k--, left++) out[defined(order[((k % order.length) + order.length) % order.length], "order[((k % order.length) + order.length) % order.length] is there").i]! -= 1;
   return out;
 }
 

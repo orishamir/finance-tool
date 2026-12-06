@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyFilters, facetCounts, filtersToSearch, groupProducts, idInField, parseFilters, passesFilters, shelfGroups, shownShelf, type LightRule } from "./rules-filter";
+import { defined } from "@finance-tool/schema";
 
 const rule = (id: string, over: Partial<LightRule> = {}): LightRule => ({
   id,
@@ -61,7 +62,7 @@ describe("filters", () => {
 describe("shelfGroups", () => {
   it("orders files by rank and rules by score", () => {
     expect(shelfGroups(light, "state").map((g) => g.id)).toEqual(["state-tax-securities-israeli", "state-tax-hishtalmut"]);
-    expect(shelfGroups(light, "state")[1]!.ids).toEqual(["TXH-02", "TXH-01"]);
+    expect(defined(shelfGroups(light, "state")[1], "shelfGroups(light, \"state\")[1] is there").ids).toEqual(["TXH-02", "TXH-01"]);
     expect(shelfGroups(light, "access").map((g) => g.id)).toEqual(["access-keren-hishtalmut", "access-switching-and-transfers"]);
     expect(shelfGroups([], "state")).toEqual([]);
   });
@@ -71,7 +72,7 @@ describe("groupProducts", () => {
   it("keeps the layout's order, puts an unknown product last and drops empty groups", () => {
     const g = groupProducts(["keren-hishtalmut", "current-account", "new-thing"]);
     expect(g.map((x) => x.id)).toEqual(["bank", "provident", "other"]);
-    expect(g[2]!.ids).toEqual(["new-thing"]);
+    expect(defined(g[2], "g[2] is there").ids).toEqual(["new-thing"]);
   });
 });
 

@@ -13,22 +13,23 @@ import { loadRules, loadProducts, pointedShipment, root } from "./data.server";
 import type { RuleCardFile, RuleHead } from "./rule-card-file";
 import { fileProducts, commonRulesFile, ruleIdProducts, shelfOf, tier2RuleFiles, type ShelfId } from "./rule-shelves";
 import { readTextCached } from "./read-cache.server";
+import { defined } from "@finance-tool/schema";
 
 export interface RuleUsePage {
-  href: string;
-  label: string;
+  readonly href: string;
+  readonly label: string;
 }
 
 export interface RuleUse {
-  pages: RuleUsePage[];
-  engine: boolean;
+  readonly pages: RuleUsePage[];
+  readonly engine: boolean;
   /** Collection name → number of records that cite the rule (wrappers also appear in `pages` as their guide page). */
-  collections: Record<string, number>;
-  score: number;
+  readonly collections: Record<string, number>;
+  readonly score: number;
 }
 
 /** The shape the rule card takes (`RuleUses` in provenance.tsx). */
-export type RuleUsesSlim = Record<string, { pages: RuleUsePage[]; engine: boolean }>;
+export type RuleUsesSlim = Record<string, { readonly pages: RuleUsePage[]; readonly engine: boolean }>;
 
 const empty: RuleUse = { pages: [], engine: false, collections: {}, score: 0 };
 
@@ -47,7 +48,7 @@ function walk(dir: string, ext: RegExp, out: string[] = []): string[] {
 
 function idsIn(text: string, re: RegExp, known: Set<string>): Set<string> {
   const found = new Set<string>();
-  for (const m of text.matchAll(re)) if (known.has(m[1]!)) found.add(m[1]!);
+  for (const m of text.matchAll(re)) if (known.has(defined(m[1], "m[1] is there"))) found.add(defined(m[1], "m[1] is there"));
   return found;
 }
 
@@ -105,7 +106,7 @@ const libFolderKey: Record<string, string> = {
 };
 
 interface Scan {
-  uses: Record<string, RuleUse>;
+  readonly uses: Record<string, RuleUse>;
 }
 
 let cache: Scan | null = null;
@@ -138,7 +139,7 @@ function build(): Scan {
   ];
   for (const file of sources) {
     const rel = relative(appDir, file).split(sep);
-    const base = rel[rel.length - 1]!.replace(/\.tsx?$/, "").replace(/\.server$/, "");
+    const base = defined(rel[rel.length - 1], "rel[rel.length - 1] is there").replace(/\.tsx?$/, "").replace(/\.server$/, "");
     let page: RuleUsePage | null = null;
     let key: string | undefined;
     if (rel[0] === "content" && rel[1] === "guide") {
@@ -150,14 +151,14 @@ function build(): Scan {
     } else if (rel[0] === "routes") {
       key = routeKey[base];
     } else if (rel[0] === "components" && rel.length > 2) {
-      key = componentKey[rel[1]!];
+      key = componentKey[defined(rel[1], "rel[1] is there")];
     } else if (rel[0] === "lib" && rel.length > 2) {
-      key = libFolderKey[rel[1]!];
+      key = libFolderKey[defined(rel[1], "rel[1] is there")];
     } else if (rel[0] === "lib") {
       key = libPrefixes.find(([p]) => base.startsWith(p))?.[1];
     }
-    if (key) page = table[key] ?? null;
-    if (!page && !key) continue;
+    if (key !== undefined && key !== "") page = table[key] ?? null;
+    if (!page && (key === undefined || key === "")) continue;
     const found = idsIn(readTextCached(file), quoted, known);
     for (const id of found) {
       if (page) addPage(id, page);
@@ -175,15 +176,15 @@ function build(): Scan {
   const skip = new Set(["rules", "cma", "catalog", "sources"]);
   for (const file of walk(dataDir, /\.json$/)) {
     const parts = relative(dataDir, file).split(sep);
-    if (skip.has(parts[0]!) || parts[parts.length - 1] === "pinned-rules.json") continue;
-    const name = parts[0] === "instruments" || parts[0] === "terms" ? parts.slice(0, parts.length > 2 ? 2 : 1).join("/") : parts[0]!;
+    if (skip.has(defined(parts[0], "parts[0] is there")) || parts[parts.length - 1] === "pinned-rules.json") continue;
+    const name = parts[0] === "instruments" || parts[0] === "terms" ? parts.slice(0, parts.length > 2 ? 2 : 1).join("/") : defined(parts[0], "parts[0] is there");
     const found = idsIn(readTextCached(file), quoted, known);
     for (const id of found) {
       const m = collections.get(id) ?? new Map<string, number>();
       bump(m, name);
       collections.set(id, m);
       if (name === "instruments/wrappers" || name === "instruments/securities") {
-        const wid = parts[parts.length - 1]!.replace(/\.json$/, "");
+        const wid = defined(parts[parts.length - 1], "parts[parts.length - 1] is there").replace(/\.json$/, "");
         addPage(id, { href: guidePath(wid), label: wrapperName.get(wid) ?? wid });
       }
     }
@@ -193,11 +194,11 @@ function build(): Scan {
   const capKinds = new Map<string, Set<string>>();
   for (const w of wrappers.filter((x) => x.fee_bases_allowed.length > 0))
     for (const id of Object.values(w.fee_caps ?? {}).flatMap((c) => c?.rule_ids ?? [])) if (known.has(id)) capKinds.set(id, (capKinds.get(id) ?? new Set()).add(w.id));
-  for (const id of capKinds.keys()) addPage(id, table.deal!);
+  for (const id of capKinds.keys()) addPage(id, defined(table.deal, "table.deal is there"));
   // a cap of one product opens the page on a new deal of that product; any other rule opens the page as it is
   const feePage = (id: string): RuleUsePage => {
     const kinds = [...(capKinds.get(id) ?? [])];
-    return { href: kinds.length === 1 ? dealPagePath({ wrapper: kinds[0]! }) : table.deal!.href, label: table.deal!.label };
+    return { href: kinds.length === 1 ? dealPagePath({ wrapper: defined(kinds[0], "kinds[0] is there") }) : defined(table.deal, "table.deal is there").href, label: defined(table.deal, "table.deal is there").label };
   };
 
   const uses: Record<string, RuleUse> = {};
@@ -205,7 +206,7 @@ function build(): Scan {
     const cols = Object.fromEntries(collections.get(r.id) ?? []);
     const colRefs = Object.values(cols).reduce((a, b) => a + b, 0);
     uses[r.id] = {
-      pages: [...(pages.get(r.id)?.values() ?? [])].map((pg) => (pg.href === table.deal!.href ? feePage(r.id) : pg)).sort((a, b) => a.href.localeCompare(b.href)),
+      pages: [...(pages.get(r.id)?.values() ?? [])].map((pg) => (pg.href === defined(table.deal, "table.deal is there").href ? feePage(r.id) : pg)).toSorted((a, b) => a.href.localeCompare(b.href)),
       engine: (engineFiles.get(r.id) ?? 0) > 0,
       collections: cols,
       score: scoreOf(r, engineFiles.get(r.id) ?? 0, siteFiles.get(r.id) ?? 0, colRefs),
@@ -286,7 +287,7 @@ export function ruleProducts(): Record<string, string[]> {
   };
   for (const w of loadProducts()) {
     const text = readTextCached(join(root, "data/instruments", "held_in" in w ? "securities" : "wrappers", `${w.id}.json`));
-    for (const m of text.matchAll(/"([A-Z][A-Z0-9]*-[A-Z0-9]+)"/g)) if (known.has(m[1]!)) add(m[1]!, w.id);
+    for (const m of text.matchAll(/"([A-Z][A-Z0-9]*-[A-Z0-9]+)"/g)) if (known.has(defined(m[1], "m[1] is there"))) add(defined(m[1], "m[1] is there"), w.id);
   }
   for (const r of Object.values(all)) {
     for (const w of [...(fileProducts[r.il_finance_file] ?? []), ...(ruleIdProducts[r.id] ?? [])]) add(r.id, w);
@@ -300,7 +301,7 @@ export function ruleProducts(): Record<string, string[]> {
  * A bundle's records with what their cards point at (`pointedShipment`): in full, the records whose figures fill their slots; of the
  * rest, only heads, each card fetched from its own file when its chip is tapped. Where each record in full is used comes with them.
  */
-function withPointed(rules: Record<string, RuleRecord>, all: Record<string, RuleRecord>): { rules: Record<string, RuleRecord>; heads: Record<string, RuleHead>; ruleUses: RuleUsesSlim } {
+function withPointed(rules: Record<string, RuleRecord>, all: Record<string, RuleRecord>): { readonly rules: Record<string, RuleRecord>; readonly heads: Record<string, RuleHead>; readonly ruleUses: RuleUsesSlim } {
   const { pointed, heads } = pointedShipment(rules, all);
   const full = { ...rules, ...pointed };
   return { rules: full, heads, ruleUses: loadRuleUses(Object.keys(full)) };

@@ -25,8 +25,8 @@ export function spreadDataOf(file: CmaPeriodFile, t: string): TrackSpreadData {
   const products = SPREAD_PRODUCTS.flatMap((id): readonly SpreadProductData[] => {
     const list = tracks.filter((x) => x.wrapperId === id);
     const period = list[0]?.reportPeriod;
-    const template = period ? holdingsTemplate(list.map((x) => holdingsOf.get(x.fundId)), period, t) : null;
-    if (!period || !template) return [];
+    const template = period !== undefined && period !== "" ? holdingsTemplate(list.map((x) => holdingsOf.get(x.fundId)), period, t) : null;
+    if ((period === undefined || period === "") || !template) return [];
     const names: Partial<Record<SpreadName, SpreadRow[]>> = {};
     for (const x of list) {
       const name = trackListName(x.subSpecialization, x.name);

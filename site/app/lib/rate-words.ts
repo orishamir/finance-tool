@@ -7,6 +7,7 @@
 import { REDEMPTION_BAND, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, type FeeLine } from "@finance-tool/engine";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import type { MonthlyOrders, PairCosts } from "./invest";
+import { defined } from "@finance-tool/schema";
 
 type SnapLine = FeesSnapshot["lines"][number];
 type Figure = NonNullable<SnapLine["rate"]>;
@@ -16,18 +17,18 @@ export type RatePer = "trade" | "eachTrade" | "share" | "conversion" | "month" |
 
 /** One figure of a rate as the record prints it: the rate itself, a bound, a ceiling as a share of the trade, a flat price up to a sum, a conversion spread. */
 export interface RatePart {
-  kind: "rate" | "min" | "max" | "cap" | "flat" | "spread";
-  value: Figure;
+  readonly kind: "rate" | "min" | "max" | "cap" | "flat" | "spread";
+  readonly value: Figure;
   /** A flat price's sum: an order or a conversion up to it pays `value` (the record's `flat_up_to`). */
-  upTo?: Figure;
+  readonly upTo?: Figure;
   /** What the figure is of; null where its unit already says it ("1.5 אגורות לדולר") or where a bound needs no word. */
-  per: RatePer | null;
+  readonly per: RatePer | null;
 }
 
 /** The rate of one record line: its parts in order, and whether it is the line for a purchase by standing order (said before it). */
 export interface RateWords {
-  standing: boolean;
-  parts: RatePart[];
+  readonly standing: boolean;
+  readonly parts: readonly RatePart[];
 }
 
 /** The record's base for each line of the account's cost; a line with none (the current account) is read apart. */
@@ -41,7 +42,7 @@ const bound = (v: Figure | null | undefined): Figure | null => (num(v) ? v : nul
 const PER_ORDER = new Set(["nis", "nis_per_trade", "usd", "usd_per_trade", "eur", "gbp_per_trade", "trade_ccy_per_trade"]);
 
 /** A flat price for an order or a conversion up to a sum, in the line's own currency (F-12, F-13); none where the line has none. */
-function flatPart(l: SnapLine, per: RatePer): RatePart[] | null {
+function flatPart(l: SnapLine, per: RatePer): readonly RatePart[] | null {
   const f = l.flat_up_to;
   if (!f) return [];
   if (!num(f.amount) || !num(f.up_to) || !PER_ORDER.has(f.amount.unit) || !PER_ORDER.has(f.up_to.unit)) return null;
@@ -49,7 +50,7 @@ function flatPart(l: SnapLine, per: RatePer): RatePart[] | null {
 }
 
 /** A trade line: a share of the trade, an amount for it or an amount a share, with its bounds, its ceiling and its flat price for a small order. */
-function tradeParts(l: SnapLine): RatePart[] | null {
+function tradeParts(l: SnapLine): readonly RatePart[] | null {
   if (!num(l.rate)) return null;
   const per: RatePer | null = l.rate.unit === "pct_of_trade" ? "trade" : l.rate.unit === "nis_per_trade" ? "eachTrade" : l.rate.unit === "usd_per_share" ? "share" : null;
   if (!per) return null;
@@ -71,7 +72,7 @@ function tradeParts(l: SnapLine): RatePart[] | null {
 }
 
 /** A custody line: a share of the balance for its period, with bounds for that period or a month; null for a bound in any other unit. */
-function custodyParts(l: SnapLine): RatePart[] | null {
+function custodyParts(l: SnapLine): readonly RatePart[] | null {
   if (!num(l.rate) || l.rate.unit !== "pct_of_balance_per_period") return null;
   // a zero rate prints no period (the engine reads it so): it charges nothing whatever the period is
   const period = l.period ?? null;
@@ -92,7 +93,7 @@ function custodyParts(l: SnapLine): RatePart[] | null {
  * limits. A line priced by size in steps these words do not say (a free step, a share off, a spread by size; F-13) is not said: its flat step is
  * its flat price, which they say.
  */
-function fxParts(l: SnapLine): RatePart[] | null {
+function fxParts(l: SnapLine): readonly RatePart[] | null {
   if (!num(l.rate)) return null;
   if ((l.size_tiers ?? []).some((t) => !t.flat)) return null;
   const per: RatePer | null | undefined = l.rate.unit === "pct_of_trade" ? "conversion" : l.rate.unit === "nis_per_usd" ? null : undefined;
@@ -116,17 +117,17 @@ function fxParts(l: SnapLine): RatePart[] | null {
 }
 
 /** A fixed fee: shekels for its period (a month where the list prints none). */
-function fixedParts(l: SnapLine): RatePart[] | null {
+function fixedParts(l: SnapLine): readonly RatePart[] | null {
   if (!num(l.rate)) return null;
   if (l.rate.unit === "nis_per_month") return [{ kind: "rate", value: l.rate, per: l.period ?? "month" }];
   if (l.rate.unit === "nis" && l.period) return [{ kind: "rate", value: l.rate, per: l.period }];
   return null;
 }
 
-const PARTS: Record<string, (l: SnapLine) => RatePart[] | null> = { trade: tradeParts, custody: custodyParts, fx: fxParts, fixed_period: fixedParts };
+const PARTS: Record<string, (l: SnapLine) => readonly RatePart[] | null> = { trade: tradeParts, custody: custodyParts, fx: fxParts, fixed_period: fixedParts };
 
 /** A standing order's line, or a recurring plan's conversion line: what a monthly buy is priced on where the house prints one. */
-const isStanding = (l: SnapLine) => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
+const isStanding = (l: SnapLine): boolean => l.band === STANDING_ORDER_BAND || l.band === STANDING_CONVERSION_BAND;
 
 /**
  * The rate of one line of the account's cost, as the price list prints it, from the lines the run priced; null where it cannot be said
@@ -151,8 +152,8 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   const out: RateWords[] = [];
   for (const l of [...standing, ...regular]) {
     // a price for a first stretch that reverts to another (an offer): one rate in words would leave out the other and when it changes
-    if (l.discount_months || l.reverts_to || l.offer_he) return null;
-    const parts = PARTS[base]!(l);
+    if (l.discount_months || l.reverts_to || l.offer_he !== undefined && l.offer_he !== "") return null;
+    const parts = defined(PARTS[base], "PARTS[base] is there")(l);
     if (!parts) return null;
     out.push({ standing: isStanding(l), parts });
   }
@@ -168,13 +169,13 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
  * line set most orders' commission, where the run placed none or kept no count (a deal's orders), or where the line prints no such bound.
  */
 export interface MonthlyBound {
-  kind: "min" | "cap" | "fixed";
-  figure: Figure;
+  readonly kind: "min" | "cap" | "fixed";
+  readonly figure: Figure;
   /** The price list's line the figure is printed on, as the run priced it: what its record says of the bound (`cap_over_min`) is said beside it. */
-  line: SnapLine;
-  all: boolean;
-  count: number;
-  of: number;
+  readonly line: SnapLine;
+  readonly all: boolean;
+  readonly count: number;
+  readonly of: number;
 }
 
 export function monthlyBound(priced: PairCosts["priced"], monthly: number, orders: MonthlyOrders | null): MonthlyBound | null {

@@ -2,10 +2,11 @@
 // rules that answered them, blockers from G-24, and an institution-strength answer is flagged (D23) without closing a question.
 import { describe, expect, it } from "vitest";
 import { graduationStatuses } from "./graduation.server";
+import { defined } from "@finance-tool/schema";
 
 describe("graduation status", () => {
   const all = graduationStatuses();
-  const by = (id: string) => all.find((s) => s.id === id)!;
+  const by = (id: string) => defined(all.find((s) => s.id === id), "all.find((s) => s.id === id) is there");
   it("covers the nine tier-2 instruments, each blocked by its open questions", () => {
     expect(all).toHaveLength(9);
     for (const s of all) expect(s.status).toBe(s.open.length > 0 ? "blocked" : "remaining");

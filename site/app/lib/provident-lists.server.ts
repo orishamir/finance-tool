@@ -8,13 +8,14 @@ import { regulatorAverageFees } from "./instruments.server";
 import { latestOf, latestSnapshots } from "./providers.server";
 import { shortName } from "./providers";
 import { ownBy, ruleFigure, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 type FeeLine = FeesSnapshot["lines"][number];
 
 /** A provident wrapper's collected list fees (F-105): the latest snapshot of each manager whose list prints both a balance and a deposit fee for it. */
 export function providentLists(id: string, snapshots: readonly FeesSnapshot[]): readonly { readonly snap: FeesSnapshot; readonly balance: ValueObject; readonly deposit: ValueObject; readonly lines: { readonly balance: FeeLine; readonly deposit: FeeLine } }[] {
   const latest = latestSnapshots(snapshots.filter((s) => s.lines.some((l) => l.applies_to.includes(id) && l.level === "list")));
-  const out: { snap: FeesSnapshot; balance: ValueObject; deposit: ValueObject; lines: { balance: FeeLine; deposit: FeeLine } }[] = [];
+  const out: { readonly snap: FeesSnapshot; readonly balance: ValueObject; readonly deposit: ValueObject; readonly lines: { readonly balance: FeeLine; readonly deposit: FeeLine } }[] = [];
   for (const snap of latest) {
     const line = (base: string) => snap.lines.find((l) => l.applies_to.includes(id) && l.level === "list" && l.base === base && typeof l.rate.value === "number");
     const balance = line("balance");
@@ -67,13 +68,13 @@ export function providentPick(
   if (named) return { id: named.snap.id, count: lists.length };
   const min = minDiscountMonths(allRules);
   const priced = lists.map((l) => ({ id: l.snap.id, b: pricedLine(l.lines.balance, min), d: pricedLine(l.lines.deposit, min) }));
-  const at = (p: ReturnType<typeof pricedLine>, m: number) => (m <= p.months ? p.rate : p.after);
+  const at = (p: ReturnType<typeof pricedLine>, m: number): number => (m <= p.months ? p.rate : p.after);
   // the prices are steps: comparing at month 1 and the month after each discount ends compares them in every month
   const months = [...new Set([1, ...priced.flatMap((p) => [p.b.months + 1, p.d.months + 1])])];
-  const noHigher = (a: (typeof priced)[number], b: (typeof priced)[number]) => months.every((m) => at(a.b, m) <= at(b.b, m) && at(a.d, m) <= at(b.d, m));
+  const noHigher = (a: (typeof priced)[number], b: (typeof priced)[number]): boolean => months.every((m) => at(a.b, m) <= at(b.b, m) && at(a.d, m) <= at(b.d, m));
   const best = priced.filter((a) => priced.every((b) => noHigher(a, b)));
   if (best.length === 0) return null;
-  return { id: best[0]!.id, count: lists.length, ...(best.length > 1 ? { tied: best.map((b) => b.id) } : {}) };
+  return { id: defined(best[0], "best[0] is there").id, count: lists.length, ...(best.length > 1 ? { tied: best.map((b) => b.id) } : {}) };
 }
 
 /**
@@ -95,12 +96,12 @@ export function providentTerms(
   const pick = covering.length > 1 ? providentPick(id, snapshots, spec, allRules) : null;
   if (covering.length > 1 && !pick) return { feeValues: {}, missing: [`${id}: ${covering.length} managers' list fees cover it and none is the lowest on both bases; F-80 picks none`] };
   const who = pick?.id ?? covering[0];
-  const snap = who ? latestOf(who, snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list"))) : undefined;
+  const snap = who !== undefined && who !== "" ? latestOf(who, snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list"))) : undefined;
   const line = (base: string) => snap?.lines.find((l) => l.applies_to.includes(id) && l.level === "list" && l.base === base);
   const balance = line("balance");
   const deposit = line("deposit");
   const direct = line("direct_expenses");
-  const pct = (v: ValueObject) => (v.value as number) / 100;
+  const pct = (v: ValueObject): number => (v.value as number) / 100;
   // D31: a list fee is that company's own; the guide's terms block names the company whose list the example reads
   const own = (v: ValueObject): SiteValue => (snap ? ownBy({ ...v }, shortName(snap.id, snap.provider.name_he)) : ({ ...v }));
   if (balance && deposit) {
@@ -110,16 +111,16 @@ export function providentTerms(
     // an offer runs at the rate its binding documents allow (D56); a discount at its printed rate, then the most the bylaws allow
     const shown = (l: FeeLine) => own(l.offer_he !== undefined && l.reverts_to ? l.reverts_to : l.rate);
     const feeValues: Record<string, SiteValue> = { balance: shown(balance), deposit: shown(deposit) };
-    feeValues[pb.discounted ? "discountBalance" : "listBalance"] = feeValues.balance!;
-    feeValues[pd.discounted ? "discountDeposit" : "listDeposit"] = feeValues.deposit!;
-    if (pb.discounted) feeValues.afterBalance = own(balance.reverts_to!);
-    if (pd.discounted) feeValues.afterDeposit = own(deposit.reverts_to!);
+    feeValues[pb.discounted ? "discountBalance" : "listBalance"] = defined(feeValues.balance, "feeValues.balance is there");
+    feeValues[pd.discounted ? "discountDeposit" : "listDeposit"] = defined(feeValues.deposit, "feeValues.deposit is there");
+    if (pb.discounted) feeValues.afterBalance = own(defined(balance.reverts_to, "balance.reverts_to is there"));
+    if (pd.discounted) feeValues.afterDeposit = own(defined(deposit.reverts_to, "deposit.reverts_to is there"));
     // the period the terms block shows: a printed one longer than PF-13's minimum is the company's own; otherwise the minimum, from the rule
     // one period for both lines: the data check fails a balance and a deposit discount of one wrapper that print different periods (validate.ts, checkDiscountLines)
     const longer = ([[pb, balance], [pd, deposit]] as const).find(([p, l]) => p.discounted && p.months > min && l.discount_months);
-    if (longer) feeValues.discountMonths = own(longer[1].discount_months!);
+    if (longer) feeValues.discountMonths = own(defined(longer[1].discount_months, "longer[1].discount_months is there"));
     else if (pb.discounted || pd.discounted) {
-      const years = ruleFigure(allRules["PF-13"]!, "min_discount_years", today);
+      const years = ruleFigure(defined(allRules["PF-13"], "allRules[\"PF-13\"] is there"), "min_discount_years", today);
       if (years) feeValues.discountYears = years;
     }
     if (direct) feeValues.direct = own(direct.rate);
@@ -134,7 +135,7 @@ export function providentTerms(
       ...(pick ? { pick } : {}),
     };
   }
-  const reg = regulatorAverageFees(id, spec, loadCmaFees(), allRules, today, { balance: !!balance, deposit: !!deposit });
+  const reg = regulatorAverageFees(id, spec, loadCmaFees(), allRules, today, { balance: Boolean(balance), deposit: Boolean(deposit) });
   if (!reg) return { feeValues: {}, missing: [snap ? `${id}: ${snap.id} has no list ${balance ? "deposit" : "balance"} line for it and P-05 names no track` : `${id}: no list-fee snapshot in data/fees/ covers it and P-05 names no track`] };
   if ("missing" in reg) return { feeValues: {}, missing: reg.missing };
   const feeValues: Record<string, SiteValue> = { ...reg.feeValues };

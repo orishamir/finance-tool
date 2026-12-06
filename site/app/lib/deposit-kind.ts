@@ -6,6 +6,7 @@ import { feeDeal, r4catalogue as copy } from "../copy";
 import { countPhrase, fmt } from "./format";
 import type { DepositLabelId, LabelIconKey, RuleLabel } from "./labels";
 import { sourceHref } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 /**
  * A deposit's exit points as its record holds them: whether there are any, the interval between them (`every_months`, as the bank prints
@@ -13,9 +14,9 @@ import { sourceHref } from "./sources";
  * first is not known and never taken to fall one interval after the start).
  */
 export interface ExitPoints {
-  exists: boolean;
-  everyMonths: number | null;
-  firstMonths: number | null;
+  readonly exists: boolean;
+  readonly everyMonths: number | null;
+  readonly firstMonths: number | null;
 }
 
 /** The record's `exit_points` as `ExitPoints`. */
@@ -35,9 +36,9 @@ export function exitTiming(e: ExitPoints): string | null {
   // a first the words cannot say (a week, 0.25 of a month) leaves the timing unsaid: the interval alone would read as the whole of it
   if (e.firstMonths !== null && first === null) return null;
   const every = e.everyMonths;
-  if (first !== null && every) return first === every ? `${copy.exits.every} ${fmt.months(every)}` : copy.exits.afterThen(fmt.months(first), fmt.months(every));
+  if (first !== null && every !== null && every !== 0 && !Number.isNaN(every)) return first === every ? `${copy.exits.every} ${fmt.months(every)}` : copy.exits.afterThen(fmt.months(first), fmt.months(every));
   if (first !== null) return copy.exits.firstAfter(fmt.months(first));
-  return every ? `${copy.exits.every} ${fmt.months(every)}` : null;
+  return every !== null && every !== 0 && !Number.isNaN(every) ? `${copy.exits.every} ${fmt.months(every)}` : null;
 }
 
 /** A deposit's exit points in words: none, when they come, or some (the table prints exits with no fixed interval: daily after a week). */
@@ -54,8 +55,8 @@ export function exitNameWords(e: ExitPoints): string {
   const timing = exitTiming(e);
   if (timing === null) return copy.depositKind.exitsSome;
   const first = exitFirstOf(e);
-  if (first !== null && !e.everyMonths) return copy.depositKind.exitFirstAfter(fmt.months(first));
-  if (first !== null && e.everyMonths && first !== e.everyMonths) return copy.depositKind.exitAfterThen(fmt.months(first), fmt.months(e.everyMonths));
+  if (first !== null && (e.everyMonths === null || e.everyMonths === 0 || Number.isNaN(e.everyMonths))) return copy.depositKind.exitFirstAfter(fmt.months(first));
+  if (first !== null && e.everyMonths !== null && e.everyMonths !== 0 && !Number.isNaN(e.everyMonths) && first !== e.everyMonths) return copy.depositKind.exitAfterThen(fmt.months(first), fmt.months(e.everyMonths));
   return `${copy.depositKind.exits} ${timing}`;
 }
 
@@ -100,14 +101,14 @@ export function amountRangeForm(min: number | null, max: number | null, fromOnly
 }
 
 /** An amount range in plain words, for a control that holds no sourced figure (a chip); each figure as the bank's table prints it. */
-export function amountRangeText(min: number | null, max: number | null, fromOnly = false, edges?: { min_edge?: "excluded" | "unknown"; max_edge?: "excluded" | "unknown" }): string {
+export function amountRangeText(min: number | null, max: number | null, fromOnly = false, edges?: { readonly min_edge?: "excluded" | "unknown"; readonly max_edge?: "excluded" | "unknown" }): string {
   const form = amountRangeForm(min, max, fromOnly);
   // a bound the bank's table prints as not included says so, as `AmountRange` does (F-108)
   const above = edges?.min_edge === "excluded" ? `${copy.amount.above} ` : null;
   const out = edges?.max_edge === "excluded" ? ` ${copy.amount.notIncluded}` : "";
-  if (form === "from") return above ? `${above}${fmt.nis(min!)}` : `${copy.amount.from}${fmt.nis(min!)}`;
-  if (form === "between") return `${above ?? ""}${fmt.number(min!)} ${copy.amount.to} ${fmt.nis(max!)}${out}`;
-  if (form === "upTo") return `${copy.amount.to} ${fmt.nis(max!)}${out}`;
+  if (form === "from") return above !== null && above !== "" ? `${above}${fmt.nis(defined(min, "min is there"))}` : `${copy.amount.from}${fmt.nis(defined(min, "min is there"))}`;
+  if (form === "between") return `${above ?? ""}${fmt.number(defined(min, "min is there"))} ${copy.amount.to} ${fmt.nis(defined(max, "max is there"))}${out}`;
+  if (form === "upTo") return `${copy.amount.to} ${fmt.nis(defined(max, "max is there"))}${out}`;
   return copy.amount.noMin;
 }
 
@@ -115,7 +116,7 @@ export function amountRangeText(min: number | null, max: number | null, fromOnly
  * A deposit's or plan's period in words, by the unit its record holds: a weekly deposit is 7 days, never "7 חודשים". Null when the record
  * holds no number (a current account).
  */
-export function termWords(term: { value: unknown; unit: string }): string | null {
+export function termWords(term: { readonly value: unknown; readonly unit: string }): string | null {
   const v = term.value;
   if (typeof v !== "number") return null;
   if (term.unit === "days") return v === 1 ? copy.term.day : v === 2 ? copy.term.twoDays : `${fmt.number(v)} ${copy.term.days}`;
@@ -139,10 +140,10 @@ export const doubtField = (d: Pick<DepositTerms, "doubt_on">): DoubtField => d.d
  * The record's doubt as the figure `on` carries it, to spread into that figure: `{ doubt }` when the record has a doubt about it, else
  * nothing. Every page puts a deposit's doubt on its figures by this alone, so one doubt never lands on two figures.
  */
-export const doubtFor = (d: Pick<DepositTerms, "doubt_he" | "doubt_on">, on: DoubtField): { doubt?: string } => (d.doubt_he && doubtField(d) === on ? { doubt: d.doubt_he } : {});
+export const doubtFor = (d: Pick<DepositTerms, "doubt_he" | "doubt_on">, on: DoubtField): { readonly doubt?: string } => (d.doubt_he !== undefined && d.doubt_he !== "" && doubtField(d) === on ? { doubt: d.doubt_he } : {});
 
 /** The words of a note, for comparing two notes by what they say: Hebrew and Latin words and numbers, two characters or more, a maqaf a space. */
-const noteWords = (text: string): Set<string> => new Set(text.replace(/[־-]/g, " ").split(/[^\p{L}\p{N}.%]+/u).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w.length >= 2));
+const noteWords = (text: string): ReadonlySet<string> => new Set(text.replace(/[־-]/g, " ").split(/[^\p{L}\p{N}.%]+/u).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w.length >= 2));
 
 /**
  * Whether a value's note says again what the record's doubt says, judged by what the two say: at least half the note's words are in the
@@ -150,7 +151,7 @@ const noteWords = (text: string): Set<string> => new Set(text.replace(/[־-]/g, 
  * שהריבית הזו היא ״לתקופה הראשונה״", "פותחים רק בסניף") shares few of the doubt's words and stays.
  */
 export function restatesDoubt(note: string | null | undefined, doubt: string | null | undefined): boolean {
-  if (!note || !doubt) return false;
+  if ((note === null || note === undefined || note === "") || (doubt === null || doubt === undefined || doubt === "")) return false;
   const said = noteWords(note);
   if (said.size === 0) return false;
   const inDoubt = noteWords(doubt);
@@ -160,7 +161,7 @@ export function restatesDoubt(note: string | null | undefined, doubt: string | n
 /** A deposit's kind, from the schema: a new kind there fails the typecheck at `kinds` until it has a label. */
 export type DepositVariant = NonNullable<DepositTerms["variant"]>[number];
 
-const kinds: Record<DepositVariant, { id: DepositLabelId; icon: LabelIconKey; rules: string[] }> = {
+const kinds: Record<DepositVariant, { readonly id: DepositLabelId; readonly icon: LabelIconKey; readonly rules: string[] }> = {
   campaign: { id: "deposit-campaign", icon: "megaphone", rules: [] },
   closed_system: { id: "deposit-closed-system", icon: "building", rules: ["BANK-21"] },
   new_customers: { id: "deposit-new-customers", icon: "userPlus", rules: [] },
@@ -177,7 +178,7 @@ export function depositKindRules(variant: readonly DepositVariant[] | undefined)
  * The labels of a deposit's kinds, in the record's order. A rule the site does not hold is left out (`known`); the bank's own table,
  * where the record read the deposit, stands under the meaning, since the terms of a kind are each bank's own (D31).
  */
-export function depositLabels(variant: readonly DepositVariant[] | undefined, known: ReadonlySet<string>, table?: { url: string; title: string }): RuleLabel[] {
+export function depositLabels(variant: readonly DepositVariant[] | undefined, known: ReadonlySet<string>, table?: { readonly url: string; readonly title: string }): readonly RuleLabel[] {
   return (variant ?? []).map((v) => {
     const k = kinds[v];
     const words = copy.kindLabels[k.id];
@@ -191,10 +192,10 @@ export function depositLabels(variant: readonly DepositVariant[] | undefined, kn
  * any time…", and a break sheet "(447 table column)"). Short quoted labels ("טבלת ריבית לווים") stay with the note they belong to.
  */
 export function printedQuotes(text: string | null | undefined): string[] {
-  if (!text) return [];
+  if ((text === null || text === undefined || text === "")) return [];
   const out: string[] = [];
   for (const m of text.matchAll(/'([^']*[֐-׿][^']*)'/g)) {
-    const q = m[1]!.trim();
+    const q = defined(m[1], "m[1] is there").trim();
     if (q.split(/\s+/).length >= 4 && !out.includes(q)) out.push(q);
   }
   return out;
@@ -210,7 +211,7 @@ export const printedLine = (text: string | null | undefined): string => printedQ
 export function ownName(names447: readonly string[], kind: string): string {
   for (const n of names447) {
     const rest = /^דגם:\s*[\d/]+\s*(.*)$/.exec(n)?.[1]?.trim();
-    if (rest) return rest;
+    if (rest !== undefined && rest !== "") return rest;
   }
   return names447[0] ?? kind;
 }

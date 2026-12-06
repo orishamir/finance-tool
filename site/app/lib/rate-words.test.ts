@@ -7,6 +7,7 @@ import { allFunds, buildInvest, indexById, pairCosts, type MonthlyOrders, type P
 import { plan as fixturePlan } from "../components/invest/render-fixtures";
 import type { WorkbenchInputs } from "./providers";
 import { entered } from "./value";
+import { defined } from "@finance-tool/schema";
 
 type Line = FeesSnapshot["lines"][number];
 const src = { url: "https://example.org/list.pdf", title: "תעריפון", publisher: "בית", strength: "institution" as const };
@@ -28,8 +29,8 @@ describe("a fee's rate as the price list prints it (the receipt's account lines)
   });
   it("a standing-order line is said before the regular one, and only where there is a monthly deposit", () => {
     const lines = [line({ base: "trade", rate: fig(0.1, "pct_of_trade") }), line({ base: "trade", rate: fig(0, "pct_of_trade"), band: STANDING_ORDER_BAND })];
-    expect(rateWords("trade", priced(lines), 500)!.map((x) => x.standing)).toEqual([true, false]);
-    expect(rateWords("trade", priced(lines), 0)!.map((x) => x.standing)).toEqual([false]);
+    expect(defined(rateWords("trade", priced(lines), 500), "rateWords(\"trade\", priced(lines), 500) is there").map((x) => x.standing)).toEqual([true, false]);
+    expect(defined(rateWords("trade", priced(lines), 0), "rateWords(\"trade\", priced(lines), 0) is there").map((x) => x.standing)).toEqual([false]);
   });
   it("two regular lines of one base, or the person's own prices: nothing is said", () => {
     expect(rateWords("trade", priced([line({ base: "trade", rate: fig(0.1, "pct_of_trade") }), line({ base: "trade", rate: fig(0.2, "pct_of_trade"), id: "x" })]), 500)).toBeNull();
@@ -71,9 +72,9 @@ describe("on the collected price lists", () => {
     values: { amount: entered(10000, "nis", t), monthly: entered(500, "nis_per_month", t), years: entered(10, "years", t), returnV: entered(7, "pct_per_year", t), inflation: entered(2, "pct_per_year", t) },
     currentAccounts: true,
   };
-  const index = indexById(bundle, "index-sp500")!;
+  const index = defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there");
   const view = buildInvest({ bundle, index, plan });
-  const fund = view.headline!.fund.rec.id;
+  const fund = defined(view.headline, "view.headline is there").fund.rec.id;
   it("every priced line's rate comes from a line of the house's own record, or is not said", () => {
     let said = 0;
     for (const p of view.providers) {

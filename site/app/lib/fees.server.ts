@@ -4,7 +4,7 @@
 // and each track's short name under its company as the track browser shows it. Server-only.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { cmaPeriodFile, type RuleRecord } from "@finance-tool/schema";
+import { defined, cmaPeriodFile, type RuleRecord } from "@finance-tool/schema";
 import { latestTracks, type CmaTrack } from "@finance-tool/engine";
 import { feeDeal, guideBlocks } from "../copy";
 import { classificationToWrapper, loadProducts, loadRules, openTracksOf, pointedShipment, root, termsFor } from "./data.server";
@@ -33,27 +33,27 @@ import { loadHouseAverages } from "./house-averages.server";
  * Each track's short name under its company, as the track browser works it out (D54: `shortTrackNames` over one company's tracks in one
  * product, never cutting a word of the product's kinds), by fund id, where the full name is the one the fee page lists.
  */
-function shortNames(): Map<number, { name: string; short: string }> {
+function shortNames(): ReadonlyMap<number, { readonly name: string; readonly short: string }> {
   const tb = buildTrackBrowser();
-  const out = new Map<number, { name: string; short: string }>();
+  const out = new Map<number, { readonly name: string; readonly short: string }>();
   for (const p of tb.products) for (const t of buildProductView(tb, p.id)?.tracks ?? []) out.set(t.id, { name: t.fullName, short: t.short });
   return out;
 }
 
 /** A fee's name as the page writes it: the guide's for a base the records list, else the page's own (words.tsx, `feeName`). */
-const feeNameOf = (kind: string): string | undefined => (guideBlocks.fees[kind] as { name?: string } | undefined)?.name ?? feeDeal.names[kind];
+const feeNameOf = (kind: string): string | undefined => (guideBlocks.fees[kind] as { readonly name?: string } | undefined)?.name ?? feeDeal.names[kind];
 
 function cmaFiles() {
   const dir = join(root, "data/cma");
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
-    .sort()
+    .toSorted()
     .map((f) => openTracksOf(readParsedCached(join(dir, f), cmaPeriodFile)));
 }
 
 /** Every `rule_ids` and `ruleIds` inside a node: the rules a figure's sheet or a cap's line cites. */
-function ruleIdsIn(node: unknown, into: Set<string>): Set<string> {
+function ruleIdsIn(node: unknown, into: Set<string>): ReadonlySet<string> {
   if (Array.isArray(node)) {
     for (const x of node) ruleIdsIn(x, into);
   } else if (node !== null && typeof node === "object") {
@@ -67,7 +67,7 @@ function ruleIdsIn(node: unknown, into: Set<string>): Set<string> {
 }
 
 export function buildFeesData(): FeesData {
-  const mapped: CmaTrack[] = latestTracks(cmaFiles()).filter((x) => classificationToWrapper[x.fund_classification.trim()] != null);
+  const mapped: readonly CmaTrack[] = latestTracks(cmaFiles()).filter((x) => classificationToWrapper[x.fund_classification.trim()] != null);
   const templates: FeesData["templates"] = {};
   const tracks: TrackLite[] = [];
   const shorts = shortNames();
@@ -82,7 +82,7 @@ export function buildFeesData(): FeesData {
   for (const x of mapped) {
     const tpl = templates[x.dataset];
     if (!tpl) throw new Error(`fees: no template for the dataset ${x.dataset}, though it has this track`);
-    const name = siteTrackName(x.names.cma[0]!.trim());
+    const name = siteTrackName(defined(x.names.cma[0], "x.names.cma[0] is there").trim());
     const regulatorProduct = classificationToWrapper[x.fund_classification.trim()] ?? null;
     const cut = shorts.get(x.fund_id);
     tracks.push({
@@ -133,7 +133,7 @@ export function buildFeesData(): FeesData {
 function citedRules(parts: Pick<FeesData, "kinds" | "templates" | "houses" | "fx" | "terms">): Pick<FeesData, "rules" | "pointed" | "heads"> {
   const allRules = loadRules();
   const stated = [...Object.values(STATED_RULES).flatMap((ids) => ids ?? []), ...BAN_RULES, ...ACCOUNT_CAP_RULES, ...IDLE_AT_BANK];
-  const rules: RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].sort().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
+  const rules: readonly RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].toSorted().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
   const { pointed, heads } = pointedShipment(rules, allRules);
   return { rules, pointed: Object.values(pointed), heads };
 }
@@ -151,7 +151,7 @@ export function feesData(): FeesData {
  * rules or those records), which the page's provenance gives the terms.
  * Null where the house's list starts no deal (`startsDeal`): the fee page's houses are those.
  */
-export function houseTermsData(id: string, today: string, held: { rules: ReadonlySet<string>; pointed: ReadonlySet<string> }): HouseTermsData | null {
+export function houseTermsData(id: string, today: string, held: { readonly rules: ReadonlySet<string>; readonly pointed: ReadonlySet<string> }): HouseTermsData | null {
   const all = feesData();
   const template = all.houses.find((h) => h.id === id);
   const deal = template ? houseDeal(`house:${id}`, all, today) : null;
@@ -159,9 +159,9 @@ export function houseTermsData(id: string, today: string, held: { rules: Readonl
   const house = termsHouse(template);
   const allRules = loadRules();
   const asks = house.distribution ? distributionRuleIds(house.provider === "bank" ? "bank" : "broker") : [];
-  const rules = [...ruleIdsIn({ deal, house }, new Set(asks))].filter((r) => !held.rules.has(r)).sort().flatMap((r) => (allRules[r] ? [allRules[r]] : []));
+  const rules = [...ruleIdsIn({ deal, house }, new Set(asks))].filter((r) => !held.rules.has(r)).toSorted().flatMap((r) => (allRules[r] ? [allRules[r]] : []));
   const shipment = pointedShipment(rules, allRules);
-  const unheld = (id: string) => !held.rules.has(id) && !held.pointed.has(id);
+  const unheld = (id: string): boolean => !held.rules.has(id) && !held.pointed.has(id);
   const pointed = Object.values(shipment.pointed).filter((r) => unheld(r.id));
   const heads = Object.fromEntries(Object.entries(shipment.heads).filter(([id]) => unheld(id)));
   return { deal, house, data: { rules, pointed, heads, kinds: all.kinds.filter((k) => k.id === ACCOUNT_KIND), terms: {} } };

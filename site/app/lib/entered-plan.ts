@@ -7,6 +7,7 @@ import type { InputsState } from "./inputs";
 import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { asField, asParameter, entered as enteredValue } from "./value";
 import { boundProblem, withinBounds, type PlanBounds } from "./plan-bounds";
+import { defined } from "@finance-tool/schema";
 
 export interface EnteredPlan {
   /** The plan as the page's runs take it, without the current accounts it counts (the page's own choice). */
@@ -19,13 +20,13 @@ export interface EnteredPlan {
  *  holds outside its bound (`bounds`, P-05's) reads as not entered: the fields refuse it, and a run on it (a thousand years) would hold the page. */
 export function enteredPlan(bundle: Pick<IndicesBundle, "p05" | "today">, released: InputsState, bounds: PlanBounds): EnteredPlan {
   const { p05 } = bundle;
-  const inp = (p05 as unknown as { inputs: Record<string, ValueObject> }).inputs;
-  const num = (key: string) => inp[key]!.value as number;
+  const inp = (p05 as unknown as { readonly inputs: Record<string, ValueObject> }).inputs;
+  const num = (key: string): number => defined(inp[key], "inp[key] is there").value as number;
   const e = withinBounds(released.entered, bounds);
   const age = released.age !== null && !boundProblem(bounds.age, released.age) ? released.age : null;
   // each is a field's value on the page, its default or what the reader typed: a plain number wherever it shows
   const val = (key: "amount_now" | "monthly_deposit" | "horizon_years" | "A-01" | "A-02", unit: ValueObject["unit"], about: string) =>
-    asField(e[key] !== undefined ? enteredValue(e[key], unit, bundle.today, about) : asParameter(p05, inp[key]!));
+    asField(e[key] !== undefined ? enteredValue(e[key], unit, bundle.today, about) : asParameter(p05, defined(inp[key], "inp[key] is there")));
   const amount = val("amount_now", "nis", ci.amountNow);
   const monthly = val("monthly_deposit", "nis_per_month", ci.monthly);
   const years = val("horizon_years", "years", ci.years);

@@ -97,12 +97,12 @@ export const draftWithChosenCountry = (d: FundDraft, country: CountryAnswer): Fu
  */
 export function prefixOf(d: Pick<FundDraft, "country" | "number">): string | null {
   const letters = d.country === "IL" ? null : lettersOf(d.country);
-  if (!letters) return null;
+  if ((letters === null || letters === "")) return null;
   return d.number === "" || d.number.toUpperCase().startsWith(letters) || mayBeRestOfIsin(d.number) ? letters : null;
 }
 
 /** What the box shows of the number behind its prefix: the number less the letters where it holds them, else the number as typed. */
-export const boxText = (number: string, prefix: string | null): string => (prefix && number.toUpperCase().startsWith(prefix) ? number.slice(prefix.length) : number);
+export const boxText = (number: string, prefix: string | null): string => (prefix !== null && prefix !== "" && number.toUpperCase().startsWith(prefix) ? number.slice(prefix.length) : number);
 
 /**
  * The number from what is in the box behind a prefix: text that starts with the prefix's letters keeps them once (no "LULU…"); a whole ISIN
@@ -111,7 +111,7 @@ export const boxText = (number: string, prefix: string | null): string => (prefi
  * typed, so a collected fund's TASE number behind Ireland's letters finds it (`collectedOf`) and a part of an ISIN is never stored as one.
  */
 export function numberFromBox(box: string, prefix: string | null): string {
-  if (!prefix) return box;
+  if ((prefix === null || prefix === "")) return box;
   const t = box.trim().toUpperCase();
   if (t === "" || t.startsWith(prefix)) return box.trim() === "" ? "" : box;
   if (readFundNumber(box).kind === "isin") return box;

@@ -43,7 +43,7 @@ export function loadBrands(): readonly Brand[] {
   const cmaIds = new Set(loadCma().companies.map((c) => c.id));
   const brokers = brokerSnapshotIds();
   cache = readParsedCached(path, brandsTable).map((b) => {
-    const members = b.members.map((m) => registry.get(m)).filter((r): r is InstitutionRegistryRow => !!r);
+    const members = b.members.map((m) => registry.get(m)).filter((r): r is InstitutionRegistryRow => Boolean(r));
     const cmaId = members.map((m) => m.cma_legal_id).find((id): id is string => !!id && cmaIds.has(id)) ?? null;
     const brokerId = members.map((m) => m.fees_id).find((id): id is string => !!id && brokers.has(id)) ?? null;
     const page = cmaId ?? brokerId ?? b.id;
@@ -74,7 +74,7 @@ function brokerSnapshotIds(): ReadonlySet<string> {
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir)) {
     if (!f.endsWith(".json")) continue;
-    const s = readJsonCached(join(dir, f)) as { id: string; provider: { class: string } };
+    const s = readJsonCached(join(dir, f)) as { readonly id: string; readonly provider: { readonly class: string } };
     if (s.provider.class === "broker" || s.provider.class === "foreign_broker") out.add(s.id);
   }
   return out;
@@ -132,7 +132,7 @@ export function brandFunds(brand: Brand): readonly BrandFundGroup[] {
   const rate = rulesRate({ rules, today: today() });
   const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, rate, rules) }));
   return kindOrder
-    .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).sort((a, b) => heCollator.compare(a.name, b.name)) }))
+    .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).toSorted((a, b) => heCollator.compare(a.name, b.name)) }))
     .filter((g) => g.funds.length > 0);
 }
 
@@ -144,7 +144,7 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf,
   };
   const kind = fundKindOf(rec);
   const number = rec.identifiers.tase_number;
-  const mayaHref = rec.domicile === "IL" && number ? mayaFundHref(number) : null;
+  const mayaHref = rec.domicile === "IL" && number !== null && number !== "" ? mayaFundHref(number) : null;
   const index = exposure && exposure.id.startsWith("index-") ? exposure : null;
   // the column's head carries the word "index", so the cell holds the index's name without it
   const follows: BrandFundRow["follows"] = index

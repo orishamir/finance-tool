@@ -14,10 +14,11 @@ import { loadCatalog, loadExposures, regulatorAverageFees } from "./instruments.
 import { cmaFeeValue, computed, ownBy, type SiteValue } from "./value";
 import { signatureFacts } from "../copy";
 import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signature-ctx.server";
+import { defined } from "@finance-tool/schema";
 
 
 /** Rule figures a visual shows by name: each one is the rule record's own value object, or a gap that names the rule. */
-function addFigures(d: SignatureData, c: SignatureCtx, list: [name: string, rule: string, figure: string][]) {
+function addFigures(d: SignatureData, c: SignatureCtx, list: readonly [name: string, rule: string, figure: string][]): void {
   for (const [name, rule, figure] of list) {
     const v = figureOf(c, rule, figure);
     if (v) d.facts[name] = v;
@@ -26,32 +27,32 @@ function addFigures(d: SignatureData, c: SignatureCtx, list: [name: string, rule
 }
 
 /** A text (a name) with the source of the record it came from. */
-function textFact(value: string, from: { source: ValueObject["source"]; checked: string }, notes: string): SiteValue {
+function textFact(value: string, from: { readonly source: ValueObject["source"]; readonly checked: string }, notes: string): SiteValue {
   return { value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes };
 }
 
 // ---------------------------------------------------------------- the same index in another container
 
-const norm = (s: string) => s.toLowerCase().replace(/[\s\-_.״"'׳,]/g, "");
+const norm = (s: string): string => s.toLowerCase().replace(/[\s\-_.״"'׳,]/g, "");
 /** The distinctive part of an index's names ("s&p500"): the names without the words that only say it is an index. */
 function indexKeys(e: ExposureRecord): string[] {
   const names = [...e.names.he, ...e.names.en].map((n) => norm(n.replace(/עוקב|מדד/g, "")));
   return [...new Set(names.filter((n) => n.length >= 4))];
 }
-const namesIndex = (names: string[], keys: string[]) => names.some((n) => keys.some((k) => norm(n).includes(k)));
+const namesIndex = (names: string[], keys: string[]): boolean => names.some((n) => keys.some((k) => norm(n).includes(k)));
 
 interface IndexTrack {
-  id: number;
-  name: string;
-  company: string;
+  readonly id: number;
+  readonly name: string;
+  readonly company: string;
   /** The managing company's id, for the track's page on the site (/companies/:id/:fund). */
-  companyId: string;
-  fee: SiteValue | null;
-  deposit: SiteValue | null;
+  readonly companyId: string;
+  readonly fee: SiteValue | null;
+  readonly deposit: SiteValue | null;
 }
 
 /** The regulator's tracks of one product type that follow the index, with the fees they report. */
-function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecord): IndexTrack[] {
+function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecord): readonly IndexTrack[] {
   const keys = indexKeys(exposure);
   const fees = loadCmaFees();
   return loadCma()
@@ -69,17 +70,17 @@ function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecor
  * match (data/catalog/ maps an institution-facing name to the regulator's track). `institution` is the catalogue's id of the manager;
  * `kupa` the regulator's fund number the entry belongs to, when P-05 names one.
  */
-function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { kupa?: number; institution?: string }): { entry: CatalogEntry; trackId: number } | null {
+function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { readonly kupa?: number; readonly institution?: string }): { readonly entry: CatalogEntry; readonly trackId: number } | null {
   const keys = indexKeys(exposure);
   const entry = loadCatalog()
     .filter((e) => e.maps_to.wrapper_id === wrapperId && e.maps_to.track_ids.length > 0 && namesIndex(e.names.he, keys))
     .filter((e) => (match.kupa !== undefined ? e.maps_to.cma_fund_id === match.kupa : e.institution === match.institution))
-    .sort((a, b) => a.id.localeCompare(b.id))[0];
-  return entry ? { entry, trackId: entry.maps_to.track_ids[0]! } : null;
+    .toSorted((a, b) => a.id.localeCompare(b.id))[0];
+  return entry ? { entry, trackId: defined(entry.maps_to.track_ids[0], "entry.maps_to.track_ids[0] is there") } : null;
 }
 
 /** What the brokerage account holds in P-05: its fund and that fund's exposure. */
-function brokerageHolding(c: SignatureCtx): { fund: FundRecord; exposure: ExposureRecord } | null {
+function brokerageHolding(c: SignatureCtx): { readonly fund: FundRecord; readonly exposure: ExposureRecord } | null {
   const spec = c.p05.instruments?.["brokerage-account"];
   const fund = spec?.fund !== undefined ? c.funds.find((f) => f.id === String(spec.fund)) : undefined;
   const exposure = fund ? loadExposures().find((e) => e.id === fund.exposure_id) : undefined;
@@ -87,7 +88,7 @@ function brokerageHolding(c: SignatureCtx): { fund: FundRecord; exposure: Exposu
 }
 
 /** The facts both containers' visuals show about the index and the two holdings: names, numbers and the range of fees across managers. */
-function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRecord; exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string) {
+function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund: FundRecord; readonly exposure: ExposureRecord }, track: IndexTrack | null, wrapperId: string): void {
   const { fund, exposure } = holding;
   const src = fund.fees.trustee?.source ?? fund.fees.fixed_management?.source;
   d.facts.indexName = textFact(exposure.names.he[0] ?? exposure.id, { source: { url: `data/instruments/exposures/${exposure.id}.json`, title: "רשומת החשיפה במאגר האתר", publisher: "האתר", strength: "primary" }, checked: exposure.checked }, "שם המדד כפי שהוא ברשומת החשיפה");
@@ -102,13 +103,13 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRec
       d.facts.trackName = textFact(track.name, { source: from.source, checked: from.checked }, `שם המסלול ברשות שוק ההון (מסלול ${track.id}, ${track.company})`);
       d.facts.trackNumber = textFact(String(track.id), { source: from.source, checked: from.checked }, "מספר המסלול ברשות שוק ההון");
       d.facts.trackCompany = textFact(track.companyId, { source: from.source, checked: from.checked }, "מספר החברה המנהלת ברשות שוק ההון");
-      d.facts.trackFee = track.fee!;
+      d.facts.trackFee = defined(track.fee, "track.fee is there");
     }
   }
   // rule 3: what depends on the manager is a range across the managers whose tracks follow the index
   const all = indexTracks(c, wrapperId, exposure).filter((t) => t.fee !== null);
   if (all.length >= 2) {
-    const sorted = [...all].sort((a, b) => (a.fee!.value as number) - (b.fee!.value as number));
+    const sorted = [...all].toSorted((a, b) => (defined(a.fee, "a.fee is there").value as number) - (defined(b.fee, "b.fee is there").value as number));
     d.facts.rangeMin = sorted[0]!.fee!;
     d.facts.rangeMax = sorted[sorted.length - 1]!.fee!;
     // F-67's rule 3: the range is shown with the number of tracks it is over
@@ -122,7 +123,7 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { fund: FundRec
 }
 
 /** The ledger bundle of a provident-family wrapper on the index track's fees; the terms are filled in by the visual (employment, A-12). */
-function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { bundle: Bundle | null; gap?: string } {
+function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { readonly bundle: Bundle | null; readonly gap?: string } {
   const record = c.wrappers.find((w) => w.id === wrapperId);
   if (!record) return { bundle: null, gap: `bundle:${wrapperId}` };
   const reg = regulatorAverageFees(wrapperId, { track: track.id }, loadCmaFees(), c.allRules, c.t);
@@ -135,12 +136,12 @@ function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { b
 function widen(bundle: Bundle, c: SignatureCtx, variants: ((b: Bundle) => ReturnType<typeof runWith>)[]): Bundle {
   const rules = rulesRead(bundle, c.allRules, variants);
   const known = new Set(rules.map((r) => r.id));
-  for (const r of bundle.rules) if (!known.has(r.id) && c.allRules[r.id]) rules.push(c.allRules[r.id]!);
+  for (const r of bundle.rules) if (!known.has(r.id) && c.allRules[r.id]) rules.push(defined(c.allRules[r.id], "c.allRules[r.id] is there"));
   return { ...bundle, rules };
 }
 
 /** The generic variants of an amount, a monthly deposit and a horizon, for a bundle that takes the default terms. */
-const plainVariants = (months: number[]) =>
+const plainVariants = (months: readonly number[]) =>
   [10_000, 5_000_000].flatMap((amount_now) =>
     [0, 500, 10_000].flatMap((monthly_deposit) => [undefined, 65].flatMap((age) => months.map((m) => (b: Bundle) => runWith(b, { amount_now, monthly_deposit }, m, { profile: age === undefined ? {} : { ageAtStart: age } })))),
   );
@@ -159,12 +160,12 @@ function brokerageBundle(c: SignatureCtx): Bundle | null {
  * providers at the ends of the range on the same fund and the example plan (P-05's amount, monthly deposit and horizon): the one that leaves
  * the person the most and the one that leaves the least, so the visual can show how far the difference moves with the choice.
  */
-function addBrokerRange(d: SignatureData, c: SignatureCtx) {
+function addBrokerRange(d: SignatureData, c: SignatureCtx): void {
   const record = c.wrappers.find((w) => w.id === "brokerage-account");
   if (!record) return;
   const rows = accountRuns(record, "securities", c.p05, c.allRules, c.t);
   if (rows.length < 3) return;
-  const [worst, best] = [rows[0]!, rows[rows.length - 1]!];
+  const [worst, best] = [defined(rows[0], "rows[0] is there"), defined(rows[rows.length - 1], "rows[rows.length - 1] is there")];
   d.bundles["brokerage-worst"] = widen(worst.bundle, c, brokerVariants);
   d.bundles["brokerage-best"] = widen(best.bundle, c, brokerVariants);
   d.facts.brokerWorstName = ownBy(textFact(worst.name, worst, signatureFacts.brokerWorst), worst.name);
@@ -172,7 +173,7 @@ function addBrokerRange(d: SignatureData, c: SignatureCtx) {
   // F-80 on the guide pages: the pick is named with how many tariffs were compared
   d.facts.brokerCount = computed(rows.length, "count", "F-80", documentInputs(rows), { today: c.t, about: signatureFacts.brokerCount });
   const ownId = c.p05.instruments?.["brokerage-account"]?.tariff;
-  const own = ownId ? latestOf(ownId) : undefined;
+  const own = ownId !== undefined && ownId !== "" ? latestOf(ownId) : undefined;
   if (own) d.facts.brokerName = ownBy(textFact(own.provider.name_he, { source: { url: own.tariff.url, title: own.tariff.title, publisher: own.provider.name_he, strength: "institution" }, checked: own.snapshot }, signatureFacts.ownHouse), own.provider.name_he);
 }
 
@@ -180,7 +181,7 @@ function addBrokerRange(d: SignatureData, c: SignatureCtx) {
  * The brokerage side is priced at the collected tariff that leaves the example plan the most, the pick of F-80, named as
  * such; P-05's bank tariff (Leumi) made the account look far dearer than a reader who shops for a broker would pay.
  */
-function priceAtBestBroker(d: SignatureData) {
+function priceAtBestBroker(d: SignatureData): void {
   const best = d.bundles["brokerage-best"];
   if (!best) return;
   d.bundles["brokerage-account"] = best;
@@ -206,20 +207,20 @@ export function buildStudyFund(c: SignatureCtx): SignatureData {
   if (track) {
     const { bundle, gap } = trackBundle(c, c.id, track);
     if (bundle) {
-      const variants = ([ "employee", "self-employed" ] as Employment[]).flatMap((employment) =>
+      const variants = ([ "employee", "self-employed" ] as readonly Employment[]).flatMap((employment) =>
         [8_000, 12_000, 40_000].flatMap((income) =>
           [false, true].flatMap((early) =>
             [0, 500, 10_000].flatMap((monthly_deposit) =>
               [undefined, "employer" as const].filter((money) => !money || employment === "employee").map((money) => (b: Bundle) => {
                 const t = hishtalmutTerms(b, { employment, income, early });
-                return runWith(b, { amount_now: 0, monthly_deposit }, early ? 36 : 144, { terms: employment === "employee" ? { ...t, hishtalmut: { ...t.hishtalmut!, salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t, profile: { annualIncome: 12 * income } });
+                return runWith(b, { amount_now: 0, monthly_deposit }, early ? 36 : 144, { terms: employment === "employee" ? { ...t, hishtalmut: { ...defined(t.hishtalmut, "t.hishtalmut is there"), salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t, profile: { annualIncome: 12 * income } });
               }),
             ),
           ),
         ),
       );
       d.bundles[c.id] = widen(bundle, c, variants);
-    } else if (gap) d.gaps.push(gap);
+    } else if (gap !== undefined && gap !== "") d.gaps.push(gap);
   }
   addFigures(d, c, [
     ["lockYears", "TXH-09", "lock_years"],

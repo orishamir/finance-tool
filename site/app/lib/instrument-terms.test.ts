@@ -7,17 +7,18 @@ import type { DepositTerms, FundRecord } from "@finance-tool/schema";
 import { flags as flagWords } from "../copy";
 import { loadParameters, loadRules, loadWrappers } from "./data.server";
 import { buildInstrumentTerms, loadDepositTerms, loadFunds } from "./instruments.server";
+import { defined } from "@finance-tool/schema";
 
 const deposits = loadDepositTerms();
 const rules = loadRules();
-const record = deposits.find((d) => d.wrapper_id === "bank-deposit" && d.linkage === "none" && d.term_months.value === 12)!;
-const account = deposits.find((d) => d.wrapper_id === "current-account")!;
+const record = defined(deposits.find((d) => d.wrapper_id === "bank-deposit" && d.linkage === "none" && d.term_months.value === 12), "deposits.find((d) => d.wrapper_id === \"bank-deposit\" && d.li is there");
+const account = defined(deposits.find((d) => d.wrapper_id === "current-account"), "deposits.find((d) => d.wrapper_id === \"current-account\") is there");
 const withExits = (exit_points: DepositTerms["exit_points"], base: DepositTerms = record): DepositTerms => ({ ...base, id: "exit-points-probe", exit_points });
 const build = (rec: DepositTerms, wrapperId: "bank-deposit" | "current-account" = "bank-deposit") =>
   buildInstrumentTerms(wrapperId, "deposit", { deposit_terms: rec.id }, { fees: [], funds: [], deposits: [...deposits, rec], rules, today: "2026-11-12" });
 const depositOf = (r: ReturnType<typeof build>) => {
   if ("missing" in r) throw new Error(r.missing.join("; "));
-  return r.terms.deposit!;
+  return defined(r.terms.deposit, "r.terms.deposit is there");
 };
 
 describe("buildInstrumentTerms: a deposit's exit points", () => {
@@ -25,7 +26,7 @@ describe("buildInstrumentTerms: a deposit's exit points", () => {
     // Bank Hapoalim's "after 120 months and every 12 months after that"
     const terms = depositOf(build(withExits({ exists: true, every_months: 12, first_after_months: 120 })));
     expect(terms).toMatchObject({ exitFirstMonth: 120, exitEveryMonths: 12 });
-    const wrapper = loadWrappers().find((w) => w.id === "bank-deposit")!;
+    const wrapper = defined(loadWrappers().find((w) => w.id === "bank-deposit"), "loadWrappers().find((w) => w.id === \"bank-deposit\") is there");
     const plan = runInputs(wrapper, loadParameters(), { deposit: terms });
     expect(plan.run).toBe("runDeposit");
     expect((plan.input as { deposit: { exitFirstMonth?: number; exitEveryMonths?: number } }).deposit).toMatchObject({ exitFirstMonth: 120, exitEveryMonths: 12 });
@@ -62,7 +63,7 @@ describe("buildInstrumentTerms: a deposit's exit points", () => {
   });
 
   it("passes no exit points for a savings plan that renews: the run takes a plan that has ended as paid out", () => {
-    const plan = deposits.find((d) => d.id === "leumi-tashlumim-prime-3y")!;
+    const plan = defined(deposits.find((d) => d.id === "leumi-tashlumim-prime-3y"), "deposits.find((d) => d.id === \"leumi-tashlumim-prime-3y\") is there");
     expect(plan.auto_renew.value).toBe(false);
     const buildPlan = (rec: DepositTerms) => buildInstrumentTerms("savings-plan", "deposit", { deposit_terms: rec.id }, { fees: [], funds: [], deposits: [...deposits, rec], rules, today: "2026-11-12" });
     // the plan as collected, which does not renew, is passed with its exit points
@@ -85,7 +86,7 @@ describe("buildInstrumentTerms: a deposit's exit points", () => {
   });
 
   it("carries a collected plan's first exit point from its record to the note on the number (Bank Leumi's prime plan: after 6 months, then every 3)", () => {
-    const rec = deposits.find((d) => d.id === "leumi-tashlumim-prime-3y")!;
+    const rec = defined(deposits.find((d) => d.id === "leumi-tashlumim-prime-3y"), "deposits.find((d) => d.id === \"leumi-tashlumim-prime-3y\") is there");
     expect(rec.exit_points).toEqual({ exists: true, every_months: 3, first_after_months: 6 });
     const built = buildInstrumentTerms("savings-plan", "deposit", { deposit_terms: rec.id }, { fees: [], funds: [], deposits, rules, today: "2026-11-12" });
     const terms = depositOf(built);
@@ -93,9 +94,9 @@ describe("buildInstrumentTerms: a deposit's exit points", () => {
     // the record prints no effective rate and no compounding, so a run of it stops on BANK OQ21 (BANK-50's m is open); the exit points are
     // read here on a plan whose terms are taken to calculate interest yearly
     expect(terms.interestCalc).toBeUndefined();
-    const open = runInputs(loadWrappers().find((w) => w.id === "savings-plan")!, loadParameters(), { deposit: terms });
+    const open = runInputs(defined(loadWrappers().find((w) => w.id === "savings-plan"), "loadWrappers().find((w) => w.id === \"savings-plan\") is there"), loadParameters(), { deposit: terms });
     expect(() => runPlanned(open, { rules: Object.values(rules), runDate: "2026-11-12" })).toThrow(/BANK-OQ21/);
-    const plan = runInputs(loadWrappers().find((w) => w.id === "savings-plan")!, loadParameters(), { deposit: { ...terms, interestCalc: { periodsPerYear: 1 } } });
+    const plan = runInputs(defined(loadWrappers().find((w) => w.id === "savings-plan"), "loadWrappers().find((w) => w.id === \"savings-plan\") is there"), loadParameters(), { deposit: { ...terms, interestCalc: { periodsPerYear: 1 } } });
     // one sum paid in on the first month, so the plan and its one piece count alike; what the last day says of money inside its term
     const said = (months: number) => {
       const codes = runPlanned({ ...plan, input: { ...plan.input, goal: { ...plan.input.goal, monthly: 0, months } } } as typeof plan, { rules: Object.values(rules), runDate: "2026-11-12" }).flags.map((f) => f.code);

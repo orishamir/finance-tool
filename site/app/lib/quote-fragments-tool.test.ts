@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
 import { fold, hintFor, isPdfUrl as toolIsPdf, occurrences, pageOf, PIECE_GAP } from "../../../tools/quote-fragments.mjs";
 import { isPdfUrl } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 const urls = [
   "https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7360%2Fheb",
@@ -29,7 +30,7 @@ describe("tools/quote-fragments.mjs", () => {
   });
   it("finds a hint whatever quote marks its words are written with", () => {
     const hints = [{ url: "https://www.gov.il/he/pages/govermental-bonds", words: "מאפייני אג״ח סחיר", occurrence: 4 }];
-    expect(hintFor(hints, { url: hints[0]!.url, words: 'מאפייני אג"ח סחיר' })?.occurrence).toBe(4);
+    expect(hintFor(hints, { url: defined(hints[0], "hints[0] is there").url, words: 'מאפייני אג"ח סחיר' })?.occurrence).toBe(4);
     expect(hintFor(hints, { url: "https://www.gov.il/he/pages/other", words: 'מאפייני אג"ח סחיר' })).toBeUndefined();
   });
   it("joins the pieces of a quote across a bounded gap, to the nearest next piece", () => {

@@ -77,7 +77,7 @@ export function InputsProvider({ children }: { readonly children: ReactNode }) {
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
 
-const sameInputs = (a: ReturnType<typeof inputsFromRecord>, b: InputsState) => JSON.stringify([a.entered, a.age, a.employment, a.insurance ?? null]) === JSON.stringify([b.entered, b.age, b.employment, b.insurance ?? null]);
+const sameInputs = (a: ReturnType<typeof inputsFromRecord>, b: InputsState): boolean => JSON.stringify([a.entered, a.age, a.employment, a.insurance ?? null]) === JSON.stringify([b.entered, b.age, b.employment, b.insurance ?? null]);
 
 /** A value that did not change keeps its saved object (and its date). */
 function keepDates(old: ReturnType<typeof getSnapshot>["state"]["inputs"], next: ReturnType<typeof getSnapshot>["state"]["inputs"]) {
@@ -89,6 +89,6 @@ export function useInputs(): InputsApi {
 }
 
 /** Names a person saved that the site could not match (flow 6, product 3.10): kept in the state document. */
-export function rememberUncatalogued(name: string) {
+export function rememberUncatalogued(name: string): void {
   rememberName(name);
 }

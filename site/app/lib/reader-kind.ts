@@ -28,8 +28,8 @@ export type ReaderKind = FlagKind | WeakStrength | DatedKind;
 
 /** A dated chip's words: the day, and the words bound before it ("מ־", "לא עודכן מאז "). */
 export interface ChipDate {
-  iso: string;
-  lead: string;
+  readonly iso: string;
+  readonly lead: string;
 }
 
 /** The mark after a figure: the uncertain kinds share the amber "~", and the chip in the sheet says which. */
@@ -39,7 +39,7 @@ export type MarkKind = "uncertain" | "assumption" | "date";
 const MARK_RANK: Record<MarkKind, number> = { uncertain: 0, assumption: 1, date: 2 };
 
 /** Each kind's mark, and its place among the kinds of that mark in a sheet. */
-const KINDS: Record<ReaderKind, { mark: MarkKind; rank: number }> = {
+const KINDS: Record<ReaderKind, { readonly mark: MarkKind; readonly rank: number }> = {
   reading: { mark: "uncertain", rank: 0 },
   "not-known": { mark: "uncertain", rank: 1 },
   institution: { mark: "uncertain", rank: 2 },
@@ -53,7 +53,7 @@ const KINDS: Record<ReaderKind, { mark: MarkKind; rank: number }> = {
 export const markOfKind = (kind: ReaderKind): MarkKind => KINDS[kind].mark;
 
 // the keys of a Record over a union are that union's members: `Object.keys` types them only as strings
-const MARK_ORDER = (Object.keys(MARK_RANK) as MarkKind[]).sort((a, b) => MARK_RANK[a] - MARK_RANK[b]);
+const MARK_ORDER = (Object.keys(MARK_RANK) as MarkKind[]).toSorted((a, b) => MARK_RANK[a] - MARK_RANK[b]);
 
 /** The mark a figure whose catches are of these kinds shows; none for no kind. */
 export function markOf(kinds: readonly ReaderKind[]): MarkKind | null {
@@ -62,4 +62,4 @@ export function markOf(kinds: readonly ReaderKind[]): MarkKind | null {
 }
 
 /** The order of a sheet's parts: the kinds of the mark it was opened from first, then the others by the same order; every kind once. */
-export const KIND_ORDER: readonly ReaderKind[] = (Object.keys(KINDS) as ReaderKind[]).sort((a, b) => MARK_RANK[KINDS[a].mark] - MARK_RANK[KINDS[b].mark] || KINDS[a].rank - KINDS[b].rank);
+export const KIND_ORDER: readonly ReaderKind[] = (Object.keys(KINDS) as ReaderKind[]).toSorted((a, b) => MARK_RANK[KINDS[a].mark] - MARK_RANK[KINDS[b].mark] || KINDS[a].rank - KINDS[b].rank);

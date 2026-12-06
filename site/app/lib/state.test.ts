@@ -27,6 +27,7 @@ import { validCustomFunds } from "./custom-entries";
 import { readSideStores, sideCounts, type SideStores } from "./side-stores";
 import type { PlanBounds } from "./plan-bounds";
 import { storeOver } from "./edge";
+import { defined } from "@finance-tool/schema";
 
 /** The plan numbers' bounds an import checks against, fixed here (P-05's as written on 2026-11-23: the horizon slider's 1 to 40 years, its
  *  `pct` and `age` ranges). */
@@ -159,7 +160,7 @@ describe("migration from the release 2 keys and from version 2", () => {
     expect(snap.status).toBe("ok");
     expect(snap.state.holdings.map((h) => h.id)).toEqual(["a"]);
     flush();
-    const back = JSON.parse(storage.getItem(STATE_KEY)!);
+    const back = JSON.parse(defined(storage.getItem(STATE_KEY), "storage.getItem(STATE_KEY) is there"));
     expect(back.version).toBe(3);
     expect(back.goals).toEqual([]);
     expect(back.savedComparisons).toEqual([]);
@@ -275,7 +276,7 @@ describe("import", () => {
 
   it("leaves out a holding whose balance is a bare number, naming the field", () => {
     const s = base() as unknown as { holdings: { balance: unknown }[] };
-    s.holdings[0]!.balance = 80_000;
+    defined(s.holdings[0], "s.holdings[0] is there").balance = 80_000;
     const r = readImport(file(s), BOUNDS);
     expect(r.ok && r.preview.state.holdings).toHaveLength(0);
     expect(r.ok && r.preview.rejected).toEqual([{ kind: "holding", at: 1, field: "balance", problem: "structure" }]);
@@ -304,16 +305,16 @@ describe("import", () => {
     const theirs = { ...base(), holdings: [holding("a", { balance: entered(1, "nis", day) })] };
     const r = applyImport(mine, theirs, "add", day);
     expect(r.state.holdings).toHaveLength(2);
-    expect(r.state.holdings[1]!.importedAt).toBe(day);
-    expect(r.state.holdings[1]!.order).toBe(1);
-    expect(r.state.holdings[1]!.id).not.toBe("a");
+    expect(defined(r.state.holdings[1], "r.state.holdings[1] is there").importedAt).toBe(day);
+    expect(defined(r.state.holdings[1], "r.state.holdings[1] is there").order).toBe(1);
+    expect(defined(r.state.holdings[1], "r.state.holdings[1] is there").id).not.toBe("a");
   });
 
   it("replace: the file's state as it is", () => {
     const mine: StateV3 = { ...emptyOf(), holdings: [holding("z")] };
     const r = applyImport(mine, base(), "replace", day);
     expect(r.state.holdings.map((h) => h.id)).toEqual(["a"]);
-    expect(r.state.holdings[0]!.importedAt).toBeUndefined();
+    expect(defined(r.state.holdings[0], "r.state.holdings[0] is there").importedAt).toBeUndefined();
   });
 
   it("delete what was imported removes only the tagged items", () => {
@@ -438,10 +439,10 @@ describe("side stores in the export file (A32)", () => {
     seed(storage, { ...device(), playbookTicks: { k: ["s1"] } });
     const file: SideStores = { offers: [{ ...offer, savedAt: "2026-01-01" }], variantAssumptions: {}, playbookTicks: { k: ["s1", "s9"] }, ownRates: {}, deals: [] };
     const added = applySideImport(file, "add");
-    expect(added.merged.offers[0]!.savedAt).toBe(day);
+    expect(defined(added.merged.offers[0], "added.merged.offers[0] is there").savedAt).toBe(day);
     expect(added.merged.playbookTicks.k).toEqual(["s1", "s9"]);
     const replaced = applySideImport(file, "replace");
-    expect(readSideStores(storeOver(storage)).offers[0]!.savedAt).toBe("2026-01-01");
+    expect(defined(readSideStores(storeOver(storage)).offers[0], "readSideStores(storeOver(storage)).offers[0] is there").savedAt).toBe("2026-01-01");
     expect(replaced.merged.variantAssumptions).toEqual({});
   });
 
@@ -514,7 +515,7 @@ describe("the index page's saved state (D28)", () => {
     saveCustomIndex(nikkei);
     setCurrentBroker("leumi");
     flush(true);
-    const raw = JSON.parse(storage.data.get(STATE_KEY)!);
+    const raw = JSON.parse(defined(storage.data.get(STATE_KEY), "storage.data.get(STATE_KEY) is there"));
     expect(raw.customIndices).toEqual([nikkei]);
     expect(raw.broker).toBe("leumi");
     const file = buildStateFile(getSnapshot().state, site, new Date("2026-10-25T10:00:00Z"));
@@ -541,7 +542,7 @@ describe("the index page's saved state (D28)", () => {
     expect(getSnapshot().state).not.toHaveProperty("bank");
     updateState((s) => ({ ...s, broker: "x" }));
     flush(true);
-    expect(JSON.parse(storage.data.get(STATE_KEY)!)).not.toHaveProperty("bank");
+    expect(JSON.parse(defined(storage.data.get(STATE_KEY), "storage.data.get(STATE_KEY) is there"))).not.toHaveProperty("bank");
   });
 
   it("leaves out a typed fund saved before the panel asked where it is bought, and loads the rest of the document", () => {
@@ -594,7 +595,7 @@ describe("the index page's saved state (D28)", () => {
   it("import add keeps the device's indices and adds the file's others", () => {
     const base = emptyOf();
     const merged = applyImport({ ...base, customIndices: [nikkei] }, { ...base, customIndices: [nikkei, { id: "custom-b", name: "ב", added: day, years: null }] }, "add", day);
-    expect(merged.state.customIndices!.map((c) => c.id)).toEqual(["custom-nikkei", "custom-b"]);
+    expect(defined(merged.state.customIndices, "merged.state.customIndices is there").map((c) => c.id)).toEqual(["custom-nikkei", "custom-b"]);
   });
 });
 

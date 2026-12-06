@@ -4,10 +4,11 @@ import { buildProductView } from "./track-browser";
 import { buildTrackBrowser } from "./track-browser.server";
 import { kindLabel, kindWordSet, nameAddsToKind, nameSaysKind, normName, shortTrackNames, siteTrackName } from "./track-names";
 import { loadCma } from "./data.server";
+import { defined } from "@finance-tool/schema";
 
 const data = buildTrackBrowser();
 const shortOf = (productId: string, company: string, fundName: string) => {
-  const view = buildProductView(data, productId)!;
+  const view = defined(buildProductView(data, productId), "buildProductView(data, productId) is there");
   return view.tracks.find((x) => x.companyName === company && x.fullName === fundName)?.short;
 };
 
@@ -56,21 +57,21 @@ describe("short names, from the real tracks", () => {
     expect(kindLabel("עוקב מדד s&p 500")).toBe("עוקב מדד S&P 500");
     expect(kindLabel("מניות s&p500")).toBe("מניות S&P500");
     expect(kindLabel("AT&T")).toBe("AT&T");
-    const gemel = buildProductView(data, "kupat-gemel-lehashkaa")!;
+    const gemel = defined(buildProductView(data, "kupat-gemel-lehashkaa"), "buildProductView(data, \"kupat-gemel-lehashkaa\") is there");
     expect(gemel.tracks.filter((x) => /s&p/.test(x.short) || /s&p/.test(x.sub))).toEqual([]);
   });
 
   it("a company with one track loses only its own name", () => {
     // every company offers one self-directed study fund (IRA-03)
-    const view = buildProductView(data, "ira-hishtalmut")!;
-    const one = view.companies.find((c) => c.tracks.length === 1)!;
-    expect(one.tracks[0]!.short).toBe(one.tracks[0]!.fullName.replace(new RegExp(`^${one.name}\\s*`), ""));
-    expect(one.tracks[0]!.short).not.toBe("");
+    const view = defined(buildProductView(data, "ira-hishtalmut"), "buildProductView(data, \"ira-hishtalmut\") is there");
+    const one = defined(view.companies.find((c) => c.tracks.length === 1), "view.companies.find((c) => c.tracks.length === 1) is there");
+    expect(defined(one.tracks[0], "one.tracks[0] is there").short).toBe(defined(one.tracks[0], "one.tracks[0] is there").fullName.replace(new RegExp(`^${one.name}\\s*`), ""));
+    expect(defined(one.tracks[0], "one.tracks[0] is there").short).not.toBe("");
   });
 
   it("the full name stays whole on every track", () => {
     for (const p of data.products) {
-      const view = buildProductView(data, p.id)!;
+      const view = defined(buildProductView(data, p.id), "buildProductView(data, p.id) is there");
       for (const x of view.tracks) expect(x.fullName.length).toBeGreaterThan(0);
       expect(view.tracks.every((x) => x.short.length > 0)).toBe(true);
     }

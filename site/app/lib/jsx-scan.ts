@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // A small source scanner for the kit's guards (no parser dependency): finds JSX elements by tag name and reads their class names and their
 // direct children. It handles `{...}` expressions, string and template literals, comments and nested elements of the same name.
 
@@ -17,8 +18,8 @@ function openTagEnd(s: string, i: number): number {
   let depth = 0;
   let q: string | null = null;
   for (let j = i; j < s.length; j++) {
-    const c = s[j]!;
-    if (q) {
+    const c = defined(s[j], "s[j] is there");
+    if (q !== null && q !== "") {
       if (c === "\\") j++;
       else if (c === q) q = null;
     } else if (c === '"' || c === "'" || c === "`") q = c;
@@ -40,11 +41,11 @@ export function findElements(src: string, tags: readonly string[]): readonly Ele
     const open = src.slice(m.index, end + 1);
     const line = src.slice(0, m.index).split("\n").length;
     if (src[end - 1] === "/") {
-      out.push({ tag: m[1]!, start: m.index, open, inner: "", line });
+      out.push({ tag: defined(m[1], "m[1] is there"), start: m.index, open, inner: "", line });
       continue;
     }
     // the matching close, counting nested elements of the same tag
-    const tagRe = new RegExp(`<(/?)${m[1]}(?=[\\s>/])`, "g");
+    const tagRe = new RegExp(`<(/?)${String(m[1])}(?=[\\s>/])`, "g");
     tagRe.lastIndex = end + 1;
     let depth = 1;
     let t: RegExpExecArray | null;
@@ -53,7 +54,7 @@ export function findElements(src: string, tags: readonly string[]): readonly Ele
       if (t[1] === "/") depth--;
       else if (src[e - 1] !== "/") depth++;
       if (depth === 0) {
-        out.push({ tag: m[1]!, start: m.index, open, inner: src.slice(end + 1, t.index), line });
+        out.push({ tag: defined(m[1], "m[1] is there"), start: m.index, open, inner: src.slice(end + 1, t.index), line });
         break;
       }
     }
@@ -94,7 +95,7 @@ function numAtTop(body: string): boolean {
   while ((m = re.exec(body))) {
     const closing = m[1] === "/";
     const name = m[2];
-    if (!name) continue; // a fragment: transparent
+    if ((name === undefined || name === "")) continue; // a fragment: transparent
     const end = openTagEnd(body, m.index);
     if (end < 0) return false;
     if (closing) {
@@ -126,15 +127,15 @@ export function directChildren(inner: string): DirectChildren {
   let i = 0;
   const n = inner.length;
   while (i < n) {
-    const c = inner[i]!;
+    const c = defined(inner[i], "inner[i] is there");
     if (c === "{") {
       // an expression: balance braces, skipping strings and nested JSX in it
       let depth = 0;
       let q: string | null = null;
       let j = i;
       for (; j < n; j++) {
-        const d = inner[j]!;
-        if (q) {
+        const d = defined(inner[j], "inner[j] is there");
+        if (q !== null && q !== "") {
           if (d === "\\") j++;
           else if (d === q) q = null;
         } else if (d === '"' || d === "'" || d === "`") q = d;
@@ -158,7 +159,7 @@ export function directChildren(inner: string): DirectChildren {
       if (end < 0) break;
       let stop = end;
       if (inner[end - 1] !== "/") {
-        const tagRe = new RegExp(`<(/?)${m[1]}(?=[\\s>/])`, "g");
+        const tagRe = new RegExp(`<(/?)${String(m[1])}(?=[\\s>/])`, "g");
         tagRe.lastIndex = end + 1;
         let depth = 1;
         let t: RegExpExecArray | null;

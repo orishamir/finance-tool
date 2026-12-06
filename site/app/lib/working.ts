@@ -19,7 +19,7 @@ export type FormulaWorking = Extract<Working, { readonly kind: "formula" }>;
 export function headText(value: SiteValue, exact: boolean, display?: string): string {
   const param = isParameter(value);
   const state = exact ? undefined : value.state;
-  if (value.signed && typeof value.value === "number" && value.value !== 0) return `${value.value > 0 ? "+" : "−"}${formatValue(Math.abs(value.value), value.unit, state, param)}`;
+  if (value.signed === true && typeof value.value === "number" && value.value !== 0) return `${value.value > 0 ? "+" : "−"}${formatValue(Math.abs(value.value), value.unit, state, param)}`;
   return (typeof value.value !== "number" ? display : undefined) ?? value.written ?? (isOpenValue(value) ? strengthCopy.open.label : formatValue(value.value, value.unit, state, param));
 }
 
@@ -40,19 +40,19 @@ export function receiptLines(working: Exclude<Working, FormulaWorking>, inputs: 
   }
 }
 
-const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
+const isLetter = (c: string | undefined): boolean => !!c && /[A-Za-z]/.test(c);
 
 /**
  * Where each of `symbols` stands in a line of TeX, left to right: the longest that starts at a place, and only as a whole symbol, so `C` is
  * not found inside `C_0`, `E` not inside `E_c`, `c` not as the script of `E_c`, and `r` not inside `\frac`.
  */
 export function symbolsIn(tex: string, symbols: readonly string[]): readonly { readonly at: number; readonly symbol: string }[] {
-  const longest = [...new Set(symbols)].sort((a, b) => b.length - a.length);
-  const out: { at: number; symbol: string }[] = [];
+  const longest = [...new Set(symbols)].toSorted((a, b) => b.length - a.length);
+  const out: { readonly at: number; readonly symbol: string }[] = [];
   for (let i = 0; i < tex.length; ) {
     const before = tex[i - 1];
     const found = isLetter(before) || (before !== undefined && "\\_^".includes(before)) ? undefined : longest.find((s) => tex.startsWith(s, i) && !isLetter(tex[i + s.length]) && !"_^".includes(tex[i + s.length] ?? " "));
-    if (found) {
+    if (found !== undefined && found !== "") {
       out.push({ at: i, symbol: found });
       i += found.length;
     } else i++;
@@ -145,7 +145,7 @@ export function withValues(tex: string, working: FormulaWorking, inputs: Record<
   const symbols = [...keysOf.keys()];
   const found = symbolsIn(right, symbols);
   // each sum over a symbol, its operator and limits with the symbol after them
-  const sums: { from: number; to: number; text: string }[] = [];
+  const sums: { readonly from: number; readonly to: number; readonly text: string }[] = [];
   for (const m of right.matchAll(/\\sum/g)) {
     let j = m.index + 4;
     for (let k = 0; k < 2 && (right[j] === "_" || right[j] === "^"); k++) j = scriptEnd(right, j + 1);

@@ -3,6 +3,7 @@ import type { ValueObject } from "@finance-tool/schema";
 import { cmaAbout, company as copy } from "../copy";
 import { compactHoldings, exposureShares, holdingsTemplate, shareFraction, shareText, type Holdings } from "./track-exposure";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const amount = (value: number | null): ValueObject => ({
   value,
@@ -30,9 +31,9 @@ function shares(x: Holdings, list: Holdings[] = [x]) {
 
 describe("F-87 and F-88 on the site", () => {
   it("computes both shares with their inputs (track 103, 2026-09)", () => {
-    const s = shares(h(25706.14, 12378.07, 5156.92))!;
-    expect(s.stock!.value as number).toBeCloseTo(48.152, 3);
-    expect(s.stock!.computed_from?.formula).toBe("F-87");
+    const s = defined(shares(h(25706.14, 12378.07, 5156.92)), "shares(h(25706.14, 12378.07, 5156.92)) is there");
+    expect(defined(s.stock, "s.stock is there").value as number).toBeCloseTo(48.152, 3);
+    expect(defined(s.stock, "s.stock is there").computed_from?.formula).toBe("F-87");
     expect(Object.keys(s.stock!.computed_from!.inputs)).toEqual(["stock_market_exposure", "total_assets"]);
     expect(s.currency!.value as number).toBeCloseTo(20.061, 3);
     expect(s.currency!.computed_from?.formula).toBe("F-88");
@@ -86,24 +87,24 @@ describe("F-87 and F-88 on the site", () => {
   });
 
   it("a file without the currency amount gives the stock share alone", () => {
-    const s = shares(h(100, 50))!;
-    expect(s.stock!.value).toBe(50);
+    const s = defined(shares(h(100, 50)), "shares(h(100, 50)) is there");
+    expect(defined(s.stock, "s.stock is there").value).toBe(50);
     expect(s.currency).toBeNull();
   });
 
   it("an amount not reported is a null share that says so, also against another track's template", () => {
     const missing = h(100, null, 3);
-    const s = shares(missing, [h(10, 5, 1), missing])!;
-    expect(s.stock!.value).toBeNull();
-    expect(s.stock!.notes).toBe(copy.stock.noteMissing);
-    expect(shareText(s.stock!)).toBe(copy.stock.missing);
-    expect(s.currency!.value).toBeCloseTo(3, 9);
+    const s = defined(shares(missing, [h(10, 5, 1), missing]), "shares(missing, [h(10, 5, 1), missing]) is there");
+    expect(defined(s.stock, "s.stock is there").value).toBeNull();
+    expect(defined(s.stock, "s.stock is there").notes).toBe(copy.stock.noteMissing);
+    expect(shareText(defined(s.stock, "s.stock is there"))).toBe(copy.stock.missing);
+    expect(defined(s.currency, "s.currency is there").value).toBeCloseTo(3, 9);
   });
 
   it("assets of 0 are not 'not reported'", () => {
-    const s = shares(h(0, 0, 0))!;
-    expect(shareText(s.stock!)).toBe(copy.stock.noAssets);
-    expect(shareText(s.currency!)).toBe(copy.stock.noAssets);
+    const s = defined(shares(h(0, 0, 0)), "shares(h(0, 0, 0)) is there");
+    expect(shareText(defined(s.stock, "s.stock is there"))).toBe(copy.stock.noAssets);
+    expect(shareText(defined(s.currency, "s.currency is there"))).toBe(copy.stock.noAssets);
   });
 
   it("a share under 1% keeps one decimal; zero reads as zero", () => {
@@ -112,7 +113,7 @@ describe("F-87 and F-88 on the site", () => {
 
   it("a share's bar is full above 100% and empty without a figure", () => {
     expect(shareFraction(shares(h(100, 108.7))!.stock)).toBe(1);
-    expect(shareFraction(shares(h(100, null))!.stock)).toBe(0);
+    expect(shareFraction(defined(shares(h(100, null)), "shares(h(100, null)) is there").stock)).toBe(0);
     expect(shareFraction(null)).toBe(0);
   });
 

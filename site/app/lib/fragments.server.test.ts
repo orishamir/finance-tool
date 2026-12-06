@@ -2,7 +2,7 @@
 // quote the data cites, so data/sources/fragments.json never carries words for a link the site no longer shows.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { feesSnapshot, fragmentsTable } from "@finance-tool/schema";
+import { defined, feesSnapshot, fragmentsTable } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { root } from "./data.server";
 import { readParsedCached } from "./read-cache.server";
@@ -12,7 +12,7 @@ const rows = fragmentsTable.parse(JSON.parse(readFileSync(join(root, "data/sourc
 
 describe("quote fragments", () => {
   it("attaches the fragment to the advertising entry's binding side (Psagot's custody fee)", () => {
-    const file = readdirSync(join(root, "data/fees")).filter((f) => f.startsWith("psagot@")).sort().at(-1)!;
+    const file = defined(readdirSync(join(root, "data/fees")).filter((f) => f.startsWith("psagot@")).sort().at(-1), "readdirSync(join(root, \"data/fees\")).filter((f) => f.startsW is there");
     const snap = readParsedCached(join(root, "data/fees", file), feesSnapshot);
     const custody = snap.advertising!.find((a) => a.fee === "custody")!;
     expect(sourceHref(custody.binding_source)).toContain("#:~:text=");

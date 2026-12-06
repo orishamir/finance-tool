@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { firstSentence, openPart, rowPills, rowSource, spanWords } from "./rule-row";
 import { loadRules } from "./data.server";
 import type { RuleRecord } from "@finance-tool/schema";
+import { defined } from "@finance-tool/schema";
 
 const all = loadRules();
 
@@ -23,14 +24,14 @@ describe("firstSentence", () => {
 
 describe("rowPills", () => {
   it("leaves out a figure the record keeps for another rule (TXH-09 stores TXH-10's three years)", () => {
-    const r = all["TXH-09"]!;
+    const r = defined(all["TXH-09"], "all[\"TXH-09\"] is there");
     expect(rowPills(r, "2026-11-28")).toEqual([{ name: expect.any(String), text: "6", word: "שנים" }]);
   });
   it("never shows a word, a yes or no, or a count as a pill; one or two years or months are said in words", () => {
     for (const r of Object.values(all)) for (const p of rowPills(r, "2026-11-28")) expect(p.text).toMatch(/\d|^(שנה|שנתיים|חודש|חודשיים)$/);
   });
   it("says a year as a year, never \"1 שנים\" (ETF-38's wait after removal)", () => {
-    expect(rowPills(all["ETF-38"]!, "2026-11-28")).toContainEqual(expect.objectContaining({ text: "שנה", word: null }));
+    expect(rowPills(defined(all["ETF-38"], "all[\"ETF-38\"] is there"), "2026-11-28")).toContainEqual(expect.objectContaining({ text: "שנה", word: null }));
     expect(spanWords(1, "years")).toBe("שנה");
     expect(spanWords(2, "months")).toBe("חודשיים");
     expect(spanWords(3, "years")).toBeNull();
@@ -45,9 +46,9 @@ describe("rowPills", () => {
 
 describe("openPart", () => {
   it("marks a rule whose text goes on, past the sentence the row shows, to an open question (TXS-14), and not an open rule, a settled one or one that leads with its question (TX2-14)", () => {
-    expect(openPart(all["TXS-14"]!)).toBe(true);
-    expect(openPart(all["TX2-14"]!)).toBe(false);
-    expect(openPart(all["TXF-04"]!)).toBe(false);
+    expect(openPart(defined(all["TXS-14"], "all[\"TXS-14\"] is there"))).toBe(true);
+    expect(openPart(defined(all["TX2-14"], "all[\"TX2-14\"] is there"))).toBe(false);
+    expect(openPart(defined(all["TXF-04"], "all[\"TXF-04\"] is there"))).toBe(false);
     expect(openPart({ strength: "primary", text_he: "זו שאלה פתוחה. ועוד משפט." })).toBe(false);
     expect(openPart({ strength: "primary", text_he: "הכלל קבוע. אם הוא חל גם על קרן סל, זו שאלה פתוחה." })).toBe(true);
   });
@@ -55,7 +56,7 @@ describe("openPart", () => {
 
 describe("rowSource", () => {
   it("names the first source's publisher in Hebrew and counts the sources", () => {
-    const s = rowSource(all["TXH-09"]!, {});
+    const s = rowSource(defined(all["TXH-09"], "all[\"TXH-09\"] is there"), {});
     expect(s.authority).toBe("רשות המסים");
     expect(s.count).toBeGreaterThan(0);
   });

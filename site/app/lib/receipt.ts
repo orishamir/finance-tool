@@ -10,6 +10,7 @@ import { fmt } from "./format";
 import { wholeParts } from "./whole-parts";
 import { accountSum, type PairCosts } from "./invest";
 import { computed, sumOf, withCatchesOf, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 export interface ReceiptAmounts {
   readonly paidIn: number;
@@ -59,7 +60,7 @@ export function receiptChain(pc: PairCosts): ReceiptChain {
 
 /** The receipt's whole shekels with every figure at the horizon times `scale` (1: today's money) and what was paid in as given. */
 function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAmounts {
-  const of = (v: SiteValue) => (typeof v.value === "number" ? v.value * scale : 0);
+  const of = (v: SiteValue): number => (typeof v.value === "number" ? v.value * scale : 0);
   const paidIn = Math.round(paidInGiven);
   const base = Math.round(pc.base * scale);
   const left = Math.round((pc.left.value as number) * scale);
@@ -72,7 +73,7 @@ function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAm
   // a tax under half a shekel (zero, or the engine's float dust around it) takes no rounding: the shekel the whole figures leave goes to the
   // fund, so a zero tax never reads "+1 ₪"
   const [fund, tax] = wholeParts([of(pc.fund), of(pc.tax)], base - left - waiting - account, [true, Math.abs(of(pc.tax)) >= 0.5]);
-  return { paidIn, added: base - paidIn, tax: tax!, account, accountLines: lines.slice(0, -1), remainder: lines.at(-1)!, fund: fund!, waiting, left, gain: left - paidIn };
+  return { paidIn, added: base - paidIn, tax: defined(tax, "tax is there"), account, accountLines: lines.slice(0, -1), remainder: defined(lines.at(-1), "lines.at(-1) is there"), fund: defined(fund, "fund is there"), waiting, left, gain: left - paidIn };
 }
 
 /** The account's own lines: a deal's own fees where it is priced by a deal (F-128), else the price list's. */
@@ -108,7 +109,7 @@ export function jointLines(pc: PairCosts, today: string): readonly SiteValue[] |
   const fees = accountSum(pc, copy.pair.joint.fees, today);
   // each line under its own name, two of one name told apart by their order
   const named: Record<string, SiteValue> = {};
-  for (const [i, v] of own.entries()) named[v.about && !(v.about in named) ? v.about : `${v.about ?? ""} (${i + 1})`] = v;
+  for (const [i, v] of own.entries()) named[v.about !== undefined && v.about !== "" && !(v.about in named) ? v.about : `${v.about ?? ""} (${i + 1})`] = v;
   const lines = sumOf(named, "F-91", { today, about: copy.pair.joint.lines });
   return own.map((v, i) => withCatchesOf(computed(shares[i] ?? 0, "nis", "F-91", { [copy.pair.joint.line]: v, [copy.pair.joint.fees]: fees, [copy.pair.joint.lines]: lines }, { today, about: v.about, working: JOINT_WORKING }), v));
 }
@@ -135,7 +136,7 @@ export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string):
   };
   const joint = jointLines(pc, today);
   const cost = (v: SiteValue, i: number): SiteValue => joint?.[i] ?? v;
-  const own: AccountLine[] = pc.dealLines
+  const own: readonly AccountLine[] = pc.dealLines
     ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: cost(l.cost, i), amount: amount(i) }))
     : pc.account.map((l, i) => ({ kind: "list", key: l.line, line: l.line, cost: cost(l.cost, i), amount: amount(i) }));
   return r.remainder !== 0 ? [...own, { kind: "remainder", key: "remainder", cost: pc.remainder, amount: r.remainder }] : own;

@@ -6,6 +6,7 @@ import { numberOf, type SiteValue } from "./value";
 import { dateSpan, type DateSpan } from "./date-span";
 import { r4catalogue as copy } from "../copy";
 import { onlyAtExits, termWords } from "./deposit-kind";
+import { defined } from "@finance-tool/schema";
 
 export interface TableRow {
   readonly key: string;
@@ -46,9 +47,9 @@ export function tableRows(products: readonly ProductRowData[]): readonly TableRo
   for (const p of products) by.set(sameDeposit(p), [...(by.get(sameDeposit(p)) ?? []), p]);
   const out: TableRow[] = [];
   for (const list of by.values()) {
-    const sorted = [...list].sort((a, b) => (numberOf(a.amountMin) ?? 0) - (numberOf(b.amountMin) ?? 0) || (a.id < b.id ? -1 : 1));
+    const sorted = [...list].toSorted((a, b) => (numberOf(a.amountMin) ?? 0) - (numberOf(b.amountMin) ?? 0) || (a.id < b.id ? -1 : 1));
     if (new Set(sorted.map(rangeKey)).size < sorted.length) out.push(...sorted.map((p) => ({ key: p.id, lines: [p] })));
-    else out.push({ key: sorted[0]!.id, lines: sorted });
+    else out.push({ key: defined(sorted[0], "sorted[0] is there").id, lines: sorted });
   }
   return out;
 }
@@ -56,11 +57,11 @@ export function tableRows(products: readonly ProductRowData[]): readonly TableRo
 /** The rows under their kinds, kinds and rows from the shortest period, then by name. */
 export function kindGroups(rows: readonly TableRow[]): readonly KindGroup[] {
   const by = new Map<string, readonly TableRow[]>();
-  for (const r of rows) by.set(r.lines[0]!.type447, [...(by.get(r.lines[0]!.type447) ?? []), r]);
-  const minDays = (list: readonly TableRow[]) => Math.min(...list.map((r) => termDays(r.lines[0]!)));
+  for (const r of rows) by.set(defined(r.lines[0], "r.lines[0] is there").type447, [...(by.get(defined(r.lines[0], "r.lines[0] is there").type447) ?? []), r]);
+  const minDays = (list: readonly TableRow[]): number => Math.min(...list.map((r) => termDays(defined(r.lines[0], "r.lines[0] is there"))));
   return [...by]
-    .map(([kind, list]) => ({ kind, rows: [...list].sort((a, b) => termDays(a.lines[0]!) - termDays(b.lines[0]!) || a.lines[0]!.name.localeCompare(b.lines[0]!.name, "he")) }))
-    .sort((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
+    .map(([kind, list]) => ({ kind, rows: [...list].toSorted((a, b) => termDays(defined(a.lines[0], "a.lines[0] is there")) - termDays(defined(b.lines[0], "b.lines[0] is there")) || defined(a.lines[0], "a.lines[0] is there").name.localeCompare(defined(b.lines[0], "b.lines[0] is there").name, "he")) }))
+    .toSorted((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
 }
 
 export interface AmountBand {
@@ -79,7 +80,7 @@ export function sharedBands(rows: readonly TableRow[]): readonly AmountBand[] | 
   if (rows.length === 0) return null;
   const sets = new Set(rows.map((r) => r.lines.map(rangeKey).join(",")));
   if (sets.size !== 1) return null;
-  return rows[0]!.lines.map((p) => ({ key: rangeKey(p), min: p.amountMin, max: p.amountMax, edges: p.amountEdges }));
+  return defined(rows[0], "rows[0] is there").lines.map((p) => ({ key: rangeKey(p), min: p.amountMin, max: p.amountMax, edges: p.amountEdges }));
 }
 
 /**
@@ -99,7 +100,7 @@ function meets(band: AmountBand, next: AmountBand): boolean {
 
 /** Whether the bands follow one another with no gap and the last runs on with no top: then each is said by where it starts ("מ־X", "מעל X"). */
 export const saidByStart = (bands: readonly AmountBand[]): boolean =>
-  bands.every((b, i) => (i === bands.length - 1 ? numberOf(b.max) === null : meets(b, bands[i + 1]!)));
+  bands.every((b, i) => (i === bands.length - 1 ? numberOf(b.max) === null : meets(b, defined(bands[i + 1], "bands[i + 1] is there"))));
 
 /** The record of a row at an amount range, if the row has it. */
 export const lineAt = (row: TableRow, band: string): ProductRowData | null => row.lines.find((p) => rangeKey(p) === band) ?? null;
@@ -127,7 +128,7 @@ export interface Shared {
 }
 
 export function sharedFacts(products: readonly ProductRowData[]): Shared {
-  const one = (f: (p: ProductRowData) => unknown) => products.length > 0 && new Set(products.map((p) => JSON.stringify(f(p)))).size === 1;
+  const one = (f: (p: ProductRowData) => unknown): boolean => products.length > 0 && new Set(products.map((p) => JSON.stringify(f(p)))).size === 1;
   // whether a deposit can be broken, and the rules its words open; where some have exit points, the exits column says so on their rows
   const breakShared = one((p) => [p.breakTerms.penalty, p.breakTerms.rules]);
   return {
@@ -140,7 +141,7 @@ export function sharedFacts(products: readonly ProductRowData[]): Shared {
     linkage: one((p) => p.linkage),
     tax: one((p) => p.taxBucket.value),
     term: one((p) => [p.term.value, p.term.unit]),
-    conditions: one((p) => p.conditions) && !!products[0]?.conditions,
+    conditions: one((p) => p.conditions) && Boolean(products[0]?.conditions),
     breakQuotes: one((p) => p.breakTerms.quotes),
     taxByLinkage: !one((p) => p.taxBucket.value) && products.length > 0 && taxPerLinkage(products) !== null,
   };
@@ -155,7 +156,7 @@ export function taxPerLinkage(products: readonly ProductRowData[]): readonly Pro
     if (!seen) by.set(p.linkage, p);
   }
   const order = ["none", "cpi", "fx"];
-  return [...by.values()].sort((a, b) => order.indexOf(a.linkage) - order.indexOf(b.linkage));
+  return [...by.values()].toSorted((a, b) => order.indexOf(a.linkage) - order.indexOf(b.linkage));
 }
 
 /** How many deposits or plans the records are: those that differ only by amount count once. */
@@ -182,8 +183,8 @@ export function rateRange(products: readonly ProductRowData[]): { readonly low: 
   const rated = products.filter((p) => numberOf(p.rate) !== null);
   const asOf = asOfSpan(rated);
   if (!asOf) return null;
-  const sorted = [...rated].sort((a, b) => numberOf(a.rate)! - numberOf(b.rate)!);
-  return { low: sorted[0]!.rate, high: sorted.at(-1)!.rate, asOf };
+  const sorted = [...rated].toSorted((a, b) => defined(numberOf(a.rate), "numberOf(a.rate) is there") - defined(numberOf(b.rate), "numberOf(b.rate) is there"));
+  return { low: defined(sorted[0], "sorted[0] is there").rate, high: defined(sorted.at(-1), "sorted.at(-1) is there").rate, asOf };
 }
 
 /**
@@ -208,14 +209,14 @@ export function asOfSpan(products: readonly ProductRowData[]): DateSpan<SiteValu
  * "מ־3 עד 15 שנים"; one period alone is said as itself. Null when no record holds a period (a current account).
  */
 export function termRange(products: readonly ProductRowData[]): string | null {
-  const timed = products.filter((p) => termDays(p) !== Infinity).sort((a, b) => termDays(a) - termDays(b));
+  const timed = products.filter((p) => termDays(p) !== Infinity).toSorted((a, b) => termDays(a) - termDays(b));
   if (timed.length === 0) return null;
   // whole years of months are said in years: "15 שנים", not "180 חודשים"
-  const words = (t: ProductRowData["term"]) => termWords(t.unit === "months" && typeof t.value === "number" && t.value >= 12 && t.value % 12 === 0 ? { value: t.value / 12, unit: "years" } : t)!;
-  const low = words(timed[0]!.term);
-  const high = words(timed.at(-1)!.term);
+  const words = (t: ProductRowData["term"]): string => defined(termWords(t.unit === "months" && typeof t.value === "number" && t.value >= 12 && t.value % 12 === 0 ? { value: t.value / 12, unit: "years" } : t), "termWords(t.unit === \"months\" && typeof t.value === \"number\" is there");
+  const low = words(defined(timed[0], "timed[0] is there").term);
+  const high = words(defined(timed.at(-1), "timed.at(-1) is there").term);
   if (low === high) return high;
-  const from = (w: string) => (w === copy.term.day ? copy.amount.fromDay : /^\d/.test(w) ? `${copy.amount.from}${w}` : `${copy.amount.fromWord}${w}`);
+  const from = (w: string): string => (w === copy.term.day ? copy.amount.fromDay : /^\d/.test(w) ? `${copy.amount.from}${w}` : `${copy.amount.fromWord}${w}`);
   const a = /^([\d,.]+) (.+)$/.exec(low);
   const b = /^([\d,.]+) (.+)$/.exec(high);
   if (a && b && a[2] === b[2]) return `${copy.amount.from}${a[1]} ${copy.amount.to} ${b[1]} ${b[2]}`;

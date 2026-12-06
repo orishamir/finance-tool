@@ -93,7 +93,7 @@ function withRate(all: OwnRates, goalId: string, wrapperId: string, pct: number 
 }
 
 /** The goal's own rates by wrapper id, and the setter (a number sets, undefined clears); the rest of a stored entry is kept. Reads after hydration. */
-export function useOwnRates(goalId: string): [Record<string, number>, (wrapperId: string, pct: number | undefined) => void] {
+export function useOwnRates(goalId: string): readonly [Record<string, number>, (wrapperId: string, pct: number | undefined) => void] {
   const { value } = store.use();
   const rates: Record<string, number> = {};
   for (const [w, t] of Object.entries(termsOfGoal(value[goalId]))) if (t.rate !== undefined) rates[w] = t.rate;

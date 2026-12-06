@@ -117,7 +117,7 @@ type LabelScope = "whole" | "part";
  * `ofRows`: the label speaks of the rows of F-107 (b) the fund's case reads, so it rests on those rows' rules over the index's countries
  * (`heldRowRules`) before its own `rules` (`rowsLabel`).
  */
-type LabelDef = { icon: IconDef; tone: LabelTone; rules: string[]; say?: LabelSay } & ({ ofNetIndex?: never; ofRows?: true } | { ofNetIndex: true; ofRows?: never });
+type LabelDef = { readonly icon: IconDef; readonly tone: LabelTone; readonly rules: string[]; readonly say?: LabelSay } & ({ readonly ofNetIndex?: never; readonly ofRows?: true } | { readonly ofNetIndex: true; readonly ofRows?: never });
 
 /**
  * Where a list of funds says a label of its fund (design.md, "Say a catch only where it earns it"): as a chip (the default), or as no chip,
@@ -132,7 +132,7 @@ export const isChip = (l: Pick<Label, "say">): boolean => (l.say ?? "chip") === 
 type ChipLabelId = Exclude<RuleLabelId, OptionPartId>;
 
 /** The parts of a fund's kind (`OptionPartId`), each with its family, which picks the type tag's colour. Structure only: the words are in copy.ts. */
-const optionPartDefs: Record<OptionPartId, { icon: LabelIconKey; rules: string[]; family: "held" | "trade" }> = {
+const optionPartDefs: Record<OptionPartId, { readonly icon: LabelIconKey; readonly rules: string[]; readonly family: "held" | "trade" }> = {
   "held-il": { icon: "home", rules: ["ETF-31", "ETF-11"], family: "held" },
   "held-tase-foreign": { icon: "landmark", rules: ["ETF-31", "ETF-24"], family: "held" },
   "held-abroad": { icon: "globe", rules: ["ETF-24"], family: "held" },
@@ -214,32 +214,32 @@ const signOf = (code: string | undefined): LabelIconKey =>
 export type DepositLabelId = "deposit-campaign" | "deposit-closed-system" | "deposit-new-customers" | "deposit-interest-during-term" | "deposit-best-of";
 
 /** What a label rests on: rules, with a document beside them where one is, or a fund's own statement, which is never a rule. */
-type LabelRests = RuleRests | { statement: TaxIndexStatement };
+type LabelRests = RuleRests | { readonly statement: TaxIndexStatement };
 
 /** The rules whose cards a label's sheet opens. */
 interface RuleRests {
-  rules: string[];
+  readonly rules: string[];
   /** A document the label rests on, shown under its rules: the ruling a fund's annex reports (TXF-11), a bank's table of rates for a deposit's kind. */
-  doc?: { href: string; title: string };
+  readonly doc?: { readonly href: string; readonly title: string };
   /** The words before that document, where it is not the fund's ("מסמך הקרן"): a bank's own table of rates for a deposit's kind. */
-  docLead?: string;
+  readonly docLead?: string;
 }
 
 export interface Label {
-  id: LabelId | DepositLabelId;
-  text: string;
-  explain: string;
-  icon: LabelIconKey;
-  tone: LabelTone;
+  readonly id: LabelId | DepositLabelId;
+  readonly text: string;
+  readonly explain: string;
+  readonly icon: LabelIconKey;
+  readonly tone: LabelTone;
   /** The label's family, which picks its chip's colour. */
-  family: keyof typeof c.labelFamilies | "deposit";
-  rests: LabelRests;
+  readonly family: keyof typeof c.labelFamilies | "deposit";
+  readonly rests: LabelRests;
   /** Where a list of funds says it (`LabelSay`); a chip where absent. */
-  say?: LabelSay;
+  readonly say?: LabelSay;
 }
 
 /** A label that rests on rules: every label but one made from a fund's statement. */
-export type RuleLabel = Label & { rests: RuleRests };
+export type RuleLabel = Label & { readonly rests: RuleRests };
 
 const familyOf: Record<ChipLabelId, Label["family"]> = {
   "follow-physical": "follow",
@@ -291,8 +291,8 @@ export function label(id: Exclude<ChipLabelId, ListingLabelId | "hedged-into">, 
   if (def.ofNetIndex) throw new Error(`label ${id} speaks of the net index: it is made with its scope and the index's net rule (netIndexLabel)`);
   if (def.ofRows) throw new Error(`label ${id} speaks of the rows of F-107 (b) its case reads: it is made with them (rowsLabel)`);
   if (id === "index-version-read") throw new Error("label index-version-read says a version read from a fund's printed returns: it is made with the reading (versionReadLabel)");
-  const words = c.labels[id] as { text: string | ((ccy: string) => string); explain: string | ((ccy: string) => string) };
-  const say = (w: string | ((ccy: string) => string)) => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
+  const words = c.labels[id] as { readonly text: string | ((ccy: string) => string); readonly explain: string | ((ccy: string) => string) };
+  const say = (w: string | ((ccy: string) => string)): string => (typeof w === "function" ? w(currencyWord(arg ?? "USD")) : w);
   return { id, text: say(words.text), explain: say(words.explain), icon: def.icon === "sign" ? signOf(arg ?? "USD") : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
@@ -332,7 +332,7 @@ export function listingLabel(id: ListingLabelId, own: string | null, index: stri
   if (def.ofNetIndex) throw new Error(`label ${id} names a line's currency, not the net index`);
   const withRule = ucits && own !== null;
   const rules = withRule ? [...def.rules, "ETF-129"] : def.rules;
-  const words = ((): { text: string; explain: string } => {
+  const words = ((): { readonly text: string; readonly explain: string } => {
     switch (id) {
       case "currency-follows-index": {
         if (own === null) throw new Error("label currency-follows-index names the currency a fund is bought in, which a fund that follows its index's names");
@@ -377,10 +377,10 @@ export function netRuleProvider(rules: ScopedRules, netRule: string): string | n
  * resting on that rule (F-133) before its own rules. What the net version deducts is one text whatever the rule (copy `netDeducts`), so
  * any rule an index's record names makes the label. `net` null only for the kit's gallery, which shows the label with no index.
  */
-function netIndexLabel(id: ChipLabelId, scope: LabelScope, net: { rule: string; provider: string | null } | null, why: NetReadingWhy): RuleLabel {
+function netIndexLabel(id: ChipLabelId, scope: LabelScope, net: { readonly rule: string; readonly provider: string | null } | null, why: NetReadingWhy): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofNetIndex) throw new Error(`label ${id} does not speak of the net index`);
-  const words = c.labels[id] as { text: string; explain: Record<LabelScope, (provider: string | null, why: NetReadingWhy) => string> };
+  const words = c.labels[id] as { readonly text: string; readonly explain: Record<LabelScope, (provider: string | null, why: NetReadingWhy) => string> };
   return { id, text: words.text, explain: words.explain[scope](net?.provider ?? null, why), icon: def.icon === "sign" ? signOf(undefined) : def.icon, tone: def.tone, family: familyOf[id], rests: { rules: net ? [net.rule, ...def.rules] : def.rules }, ...(def.say ? { say: def.say } : {}) };
 }
 
@@ -391,7 +391,7 @@ function netIndexLabel(id: ChipLabelId, scope: LabelScope, net: { rule: string; 
 function rowsLabel(id: ChipLabelId, rows: readonly FundCountry[], countries: readonly CompanyCountry[]): RuleLabel {
   const def = labelDefs[id];
   if (!def.ofRows) throw new Error(`label ${id} does not speak of the rows of F-107 (b)`);
-  const words = c.labels[id] as { text: string; explain: string };
+  const words = c.labels[id] as { readonly text: string; readonly explain: string };
   const rules = [...new Set([...rows.flatMap((r) => heldRowRules(r, countries)), ...def.rules])];
   return { id, text: words.text, explain: words.explain, icon: def.icon as LabelIconKey, tone: def.tone, family: familyOf[id], rests: { rules }, ...(def.say ? { say: def.say } : {}) };
 }
@@ -407,7 +407,7 @@ export function versionReadLabel(rec: FundRecord, rules: ScopedRules): RuleLabel
   const cited = read.rule_ids;
   const provider = cited.length > 0 ? cited.flatMap((id) => rules.find((r) => r.id === id)?.scope_institutions?.map((x) => x.name_he) ?? []).join(", ") || null : null;
   if (cited.length > 0 && provider === null) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
-  return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page ? { page: read.page } : {}) }), title: read.source.title });
+  return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page !== undefined && read.page !== 0 && !Number.isNaN(read.page) ? { page: read.page } : {}) }), title: read.source.title });
 }
 
 /** The words of a version read (F-92 (e)), resting on the rules given: `versionReadLabel`'s, and the kit gallery's example. */
@@ -435,7 +435,7 @@ function optionPart(id: OptionPartId): RuleLabel {
 }
 
 /** What holds for every fund of a kind (said once, by its type tag): where it is held and how it trades. */
-export function optionLabels(option: OptionId): RuleLabel[] {
+export function optionLabels(option: OptionId): readonly RuleLabel[] {
   switch (option) {
     case "il-tracking":
       return [optionPart("held-il"), optionPart("trade-tracking")];
@@ -469,13 +469,13 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
   // an index priced in several currencies (ETF-48): a hedge removes only its own currency, and the unhedged fund carries them all
   const many = index.exposure?.other_currencies === true;
   // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65)
-  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(hedgedIntoLabel(rec.currency, hedgeClassRuleOf(rec)));
-  else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
-  else if (indexCurrency && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
+  if (rec.hedged === true && indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(hedgedIntoLabel(rec.currency, hedgeClassRuleOf(rec)));
+  else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
+  else if (indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
   // an index the person added: the site does not know its currency. The run moves the fund with the foreign currency the person said it
   // is bought in (invest.ts `exposureOf`), on the site's reading, and the label says that is the currency it is bought in, not the index's;
   // where they said none, the label names none
-  else if (index.custom && !index.israeli) out.push(index.boughtIn ? label("currency-bought", index.boughtIn) : label("currency-foreign"));
+  else if (index.custom && !index.israeli) out.push(index.boughtIn !== undefined && index.boughtIn !== "" ? label("currency-bought", index.boughtIn) : label("currency-foreign"));
   else if (!index.exposure && !index.israeli) out.push(label("currency", rec.currency));
   // tax: an Israeli fund on a foreign index that is not a foreign-investment fund is taxed on the currency move too (TXS-09, TXS-14); one
   // whose documents name a principal currency is run on it, the site's reading of TXS OQ26, which its figures' sheets say and no chip does
@@ -544,7 +544,7 @@ export const DIVIDEND_TAX_COUNTS = {
 export function chipsEveryFundCarries(lists: readonly (readonly Label[])[]): Label[] {
   const [first, ...rest] = lists;
   if (!first || rest.length === 0) return [];
-  const same = (a: Label, b: Label) => a.id === b.id && a.text === b.text && a.explain === b.explain;
+  const same = (a: Label, b: Label): boolean => a.id === b.id && a.text === b.text && a.explain === b.explain;
   return first.filter((l) => Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id) && isChip(l) && rest.every((ls) => ls.some((x) => same(x, l))));
 }
 
@@ -585,7 +585,7 @@ export function fundCostLeftOut(rec: FundRecord, index: IndexRef, rate: RateOf):
  */
 function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
   const row = INSIDE_TAX_ROWS[fund];
-  return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
+  return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy !== undefined && row.cells[x].settledBy !== "" ? [row.cells[x].settledBy] : [])])])];
 }
 
 /**
@@ -619,11 +619,11 @@ export function dividendTaxChip(rec: FundRecord, index: IndexRef, rate: RateOf, 
 }
 
 /** The fund's own document that names the index it measures itself against, at its page (F-133 (a)): its own source, else its record's. */
-function benchmarkDoc(rec: FundRecord): { href: string; title: string } {
+function benchmarkDoc(rec: FundRecord): { readonly href: string; readonly title: string } {
   const t = rec.tracking_record;
   if (!t) throw new Error(`F-133 (a): ${rec.id} is counted on its own document's net index, and its record has no tracking record to name it`);
   const doc = t.benchmark.source ?? t.source;
-  return { href: sourceHref({ url: doc.url, ...(t.benchmark.page ? { page: t.benchmark.page } : {}) }), title: doc.title };
+  return { href: sourceHref({ url: doc.url, ...(t.benchmark.page !== undefined && t.benchmark.page !== 0 && !Number.isNaN(t.benchmark.page) ? { page: t.benchmark.page } : {}) }), title: doc.title };
 }
 
 /**
@@ -632,7 +632,7 @@ function benchmarkDoc(rec: FundRecord): { href: string; title: string } {
  * case that reads no net rule, or of the rows on one that reads none, is a broken invariant: its words would speak of what the site has no
  * rule for.
  */
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { id: DividendTaxLabelId; net?: { rule: string; scope: LabelScope; statedBy: NetStatement | null }; rows?: { funds: readonly FundCountry[]; countries: CompanyCountry[] } } | null {
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { readonly id: DividendTaxLabelId; readonly net?: { readonly rule: string; readonly scope: LabelScope; readonly statedBy: NetStatement | null }; readonly rows?: { readonly funds: readonly FundCountry[]; readonly countries: readonly CompanyCountry[] } } | null {
   const said = labelIdOfCase(c, rec, index, rate);
   const id = said === "in-gap" ? null : said;
   if (id && labelDefs[id].ofRows) {
@@ -711,7 +711,7 @@ const bearsNothingSettled = (e: Pick<InsideTaxEnds, "high" | "flags">): boolean 
  * words say why it reads it (`NetReadingWhy`).
  */
 /** Who says a swap fund pays its net index (F-133 (a)): its own document, the person, or the site's reading. */
-type NetStatement = Extract<InsideTax["basis"], { kind: "net" }>["statement"];
+type NetStatement = Extract<InsideTax["basis"], { readonly kind: "net" }>["statement"];
 
 function netLabel(statement: NetStatement): DividendTaxLabelId {
   switch (statement) {
@@ -765,12 +765,12 @@ function onlyUsCompanies(index: IndexRef): boolean {
 /**
  * What a broker adds for an option: a foreign broker outside the Securities Authority's supervision, and who deals with the tax. Reporting is the route's, never the fund's: a bank or a member of the exchange withholds on any fund (TXF-29).
  */
-export function brokerLabels(p: ProviderInfo): RuleLabel[] {
+export function brokerLabels(p: ProviderInfo): readonly RuleLabel[] {
   return p.foreign ? [label("risk-unsupervised"), label(p.taxService ? "ask-tax-service" : "ask-self-report")] : [];
 }
 
 /** A label resting on rules with a document of the fund's own under them. */
-const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel => ({ ...l, rests: { ...l.rests, doc } });
+const withDoc = (l: RuleLabel, doc: { readonly href: string; readonly title: string }): RuleLabel => ({ ...l, rests: { ...l.rests, doc } });
 
 /**
  * Every label a page can show as a chip, for the kit's gallery: each one made from its id, then one for each statement given, which a fund's
@@ -779,11 +779,11 @@ const withDoc = (l: RuleLabel, doc: { href: string; title: string }): RuleLabel 
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
   const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
-  return [...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
+  return [...(Object.keys(labelDefs) as readonly ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */
-export function statementExamples(recs: readonly Pick<FundRecord, "tax_ruling">[]): TaxIndexStatement[] {
+export function statementExamples(recs: readonly Pick<FundRecord, "tax_ruling">[]): readonly TaxIndexStatement[] {
   const by = new Map<Label["id"], TaxIndexStatement>();
   for (const st of recs.flatMap((r) => taxIndexStatementOf(r) ?? [])) {
     const id = statementLabel(st).id;

@@ -2,6 +2,7 @@
 // on the page's day, its rate the manager's or the trustee's own figure, with the day it ends, after the fee it lowers. Pure.
 import type { FundRecord } from "@finance-tool/schema";
 import { ownBy, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** One promotion as a page shows it: the fee it lowers, its rate, and its last day (`YYYY-MM-DD`). */
 export interface FundPromotionView {
@@ -18,5 +19,5 @@ const inForce = (p: NonNullable<FundRecord["promotions"]>[number], today: string
  * (D31). Every page that shows a fund's fees shows these and no other.
  */
 export function fundPromotions(rec: Pick<FundRecord, "promotions" | "manager">, today: string): readonly FundPromotionView[] {
-  return (rec.promotions ?? []).flatMap((p) => (inForce(p, today) && typeof p.rate.value === "number" ? [{ fee: p.fee, value: ownBy(p.rate as SiteValue, rec.manager), until: p.rate.effective_to! }] : []));
+  return (rec.promotions ?? []).flatMap((p) => (inForce(p, today) && typeof p.rate.value === "number" ? [{ fee: p.fee, value: ownBy(p.rate as SiteValue, rec.manager), until: defined(p.rate.effective_to, "p.rate.effective_to is there") }] : []));
 }

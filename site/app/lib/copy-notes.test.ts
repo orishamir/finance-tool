@@ -97,7 +97,7 @@ const hasTalk = (text: string) => phrasesIn(text, COPY_TALK, talk.allowed).lengt
 describe("the notes the site's code passes", () => {
   const found = Object.entries(COPY_NOTES).flatMap(([where, text]) => (Object.keys(noteFlaws(text, { talk })) as NoteFlaw[]).map((flaw) => [where, flaw] as const));
   it("carry no flaw a list does not allow", () => {
-    expect(found.filter(([where, flaw]) => !NOTE_LEFTOVERS[flaw]?.includes(where)).map(([where, flaw]) => `${where} (${flaw}): ${noteFlaws(COPY_NOTES[where] ?? "", { talk })[flaw]}`)).toEqual([]);
+    expect(found.filter(([where, flaw]) => !NOTE_LEFTOVERS[flaw]?.includes(where)).map(([where, flaw]) => `${where} (${flaw}): ${String(noteFlaws(COPY_NOTES[where] ?? "", { talk })[flaw])}`)).toEqual([]);
   });
   it("leave no listed note that is fixed or gone (each list only shrinks)", () => {
     const listed = NOTE_FLAWS.flatMap((flaw) => (NOTE_LEFTOVERS[flaw] ?? []).map((where) => [where, flaw] as const));
