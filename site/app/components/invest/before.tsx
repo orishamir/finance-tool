@@ -18,7 +18,7 @@ import { StairsSection, useStairs } from "./stairs";
 import { pairVerdict } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 
-type Share = { min: number; max: number; step: number; start: number };
+type Share = { readonly min: number; readonly max: number; readonly step: number; readonly start: number };
 
 /** A whole-shekel amount in a card's plain words, isolated so it keeps its order inside Hebrew. */
 const amount = (n: number) => `\u2066${fmt.nisWhole(n)}\u2069`;
@@ -28,7 +28,7 @@ type Key = "map" | "sens" | "hedge" | "stairs";
  * The map's card and panel: the map of the fund and plan it was worked out for, while the next one is worked out; where no account is ranked
  * with the fund, why; and before the first map comes, the card in its place with its question and no answer yet, and the panel kept for it.
  */
-export function mapTab(mapRun: ReturnType<typeof useAccountMap>, view: InvestView, pick: Pick): (TabCard & { key: "map"; panel: () => ReactNode }) | null {
+export function mapTab(mapRun: ReturnType<typeof useAccountMap>, view: InvestView, pick: Pick): (TabCard & { readonly key: "map"; readonly panel: () => ReactNode }) | null {
   if (mapRun === null) return null;
   if (mapRun === "waiting") return { key: "map", question: c.before.map.question, answer: "\u00a0", note: "\u00a0", panel: () => <MapWaitingPanel /> };
   const { answer, on, held } = mapRun;
@@ -44,21 +44,21 @@ export function hedgeCard(d: DollarCase): TabCard {
 }
 
 export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chosen, hedge, stairs }: {
-  view: InvestView;
+  readonly view: InvestView;
   /** The data the pair is priced on, as the page's worker holds it (the sweep asks the worker on it). */
-  bundle: IndicesBundle;
+  readonly bundle: IndicesBundle;
   /** The plan as it last rested (the lists'), and as the sliders move (the receipt's). */
-  plan: WorkbenchInputs;
-  livePlan: WorkbenchInputs;
-  share: Share;
+  readonly plan: WorkbenchInputs;
+  readonly livePlan: WorkbenchInputs;
+  readonly share: Share;
   /** The chosen pair; null where the page prices no pair. */
-  pick: Pick | null;
+  readonly pick: Pick | null;
   /** The person picked this pair; else it is the page's own, and is never called theirs. */
-  chosen: boolean;
+  readonly chosen: boolean;
   /** Whether the index has funds of both kinds and the exchange rates the hedged panel needs. */
-  hedge: boolean;
+  readonly hedge: boolean;
   /** The stairs read the page's view and the person's own pick (or none: the page's example). */
-  stairs: { view: InvestView; bundle: IndicesBundle; startHouse: string | null; startFund: string | null };
+  readonly stairs: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly startHouse: string | null; readonly startFund: string | null };
 }) {
   const idBase = useId();
   const [open, setOpen] = useState<Key>("map");

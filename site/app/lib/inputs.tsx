@@ -8,21 +8,21 @@ import { ensureLoaded, getSnapshot, inputsFromRecord, inputsToRecord, rememberNa
 export type Employment = "employee" | "self-employed";
 
 export interface InputsState {
-  entered: Partial<Record<P05Input, number>>;
-  age: number | null;
-  employment: Employment | null;
+  readonly entered: Partial<Record<P05Input, number>>;
+  readonly age: number | null;
+  readonly employment: Employment | null;
   /** A-17: the insurance cost inside a pension fund, % of each deposit (G-12), as the saved state holds it; no page enters it. Absent or null: not entered. */
-  insurance?: number | null;
+  readonly insurance?: number | null;
 }
 
 interface InputsApi {
-  state: InputsState;
+  readonly state: InputsState;
   /** False until the saved state has been read after hydration; the pre-rendered page shows P-05. */
-  ready: boolean;
-  setEntered: (key: P05Input, value: number | null) => void;
-  setAge: (age: number | null) => void;
-  setEmployment: (e: Employment | null) => void;
-  resetAll: () => void;
+  readonly ready: boolean;
+  readonly setEntered: (key: P05Input, value: number | null) => void;
+  readonly setAge: (age: number | null) => void;
+  readonly setEmployment: (e: Employment | null) => void;
+  readonly resetAll: () => void;
 }
 
 const empty: InputsState = { entered: {}, age: null, employment: null };
@@ -34,7 +34,7 @@ function load(): InputsState {
   return { entered: i.entered, age: i.age, employment: i.employment, insurance: i.insurance ?? null };
 }
 
-export function InputsProvider({ children }: { children: ReactNode }) {
+export function InputsProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<InputsState>(empty);
   const [ready, setReady] = useState(false);
 

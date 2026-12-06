@@ -17,7 +17,7 @@ export function addTermRules(rules: Record<string, RuleRecord>, terms: Record<st
  * Every rule id the figures inside a page's data name (`rule_ids` on any value, a computed figure's inputs among them): each figure's
  * sheet shows them as chips, so the page ships their records and every chip opens its card.
  */
-export function valueRuleIds(node: unknown): string[] {
+export function valueRuleIds(node: unknown): readonly string[] {
   if (Array.isArray(node)) return node.flatMap(valueRuleIds);
   if (node === null || typeof node !== "object") return [];
   return Object.entries(node).flatMap(([k, v]) => (k === "rule_ids" && Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : valueRuleIds(v)));

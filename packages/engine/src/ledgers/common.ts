@@ -11,15 +11,15 @@ import { assertNever } from "@finance-tool/schema";
 /** The taxpayer inputs (A-12 to A-14). */
 export interface Profile {
   /** A-12: age at the start, in whole years. Needed only for the age-60 rules (F-42). */
-  ageAtStart?: number;
+  readonly ageAtStart?: number;
   /** A-12: gross yearly income of the person (and spouse, for TXI-20). Unknown means TXI-20 is not applied. */
-  annualIncome?: number;
+  readonly annualIncome?: number;
   /** A-13: other taxable income in the exit year, Y. Defaults to `annualIncome`, else 12 × the salary where a run has one, else 0 (`otherIncomeOf`). */
-  otherIncome?: number;
+  readonly otherIncome?: number;
   /** Other capital-source income in the exit year (F-43). Default 0. */
-  otherCapitalIncome?: number;
+  readonly otherCapitalIncome?: number;
   /** A-14: refund of over-withheld tax is claimed. Default true. */
-  refundClaimed?: boolean;
+  readonly refundClaimed?: boolean;
 }
 
 /**
@@ -44,15 +44,15 @@ export const GAIN_ITEMS: readonly GainItem[] = ["purchase", "sale", "custody", "
  * no item they do not say, the cautious reading of TXS open question 12 (guidelines/research.md step 6).
  */
 export type GainTax =
-  | { by: "self" }
+  | { readonly by: "self" }
   | {
-      by: "withholder";
-      counts: Partial<Record<GainItem, readonly string[]>>;
+      readonly by: "withholder";
+      readonly counts: Partial<Readonly<Record<GainItem, readonly string[]>>>;
       /**
        * Whether the house's documents were read for what its computation counts (its record's `gain_tax.searched_in`), so an item they do
        * not name was not found there; absent, they were not read (an account typed by hand, or a house whose record names no search).
        */
-      read?: boolean;
+      readonly read?: boolean;
     };
 
 /** A house that withholds and whose documents confirm no item in the gain: every run whose house is not known is run so. */
@@ -62,7 +62,7 @@ export const WITHHELD_NOTHING_CONFIRMED: GainTax = { by: "withholder", counts: {
 export const gainTaxOf = (given: GainTax | undefined, broker?: "israeli" | "foreign"): GainTax => given ?? (broker === "foreign" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED);
 
 /** F-09: whether a computation counts each item in the gain, and the rules a withholder's counting of each rests on (none for `self`, whose counting is TXS-06's). */
-export type GainCounted = Record<GainItem, boolean> & { rules: Partial<Record<GainItem, readonly string[]>>; read: boolean };
+export type GainCounted = Readonly<Record<GainItem, boolean>> & { readonly rules: Partial<Readonly<Record<GainItem, readonly string[]>>>; readonly read: boolean };
 
 /** Every item counted, as the person's own computation counts them (TXS-06). */
 export const ALL_COUNTED: GainCounted = { purchase: true, sale: true, custody: true, account: true, rules: {}, read: true };
@@ -83,7 +83,7 @@ export function gainCounted(g: GainTax): GainCounted {
  * F-09, method §13: the rules a withholder's counting rests on, of each item that went into the gain (`entered`), read and taken on the exit's
  * book, so a figure resting on a house's own words carries that rule's strength (an institution's, TXS-47).
  */
-export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Record<GainItem, boolean>>): void {
+export function takeCounted(book: RuleBook, counted: GainCounted, entered: Partial<Readonly<Record<GainItem, boolean>>>): void {
   for (const item of GAIN_ITEMS) {
     if (!counted[item] || !entered[item]) continue;
     for (const id of counted.rules[item] ?? []) {
@@ -97,7 +97,7 @@ export function takeCounted(book: RuleBook, counted: GainCounted, entered: Parti
  * G-20: the rules a computation made on a book of its own read (the same run with every item counted), looked at on the run's `book`, so the
  * rules a run lists hold every rule it reads and a bundle built from them can run it again (method §13).
  */
-export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void {
+export function lookedAt(book: RuleBook, used: readonly { readonly id: string }[]): void {
   for (const u of used) book.peek.cite(u.id);
 }
 
@@ -107,7 +107,7 @@ export function lookedAt(book: RuleBook, used: readonly { id: string }[]): void 
  * rounded to the agora, so the rounding of two computations raises nothing), where it is above 0. The caller tests it first against P-01 of
  * what is left with the run's other bounds on the same figure (`boundsRaised`): a smaller doubt changes no choice (method §13).
  */
-export function flagLeftOut(tally: Tally, a: { lower: number; indexAtExit: number; exitMonth: number; read: boolean }): void {
+export function flagLeftOut(tally: Tally, a: { readonly lower: number; readonly indexAtExit: number; readonly exitMonth: number; readonly read: boolean }): void {
   const amount = Math.round((a.lower / a.indexAtExit) * 100) / 100;
   if (!(amount > 0)) return;
   // the words say the site did not check where the house's documents were not read for it (`GainTax.read`)
@@ -145,12 +145,12 @@ export function reachesTie(ctx: Pick<RunContext, "tieThreshold">, own: number, l
  * one together, and a bound that reaches it alone is raised anyway, so a small doubt does not ride on it. The sum is never more than `tax`:
  * a tax cannot fall by more than itself.
  */
-export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThreshold">, bounds: Readonly<Record<K, number>>, left: number, tax: number): Record<K, boolean> {
+export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThreshold">, bounds: Readonly<Record<K, number>>, left: number, tax: number): Readonly<Record<K, boolean>> {
   const tie = (ctx.tieThreshold ?? 0) * Math.max(0, left);
   const keys = Object.keys(bounds) as K[];
   const below = keys.reduce((sum, k) => (bounds[k] >= ROUNDING && bounds[k] < tie ? sum + bounds[k] : sum), 0);
   const together = Math.min(below, Math.max(0, tax)) >= tie;
-  return Object.fromEntries(keys.map((k) => [k, bounds[k] >= ROUNDING && (bounds[k] >= tie || together)])) as Record<K, boolean>;
+  return Object.fromEntries(keys.map((k) => [k, bounds[k] >= ROUNDING && (bounds[k] >= tie || together)])) as Readonly<Record<K, boolean>>;
 }
 
 /**
@@ -159,9 +159,9 @@ export function boundsRaised<K extends string>(ctx: Pick<RunContext, "tieThresho
  * (`pointsUnused`, TXG-05). Every tax of a run names it through `taxedBeside`, so a bound and its tax read one income.
  */
 export interface TaxedBeside {
-  income: number;
+  readonly income: number;
   /** The person's income from personal effort under 60 (TXG-02), or all of it from 60 (TXG-04). */
-  schedule: "TXG-02" | "TXG-04";
+  readonly schedule: "TXG-02" | "TXG-04";
 }
 
 /**
@@ -180,7 +180,7 @@ export function taxedBeside(book: RuleBook, profile: Profile, month: number, fir
  * `min(Σ T_y, min U_y)`, summed at face, nominal. A lower tax during the run would also have earned until the exit, which the sum leaves out.
  */
 export function pointsUnusedTogether(taxes: readonly PointsTax[]): number {
-  const byYear = new Map<number, { tax: number; unused: number }>();
+  const byYear = new Map<number, { readonly tax: number; readonly unused: number }>();
   for (const t of taxes) {
     const seen = byYear.get(t.year);
     byYear.set(t.year, seen ? { tax: seen.tax + t.tax, unused: Math.min(seen.unused, t.unused) } : { tax: t.tax, unused: t.unused });
@@ -197,7 +197,7 @@ export function pointsUnusedTogether(taxes: readonly PointsTax[]): number {
  * by that much (`pointsUnusedTogether`, each year's points shared by the runs). For runs that bound no other doubt on what they leave
  * (provident and pension runs): the flags of one run are its own (`Tally`).
  */
-export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">, left = runs.reduce((a, r) => a + r.nominal, 0)): Flag[] {
+export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">, left = runs.reduce((a, r) => a + r.nominal, 0)): readonly Flag[] {
   const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? r.nominal - r.creditPoints.floor.nominal : 0), 0);
   const unused = pointsUnusedTogether(runs.flatMap((r) => r.creditPoints?.taxes ?? []));
   return [...(reachesTie(ctx, fall, left) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : []), ...(reachesTie(ctx, unused, left) ? [{ code: "G-23", form: "tax" as const }] : [])];
@@ -207,14 +207,14 @@ export function creditPointsOnSum(runs: readonly Pick<RunResult, "nominal" | "cr
  * Method G-23 on a figure of the relief itself, the tax back on the runs' deposits in today's money (`detail.reliefToday`, §13: a mark is
  * tested against the figure it sits on): G-23 where the runs made again at the floor of credit points get at least P-01 of it less back.
  */
-export function creditPointsOnRelief(runs: readonly Pick<RunResult, "detail" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">): Flag[] {
+export function creditPointsOnRelief(runs: readonly Pick<RunResult, "detail" | "creditPoints">[], ctx: Pick<RunContext, "tieThreshold">): readonly Flag[] {
   const relief = runs.reduce((a, r) => a + (r.detail.reliefToday ?? 0), 0);
   const fall = runs.reduce((a, r) => a + (r.creditPoints?.floor ? (r.detail.reliefToday ?? 0) - (r.creditPoints.floor.detail.reliefToday ?? 0) : 0), 0);
   return reachesTie(ctx, fall, relief) ? [{ code: "G-23" }, ...floorReadingsOf(runs)] : [];
 }
 
 /** The readings the runs at the floor rest on and their own runs do not (`CreditPoints.floor`), each once, in its floor wording. */
-function floorReadingsOf(runs: readonly Pick<RunResult, "creditPoints">[]): Flag[] {
+function floorReadingsOf(runs: readonly Pick<RunResult, "creditPoints">[]): readonly Flag[] {
   return [...new Map(runs.flatMap((r) => r.creditPoints?.floor?.readings ?? []).map((f) => [flagKey(f), f])).values()];
 }
 
@@ -223,7 +223,7 @@ function floorReadingsOf(runs: readonly Pick<RunResult, "creditPoints">[]): Flag
  * (`ReliefReading.atFloor`) and are raised only with G-23, for a figure that tests G-23 against itself (`creditPointsOnSum`). A reading a
  * run's own relief rests on keeps its own wording, and stays, whichever run of the figure raised it.
  */
-export function withoutCreditPoints<F extends Pick<Flag, "code" | "form">>(flags: readonly F[]): F[] {
+export function withoutCreditPoints<F extends Pick<Flag, "code" | "form">>(flags: readonly F[]): readonly F[] {
   return flags.filter((f) => f.code !== "G-23" && f.form !== "floor");
 }
 
@@ -353,7 +353,7 @@ export function yearlySurtax(book: RuleBook, profile: Profile, incomeInYear: num
  * end value (`endValue` gives the rule instead): the provider workbench does not compare such a run (F-118 is not built), the timeline
  * stops on it, and the makam guide shows its tax and what is left as blocked, beside a line saying the tax is not computed.
  */
-export function unlessBlocked<T>(step: () => T): { value: T; blocked?: undefined; outcome?: undefined } | { value?: undefined; blocked: string; outcome: Outcome } {
+export function unlessBlocked<T>(step: () => T): { readonly value: T; readonly blocked?: undefined; readonly outcome?: undefined } | { readonly value?: undefined; readonly blocked: string; readonly outcome: Outcome } {
   try {
     return { value: step() };
   } catch (e) {
@@ -398,7 +398,7 @@ export class SalesDuringRun {
    * repeating it until it settles, as the makam's slice is (F-24); where the year's later fees take back tax withheld, the sale is that much
    * smaller. `gainOf` is the gain of selling `v` (`saleGain`); `more`, what else its gain adds to what it pays (a surtax sale's own surtax).
    */
-  solve(pay: number, cap: number, gainOf: (v: number) => number, more: (g: number) => number = () => 0): { value: number; gain: number; tax: number; extra: number } {
+  solve(pay: number, cap: number, gainOf: (v: number) => number, more: (g: number) => number = () => 0): { readonly value: number; readonly gain: number; readonly tax: number; readonly extra: number } {
     let v = pay;
     for (let k = 0; k < 60; k++) {
       const g = gainOf(v);
@@ -469,7 +469,7 @@ export class OrderCash {
   }
 
   /** One order with `cash` and what waits; a call with no cash places no order and leaves the waiting cash as it is. */
-  buy(cash: number): { trade: number; commission: number } {
+  buy(cash: number): { readonly trade: number; readonly commission: number } {
     if (!(cash > 0)) return { trade: 0, commission: 0 };
     const total = cash + this.held;
     const order = buyWithCash(total, this.line, this.terms);
@@ -492,25 +492,33 @@ export class OrderCash {
 
 /** Running totals a ledger keeps while it steps through the months. */
 export class Tally {
-  fees = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's running total, added to by every charge in the hot loop
+  fees: Record<FeeType, number> = emptyFees();
   taxDuring = 0;
   paidIn = 0;
+  // oxlint-disable-next-line finance/mutable-array -- the run's flags, raised as each month meets one; `result` hands them out at the end
   flags: Flag[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- the run's month-by-month series, a point added each month in the hot loop
   series: MonthPoint[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- the fund statements the run read, added as it reads each
   statements: FundStatement[] = [];
 
   /** F-91 on a run in whole units: each fee in units of the fund's total-return index at the time it was paid (`grow`), so `feesCarried` is what it would be worth at the exit. */
-  private carried = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's running total in index units, added to by every charge in the hot loop
+  private carried: Record<FeeType, number> = emptyFees();
   private growth = 1;
   private grows = false;
   /** F-109 on a run in whole units: the waiting cash in units of the same index, entered at a month's start and left at its end (`waitFrom`, `waitTo`). */
   private waited = 0;
   private waits = false;
   /** F-128 on a run of a deal account: each of the deal's fees in units of the same index (`feeBy`), by its index in the deal. */
+  // oxlint-disable-next-line finance/mutable-array -- added to in place by each charge of the deal's fee, in the hot loop
   private carriedBy: number[] = [];
   /** F-91: the tax on distributions the money each pot carries would have paid, nominal, as `tax_real` counts tax (`distributionTaxed`). */
-  private carriedTax = emptyFees();
+  // oxlint-disable-next-line finance/mutable-field -- each fee line's tax on distributions, added to by every distribution in the hot loop
+  private carriedTax: Record<FeeType, number> = emptyFees();
   private waitedTax = 0;
+  // oxlint-disable-next-line finance/mutable-array -- added to in place by each distribution's tax, in the hot loop
   private carriedByTax: number[] = [];
 
   fee(type: FeeType, amount: number) {
@@ -569,7 +577,8 @@ export class Tally {
    * Method G-23's tax side: each tax the run charged that credit points could lower, by tax year of its grid, nominal, with the income it
    * sits beside (`capitalTax`); the surtax and the tax withheld abroad are not among them.
    */
-  private readonly pointTaxes: { year: number; tax: number; beside: TaxedBeside }[] = [];
+  // oxlint-disable-next-line finance/mutable-array -- each tax credit points could lower, added as the run charges it
+  private readonly pointTaxes: { readonly year: number; readonly tax: number; readonly beside: TaxedBeside }[] = [];
   /** Method G-23's bounds the run carries (`RunResult.creditPoints`), once worked out (`pointsUnused`, `floorRun`). */
   private creditPoints: CreditPoints | undefined;
 
@@ -647,13 +656,13 @@ export class Tally {
   result(
     book: RuleBook,
     r: {
-      exitMonth: number;
-      nominal: number;
-      index: readonly number[];
-      taxAtExit: number;
-      detail?: Record<string, number>;
-      outcome?: Outcome;
-      formulas: string[];
+      readonly exitMonth: number;
+      readonly nominal: number;
+      readonly index: readonly number[];
+      readonly taxAtExit: number;
+      readonly detail?: Readonly<Record<string, number>>;
+      readonly outcome?: Outcome;
+      readonly formulas: readonly string[];
     },
   ): RunResult {
     // G-36: an amount s.120ב moves read for a year after its freeze (F-119) is not exact (TXG open question 16); the run raises no flag
@@ -676,7 +685,7 @@ export class Tally {
       profileUsed: book.profileUsed(),
       ...(this.statements.length ? { statements: this.statements } : {}),
       ...(this.creditPoints ? { creditPoints: this.creditPoints } : {}),
-      ...(this.grows ? { feesCarried: Object.fromEntries(Object.entries(this.carried).map(([k, v]) => [k, v * this.growth + this.carriedTax[k as FeeType]])) as Record<FeeType, number> } : {}),
+      ...(this.grows ? { feesCarried: Object.fromEntries(Object.entries(this.carried).map(([k, v]) => [k, v * this.growth + this.carriedTax[k as FeeType]])) as Readonly<Record<FeeType, number>> } : {}),
       ...(this.grows && this.waits ? { waitingCarried: this.waited * this.growth + this.waitedTax } : {}),
       ...(this.carriedBy.length ? { feesCarriedBy: Array.from(this.carriedBy, (v, i) => (v ?? 0) * this.growth + (this.carriedByTax[i] ?? 0)) } : {}),
     };

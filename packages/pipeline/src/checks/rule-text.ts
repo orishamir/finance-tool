@@ -7,7 +7,7 @@ import { ruleCards, type CheckData, type CheckProblem } from "./lib/kit.ts";
 
 export const name = "rule-text";
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const leftovers = readTextLeftovers();
   const at = (id: string) => cards.get(id)?.file ?? join(data.dataDir, "rules");

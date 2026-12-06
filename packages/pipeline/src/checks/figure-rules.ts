@@ -15,7 +15,7 @@ const LEFTOVERS = "figure-rules.json";
 /** By a value's key, the ids it may still name though the table does not admit them there. */
 const leftoversFile = z.record(z.string(), z.array(z.string()));
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const listed = leftoversFile.parse(readLeftovers(LEFTOVERS) ?? {});
   const cards = readCards(data);
   const out: CheckProblem[] = [];

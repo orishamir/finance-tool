@@ -50,8 +50,8 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const x = scaleLinear().domain([0, term]).range([0, plotW]);
   const y = scaleLinear().domain([lo, 100]).range([HEIGHT - BOTTOM, TOP]);
   const pts = prices.map((p, i) => ({ i, p }));
-  const curve = line<{ i: number; p: number }>().x((d) => x(d.i)).y((d) => y(d.p));
-  const gain = area<{ i: number; p: number }>().x((d) => x(d.i)).y0(() => y(prices[0] ?? lo)).y1((d) => y(d.p));
+  const curve = line<{ readonly i: number; readonly p: number }>().x((d) => x(d.i)).y((d) => y(d.p));
+  const gain = area<{ readonly i: number; readonly p: number }>().x((d) => x(d.i)).y0(() => y(prices[0] ?? lo)).y1((d) => y(d.p));
   const ticks = Array.from({ length: Math.floor(term / 3) + 1 }, (_, i) => i * 3);
 
   const amountIn = inputSite(bundle, "amount_now", inputs.amount, inputs.source.amount, today, copy.common.inputNames.amount);

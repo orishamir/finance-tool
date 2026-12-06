@@ -5,7 +5,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import * as dataServer from "./data.server";
 import { groupDocuments, loadDocuments, stripUrl } from "./documents.server";
 
-const rule = (id: string, sources: unknown[]): RuleRecord => ({ id, title: id, title_he: `כלל ${id}`, strength: "primary", sources }) as unknown as RuleRecord;
+const rule = (id: string, sources: readonly unknown[]): RuleRecord => ({ id, title: id, title_he: `כלל ${id}`, strength: "primary", sources }) as unknown as RuleRecord;
 const src = (url: string, title: string, extra: object = {}) => ({ url, title, publisher: "X", kind: "law", strength: "primary", checked: "2026-10-01", ...extra });
 
 describe("groupDocuments", () => {

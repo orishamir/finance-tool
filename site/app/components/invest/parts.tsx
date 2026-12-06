@@ -15,7 +15,7 @@ import { assertNever } from "@finance-tool/schema";
  * The type tag of a fund (the type is a byproduct of the cheapest way, not a choice): one short tag from the
  * option, opening what the option's two labels say (where it is held, how it trades) with their rules.
  */
-export function OptionTag({ option }: { option: OptionId }) {
+export function OptionTag({ option }: { readonly option: OptionId }) {
   const parts = optionLabels(option);
   const first = parts[0]!;
   const rules = [...new Set(parts.flatMap((l) => l.rests.rules))];

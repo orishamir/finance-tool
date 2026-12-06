@@ -16,7 +16,7 @@ const deal = (rate: number, name = "", feeName?: string): FeeDeal => ({
 const at = (d: FeeDeal, chosen: string | null = "fee-a"): Step => ({ deal: d, chosen });
 
 /** Changes made one after another from `first`, as the page records them (each with the field it was typed in, if any). */
-function made(first: FeeDeal, ...next: (FeeDeal | [FeeDeal, string])[]): { h: History; now: FeeDeal } {
+function made(first: FeeDeal, ...next: readonly (FeeDeal | readonly [FeeDeal, string])[]): { readonly h: History; readonly now: FeeDeal } {
   let h = emptyHistory;
   let now = first;
   for (const x of next) {
@@ -89,7 +89,7 @@ describe("a deal's history", () => {
 });
 
 describe("the history's keys", () => {
-  const key = (code: string, o: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; key: string }> = {}) =>
+  const key = (code: string, o: Partial<{ readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean; readonly altKey: boolean; readonly key: string }> = {}) =>
     historyKey({ code, key: o.key ?? code.slice(3).toLowerCase(), ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o });
   it("Ctrl+Z or ⌘Z steps back; Ctrl+Shift+Z or Ctrl+Y ahead; a Hebrew layout's keys by their place", () => {
     expect(key("KeyZ", { ctrlKey: true })).toBe("back");

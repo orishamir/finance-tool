@@ -5,15 +5,15 @@
 // editor (W-He) confirms them. `source` says where the pair is grounded.
 export interface AliasRow {
   /** What a person types (any one of these). */
-  from: string[];
+  readonly from: readonly string[];
   /** The canonical names it stands for (each is tried). */
-  to: string[];
+  readonly to: readonly string[];
   /** Everyday wording, not spelled in the sources: awaiting the Hebrew editor. */
-  confirm?: boolean;
-  source: string;
+  readonly confirm?: boolean;
+  readonly source: string;
 }
 
-export const aliasRows: AliasRow[] = [
+export const aliasRows: readonly AliasRow[] = [
   { from: ["פק״מ", 'פק"מ', "פקמ"], to: ["פיקדון קצר מועד", "פיקדון לזמן קצוב"], source: "glossary (bank deposits); wrapper bank-deposit names.app" },
   { from: ["פקדון", "פיקדונות"], to: ["פיקדון"], source: 'glossary "פיקדון => פקדון"; wrapper names' },
   { from: ["מק״ם", "מקמ", "מלווה קצר מועד"], to: ["מק״מ", "מילווה קצר מועד"], source: "glossary; wrapper makam" },
@@ -98,7 +98,7 @@ export const aliasRows: AliasRow[] = [
  * leads with that part of the product's guide (`topicSection` in lib/guide-nav.ts says which section of which guide it is). Equivalences
  * of words only, not finance facts.
  */
-export const sectionTopicWords: { topic: GuideTopic; words: string[] }[] = [
+export const sectionTopicWords: readonly { readonly topic: GuideTopic; readonly words: readonly string[] }[] = [
   { topic: "tax", words: ["מס", "ממס", "במס", "למס", "המס", "מסים", "מיסוי", "ממוסה", "ממוסים", "ממוסות", "פטור", "פטורה", "פטורים", "ניכוי במקור", "רווח הון", "רווחי הון"] },
   { topic: "cost", words: ["עמלה", "עמלות", "עמלת", "דמי ניהול", "דמי משמרת", "כמה עולה", "כמה עולים", "כמה זה עולה", "עלות", "עלויות", "תעריף", "תעריפון", "יקר", "יקרה", "זול", "זולה"] },
   { topic: "inout", words: ["למשוך", "משיכה", "משיכת", "מושכים", "מושך", "להוציא", "מוציאים", "לפדות", "פדיון", "נזילות", "נזיל", "נזילה", "להפקיד", "הפקדה", "הפקדות", "מפקידים", "להעביר", "העברה", "העברת", "ניוד", "לנייד", "מעבר", "לעבור"] },
@@ -114,7 +114,7 @@ export type GuideTopic = "tax" | "cost" | "inout" | "who" | "risk";
  * can see (לשנות, שינוי), and a person says "פושט רגל" where the law says "חדלות פירעון". Any member, a word or a phrase, finds every
  * other. Equivalences of words only, not finance facts. A failing claim in `search-claims.ts` is fixed here or in `claimHits`.
  */
-export const wordFamilies: string[][] = [
+export const wordFamilies: readonly string[][] = [
   ["קורס", "קורסת", "קריסה", "קרס", "קרסה", "פושט רגל", "פושטת רגל", "פשיטת רגל", "חדלות פירעון", "נסגר", "נסגרת", "נסגרה", "התמוטט", "מתמוטט", "אינו יכול לעמוד בהתחייבויותיו", "מנהל מורשה", "כונס נכסים", "מפרק"],
   ["מובטח", "מובטחת", "מבוטח", "מבוטחת", "ביטוח פיקדונות", "ערבות", "ערב", "מוגן", "מוגנת", "הגנה"],
   ["פיקדון", "פקדון", "פיקדונות", "פקדונות"],
@@ -195,7 +195,7 @@ export const wordFamilies: string[][] = [
  * : the claim names a topic when, in every row of `all`, one of the words appears. The word has to sit in the
  * claim as written, or with a one-letter prefix.
  */
-export const documentTopicWords: { topic: string; all: string[][] }[] = [
+export const documentTopicWords: readonly { readonly topic: string; readonly all: readonly string[][] }[] = [
   { topic: "שינוי תעריף והודעה עליו", all: [["לשנות", "שינוי", "משנה", "שינה", "להעלות", "העלאה", "העלה", "מעלה", "להודיע", "הודעה", "הודיע"], ["עמלה", "עמלות", "תעריף", "תעריפון", "מחיר", "תנאים", "דמי"]] },
   { topic: "תנאי משיכה", all: [["למשוך", "משיכה", "מושכים", "לפדות", "פדיון"]] },
   { topic: "דמי ניהול", all: [["דמי"], ["ניהול"]] },

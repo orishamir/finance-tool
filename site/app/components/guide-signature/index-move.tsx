@@ -18,7 +18,7 @@ const copy = ideaGuide.indexMove;
 type Kind = "shares" | "goods";
 
 /** The rows each kind starts at: method F-134's worked examples (weight and change, in percent), in the order of copy's names. */
-const EXAMPLES: Record<Kind, readonly { weight: number; change: number }[]> = {
+const EXAMPLES: Record<Kind, readonly { readonly weight: number; readonly change: number }[]> = {
   shares: [
     { weight: 40, change: 3 },
     { weight: 30, change: -2 },
@@ -36,13 +36,13 @@ const EXAMPLES: Record<Kind, readonly { weight: number; change: number }[]> = {
 const START = 1000;
 
 interface Row {
-  id: string;
-  name: string;
-  weight: number;
-  change: number;
+  readonly id: string;
+  readonly name: string;
+  readonly weight: number;
+  readonly change: number;
 }
 
-const rowsOf = (kind: Kind): Row[] => EXAMPLES[kind].map((r, i) => ({ id: `${kind}-${i}`, name: copy.names[kind][i] ?? "", ...r }));
+const rowsOf = (kind: Kind): readonly Row[] => EXAMPLES[kind].map((r, i) => ({ id: `${kind}-${i}`, name: copy.names[kind][i] ?? "", ...r }));
 
 /** The share of the bar's half that the largest part fills, at least half a percent, so a small change never fills the bar alone. */
 const UNIT_FLOOR = 0.5;
@@ -54,9 +54,9 @@ const startCheck = (n: number) => (n > 0 ? null : copy.startError);
 /** A row's part, the bar's label: the sign always, two decimals, as the result above it is written. */
 const partText = (a: number) => fmt.signedPct(a, 2);
 
-export function IndexMoveCard({ today }: { today: string }) {
+export function IndexMoveCard({ today }: { readonly today: string }) {
   const [kind, setKind] = useState<Kind>("shares");
-  const [rows, setRows] = useState<Row[]>(() => rowsOf("shares"));
+  const [rows, setRows] = useState<readonly Row[]>(() => rowsOf("shares"));
   const [start, setStart] = useState(START);
   const reset = () => {
     setRows(rowsOf(kind));
@@ -83,7 +83,7 @@ export function IndexMoveCard({ today }: { today: string }) {
   );
 }
 
-function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }: { kind: Kind; rows: Row[]; start: number; today: string; onKind: (k: Kind) => void; onRow: (id: string, patch: Partial<Omit<Row, "id">>) => void; onStart: (n: number) => void; onReset: () => void }) {
+function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }: { readonly kind: Kind; readonly rows: readonly Row[]; readonly start: number; readonly today: string; readonly onKind: (k: Kind) => void; readonly onRow: (id: string, patch: Partial<Omit<Row, "id">>) => void; readonly onStart: (n: number) => void; readonly onReset: () => void }) {
   const move = indexMove(
     rows.map((r) => ({ weightPct: r.weight, changePct: r.change })),
     start,

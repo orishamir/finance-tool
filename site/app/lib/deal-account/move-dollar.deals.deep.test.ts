@@ -84,7 +84,7 @@ function exactConversion(row: ComparedProvider, converted: number, trade: number
 
 describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on every index", () => {
   const at = (amount: number) => ({ ...plan, amountNow: amount, years: 20, values: { ...plan.values, amount: fig(amount, "nis"), years: fig(20, "years") } });
-  const shapes = houses.flatMap((id): [string, string, CustomBroker][] => [
+  const shapes = houses.flatMap((id): readonly [string, string, CustomBroker][] => [
     [id, "nothing typed", on(id, {})],
     [id, "the trade's percent alone", on(id, { tradePct: 0.07 })],
     [id, "the custody's percent and minimum", on(id, { custodyPct: 0.08, custodyMin: 1 })],
@@ -102,7 +102,7 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on e
   // shekel off its line, fails it even with the value moved to match
   const stated = shapes.flatMap(([, , a]) => {
     const rows = got.get(a.id);
-    return rows ? differing(rows).map((r): [string, CustomBroker, Row] => [`${a.id} ${r.fund}`, a, r]) : [];
+    return rows ? differing(rows).map((r): readonly [string, CustomBroker, Row] => [`${a.id} ${r.fund}`, a, r]) : [];
   });
   it("finds rows with the stated difference to hold to it", () => expect(stated.length).toBeGreaterThan(0));
   const shifted = (line: "trade" | "fx") => (row: ComparedProvider): ComparedProvider => {
@@ -122,7 +122,7 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on e
 
   // the third stated difference: beside a typed minimum, a maximum in dollars stands at F-84's rate, so where it binds (a large first sum)
   // and the dollar rises, the deal pays less than the account priced it at each month's rate; with the dollar still, the two agree
-  const banks = ["hapoalim", "yahav", "massad"].map((id): [string, CustomBroker] => [id, on(id, { tradeMin: 3 })]);
+  const banks = ["hapoalim", "yahav", "massad"].map((id): readonly [string, CustomBroker] => [id, on(id, { tradeMin: 3 })]);
   const big = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(3));
   const still = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(0));
   it.each(banks)("%s: a typed minimum over a maximum in dollars leaves no less with the dollar rising, and the same with it still", (_id, a) => {

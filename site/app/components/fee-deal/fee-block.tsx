@@ -34,94 +34,94 @@ const b = copy.builder;
 /** What the page holds for the case open in place, and what a fee's block does with it. */
 export interface OpenHere {
   /** The open fee's id, and its open case (null for a slim fee). */
-  fee: string | null;
-  case: string | null;
+  readonly fee: string | null;
+  readonly case: string | null;
   /** The open case as the panel builds it (`panel(...).open`). */
-  view: OpenCaseView | null;
+  readonly view: OpenCaseView | null;
   /** The slot whose menu is open: its thing's place among the fee's things. */
-  menu: number | null;
+  readonly menu: number | null;
   /** The thing of a band's head whose menu is open, the fee open or not: its fee, and its place among the fee's things. */
-  thing: { fee: string; t: number } | null;
+  readonly thing: { readonly fee: string; readonly t: number } | null;
   /**
    * The several cases of the open fee the toolbox adds to at once, in place of an open case (`case` and `view` then null), each drawn
    * as open; and what a part it added still asks of them all, asked once in their place (`ask`).
    */
-  several: { target: CasesTarget; ask: CasesAsk | null } | null;
+  readonly several: { readonly target: CasesTarget; readonly ask: CasesAsk | null } | null;
 }
 
 /** What a fee's block hands to the page: a fee or a case opened, a slot or a thing tapped, a case or a later price taken away, a part asked. */
 export interface BlockActions {
   /** A fee or a case opened in place, and how: by the pointer, or the keyboard (its first box then takes the focus). */
-  onOpen: (feeId: string, caseId: string | null, by: "pointer" | "keyboard") => void;
+  readonly onOpen: (feeId: string, caseId: string | null, by: "pointer" | "keyboard") => void;
   /** A slot of the open case tapped, at the chip it opens from; again, its menu closes. */
-  onSlot: (t: number, at: HTMLElement) => void;
+  readonly onSlot: (t: number, at: HTMLElement) => void;
   /** A thing of a fee's band head tapped, at its chip, the fee open or not; again, its menu closes. */
-  onThing: (feeId: string, t: number, at: HTMLElement) => void;
-  onRemoveCase: (feeId: string, caseId: string) => void;
+  readonly onThing: (feeId: string, t: number, at: HTMLElement) => void;
+  readonly onRemoveCase: (feeId: string, caseId: string) => void;
   /** The open fee's bin: the fee taken away, kept for the undo. */
-  onRemoveFee: (feeId: string) => void;
+  readonly onRemoveFee: (feeId: string) => void;
   /** Where a part or a thing dragged from the toolbox drops. */
-  drop: ToolDrop;
+  readonly drop: ToolDrop;
   /** A change of a price with time taken away at its divider (change `k`, between price `k` and the next), kept for the undo. */
-  onRemoveChange: (feeId: string, side: Side, k: number, caseId: string | undefined) => void;
+  readonly onRemoveChange: (feeId: string, side: Side, k: number, caseId: string | undefined) => void;
   /** A price's charge taken away by its bin (price `k` on `side`): the price free, kept for the undo. */
-  onRemoveCharge: (feeId: string, caseId: string | undefined, side: Side, k: number) => void;
+  readonly onRemoveCharge: (feeId: string, caseId: string | undefined, side: Side, k: number) => void;
   /** Where the open case's places take toolbox cards: the card held, and a card carried. */
-  places: PlaceHands;
+  readonly places: PlaceHands;
   /** A part the toolbox added that asks for what it needs: given or dropped, and whether its box takes the focus (`PendingHands`). */
-  pendingHands: PendingHands;
+  readonly pendingHands: PendingHands;
   /** The question closed: the thing added, or not. */
-  onAskDone: (added: boolean) => void;
+  readonly onAskDone: (added: boolean) => void;
   /** What a lifted thing does where it drops, and in the bin. */
-  lift: LiftHands;
+  readonly lift: LiftHands;
   /** The toolbox opened on several of a fee's cases at once (`onOpen`), and what a part it added asks of them, set or, given or dropped, cleared (`onAsk`). */
-  cases: { onOpen: (target: CasesTarget) => void; onAsk: (ask: CasesAsk | null) => void };
+  readonly cases: { readonly onOpen: (target: CasesTarget) => void; readonly onAsk: (ask: CasesAsk | null) => void };
 }
 
 /** What the page does with a lifted thing (lifted.ts): where it drops, why a place does not take it, the bin, a knob's stretch. */
 export interface LiftHands {
-  takes: (l: Lifted, on: LiftTarget) => boolean;
+  readonly takes: (l: Lifted, on: LiftTarget) => boolean;
   /** Why `on` does not take `l`, under the pointer (another fee whose kind does not take a part); null where it does, or says nothing. */
-  why: (l: Lifted, on: LiftTarget) => string | null;
-  onDrop: (l: Lifted, on: LiftTarget, how: DropHow) => void;
-  binTakes: (l: Lifted) => boolean;
-  onBin: (l: Lifted) => void;
+  readonly why: (l: Lifted, on: LiftTarget) => string | null;
+  readonly onDrop: (l: Lifted, on: LiftTarget, how: DropHow) => void;
+  readonly binTakes: (l: Lifted) => boolean;
+  readonly onBin: (l: Lifted) => void;
   /** Whether the bin under fee `feeId` takes a carried item: a thing lifted from that fee that can be taken away. */
-  binTakesItem: (feeId: string, item: string) => boolean;
-  onBinItem: (item: string) => void;
+  readonly binTakesItem: (feeId: string, item: string) => boolean;
+  readonly onBinItem: (item: string) => void;
   /** A knob's stretch: the fee after it, kept for the undo where it took a price (`words`, its line). */
-  onStretch: (next: Fee, words: string | null) => void;
+  readonly onStretch: (next: Fee, words: string | null) => void;
   /** What a drop of `l` on `on` would do, drawn on the page while the thing is over it; null: the deal as it is again. */
-  preview: (drop: { l: Lifted; on: LiftTarget; how: DropHow } | null) => void;
+  readonly preview: (drop: { readonly l: Lifted; readonly on: LiftTarget; readonly how: DropHow } | null) => void;
   /** A change made of the deal as it is (a paste, the cells chosen taken away), kept for the undo where it took something (`kept`, its line). */
-  onResult: (make: (deal: FeeDeal) => LiftResult | null) => void;
+  readonly onResult: (make: (deal: FeeDeal) => LiftResult | null) => void;
   /** The bin stands at the foot of the screen. */
-  phone: boolean;
+  readonly phone: boolean;
 }
 
 /** The thing to change by whose question stands in the open fee's block, and the case it splits alone; null where none is asked. */
-export type AskOf = { kind: ByKind; split?: string } | null;
+export type AskOf = { readonly kind: ByKind; readonly split?: string } | null;
 
 /**
  * A drop zone around `el` for places `on` of one fee: the first that takes a carried thing gets it, and shows what it would do while the
  * thing is over it; a case also takes toolbox cards, and so does a head over several cases the toolbox can add to at once (`cases`, a
  * grid's row). `sort`: the place is a member of a sortable list (a table's columns, a grid's rows).
  */
-export type ZoneOf = (on: LiftTarget[], key: string, el: ReactNode, sort?: SortOf, cases?: CasesTarget) => ReactNode;
+export type ZoneOf = (on: readonly LiftTarget[], key: string, el: ReactNode, sort?: SortOf, cases?: CasesTarget) => ReactNode;
 
 /**
  * A toolbox card dropped in the fees' column (its id, `ToolPart.id`): whether the open fee's case `caseId` (null for a slim fee, or the fee
  * as a whole) takes it, and what its tap does there. A card that goes on a price of the open case drops on that price (`PlaceHands`).
  */
 export interface ToolDrop {
-  accepts: (feeId: string, caseId: string | null, item: string) => boolean;
-  onDrop: (feeId: string, caseId: string | null, item: string) => void;
+  readonly accepts: (feeId: string, caseId: string | null, item: string) => boolean;
+  readonly onDrop: (feeId: string, caseId: string | null, item: string) => void;
   /**
    * The same on several cases of the open fee (the parts said once for every case, a grid row's head): it takes a part its tap would add
    * there with the toolbox on those cases (toolbox.ts `casesTool`), and its drop opens the toolbox on them and does what the tap does.
    */
-  acceptsCases: (target: CasesTarget, item: string) => boolean;
-  onDropCases: (target: CasesTarget, item: string) => void;
+  readonly acceptsCases: (target: CasesTarget, item: string) => boolean;
+  readonly onDropCases: (target: CasesTarget, item: string) => void;
 }
 
 /**
@@ -129,8 +129,8 @@ export interface ToolDrop {
  * (lifted.ts's `cases` target).
  */
 export interface HeadApply {
-  label: string;
-  on: LiftTarget;
+  readonly label: string;
+  readonly on: LiftTarget;
 }
 
 /** A thing to change by among the toolbox's cards (`cardThing`): it drops on the fee's block; a part drops on a slim fee or a case. */
@@ -141,7 +141,7 @@ const isThing = (item: string): boolean => cardThing(item) !== null;
  * `onOpen` opens the price) or not read, its next change, where it is charged. A price with no minimum or maximum says nothing of it
  * (founder, 2026-11-23).
  */
-function RowNotes({ row, fee, onOpen }: { row: BuilderRow; fee: Fee; onOpen: () => void }) {
+function RowNotes({ row, fee, onOpen }: { readonly row: BuilderRow; readonly fee: Fee; readonly onOpen: () => void }) {
   const notes: ReactNode[] = [];
   if (row.unpriced) notes.push(<UnpricedNote key="unread" fee={fee} unpriced={row.unpriced} onOpen={onOpen} />);
   else if (row.banned || !row.priced) notes.push(<UnreadWords key="unread" banned={row.banned} noCurrency={row.noCurrency} notPrinted={row.notPrinted} unmatched={row.unmatched} />);
@@ -158,7 +158,7 @@ function RowNotes({ row, fee, onOpen }: { row: BuilderRow; fee: Fee; onOpen: () 
 
 /** What a host adds to a fee: its head (`FeeHeadSlot`), and a mark on each case it names (`caseMark`, `CaseMark`; undefined for none). */
 export interface FeeSlot extends FeeHeadSlot {
-  caseMark?: (caseId: string) => ReactNode;
+  readonly caseMark?: (caseId: string) => ReactNode;
 }
 
 /**
@@ -178,20 +178,20 @@ export function FeeBlockView({
   tools,
   head,
 }: {
-  fee: Fee;
-  row: BuilderRow | undefined;
-  deal: FeeDeal;
-  open: OpenHere;
-  ask: AskOf;
-  formLine: ReactNode;
-  actions: BlockActions;
-  onFee: (f: Fee) => void;
+  readonly fee: Fee;
+  readonly row: BuilderRow | undefined;
+  readonly deal: FeeDeal;
+  readonly open: OpenHere;
+  readonly ask: AskOf;
+  readonly formLine: ReactNode;
+  readonly actions: BlockActions;
+  readonly onFee: (f: Fee) => void;
   /** The fee with one case split by a thing (the question's answer), the deal kept read for the same situation (`keepPicks`). */
-  onSplit: (f: Fee) => void;
+  readonly onSplit: (f: Fee) => void;
   /** Its actions after its name (its duplicate, its bin). */
-  tools?: ReactNode;
+  readonly tools?: ReactNode;
   /** What the host adds to the fee (`FeeSlot`); /deal adds nothing. */
-  head?: FeeSlot | undefined;
+  readonly head?: FeeSlot | undefined;
 }) {
   const { onOpen, onRemoveChange, onRemoveCharge, pendingHands, onAskDone, drop } = actions;
   const name = feeName(fee.kind, fee.name, row?.house);
@@ -220,7 +220,7 @@ export function FeeBlockView({
   // block takes a thing, for the whole fee. Every place takes the lifted things it takes (`LiftHands.takes`).
   const lift = actions.lift;
   const zone: ZoneOf = (on, key, el, sort, cases) => {
-    const card = on.find((t): t is Extract<LiftTarget, { k: "case" }> => t.k === "case");
+    const card = on.find((t): t is Extract<LiftTarget, { readonly k: "case" }> => t.k === "case");
     // the cell a thing was lifted from takes nothing of it: its case under it would take a line over several cases as a drop on that case
     const own = (l: Lifted) => l.k === "cell" && on[0]?.k === "cell" && on[0].fee === l.fee && on[0].row === l.row && on[0].cases.join() === l.cases.join();
     // a part or a cell's part line lands only where it is dropped, in a case's own cell: a head or the band, which would put it in every

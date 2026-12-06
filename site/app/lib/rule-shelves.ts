@@ -142,7 +142,7 @@ export const fileRank = (file: string): number => {
 };
 
 /** Files that are one product's page of rules: the wrappers whose product chip they belong under (the rules page's product filter). */
-export const fileProducts: Record<string, string[]> = {
+export const fileProducts: Record<string, readonly string[]> = {
   "bank-current-account-deposits.md": ["current-account", "bank-deposit", "savings-plan"],
   "mutual-funds-and-money-market-funds.md": ["money-market-fund-daily", "money-market-fund-renewable"],
   "kupat-gemel-lehashkaa.md": ["kupat-gemel-lehashkaa"],
@@ -162,7 +162,7 @@ export const fileProducts: Record<string, string[]> = {
  * (D122), beside the child-savings and self-directed ones, which stay under their products through those products' records. The July 2026
  * recommendation (TXK-21) is among them: it would end the fund's tax terms above its ceiling.
  */
-export const ruleIdProducts: Record<string, string[]> = Object.fromEntries(
+export const ruleIdProducts: Record<string, readonly string[]> = Object.fromEntries(
   ["TXK-01", "TXK-03", "TXK-04", "TXK-05", "TXK-06", "TXK-07", "TXK-08", "TXK-09", "TXK-12", "TXK-13", "TXK-21", "TXK-26", "TXK-27", "TXK-28", "TXK-30"].map((id) => [id, ["kupat-gemel-lehashkaa"]]),
 );
 

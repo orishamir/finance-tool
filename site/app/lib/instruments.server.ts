@@ -30,6 +30,10 @@ import { insideTaxFigure, reportGapFigure } from "./invest";
 import { fundPromotions } from "./fund-promotions";
 import { cmaFeeValue, computed, depositFeeNoneByRule, ownBy, ruleFigure, type SiteValue } from "./value";
 
+/** A value as this file's builders fill it, field by field from the records, before it is handed out as the read-only type it is. */
+// oxlint-disable-next-line finance/mutable-field -- the builders below set each field as they read the record that gives it
+type Draft<T> = { -readonly [K in keyof T]: T[K] };
+
 /** The figure each fee a promotion lowers is listed under among a guide run's figures (F-121). */
 const PROMOTION_LABEL = { fixed_management: "fundManagement", variable_management: "fundVariable", trustee: "fundTrustee" } as const;
 
@@ -53,7 +57,7 @@ export function loadDepositTerms(): DepositTerms[] {
  * returns (method F-92 (e), `withIndexVersionsRead`): derived here on every load, never written into `data/`.
  */
 export function loadFunds(): FundRecord[] {
-  return withIndexVersionsRead(latestPerId(readDirFiles("data/funds", fundRecord)));
+  return [...withIndexVersionsRead(latestPerId(readDirFiles("data/funds", fundRecord)))];
 }
 
 export function loadExposures(): ExposureRecord[] {
@@ -156,7 +160,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
   const missing: string[] = [];
   const feeValues: Record<string, SiteValue> = {};
   const feeLabels: Record<string, string> = {};
-  const terms: InstrumentTerms = {};
+  const terms: Draft<InstrumentTerms> = {};
 
   if (family === "deposit") {
     const rec = spec.deposit_terms ? src.deposits.find((d) => d.id === spec.deposit_terms) : undefined;
@@ -173,18 +177,19 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
       else if (rec.linkage === "none") linkage = rec.anchor === "prime" ? "prime" : "unlinked";
       else missing.push(`${wrapperId}: "${rec.id}" is linked to ${rec.linkage}; the deposit run has no such linkage`);
       if (missing.length === 0 && linkage) {
-        terms.deposit = { termMonths: noTerm ? 1 : (rec.term_months.value as number), linkage };
+        const deposit: Draft<NonNullable<InstrumentTerms["deposit"]>> = { termMonths: noTerm ? 1 : (rec.term_months.value as number), linkage };
+        terms.deposit = deposit;
         // F-21, F-26 (BANK-50): the days the table prints for the term, how the product calculates interest, and interest paid out
         // during the term, each as the record prints it
-        if (!noTerm && rec.term_days && typeof rec.term_days.value === "number") terms.deposit.termDays = rec.term_days.value;
+        if (!noTerm && rec.term_days && typeof rec.term_days.value === "number") deposit.termDays = rec.term_days.value;
         // the printed effective rate is read with the nominal rate printed beside it and the decimals it is printed to, from which the run
         // takes Schedule A's m
         const num = (v: { value: unknown } | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
         const eff = num(rec.interest_calc?.effective_annual);
         const decimals = num(rec.interest_calc?.effective_decimals);
         const calc = interestCalcOf(num(rec.rate_offered), eff !== null && decimals !== null ? { pct: eff, decimals } : null, num(rec.interest_calc?.periods_per_year));
-        if (calc) terms.deposit.interestCalc = calc;
-        if ((rec.variant ?? []).includes("interest_during_term")) terms.deposit.interestPaidOut = true;
+        if (calc) deposit.interestCalc = calc;
+        if ((rec.variant ?? []).includes("interest_during_term")) deposit.interestPaidOut = true;
         // F-41: a deposit's exit points reach the run as the months to the first one (`first_after_months`) and the interval after
         // it (`every_months`), each only as a positive whole number of months. Without a first the run knows no exit point: an
         // interval alone does not say when the first falls (a plan with yearly exit points may open its first after ten years).
@@ -193,10 +198,10 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
         // A savings plan that renews keeps the money in a new plan after its term, and the run's count for a plan's piece takes
         // a plan that has ended as paid out (`pieceAtExitPoint`): such a plan reaches the run with no exit points.
         const renews = wrapperId === "savings-plan" && rec.auto_renew.value !== false;
-        if (!noTerm && !renews && exists && whole(firstAfter)) terms.deposit.exitFirstMonth = firstAfter;
-        if (!noTerm && !renews && exists && whole(every)) terms.deposit.exitEveryMonths = every;
+        if (!noTerm && !renews && exists && whole(firstAfter)) deposit.exitFirstMonth = firstAfter;
+        if (!noTerm && !renews && exists && whole(every)) deposit.exitEveryMonths = every;
         // F-22: a plan whose terms pay every instalment out at its end matures each piece there (`planEnd`); any other, per instalment (G-42)
-        if (wrapperId === "savings-plan" && paysAtPlanEnd(rec.id)) terms.deposit.planEnd = true;
+        if (wrapperId === "savings-plan" && paysAtPlanEnd(rec.id)) deposit.planEnd = true;
         if (!noTerm) feeValues.term = { ...rec.term_months };
         feeValues.linkage = textValue(linkage, "text", { source: rec.source, checked: rec.snapshot }, `from the record's linkage "${rec.linkage}"${rec.anchor ? ` and anchor "${rec.anchor}"` : ""}`);
       }
@@ -365,7 +370,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
   } else kind = "foreign-fund";
   if (!kind) return null;
 
-  const fund: Fund = { kind };
+  const fund: Draft<Fund> = { kind };
   const isMmf = kind.startsWith("money-market");
   if (rec.distribution_policy === "distributing") {
     const held = recordDistribution(rec);
@@ -412,7 +417,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
 
   // F-10 drag, percent to fraction. A renewable money-market fund's expected yield is already net of its fees (MF-37), so no drag.
   if (kind !== "money-market-renewable") {
-    const drag: NonNullable<Fund["drag"]> = {};
+    const drag: Draft<NonNullable<Fund["drag"]>> = {};
     const notCollected: string[] = [];
     const take = (field: keyof FundRecord["fees"], key: Exclude<keyof typeof drag, "insideTax" | "promotions" | "gapVersionNotSaid">, label: string) => {
       const v = rec.fees[field];
@@ -542,7 +547,7 @@ function buildTariff(
   const snap = snapshotOf(src, spec.tariff, "tariff provider", wrapperId, missing);
   if (!snap) return null;
   type Tariff = NonNullable<InstrumentTerms["tariff"]>;
-  const tariff: Tariff = {};
+  const tariff: Draft<Tariff> = {};
   // makam and a government bond are securities held in the securities account (D6): the account's custody line for their class
   // and its monthly fee apply to them too (F-14, F-17); a bank's custody on makam is barred in the run itself (BRK-17)
   const wants = family === "makam" || family === "bond" ? ["trade", "custody", "fixed_period"] : ["trade", "custody", "fx", "fixed_period"];
@@ -554,7 +559,7 @@ function buildTariff(
     if (trade.length > 1) console.log(`[guide] ${wrapperId}: ${snap.id} has ${trade.length} list trade lines; the first (${line.id}) is used`);
     if (isNum(line.rate) && line.rate.unit === "pct_of_trade") {
       const commission = (l: FeeLine) => {
-        const c: NonNullable<Tariff["buy"]> = { rate: pct(l.rate) };
+        const c: Draft<NonNullable<Tariff["buy"]>> = { rate: pct(l.rate) };
         const min = nis(l.min);
         const max = nis(l.max);
         if (min !== undefined) c.min = min;
@@ -607,7 +612,7 @@ function buildTariff(
     const every = line.period ? monthsOf[line.period] : line.rate.unit === "pct_per_year" ? 12 : line.rate.value === 0 ? 12 : undefined;
     const unitOk = line.rate.unit === "pct_of_balance_per_period" || line.rate.unit === "pct_per_year";
     if (isNum(line.rate) && unitOk && every) {
-      const c: NonNullable<Tariff["custody"]> = { rate: pct(line.rate), everyMonths: every };
+      const c: Draft<NonNullable<Tariff["custody"]>> = { rate: pct(line.rate), everyMonths: every };
       // F-14: a bound printed per month is per charging period here, so a yearly line with a monthly minimum charges twelve of them.
       const perPeriod = (b: typeof line.min) => (b?.unit === "nis_per_month" ? every : 1);
       const min = nis(line.min);

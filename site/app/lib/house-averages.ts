@@ -7,21 +7,21 @@ import type { AveragesRecord, FeeLine } from "@finance-tool/schema";
 import type { SiteValue } from "./value";
 
 /** A column of the sheet: a trade in Israeli shares and bonds, in makam or abroad, or custody in Israel or abroad. */
-export type AverageColumn = { fee: "trade"; securities: "il_shares_bonds" | "il_makam" | "foreign" } | { fee: "custody"; securities: "il" | "foreign" };
+export type AverageColumn = { readonly fee: "trade"; readonly securities: "il_shares_bonds" | "il_makam" | "foreign" } | { readonly fee: "custody"; readonly securities: "il" | "foreign" };
 
 /** One column's averages: the lowest and the highest over the bands that print one, each a figure with its source. */
 export interface ColumnAverage {
-  column: AverageColumn;
-  lo: SiteValue;
-  hi: SiteValue;
+  readonly column: AverageColumn;
+  readonly lo: SiteValue;
+  readonly hi: SiteValue;
 }
 
 /** A house's averages as a page shows them: the reporting period, the calculator's page, and each column that prints a figure. */
 export interface HouseAverages {
-  from: string;
-  to: string;
-  page: { url: string };
-  columns: ColumnAverage[];
+  readonly from: string;
+  readonly to: string;
+  readonly page: { readonly url: string };
+  readonly columns: readonly ColumnAverage[];
 }
 
 const TASE_CLASSES = ["tase_shares_bonds", "tase_bonds"];

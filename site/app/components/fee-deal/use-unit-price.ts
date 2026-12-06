@@ -6,8 +6,8 @@ import { unitCurrency } from "../../lib/fee-deal/reading";
 import type { DealRead } from "../../lib/fee-deal/deal-read";
 
 /** The deal's unit price (null where none is typed in the currency it is asked in now), and what typing or clearing it does. */
-export function useUnitPrice(read: DealRead, dealId: string): { unitPrice: number | null; onUnitPrice: (n: number | null) => void } {
-  const [unitPrices, setUnitPrices] = useState<Readonly<Record<string, { n: number; currency: string }>>>({});
+export function useUnitPrice(read: DealRead, dealId: string): { readonly unitPrice: number | null; readonly onUnitPrice: (n: number | null) => void } {
+  const [unitPrices, setUnitPrices] = useState<Readonly<Record<string, { readonly n: number; readonly currency: string }>>>({});
   const askedIn = useMemo(() => unitCurrency(read), [read]);
   const typed = unitPrices[dealId];
   const drop = (id: string) =>

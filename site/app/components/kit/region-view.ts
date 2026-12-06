@@ -7,15 +7,15 @@ export type Span = readonly [number, number];
 
 /** The part of the plane in view. */
 export interface PlaneView {
-  x: Span;
-  y: Span;
+  readonly x: Span;
+  readonly y: Span;
 }
 
 /** How far a view may reach on each axis, and the narrowest it may be. */
 export interface PlaneLimits {
-  x: Span;
-  y: Span;
-  least: { x: number; y: number };
+  readonly x: Span;
+  readonly y: Span;
+  readonly least: { readonly x: number; readonly y: number };
 }
 
 /** A point of the plot as shares of its width, from the left, and of its height, from the bottom. */

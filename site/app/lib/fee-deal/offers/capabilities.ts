@@ -3,17 +3,17 @@
 import type { BoundCurrency, FormId, Price } from "../core";
 
 /** A price on an action: a share of each action, a sum for each unit, a sum on each action. */
-export type OnActionPrice = Extract<Price, { form: "action" | "perUnit" | "perAction" }>;
+export type OnActionPrice = Extract<Price, { readonly form: "action" | "perUnit" | "perAction" }>;
 /** A price that bounds an action: a share of each action or a sum for each unit, which may have bounds per action and a flat price. */
-export type ActionBoundedPrice = Extract<Price, { form: "action" | "perUnit" }>;
+export type ActionBoundedPrice = Extract<Price, { readonly form: "action" | "perUnit" }>;
 /** A price with a minimum and a maximum: per action (a share, a sum per unit) or per charge (a share of what is held). */
-export type BoundedPrice = Extract<Price, { form: "action" | "perUnit" | "held" }>;
+export type BoundedPrice = Extract<Price, { readonly form: "action" | "perUnit" | "held" }>;
 /** A price whose main figure is a rate: a share of each action, a share of what is held. */
-export type RatePrice = Extract<Price, { form: "action" | "held" }>;
+export type RatePrice = Extract<Price, { readonly form: "action" | "held" }>;
 /** A price whose main figure is a sum: a sum for each unit, a sum per period, a sum on each action, a sum for each dollar converted. */
-export type AmountPrice = Extract<Price, { form: "perUnit" | "sum" | "perAction" | "perDollar" }>;
+export type AmountPrice = Extract<Price, { readonly form: "perUnit" | "sum" | "perAction" | "perDollar" }>;
 /** A price that charges something: every form but free. */
-export type ChargedPrice = Exclude<Price, { form: "free" }>;
+export type ChargedPrice = Exclude<Price, { readonly form: "free" }>;
 
 /** The forms on an action, which a third party's fee takes too (F-117). */
 export const ON_ACTION_FORMS = ["action", "perUnit", "perAction"] as const satisfies readonly FormId[];
@@ -88,4 +88,4 @@ export const KEY_FORMS: Readonly<Record<PartKey, (form: FormId) => boolean>> = {
   offset: formCharged,
   refund: formCharged,
 };
-export const PART_KEYS = Object.keys(KEY_FORMS) as PartKey[];
+export const PART_KEYS = Object.keys(KEY_FORMS) as readonly PartKey[];

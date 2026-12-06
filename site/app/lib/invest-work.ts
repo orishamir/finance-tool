@@ -114,7 +114,7 @@ function planChanges(bundle: IndicesBundle, a: ChangesAsk): PlanChanges | null {
   const left = (p: WorkbenchInputs) => pairLeft({ ...pair, plan: p });
   const lines = CHANGED.map(({ id, key, scale }) => {
     const tos = a.shares.map((sh) => changedByShare(a.plan[key] * scale, sh / 100, id === "years"));
-    return { id, key, scale, tos, ys: sweep(left, a.plan, key, tos, scale) };
+    return { id, key, scale, tos, ys: [...sweep(left, a.plan, key, tos, scale)] };
   });
   return { index: a.index.id, house: a.house, fund: a.fund, plan: a.plan, shares: a.shares, base, lines };
 }

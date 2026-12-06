@@ -11,24 +11,24 @@ import { cx } from "./cx";
 import { PhoneFold } from "./phone-fold";
 
 export interface SideNavItem {
-  id: string;
-  label: ReactNode;
+  readonly id: string;
+  readonly label: ReactNode;
   /** Muted, at the end of the label's line (how many tracks, deposits). */
-  count?: ReactNode;
+  readonly count?: ReactNode;
   /** Where the item goes: the page's address with the part chosen. */
-  to: string;
+  readonly to: string;
   /** Shown under the item while it is chosen: links to the parts inside it (`#id`). */
-  parts?: { id: string; label: ReactNode }[];
+  readonly parts?: readonly { readonly id: string; readonly label: ReactNode }[];
 }
 
 export interface SideNavGroup {
-  key: string;
+  readonly key: string;
   /** A small label over the group's items; a group without one stands first, with no label. */
-  label?: ReactNode;
-  items: SideNavItem[];
+  readonly label?: ReactNode;
+  readonly items: readonly SideNavItem[];
 }
 
-export function SideNav({ groups, current, ariaLabel, heading, onPick }: { groups: SideNavGroup[]; current: string; ariaLabel: string; /** A small label over the whole list ("בעמוד של הבנק"). */ heading?: ReactNode; /** Called when an item is pressed (the fold closes). */ onPick?: () => void }) {
+export function SideNav({ groups, current, ariaLabel, heading, onPick }: { readonly groups: readonly SideNavGroup[]; readonly current: string; readonly ariaLabel: string; /** A small label over the whole list ("בעמוד של הבנק"). */ readonly heading?: ReactNode; /** Called when an item is pressed (the fold closes). */ readonly onPick?: () => void }) {
   return (
     <nav aria-label={ariaLabel} className="rounded-lg border border-border bg-card p-2 overflow-hidden">
       {heading && <p className="px-3 pt-2 pb-1.5 text-xs text-muted-foreground">{heading}</p>}
@@ -80,7 +80,7 @@ export function SideNav({ groups, current, ariaLabel, heading, onPick }: { group
 /** The chosen item: a teal wash, teal text and a teal bar at its start edge; the others light on hover. */
 const navLook = (on: boolean) => cx("transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2", on ? "bg-primary-subtle text-primary font-medium" : "hover:bg-accent/60");
 
-export function SidePage({ nav, summary, more, less, chosen, children }: { /** The `SideNav`; given a function, it receives what closes the fold. */ nav: (close: () => void) => ReactNode; /** What is shown, in a few words, for the folded line under lg. */ summary: ReactNode; more: string; less: string; /** The chosen part: when it changes, the fold closes. */ chosen: string; children: ReactNode }) {
+export function SidePage({ nav, summary, more, less, chosen, children }: { /** The `SideNav`; given a function, it receives what closes the fold. */ readonly nav: (close: () => void) => ReactNode; /** What is shown, in a few words, for the folded line under lg. */ readonly summary: ReactNode; readonly more: string; readonly less: string; /** The chosen part: when it changes, the fold closes. */ readonly chosen: string; readonly children: ReactNode }) {
   // the fold is open for the part chosen when it was opened: choosing another (a press on an item, or the Back button) closes it, and
   // coming back to that part does not open it again
   const [open, setOpen] = useState(false);

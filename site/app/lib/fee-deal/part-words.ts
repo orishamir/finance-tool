@@ -21,22 +21,22 @@ import { missingOfForm, type Missing } from "./unpriced";
  * end ("בלי סכום בתעריפון"). Any of them may be absent.
  */
 export interface PartWords {
-  lead?: string;
-  figure?: SiteValue;
-  mid?: string;
-  second?: SiteValue;
-  month?: MonthKey;
-  tail?: string;
+  readonly lead?: string;
+  readonly figure?: SiteValue;
+  readonly mid?: string;
+  readonly second?: SiteValue;
+  readonly month?: MonthKey;
+  readonly tail?: string;
   /** In a stated part's sentence, after `lead`: the words that state the part's rules (`StatedPart.rules`), which open them (D116). */
-  stated?: string;
-  quiet?: string;
+  readonly stated?: string;
+  readonly quiet?: string;
   /**
    * The price's main figure is not given yet (`PriceView.blank`): in place of `figure`, the figure missing (`Missing`), which a cell shows
    * as an empty box and names on a line under its price.
    */
-  missing?: Missing;
+  readonly missing?: Missing;
   /** Open questions the part rests on, each a chip after its words (a reading the site took where the list leaves it open, D56). */
-  questions?: readonly string[];
+  readonly questions?: readonly string[];
 }
 
 /** A fee's name as the page writes it: the guide's for a base the records list, else the page's own, or the person's for their own. */
@@ -72,16 +72,16 @@ const questionsOf = (p: Price): Pick<PartWords, "questions"> => (onAction(p) && 
 
 /** What a part's words are made from: the fee's kind, the price and its view, and the month the price ends, where it ends. */
 export interface PartContext {
-  kind: FeeKindId;
-  p: Price;
-  view: PriceView;
-  until?: MonthKey;
+  readonly kind: FeeKindId;
+  readonly p: Price;
+  readonly view: PriceView;
+  readonly until?: MonthKey;
 }
 
 /** What a bound's period follows: the fee's kind, the price's form, and the months its bounds are printed for (a held share's, F-14). */
 interface BoundContext {
-  kind: FeeKindId;
-  p: { form: FormId; boundsEvery?: number };
+  readonly kind: FeeKindId;
+  readonly p: { readonly form: FormId; readonly boundsEvery?: number };
 }
 
 /**
@@ -153,8 +153,8 @@ export const SAID: Readonly<Record<PartId, (c: PartContext) => PartWords | null>
 
 /** What a stated part's sentence is made from: the price, and its figures as the reading shows them. */
 export interface StatedContext {
-  p: Price;
-  figures: PriceFigures;
+  readonly p: Price;
+  readonly figures: PriceFigures;
 }
 
 const st = copy.cases.stated;
@@ -178,18 +178,18 @@ export const STATED: Readonly<Record<StatedPartId, (c: StatedContext) => PartWor
 export const FLAT_BLANK: PartWords = { lead: pp.flat.lead, mid: pp.flat.tail };
 
 /** The box a toolbox card shows: a percent, a sum in a currency (its sign), or none. */
-export type ToolBox = "pct" | { sign: string };
+export type ToolBox = "pct" | { readonly sign: string };
 
 /** A toolbox card's words for the fee's kind, around the box it asks for. */
 export interface ToolWords {
-  words: PartWords;
-  box?: ToolBox;
+  readonly words: PartWords;
+  readonly box?: ToolBox;
 }
 
 /** What a card's words are made from: the fee's kind and the open case's price. */
 export interface ToolContext {
-  kind: FeeKindId;
-  p: Price;
+  readonly kind: FeeKindId;
+  readonly p: Price;
 }
 
 /** A new sum's box, drawn in the currency the open case's price keeps its sums in (in its own form, or in `form`: `sumCurrency`). */
@@ -224,9 +224,9 @@ export const OFFERED: Readonly<Record<ToolPartId, (c: ToolContext) => ToolWords>
  * the price keeps its sums in).
  */
 export interface PendingWords {
-  words: PartWords;
-  field: string;
-  sign?: "pct" | string;
+  readonly words: PartWords;
+  readonly field: string;
+  readonly sign?: "pct" | string;
 }
 
 /** A pending sum's sign: the currency the price keeps its sums in (`sumCurrency`). */

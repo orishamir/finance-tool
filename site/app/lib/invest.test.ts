@@ -317,7 +317,7 @@ describe("invest page computation", () => {
     if (!ix) throw new Error("the bundle prices the S&P 500");
     const v = buildInvest({ bundle: b, index: ix, plan: plan() });
     const f = v.options.flatMap((o) => o.funds).find((x) => x.rec.id === "custom-fund-typed");
-    const priced = f ? Object.values(f.byHouse).filter((x): x is Extract<typeof x, { value: SiteValue }> => "value" in x) : [];
+    const priced = f ? Object.values(f.byHouse).filter((x): x is Extract<typeof x, { readonly value: SiteValue }> => "value" in x) : [];
     expect(priced.length).toBeGreaterThan(0);
     for (const at of priced) {
       // what is left rests on the exit tax: the site's cautious reading, for a fund whose documents it did not read, with its doubt
@@ -458,7 +458,7 @@ describe("one account and one fund, broken down (2026-10-27)", () => {
   const view = buildInvest({ bundle, index: sp, plan: plan() });
   const w = view.headline!;
   const pc = pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: w.providerId })!;
-  const num = (v: { value: unknown }) => v.value as number;
+  const num = (v: { readonly value: unknown }) => v.value as number;
 
   it("the pair keeps what the account charges, by its tariff lines", () => {
     expect(pc.account.length).toBeGreaterThan(0);
@@ -619,7 +619,7 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
 describe("BANK-35 sits on the account's cost, not on what is left (independent check 2, must-fix 1)", () => {
   it("a bank's row whose counted current account is above the cap from July 2027 carries the note on its cost figure only", () => {
     const view = buildInvest({ bundle, index: sp, plan: plan({ currentAccounts: true }) });
-    const ways = view.options.flatMap((o) => o.funds).map((f) => f.byHouse.leumi).filter((x): x is Extract<typeof x, { valueN: number }> => !!x && "valueN" in x);
+    const ways = view.options.flatMap((o) => o.funds).map((f) => f.byHouse.leumi).filter((x): x is Extract<typeof x, { readonly valueN: number }> => !!x && "valueN" in x);
     expect(ways.length).toBeGreaterThan(0);
     for (const w of ways) {
       expect(w.cost.flags).toContain("BANK-35");
@@ -701,7 +701,7 @@ describe("each figure of a run lists the rules of the parts its number is made o
       if (pc.distributes) paying++;
       const onLines = (ls: readonly string[]) => new Set(changed.filter((x) => x.u.part === "fees" && x.u.line !== undefined && ls.includes(x.u.line)).map((x) => x.id));
       // a rule an input of the figure already lists is left to that input, which opens it (`computed`)
-      const exactly = (v: SiteValue, want: Set<string>, what: string) => {
+      const exactly = (v: SiteValue, want: ReadonlySet<string>, what: string) => {
         const held = new Set(Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).flatMap((x) => ids(x)));
         expect(ids(v).sort(), `${at} ${what}`).toEqual([...want].filter((id) => !held.has(id)).sort());
       };
@@ -1011,7 +1011,7 @@ describe("an Israeli fund that may be measured by a principal currency (F-04, TX
     if (!f) throw new Error(`${id} is on the S&P 500 page`);
     return f;
   };
-  const priced = (f: { best?: unknown; byHouse: Record<string, object> }) => f.best !== undefined && Object.values(f.byHouse).some((x) => "valueN" in x);
+  const priced = (f: { readonly best?: unknown; readonly byHouse: Record<string, object> }) => f.best !== undefined && Object.values(f.byHouse).some((x) => "valueN" in x);
   it("where A-03 and A-02 differ, a fund whose documents name it one is priced on the site's reading with no doubt; one whose status is not known on the reading that leaves less, its figure marked", () => {
     const view = buildInvest({ bundle: twins, index: sp, plan: plan() });
     const cpiOnly = at(view, known.rec.id);

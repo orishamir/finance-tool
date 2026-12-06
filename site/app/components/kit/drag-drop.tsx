@@ -39,30 +39,30 @@ const useMember = (key: string): boolean => useSyncExternalStore(subscribe, () =
 
 /** How a thing was dropped: with the modifier key held (`copy`: the thing stays where it was too). */
 export interface DropHow {
-  copy: boolean;
+  readonly copy: boolean;
 }
 
 /** A sortable list a place is one member of: its name, unique on the page, and the axis its members stand along. */
 export interface SortOf {
-  list: string;
-  axis: Axis;
+  readonly list: string;
+  readonly axis: Axis;
 }
 
 /** A place, as lift.tsx reads it while a thing is carried. */
 export interface Zone {
-  accepts: (item: string) => boolean;
-  onDrop: (item: string, how: DropHow) => void;
+  readonly accepts: (item: string) => boolean;
+  readonly onDrop: (item: string, how: DropHow) => void;
   /** What a drop here would do, shown while the thing is over this place (null: shown no more). */
-  onPreview?: (item: string | null, how: DropHow) => void;
-  sort?: SortOf;
+  readonly onPreview?: (item: string | null, how: DropHow) => void;
+  readonly sort?: SortOf;
 }
-const zones = new Map<string, { current: Zone }>();
+const zones = new Map<string, { readonly current: Zone }>();
 
 /**
  * Every place on the page, by its key, with its hands as the last drawing left them: a copy, so a drop made later does what the page
  * showed then, whatever a preview has drawn since.
  */
-export const allZones = (): Map<string, Zone> => new Map([...zones].map(([k, h]) => [k, { ...h.current }]));
+export const allZones = (): ReadonlyMap<string, Zone> => new Map([...zones].map(([k, h]) => [k, { ...h.current }]));
 
 /** The element of the place `key`. */
 export const zoneElement = (key: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-drop-key="${CSS.escape(key)}"]`);
@@ -100,7 +100,7 @@ export function useOver(key: string): boolean {
  * of both, and the zone draws no frame (a price of the open case, where a toolbox card's landing copy shows it takes it, `Landing`). `tone="danger"`:
  * a bin, in the danger colour. `className` is the zone's own layout, `rounded` its rounding.
  */
-export function DropZone({ accepts, onDrop, onPreview, sort: sortOf, why, rounded = "rounded-lg", tone, className, children }: { accepts: (item: string) => boolean; onDrop: (item: string, how: DropHow) => void; onPreview?: (item: string | null, how: DropHow) => void; sort?: SortOf | ((item: string) => SortOf | null); why?: (item: string) => string | null; rounded?: string; tone?: "danger"; className?: string; children: ReactNode | ((at: { takes: boolean; over: boolean }) => ReactNode) }) {
+export function DropZone({ accepts, onDrop, onPreview, sort: sortOf, why, rounded = "rounded-lg", tone, className, children }: { readonly accepts: (item: string) => boolean; readonly onDrop: (item: string, how: DropHow) => void; readonly onPreview?: (item: string | null, how: DropHow) => void; readonly sort?: SortOf | ((item: string) => SortOf | null); readonly why?: (item: string) => string | null; readonly rounded?: string; readonly tone?: "danger"; readonly className?: string; readonly children: ReactNode | ((at: { readonly takes: boolean; readonly over: boolean }) => ReactNode) }) {
   const item = useCarried();
   // lift.tsx reads the hands once the thing is carried, after this place has drawn for it, so a list that sorts some things only is known
   const sort = typeof sortOf === "function" ? (item === null ? undefined : (sortOf(item) ?? undefined)) : sortOf;

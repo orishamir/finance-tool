@@ -21,11 +21,11 @@ import { useWidth } from "./marker";
  * two parts is the lower one's ("עד" takes its top in), its words, and its words on a phone.
  */
 export interface AmountLanePart {
-  id: string;
-  from: number;
-  to: number | null;
-  label: string;
-  short?: string;
+  readonly id: string;
+  readonly from: number;
+  readonly to: number | null;
+  readonly label: string;
+  readonly short?: string;
 }
 
 /**
@@ -36,16 +36,16 @@ export interface AmountLanePart {
  * together, and the pointer over any of them hands up the `of`.
  */
 export interface AmountLane {
-  id: string;
-  of?: string;
-  name: string;
-  swatch: string;
-  edge?: string;
-  parts: AmountLanePart[] | null;
-  price?: ReactNode;
-  per?: string;
-  group?: string;
-  help?: ReactNode;
+  readonly id: string;
+  readonly of?: string;
+  readonly name: string;
+  readonly swatch: string;
+  readonly edge?: string;
+  readonly parts: readonly AmountLanePart[] | null;
+  readonly price?: ReactNode;
+  readonly per?: string;
+  readonly group?: string;
+  readonly help?: ReactNode;
 }
 
 /** The narrowest container that still writes a part's whole words; narrower is a phone's. */
@@ -60,7 +60,7 @@ const clip = (range: LogRange, a: number) => Math.max(0, Math.min(1, logAt(range
  * reader's amount; `strong`: the lane set apart, or every lane of one `of`, and `back`, whether the other lanes step back while it is.
  * `onPart` and `onLane`: a tap on a part, the lane under the pointer (its `of` where it has one; null as it leaves).
  */
-export function AmountLanes({ title, range, lanes, groups = [], at = null, entered = false, strong = null, back = false, onPart, onLane, className }: { title: ReactNode; range: LogRange; lanes: AmountLane[]; groups?: { id: string; label: string }[]; at?: number | null; /** The reader's amount is one they set (the chart's point): its line is in the entered colour. */ entered?: boolean; strong?: string | null; back?: boolean; onPart?: (lane: string, part: AmountLanePart) => void; onLane?: (lane: string | null) => void; className?: string }) {
+export function AmountLanes({ title, range, lanes, groups = [], at = null, entered = false, strong = null, back = false, onPart, onLane, className }: { readonly title: ReactNode; readonly range: LogRange; readonly lanes: readonly AmountLane[]; readonly groups?: readonly { readonly id: string; readonly label: string }[]; readonly at?: number | null; /** The reader's amount is one they set (the chart's point): its line is in the entered colour. */ readonly entered?: boolean; readonly strong?: string | null; readonly back?: boolean; readonly onPart?: (lane: string, part: AmountLanePart) => void; readonly onLane?: (lane: string | null) => void; readonly className?: string }) {
   const [ref, w] = useWidth(560);
   const stacked = useInStack();
   const phone = w < PHONE;
@@ -177,7 +177,7 @@ const UNDER_GAP = 8;
  * would run past it; words that would meet the words before them drop to the next row down, so two parts' words are never drawn over each
  * other (a rate and a maximum on each security, side by side on a phone).
  */
-function underLabels(xs: { p: AmountLanePart; s: number; e: number; words: string }[], plotW: number): { p: AmountLanePart; words: string; mid: number; row: number; place: CSSProperties }[] {
+function underLabels(xs: readonly { readonly p: AmountLanePart; readonly s: number; readonly e: number; readonly words: string }[], plotW: number): readonly { readonly p: AmountLanePart; readonly words: string; readonly mid: number; readonly row: number; readonly place: CSSProperties }[] {
   const ends: number[] = [];
   return xs
     .map(({ p, s, e, words }) => {

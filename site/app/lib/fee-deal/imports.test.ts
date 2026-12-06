@@ -5,11 +5,11 @@ import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = import.meta.dirname;
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const modules = walk(ROOT).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
 
 /** The modules of the folder a module imports at run time. */
-function runtimeImports(file: string): string[] {
+function runtimeImports(file: string): readonly string[] {
   const src = readFileSync(file, "utf8");
   return [...src.matchAll(/^import (?!type )[^;]*? from "(\.[^"]+)";/gm)]
     .map((m) => join(dirname(file), m[1]!))
@@ -22,7 +22,7 @@ describe("the fee page's modules", () => {
     const graph = new Map(modules.map((m) => [m, runtimeImports(m)]));
     const cycles: string[] = [];
     const done = new Set<string>();
-    const visit = (m: string, path: string[]) => {
+    const visit = (m: string, path: readonly string[]) => {
       if (path.includes(m)) return void cycles.push([...path.slice(path.indexOf(m)), m].map((x) => relative(ROOT, x)).join(" → "));
       if (done.has(m)) return;
       for (const n of graph.get(m) ?? []) visit(n, [...path, m]);

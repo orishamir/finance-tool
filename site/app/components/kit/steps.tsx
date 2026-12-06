@@ -12,7 +12,7 @@ import { cx } from "./cx";
  * it, at the line's end (a quiet `Button`). The body under the line is the step's own controls. Steps stand one under the other, a
  * hairline between them.
  */
-export function Step({ n, done, title, value, action, children, className }: { n: number; done?: boolean; title: ReactNode; value?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string }) {
+export function Step({ n, done, title, value, action, children, className }: { readonly n: number; readonly done?: boolean; readonly title: ReactNode; readonly value?: ReactNode; readonly action?: ReactNode; readonly children?: ReactNode; readonly className?: string }) {
   return (
     <section className={cx("flex flex-col gap-3 pt-4 border-t border-border first:pt-0 first:border-t-0", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-target">
@@ -34,11 +34,11 @@ export function Step({ n, done, title, value, action, children, className }: { n
 
 /** One done step on a `StepStrip`: its name, what was chosen, and the way to change it. */
 export interface StripStep {
-  id: string;
-  title: ReactNode;
-  value?: ReactNode;
+  readonly id: string;
+  readonly title: ReactNode;
+  readonly value?: ReactNode;
   /** The way to change it, after the value and a dot (a quiet `Button`, `size="sm"`). */
-  action?: ReactNode;
+  readonly action?: ReactNode;
 }
 
 /**
@@ -50,7 +50,7 @@ export interface StripStep {
  * screen each step stays 44 px tall, so the tap areas on wrapped lines never meet. `heading` names the strip for a screen reader,
  * as the steps' section would: the line shows each step's own name.
  */
-export function StepStrip({ heading, steps, children }: { heading: string; steps: readonly StripStep[]; children?: ReactNode }) {
+export function StepStrip({ heading, steps, children }: { readonly heading: string; readonly steps: readonly StripStep[]; readonly children?: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
       <h2 className="sr-only">{heading}</h2>

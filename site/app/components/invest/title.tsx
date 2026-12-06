@@ -17,7 +17,7 @@ export const pillName = (name: string): string => name.replace(new RegExp(`^${c.
  * The line under the title for one index: its tag, what it is and how it is held, and that the choice is the person's; on an index the
  * person added, the way to its form (outside the fund panel's host, as in a test of the title alone, it is not drawn).
  */
-function IndexLine({ index }: { index: IndexRef | null }) {
+function IndexLine({ index }: { readonly index: IndexRef | null }) {
   const editors = useEditors();
   if (!index) return <p className="text-sm text-muted-foreground max-w-measure">{c.sub}</p>;
   // an index the person added says nothing of how it is held: each fund on it says whether the index is in shekels
@@ -61,19 +61,19 @@ function IndexLine({ index }: { index: IndexRef | null }) {
  */
 export function TitleRow({ known, customs, index, others, bundle, writable, onRemove, onRename, onSave, onGo }: {
   /** The indices the site knows, by name (from the loader: the picker works before the data arrives). */
-  known: IndexRef[];
-  customs: CustomIndex[];
-  index: IndexRef | null;
+  readonly known: readonly IndexRef[];
+  readonly customs: readonly CustomIndex[];
+  readonly index: IndexRef | null;
   /** The known indices with their lines (the data's), to hold the line's height; none before the data arrives. */
-  others: IndexRef[];
+  readonly others: readonly IndexRef[];
   /** What a new index's form reads; null before the data arrives, when no index can be added. */
-  bundle: IndexFormData | null;
+  readonly bundle: IndexFormData | null;
   /** The device keeps what is saved; where it cannot, the form says so over its buttons. */
-  writable: boolean;
-  onRemove: (id: string) => void;
-  onRename: (id: string, name: string) => void;
-  onSave: (c: CustomIndex) => void;
-  onGo: (path: string) => void;
+  readonly writable: boolean;
+  readonly onRemove: (id: string) => void;
+  readonly onRename: (id: string, name: string) => void;
+  readonly onSave: (c: CustomIndex) => void;
+  readonly onGo: (path: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const headId = useId();

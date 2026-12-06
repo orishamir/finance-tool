@@ -55,7 +55,7 @@ export const asideAddress = (): AddressDeal => ({ deal: newDeal(null), given: fa
  * the part says so in its place and offers a new deal, and the head, and the parts that still draw, stand. The deal stays saved as it is.
  * `resetKey` (the deal on screen): another deal tries the part again.
  */
-export function DealPanel({ resetKey, onSetAside, children }: { resetKey?: string; onSetAside: () => void; children: ReactNode }): ReactElement {
+export function DealPanel({ resetKey, onSetAside, children }: { readonly resetKey?: string; readonly onSetAside: () => void; readonly children: ReactNode }): ReactElement {
   return (
     <ToolBoundary {...(resetKey !== undefined ? { resetKey } : {})} words={copy.dealFailed} onReset={onSetAside}>
       {children}
@@ -64,7 +64,7 @@ export function DealPanel({ resetKey, onSetAside, children }: { resetKey?: strin
 }
 
 /** The page: the head at once; the bar and the columns once the data and the device's deals are read. */
-export function FeeDealPage({ data, failed }: { data: FeesData | null; failed: boolean }) {
+export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; readonly failed: boolean }) {
   const store = dealStore.use();
   // each saved deal with what its house's list fills that it has not had (`withLaterFills`)
   const saved = useMemo(() => withLaterFillsAll(store.value, data), [store.value, data]);
@@ -129,7 +129,7 @@ function linkWords(a: AddressDeal | null): string | null {
  * The deal on screen, in the shared editor (editor.tsx): under the bar the notices, the columns with the strip of what the deal is about,
  * and the reading, which opens with the picks it is read for.
  */
-export function Deal({ data, today, saved, writable, address }: { data: FeesData; today: string; saved: readonly FeeDeal[]; writable: boolean; address: AddressDeal | null }): ReactNode {
+export function Deal({ data, today, saved, writable, address }: { readonly data: FeesData; readonly today: string; readonly saved: readonly FeeDeal[]; readonly writable: boolean; readonly address: AddressDeal | null }): ReactNode {
   const first = useOpenedDeal(address, saved, today);
   // what the link the page opened from, or one pasted since, did not open: it stands until it is closed or another deal opens
   const [linkNote, setLinkNote] = useState<string | null>(() => linkWords(address));

@@ -12,7 +12,7 @@ import { paysNoInterest } from "../../../lib/bank-table";
 import type { ProductRowData } from "./types";
 
 /** One term of the card: its label and value, then what stands under the value (a doubt). */
-const item = (id: string, label: ReactNode, value: ReactNode, more: { tag?: ReactNode; after?: ReactNode } = {}): KeyValueItem => ({
+const item = (id: string, label: ReactNode, value: ReactNode, more: { readonly tag?: ReactNode; readonly after?: ReactNode } = {}): KeyValueItem => ({
   id,
   label,
   value,
@@ -23,7 +23,7 @@ const item = (id: string, label: ReactNode, value: ReactNode, more: { tag?: Reac
 /** The fields of the card's lines a record's doubt can be about. */
 const LINES = ["rate", "linkage", "amount_range"] as const satisfies readonly NonNullable<ProductRowData["doubtOn"]>[];
 
-export function CurrentAccountCard({ p, known, wrapperName }: { p: ProductRowData; known: ReadonlySet<string>; wrapperName: string }) {
+export function CurrentAccountCard({ p, known, wrapperName }: { readonly p: ProductRowData; readonly known: ReadonlySet<string>; readonly wrapperName: string }) {
   const l = copy.labels;
   // the record's doubt sits once, under the line of the field it is about (`doubt_on`), and under the rate where the record names none or
   // names a field the card has no line for

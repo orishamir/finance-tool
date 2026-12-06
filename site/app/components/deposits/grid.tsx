@@ -17,7 +17,7 @@ const strength = (rate: number, top: number) => 0.14 + 0.76 * Math.min(1, Math.m
 /** Over a shade this strong the figure is dark, else light (charts.md: white or near-black, whichever reads). */
 const DARK_TEXT_FROM = 0.58;
 
-function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { cell: DbCell; kind: RateKind; top: number; best: boolean; bankName: string; canGo: boolean; onGo: () => void }) {
+function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell: DbCell; readonly kind: RateKind; readonly top: number; readonly best: boolean; readonly bankName: string; readonly canGo: boolean; readonly onGo: () => void }) {
   const frame = cx("relative w-full min-h-12 rounded-md flex flex-col items-center justify-center text-center px-0.5 py-1", best && "ring-2 ring-foreground ring-inset");
   const rate = cell.rate ? Number(cell.rate.value) : null;
   const words = rate === null ? (cell.gap === "none" ? t.grid.gap.none : cell.gap === "otherKind" ? t.grid.gap.otherKind[kind] : cell.gap === "otherOffers" ? t.grid.gap.otherOffers : t.grid.gap[cell.gap!]) : null;
@@ -56,7 +56,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { cell: DbCell; 
   );
 }
 
-function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { terms: readonly TermId[]; rows: { bank: string; name: string; cells: DbCell[] }[]; kind: RateKind; top: number; best: Record<string, string | null>; onCell: (bank: string, t: TermId) => void; hasRows: (bank: string, t: TermId) => boolean; className?: string }) {
+function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { readonly terms: readonly TermId[]; readonly rows: readonly { readonly bank: string; readonly name: string; readonly cells: readonly DbCell[] }[]; readonly kind: RateKind; readonly top: number; readonly best: Record<string, string | null>; readonly onCell: (bank: string, t: TermId) => void; readonly hasRows: (bank: string, t: TermId) => boolean; readonly className?: string }) {
   // the bank's column has a fixed width: one that may grow (minmax) takes its most before the terms get any, and at 320 px left a term 40 px
   // (chart-check); on a phone's half it is as wide as the longest short name, a two-word one wrapping
   const cols = { gridTemplateColumns: `${terms.length > 4 ? "7rem" : "4.25rem"} repeat(${terms.length}, minmax(0, 1fr))` };
@@ -90,7 +90,7 @@ function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { t
   );
 }
 
-export function DepositGrid({ data, kind, amount, onCell }: { data: DbData; kind: RateKind; amount: number | null; onCell: (bank: string, t: TermId) => void }) {
+export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbData; readonly kind: RateKind; readonly amount: number | null; readonly onCell: (bank: string, t: TermId) => void }) {
   const names = useMemo(() => sheetNames(data), [data]);
   const rows = useMemo(
     () => data.banks.map((b) => ({ bank: b.id, name: b.name, cells: TERMS.map((x) => cellOf(data, b.id, x, kind, amount ?? 0, (o: DbOffer) => names.get(o.id) ?? o.name)) })),
@@ -132,7 +132,7 @@ export function DepositGrid({ data, kind, amount, onCell }: { data: DbData; kind
 }
 
 /** The scale under the title: the shade from no interest to the highest rate of the kind, with its two ends. */
-function Scale({ top }: { top: number }) {
+function Scale({ top }: { readonly top: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label={t.grid.scale.aria}>
       <span className="tabular-nums">0%</span>

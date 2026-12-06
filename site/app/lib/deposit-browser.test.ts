@@ -10,7 +10,7 @@ import { entered } from "./value";
 import type { SiteValue } from "./value";
 
 const v = (n: number): SiteValue => ({ value: n }) as unknown as SiteValue;
-const offer = (id: string, over: Partial<DbOffer> & { rate: number; min?: number; max?: number | null }): DbOffer => {
+const offer = (id: string, over: Partial<DbOffer> & { readonly rate: number; readonly min?: number; readonly max?: number | null }): DbOffer => {
   const { rate, min = 1000, max = null, ...rest } = over;
   return {
     id,
@@ -156,7 +156,7 @@ describe("an offer's words and interest", () => {
 describe("the days a list's rates were read (readSpan)", () => {
   it("are its rows' own oldest and newest `checked`, not every record's newest", () => {
     const at = (checked: string) => ({ rate_offered: { checked } }) as unknown as DbOffer;
-    const row = (...days: string[]) => ({ offers: days.map(at) }) as unknown as DbRow;
+    const row = (...days: readonly string[]) => ({ offers: days.map(at) }) as unknown as DbRow;
     expect(readSpan([row("2026-11-09", "2026-10-23"), row("2026-11-14")])).toEqual({ from: "2026-10-23", to: "2026-11-14" });
     expect(readSpan([row("2026-11-09")])).toEqual({ from: "2026-11-09", to: "2026-11-09" });
     expect(readSpan([])).toBeNull();

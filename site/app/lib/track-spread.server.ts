@@ -22,7 +22,7 @@ export function spreadDataOf(file: CmaPeriodFile, t: string): TrackSpreadData {
   const legalName = new Map(file.funds.map((f) => [f.managing_corporation.legal_id, f.managing_corporation.name.trim()]));
   const companyName = new Map([...legalName].map(([id, name]) => [id, shortCompanyName(id, name)]));
   const tracks = cmaTracksOf(file).filter((x) => x.inTracksCircular && !x.selfDirected && !isReligiousLaw(x.name, x.subSpecialization) && holdingsOf.has(x.fundId));
-  const products = SPREAD_PRODUCTS.flatMap((id): SpreadProductData[] => {
+  const products = SPREAD_PRODUCTS.flatMap((id): readonly SpreadProductData[] => {
     const list = tracks.filter((x) => x.wrapperId === id);
     const period = list[0]?.reportPeriod;
     const template = period ? holdingsTemplate(list.map((x) => holdingsOf.get(x.fundId)), period, t) : null;

@@ -26,17 +26,17 @@ export function notAName(head: string, entry: string, otherHeads: ReadonlySet<st
 }
 
 interface TermLike {
-  id?: unknown;
-  he?: unknown;
-  also_called?: unknown;
+  readonly id?: unknown;
+  readonly he?: unknown;
+  readonly also_called?: unknown;
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const dir = join(data.dataDir, "terms");
   const terms = listFiles(dir)
     .filter((f) => !relative(dir, f).includes("/") && !relative(dir, f).includes("\\") && f.endsWith(".json"))
     .map((file) => ({ file, record: (readData(file) ?? {}) as TermLike }))
-    .filter((t): t is { file: string; record: TermLike & { id: string; he: string } } => typeof t.record.id === "string" && typeof t.record.he === "string");
+    .filter((t): t is { readonly file: string; readonly record: TermLike & { readonly id: string; readonly he: string } } => typeof t.record.id === "string" && typeof t.record.he === "string");
   const heads = new Set(terms.map((t) => t.record.he));
   const listed = leftovers.parse(readLeftovers(FILE) ?? { "not-a-name": [] })["not-a-name"];
   const found = new Set<string>();

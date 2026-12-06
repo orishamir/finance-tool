@@ -55,7 +55,7 @@ type Map_ = Record<string, RuleRecord>;
 const asMap = (x: Map_ | readonly RuleRecord[] | undefined): Map_ => (Array.isArray(x) ? Object.fromEntries(x.map((r) => [r.id, r])) : ((x as Map_ | undefined) ?? {}));
 
 /** The chips a record's card can show: its derivations and examples, the rules its figures' sheets name, and the rules whose figures fill its text's slots. */
-const chipsOf = (r: RuleRecord): string[] => [...new Set([...(r.derived_from ?? []), ...(r.examples ?? []), ...valueRuleIds(r.figures), ...slotIds(r.text_he ?? "")])].filter((id) => id !== r.id);
+const chipsOf = (r: RuleRecord): readonly string[] => [...new Set([...(r.derived_from ?? []), ...(r.examples ?? []), ...valueRuleIds(r.figures), ...slotIds(r.text_he ?? "")])].filter((id) => id !== r.id);
 
 /** What the build pre-renders, the rule card files among it (routes/rule-card.ts). */
 const served = new Set(prerenderPaths());
@@ -65,7 +65,7 @@ const hasFile = (id: string) => served.has(ruleCardPath(id));
  * The chips of the page's cards that open no card: "BRK-35 → BRK-51". A chip opens when the page holds its record, or holds its head
  * and the build pre-renders its file; a slot of a card's text draws its figure, so it needs the record itself ("TXG-04 → TXG-02 (slot)").
  */
-function unopened(rules: Map_ | readonly RuleRecord[] | undefined, pointed: Map_ | readonly RuleRecord[] | undefined, heads: Record<string, unknown> = {}): string[] {
+function unopened(rules: Map_ | readonly RuleRecord[] | undefined, pointed: Map_ | readonly RuleRecord[] | undefined, heads: Record<string, unknown> = {}): readonly string[] {
   const have = { ...asMap(rules), ...asMap(pointed) };
   return Object.values(have).flatMap((r) => [
     ...chipsOf(r).filter((id) => all[id] && !have[id] && !(heads[id] && hasFile(id))).map((id) => `${r.id} → ${id}`),
@@ -74,8 +74,8 @@ function unopened(rules: Map_ | readonly RuleRecord[] | undefined, pointed: Map_
 }
 
 /** Every guide page's loader data, by wrapper id: read once for the tests that walk it. */
-type Shipped = { rules?: Map_; pointed?: Map_; heads?: Record<string, unknown> };
-let guides: Promise<[string, Record<string, unknown> & Shipped][]> | null = null;
+type Shipped = { readonly rules?: Map_; readonly pointed?: Map_; readonly heads?: Record<string, unknown> };
+let guides: Promise<readonly [string, Record<string, unknown> & Shipped][]> | null = null;
 const guidePages = () =>
   (guides ??= (async () => {
     const out: [string, Record<string, unknown> & Shipped][] = [];
@@ -88,7 +88,7 @@ const guidePages = () =>
   })());
 
 /** Every exposure page's loader data, by its id (one folded into a security's guide has no page of its own): read once. */
-let exposures: Promise<[string, Record<string, unknown> & Shipped][]> | null = null;
+let exposures: Promise<readonly [string, Record<string, unknown> & Shipped][]> | null = null;
 const exposurePages = () =>
   (exposures ??= (async () => {
     const folded = exposureFolds();
@@ -187,7 +187,7 @@ describe("every chip on a page's rule cards opens its record", () => {
  * Every rule a figure's sheet names: its `rule_ids` (the source block, a blocked figure's rules), its `rulesUsed`, its labels' rules and
  * the {ID:figure} slots of its flags' words, anywhere inside a node (a computed figure's inputs are figures too).
  */
-function citedIn(node: unknown): string[] {
+function citedIn(node: unknown): readonly string[] {
   if (Array.isArray(node)) return node.flatMap(citedIn);
   if (node === null || typeof node !== "object") return [];
   const o = node as Record<string, unknown>;
@@ -198,7 +198,7 @@ function citedIn(node: unknown): string[] {
   ].filter((x): x is string => typeof x === "string");
   return [...own, ...Object.entries(o).flatMap(([k, v]) => (k === "rule_ids" && Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : citedIn(v)))];
 }
-const slotIds = (text: string): string[] => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : []));
+const slotIds = (text: string): readonly string[] => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p.id] : []));
 
 describe("every rule a figure on the indices page names is a record the page holds", () => {
   // the page holds its bundle's rules and the records they point at, and the heads of its glossary cards' rules (routes/invest.tsx)
@@ -207,7 +207,7 @@ describe("every rule a figure on the indices page names is a record the page hol
     return new Set([...Object.keys(page.feeHeads), ...[...w.rules, ...(w.pointed ?? [])].map((r) => r.id)]);
   };
   /** The page's figures for one index: the view of the plan, and the costs of each house's cheapest way (the receipt's and the stairs'). */
-  const figures = (w: IndicesBundle, id: string): unknown[] => {
+  const figures = (w: IndicesBundle, id: string): readonly unknown[] => {
     const t = w.today;
     const plan: WorkbenchInputs = {
       amountNow: 6000, monthly: 400, years: 20, grossReturn: 0.07, inflation: 0.02, age: null, income: null,
@@ -251,7 +251,7 @@ const noRecord = new Set(["CORP-10", "FXD-16", "INS-23", "KH-24", "MGD-20", "RG-
 /** The rows of the page's term cards whose rule has no record: rows `TermCard` leaves out. Held at what they are, as a ratchet. */
 const PLACEHOLDER_ROWS = 60;
 
-type PageData = { rules?: Map_ | readonly RuleRecord[]; pointed?: Map_ | readonly RuleRecord[]; heads?: Record<string, unknown>; terms: Record<string, { ruleIds: readonly string[] }> };
+type PageData = { readonly rules?: Map_ | readonly RuleRecord[]; readonly pointed?: Map_ | readonly RuleRecord[]; readonly heads?: Record<string, unknown>; readonly terms: Record<string, { readonly ruleIds: readonly string[] }> };
 
 const isRecord = (r: unknown): r is RuleRecord => typeof r === "object" && r !== null && "id" in r;
 
@@ -275,7 +275,7 @@ function ownRecords(o: Record<string, unknown>): Map_ {
  * Every `rule_ids` inside the page's data that has a record the figure's provider does not hold: `have` is what the page holds, and a part
  * with records of its own adds them for its own figures only. The records themselves are not walked (the tests above walk their chips).
  */
-function unheldValueIds(node: unknown, have: Record<string, unknown>, skip: ReadonlySet<string>): string[] {
+function unheldValueIds(node: unknown, have: Record<string, unknown>, skip: ReadonlySet<string>): readonly string[] {
   if (Array.isArray(node)) return node.flatMap((x) => unheldValueIds(x, have, skip));
   if (node === null || typeof node !== "object") return [];
   const o = node as Record<string, unknown>;
@@ -296,7 +296,7 @@ function unheldValueIds(node: unknown, have: Record<string, unknown>, skip: Read
  * (`values`), and a term card's rule with no record at all (`missing`, one per row). `d` is what the page's provider holds, `data` all the
  * loader returns; `skip` names the keys whose ids are not figures' (the glossary rows, read through `d.terms`).
  */
-function gaps(page: string, d: PageData, data: unknown, skip: readonly string[]): { unshipped: string[]; values: string[]; missing: string[] } {
+function gaps(page: string, d: PageData, data: unknown, skip: readonly string[]): { readonly unshipped: readonly string[]; readonly values: readonly string[]; readonly missing: readonly string[] } {
   // a rule the page holds the head of opens its card from its file
   const have: Record<string, unknown> = { ...asMap(d.rules), ...asMap(d.pointed), ...Object.fromEntries(Object.keys(d.heads ?? {}).filter(hasFile).map((id) => [id, true])) };
   const termIds = Object.values(d.terms).flatMap((t) => t.ruleIds);
@@ -361,7 +361,7 @@ describe("every rule a page's term cards and figures name is a record the page s
  * Where a page's data holds a rule's body, the text or the sources only its card shows: "rules.BRK-35". A run's bundle (`Bundle`, beside
  * its `feeValues`) carries the records the engine reads, which are the run's input, not what a sheet opens; they are not walked.
  */
-function ruleBodies(node: unknown, path = ""): string[] {
+function ruleBodies(node: unknown, path = ""): readonly string[] {
   if (Array.isArray(node)) return node.flatMap((x, i) => ruleBodies(x, `${path}.${i}`));
   if (node === null || typeof node !== "object") return [];
   const o = node as Record<string, unknown>;

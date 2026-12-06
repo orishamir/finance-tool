@@ -12,9 +12,9 @@ export type CompanyCountry = (typeof COMPANY_COUNTRIES)[number];
 
 /** A part of an index whose dividends the site holds: its companies' country, yield and share, fractions. */
 export interface DividendPart {
-  country: CompanyCountry;
-  yield: number;
-  weight: number;
+  readonly country: CompanyCountry;
+  readonly yield: number;
+  readonly weight: number;
 }
 
 /**
@@ -23,8 +23,8 @@ export interface DividendPart {
  * against the index's gross years (F-133 (c)).
  */
 export interface IndexDividends {
-  parts: readonly DividendPart[];
-  netRule: string | null;
+  readonly parts: readonly DividendPart[];
+  readonly netRule: string | null;
 }
 
 /** A rule figure: the rule and the figure's name. */
@@ -36,18 +36,18 @@ type FigureRef = readonly [rule: string, figure: string];
  * same, a cell the table stars, the one that leaves open whether a treaty lowers the domestic rate for this fund (a flag on its figure).
  */
 interface Cell {
-  low: FigureRef;
-  high: FigureRef;
-  question?: string;
+  readonly low: FigureRef;
+  readonly high: FigureRef;
+  readonly question?: string;
   /** The row's rule, where it is what settles that the fund bears the domestic rate (Luxembourg's own statement of which treaties reach its funds, TXF-55). */
-  settledBy?: string;
+  readonly settledBy?: string;
   /**
    * The rule by which the company country's tax falls not on the fund but on its distribution to the holder, credited in Israel up to the
    * Israeli tax on it (a US fund on US companies, TXF-41; method F-20 runs it): what the cell's 0 inside the fund rests on, TXF-56's reading
    * of TXF-41, which no source read states in words; with the rule of the rate withheld from a holder who gave no W-8BEN, the excess not
    * credited against that distribution (TXF-13).
    */
-  atDistribution?: readonly string[];
+  readonly atDistribution?: readonly string[];
 }
 
 const DOMESTIC = "TXF-53";
@@ -63,9 +63,9 @@ const starred = (c: CompanyCountry, question: string): Cell => ({ ...domestic(c)
  * which TXS-41 decides), and a cell per company country.
  */
 interface InsideTaxRow {
-  rule: string;
-  cites?: readonly string[];
-  cells: Record<CompanyCountry, Cell>;
+  readonly rule: string;
+  readonly cites?: readonly string[];
+  readonly cells: Record<CompanyCountry, Cell>;
 }
 
 /**
@@ -151,19 +151,19 @@ export const INSIDE_TAX_FLAGS: readonly string[] = [...new Set(Object.values(INS
  *   tax among it (F-133 (b));
  * - `no-dividends`: 0, the index's parts paying no dividend, so there is nothing to tax (`paysDividends`).
  */
-export type InsideTaxBasis = { kind: "held"; fund: FundCountry } | { kind: "net"; statement: "fund" | "entered" | "reading" } | { kind: "cautious"; why: CautiousWay; funds: readonly FundCountry[] } | { kind: "none" } | { kind: "no-dividends" };
+export type InsideTaxBasis = { readonly kind: "held"; readonly fund: FundCountry } | { readonly kind: "net"; readonly statement: "fund" | "entered" | "reading" } | { readonly kind: "cautious"; readonly why: CautiousWay; readonly funds: readonly FundCountry[] } | { readonly kind: "none" } | { readonly kind: "no-dividends" };
 
 /** A-11 as the run counts it: its basis, the index parts it rests on, the rule of the index's net deduction, and F-133 (b)'s years where they apply. */
 export interface InsideTax {
-  basis: InsideTaxBasis;
-  parts: readonly DividendPart[];
+  readonly basis: InsideTaxBasis;
+  readonly parts: readonly DividendPart[];
   /** The rule that gives what the net index deducts (F-133, `net_deduction_rule`), its figure by company country that country's `τ`, where it is known. */
-  netRule?: string;
+  readonly netRule?: string;
   /**
    * F-133 (b): F-92 (b)'s mean shortfall beyond the fees charged, before its floor, from years against that net index or a gap entered
    * against it (F-92 (a)); with them the basis is `none`.
    */
-  years?: { shortfall: number };
+  readonly years?: { readonly shortfall: number };
 }
 
 /**
@@ -177,19 +177,19 @@ export type NotCounted = "us-keeps" | "synthetic" | "no-parts";
  * The case a fund is in (method A-11, F-107, F-133): its record's own figure or published gap stands; A-11 is counted (`InsideTax`);
  * its tax is counted in its gap against a gross index (F-133 (c)); or it is not counted, and why.
  */
-export type InsideTaxCase = { kind: "own-figure" } | { kind: "counted"; tax: InsideTax } | { kind: "gap-gross" } | { kind: "not-counted"; why: NotCounted };
+export type InsideTaxCase = { readonly kind: "own-figure" } | { readonly kind: "counted"; readonly tax: InsideTax } | { readonly kind: "gap-gross" } | { readonly kind: "not-counted"; readonly why: NotCounted };
 
 /** What the classification reads of a fund. */
 export interface InsideTaxFund {
-  domicile: string;
-  replication: NonNullable<FundRecord["replication"]>["method"] | null;
-  distribution: FundRecord["distribution_policy"];
+  readonly domicile: string;
+  readonly replication: NonNullable<FundRecord["replication"]>["method"] | null;
+  readonly distribution: FundRecord["distribution_policy"];
   /** The record holds a published 12-month gap (A-11 (2)). */
-  publishedGap: boolean;
+  readonly publishedGap: boolean;
   /** The fund's own document names a net index as its tracking asset (`tracking_record.benchmark.dividends`, with years or none), or, for a fund the person typed, they said so (`entered_tracking.benchmark`). */
-  tracksNet: boolean;
+  readonly tracksNet: boolean;
   /** The site read none of the fund's documents: a fund the person typed (D44), whose net index, where it measures against one, is their answer. */
-  typed: boolean;
+  readonly typed: boolean;
 }
 
 /**
@@ -198,7 +198,7 @@ export interface InsideTaxFund {
  * stands beside them (F-133 (c)), so that shape has none; against a net one (`net`, F-92 (b)'s mean shortfall before its floor) the figure
  * stands only where the index's deduction is not known; with no years (`none`) it stands.
  */
-export type InsideTaxYears = { kind: "gross" } | { kind: "net"; shortfall: number; withholding: number | null } | { kind: "none"; withholding: number | null };
+export type InsideTaxYears = { readonly kind: "gross" } | { readonly kind: "net"; readonly shortfall: number; readonly withholding: number | null } | { readonly kind: "none"; readonly withholding: number | null };
 
 /** One rule for every fund, collected or typed (method F-107): the case it is in, from what it is, its index and its years. */
 export function insideTaxOf(fund: InsideTaxFund, dividends: IndexDividends | undefined, years: InsideTaxYears): InsideTaxCase {
@@ -277,8 +277,8 @@ export type RateOf = (rule: string, figure: string) => number;
 
 /** Two ends of a figure, fractions a year; the same where it is one figure. */
 export interface Ends {
-  low: number;
-  high: number;
+  readonly low: number;
+  readonly high: number;
 }
 
 /**
@@ -287,15 +287,15 @@ export interface Ends {
  */
 export interface InsideTaxEnds extends Ends {
   /** F-133 (b)'s `max(0, s + D)`: the fund's tax and gap together, the run's A-07 with A-11 at 0. */
-  gap?: number;
+  readonly gap?: number;
   /** The rule a cautious label on the two ends names, why there are two (`CautiousWay`) and what of the index they are on; absent at one end. */
-  open?: { rule: string; why: CautiousWay; parts: InsideTaxParts };
+  readonly open?: { readonly rule: string; readonly why: CautiousWay; readonly parts: InsideTaxParts };
   /** Rules the run cites beside the figures it reads: TXS-41 where a swap's terms decide it, or on an Israeli fund; a row's rule where it settles a domestic rate (TXF-55). */
-  cites: string[];
-  flags: string[];
-  formulas: ("F-107" | "F-133")[];
+  readonly cites: readonly string[];
+  readonly flags: readonly string[];
+  readonly formulas: readonly ("F-107" | "F-133")[];
   /** F-133's `D`, where the case reads it. */
-  deduction?: number;
+  readonly deduction?: number;
 }
 
 /**
@@ -310,7 +310,7 @@ export function netReadingDearer(t: Pick<InsideTax, "years">, withheld: number, 
 }
 
 /** F-107 (b) on each part, every cell at its accepted rate, times its yield and share; the questions that hold each claim open stand on the figure. */
-function heldTax(fund: FundCountry, parts: readonly DividendPart[], rate: RateOf): { tax: number; flags: string[]; cites: string[] } {
+function heldTax(fund: FundCountry, parts: readonly DividendPart[], rate: RateOf): { readonly tax: number; readonly flags: readonly string[]; readonly cites: readonly string[] } {
   const row = INSIDE_TAX_ROWS[fund].cells;
   const flags = new Set<string>();
   const cites = new Set<string>();
@@ -349,7 +349,7 @@ const domesticHigh = (parts: readonly DividendPart[], rate: RateOf): number => h
  * rule of its open case: the net index's, or TXF-53's, for a futures or a swap fund; the dearest row's for one that may hold the shares. A
  * fund of another country that holds the shares runs on the rows alone (`otherCountryEnds`).
  */
-function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
+function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { readonly kind: "cautious" }>, rate: RateOf): InsideTaxEnds {
   const rows = b.funds.map((fund) => ({ fund, ...heldTax(fund, t.parts, rate) }));
   if (b.why === "country-no-row") return otherCountryEnds(t, rows);
   const deduction = t.netRule !== undefined ? deductionOf(t, rate) : undefined;
@@ -369,7 +369,7 @@ function cautiousEnds(t: InsideTax, b: Extract<InsideTaxBasis, { kind: "cautious
   };
 }
 
-type RowTax = ReturnType<typeof heldTax> & { fund: FundCountry };
+type RowTax = ReturnType<typeof heldTax> & { readonly fund: FundCountry };
 
 /** The row whose tax is greatest, the first of those that tie; none where the fund may hold no shares. */
 const dearestOf = (rows: readonly RowTax[]): RowTax | undefined => rows.reduce<RowTax | undefined>((a, r) => (!a || r.tax > a.tax ? r : a), undefined);
@@ -431,6 +431,6 @@ function yearsEnds(t: InsideTax, shortfall: number, rate: RateOf): InsideTaxEnds
 }
 
 /** The parts of a collected index (`us_dividends`, fractions): its US part, the whole index where the record gives no weight. */
-export function collectedParts(us: { yield: number; weight: number } | undefined): DividendPart[] {
+export function collectedParts(us: { readonly yield: number; readonly weight: number } | undefined): readonly DividendPart[] {
   return us ? [{ country: "us", yield: us.yield, weight: us.weight }] : [];
 }

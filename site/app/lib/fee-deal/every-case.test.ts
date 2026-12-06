@@ -19,10 +19,10 @@ const kinds = feesData().kinds;
 const TODAY = "2026-11-20";
 const read = (deal: FeeDeal) => readDealFor(deal, kinds, TODAY);
 
-const held = (rate: number, more: Partial<Extract<Price, { form: "held" }>> = {}): Price => ({ form: "held", rate: typed(rate), per: 12, every: 12, ...more });
+const held = (rate: number, more: Partial<Extract<Price, { readonly form: "held" }>> = {}): Price => ({ form: "held", rate: typed(rate), per: 12, every: 12, ...more });
 const RATES = { tase: [0.195, 0.15, 0.1], us: [0.199, 0.15, 0.1] } as const;
 /** Custody by what is held and the portfolio's size: six cases, each with its own rate and the same maximum on each security. */
-const custody = (each: (what: "tase" | "us", step: number) => Partial<Extract<Price, { form: "held" }>> = () => ({ perSecurity: typed(4000) })): CasesFee => ({
+const custody = (each: (what: "tase" | "us", step: number) => Partial<Extract<Price, { readonly form: "held" }>> = () => ({ perSecurity: typed(4000) })): CasesFee => ({
   id: "fee-c",
   kind: "custody",
   by: [{ kind: "held", values: [] }, { kind: "portfolioSize", unit: "ILS", tops: [typed(100_000), typed(500_000)] }],

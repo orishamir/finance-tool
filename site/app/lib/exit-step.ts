@@ -3,18 +3,18 @@
 import type { Strength } from "./value";
 
 export interface ExitRate {
-  rule: string;
-  figure: string;
-  copyKey: string;
+  readonly rule: string;
+  readonly figure: string;
+  readonly copyKey: string;
   /** The rate is the law's own, but no official text says it reaches this product: the site's reading, tagged as one. */
-  reading?: true;
+  readonly reading?: true;
 }
 
 /**
  * The rate each exit formula shows, as groups of candidates: from each group the first one the record's
  * `tax_at_exit.rule_ids` cites is shown, and a candidate whose rule the page does not carry is skipped.
  */
-export function exitRateLines(formula: string): ExitRate[][] {
+export function exitRateLines(formula: string): readonly ExitRate[][] {
   const r = (rule: string, figure: string, copyKey: string, reading?: true): ExitRate => ({ rule, figure, copyKey, ...(reading ? { reading } : {}) });
   switch (formula) {
     case "F-41":
@@ -43,7 +43,7 @@ export function exitRateLines(formula: string): ExitRate[][] {
  * ("secondary"), counting only rates that are not the site's reading; else "reading" when a rate is the site's reading (TXK-29 on
  * the child-savings bank route). A reading rate is never marked "secondary", whatever its source says: it renders ReadingTag.
  */
-export function exitStepMark(ruleStrength: Extract<Strength, "institution" | "secondary"> | null, rates: readonly { reading?: true; value: { source: { strength: Strength } } }[]): Extract<Strength, "institution" | "secondary"> | "reading" | null {
+export function exitStepMark(ruleStrength: Extract<Strength, "institution" | "secondary"> | null, rates: readonly { readonly reading?: true; readonly value: { readonly source: { readonly strength: Strength } } }[]): Extract<Strength, "institution" | "secondary"> | "reading" | null {
   if (ruleStrength) return ruleStrength;
   if (rates.some((c) => !c.reading && c.value.source.strength === "secondary")) return "secondary";
   if (rates.some((c) => c.reading)) return "reading";

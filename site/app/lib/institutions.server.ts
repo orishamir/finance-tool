@@ -500,7 +500,7 @@ export function ownDocuments(rules: Record<string, RuleRecord> = loadRules()): O
   for (const r of Object.values(rules)) {
     if (r.scope === "general") continue;
     const own = ownDocumentCompanies(r, registry);
-    if (own.length > 0) out[r.id] = own;
+    if (own.length > 0) out[r.id] = [...own];
   }
   ownDocsCache = { rules, out };
   return out;

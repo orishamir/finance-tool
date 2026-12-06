@@ -61,7 +61,7 @@ export function figureFrom(value: SiteValue | null): ReactNode {
  * from one place together, each named by what tells it apart (`named`), then where they hold it from ("באינטרנט ובאפליקציה: מהתעריפון של
  * …, עמ׳ 3 · בסניף: הזנתם."), for the note the figure's box opens.
  */
-export function FromEach({ froms, named }: { froms: FigureFroms; named: (caseId: string) => string }) {
+export function FromEach({ froms, named }: { readonly froms: FigureFroms; readonly named: (caseId: string) => string }) {
   const groups: { key: string; cases: string[]; value: SiteValue }[] = [];
   for (const f of froms) {
     const key = fromKey(f.value);
@@ -120,24 +120,24 @@ export function PriceFigure({
   onFee,
   onRevert,
 }: {
-  fee: Fee;
-  side: Side;
-  k: number;
-  caseId?: string;
-  figure: Figure;
-  value: SiteValue | null;
-  sign: "pct" | string;
-  unit?: ReactNode;
+  readonly fee: Fee;
+  readonly side: Side;
+  readonly k: number;
+  readonly caseId?: string;
+  readonly figure: Figure;
+  readonly value: SiteValue | null;
+  readonly sign: "pct" | string;
+  readonly unit?: ReactNode;
   /** The spoken name: the fee and the figure. */
-  label: string;
-  words?: ReactNode;
-  optional?: boolean;
-  id?: string;
+  readonly label: string;
+  readonly words?: ReactNode;
+  readonly optional?: boolean;
+  readonly id?: string;
   /** Where the figure is from, in place of its own source's words (a figure a cell's cases hold from different places, `FromEach`). */
-  from?: ReactNode;
-  onFee: (fee: Fee) => void;
+  readonly from?: ReactNode;
+  readonly onFee: (fee: Fee) => void;
   /** What Esc does in place of putting this price's figure back as it stood when the box took the focus (a figure edited for several cases). */
-  onRevert?: () => void;
+  readonly onRevert?: () => void;
 }) {
   // the figure as it stood when the box took the focus
   const atFocus = useRef<Num | undefined>(undefined);

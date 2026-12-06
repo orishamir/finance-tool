@@ -19,23 +19,23 @@ import { heCollator } from "./format";
 import { fundPromotions, type FundPromotionView } from "./fund-promotions";
 
 export interface Brand {
-  id: string;
-  name: string;
-  members: InstitutionRegistryRow[];
-  fundManagers: string[];
+  readonly id: string;
+  readonly name: string;
+  readonly members: readonly InstitutionRegistryRow[];
+  readonly fundManagers: readonly string[];
   /** The managing company's CMA id, when one member is in the CMA data: its tracks' addresses stay `/companies/<cma>/<fund>`. */
-  cmaId: string | null;
+  readonly cmaId: string | null;
   /** The fee snapshot of the member that runs a brokerage account (a broker or a foreign broker). */
-  brokerId: string | null;
+  readonly brokerId: string | null;
   /** The address the companies list and every link use: the CMA id, else the broker's snapshot id, else the brand's id. */
-  page: string;
+  readonly page: string;
   /** Every address that shows the page: the canonical one, the brand's id, and each member's CMA id and snapshot or deposit id. */
-  pageIds: string[];
+  readonly pageIds: readonly string[];
 }
 
-let cache: Brand[] | null = null;
+let cache: readonly Brand[] | null = null;
 
-export function loadBrands(): Brand[] {
+export function loadBrands(): readonly Brand[] {
   if (cache) return cache;
   const path = join(root, "data/sources/brands.json");
   if (!existsSync(path)) return (cache = []);
@@ -63,12 +63,12 @@ export function brandOfMember(registryId: string): Brand | undefined {
   return loadBrands().find((b) => b.members.some((m) => m.id === registryId));
 }
 
-function institutionsRegistry(): InstitutionRegistryRow[] {
+function institutionsRegistry(): readonly InstitutionRegistryRow[] {
   // read here rather than from institutions.server, which imports this module
   return readParsedCached(join(root, "data/sources/institutions.json"), institutionsTable);
 }
 
-function brokerSnapshotIds(): Set<string> {
+function brokerSnapshotIds(): ReadonlySet<string> {
   const dir = join(root, "data/fees");
   const out = new Set<string>();
   if (!existsSync(dir)) return out;
@@ -83,7 +83,7 @@ function brokerSnapshotIds(): Set<string> {
 // ---------------------------------------------------------------- the funds a brand's fund managers run
 
 export type FundKind = "etf" | "tracking" | "money-market" | "other";
-const kindOrder: FundKind[] = ["etf", "tracking", "money-market", "other"];
+const kindOrder: readonly FundKind[] = ["etf", "tracking", "money-market", "other"];
 
 /** The kind of an Israeli fund, from its legal form as its record writes it (the prospectus's words). */
 export function fundKindOf(rec: Pick<FundRecord, "legal_form">): FundKind {
@@ -94,35 +94,35 @@ export function fundKindOf(rec: Pick<FundRecord, "legal_form">): FundKind {
 }
 
 export interface BrandFundRow {
-  id: string;
-  name: string;
-  number: string | null;
+  readonly id: string;
+  readonly name: string;
+  readonly number: string | null;
   /** The index the fund follows (its short name, linking to its page under /exposure; not the index comparison), or a money-market fund's kind (linking to its guide). */
-  follows: { kind: "index" | "money-market"; name: string; href: string } | null;
+  readonly follows: { readonly kind: "index" | "money-market"; readonly name: string; readonly href: string } | null;
   /** Maya's page of the fund: the fund's number links to it. */
-  mayaHref: string | null;
+  readonly mayaHref: string | null;
   /** What the fund is and does, from the index page's label set (fundLabels); an index fund only. */
-  labels: Label[];
-  fixed: SiteValue | null;
-  variable: SiteValue | null;
-  trustee: SiteValue | null;
+  readonly labels: readonly Label[];
+  readonly fixed: SiteValue | null;
+  readonly variable: SiteValue | null;
+  readonly trustee: SiteValue | null;
   /** A fee this fund does not have, not one left uncollected (a foreign fund's variable and trustee fee). */
-  noVariable: boolean;
-  noTrustee: boolean;
+  readonly noVariable: boolean;
+  readonly noTrustee: boolean;
   /** Its fees lowered for a stated period that has not ended (F-121), shown after the fee each lowers. */
-  promotions: FundPromotionView[];
+  readonly promotions: readonly FundPromotionView[];
 }
 
 export interface BrandFundGroup {
-  kind: FundKind;
-  funds: BrandFundRow[];
+  readonly kind: FundKind;
+  readonly funds: readonly BrandFundRow[];
 }
 
 const indexWordAtStart = new RegExp(`^${brandsCopy.funds.indexWord}\\s+`);
 /** An index's name without the word "מדד" it starts with, for a place whose heading already says it is an index. */
 export const withoutIndexWord = (name: string): string => name.replace(indexWordAtStart, "");
 
-export function brandFunds(brand: Brand): BrandFundGroup[] {
+export function brandFunds(brand: Brand): readonly BrandFundGroup[] {
   if (brand.fundManagers.length === 0) return [];
   const all = { funds: loadFunds(), exposures: loadExposures() };
   const exposures = new Map(all.exposures.map((e) => [e.id, e]));

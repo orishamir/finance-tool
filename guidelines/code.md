@@ -12,10 +12,10 @@ the code, the data files, what a page shows and the interface. A mistake is
 ruled out by the shape of the thing, not caught later by a test, a reviewer
 or the reader. When a choice comes up, pick what Rust would force.
 
-- **Data and functions, no objects.** Records are plain, read-only data
-  (not enforced yet: stage 3), and kinds are unions. Behaviour is functions
-  over the data. A new kind is a new member of a union, and the compiler
-  then shows every place that must handle it.
+- **Data and functions, no objects.** Records are plain, read-only data,
+  and kinds are unions. Behaviour is functions over the data. A new kind
+  is a new member of a union, and the compiler then shows every place that
+  must handle it.
 
 **In the code**
 
@@ -103,11 +103,6 @@ or the reader. When a choice comes up, pick what Rust would force.
 
 ## Types
 
-- **A kind is a union, and code branches on it with a `switch` or a
-  `Record<Kind, …>`, never an `if` on its `kind`** (not enforced yet:
-  stage 3). Adding a kind then fails to compile everywhere it isn't
-  handled. This is the type side of "a new kind of thing gets its own
-  abstraction" ([working.md](working.md)).
 - **Wrong states can't be written.** The compiler, not a reviewer or a
   runtime check, keeps an impossible state out:
   - **States that exclude each other are separate shapes,** not optional
@@ -116,7 +111,7 @@ or the reader. When a choice comes up, pick what Rust would force.
     set on purpose. An optional field (`?`) only where leaving it out
     means exactly the same as never having it.
     `exactOptionalPropertyTypes` turns on once its fixes land (not
-    enforced yet: stages 3 and 4).
+    enforced yet: stage 4).
   - **A domain value has its own type.** Still to get one: an ISIN, a Tel
     Aviv security number, a year and a fund id; the percent formatters and
     a fund's yearly gaps still take a bare number (not enforced yet). Raw
@@ -136,9 +131,8 @@ or the reader. When a choice comes up, pick what Rust would force.
     something is information, not a choice, and it stays, greyed out with
     its reason. An example is a fund on the index page that the site can't
     compare.
-  - **Data is read-only unless it must change.** Records, results and
-    tables are `readonly`, and a function returns a new value rather than
-    changing its input (not enforced yet: stage 3).
+  - **A value that must change in place** (a running total in a hot loop)
+    carries a silencing comment with its reason: its `mut`.
 - **What comes from outside the code is `unknown` until its schema parses
   it:** device storage, the address, an imported file, fetched JSON. A
   type comes from its schema (`z.infer`), never from a hand-written twin.

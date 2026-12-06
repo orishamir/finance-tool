@@ -21,12 +21,12 @@ import { IconChevronDown, IconFile } from "../icons";
 const muted = "text-sm text-muted-foreground";
 
 /** The record's doubt about a field that is no figure here (`DbOffer.doubt`), as a caution mark beside that field that opens the doubt. */
-function DoubtMark({ o, on, about }: { o: DbOffer | undefined; on: readonly NonNullable<DbOffer["doubt"]>["on"][]; about: string }) {
+function DoubtMark({ o, on, about }: { readonly o: DbOffer | undefined; readonly on: readonly NonNullable<DbOffer["doubt"]>["on"][]; readonly about: string }) {
   return o?.doubt && on.includes(o.doubt.on) ? <HelpMark tone="caution" note about={about} text={o.doubt.text} /> : null;
 }
 
 /** How the money can come out before the end: a teal chip for exit points, a neutral one for a break, muted words for neither; a doubt about them beside. */
-function Access({ o, plain, only }: { o: DbOffer; /** The phone's words, without chips. */ plain?: boolean; /** On an offer's line under the first of its name: only what differs from it. */ only?: RowSplit }) {
+function Access({ o, plain, only }: { readonly o: DbOffer; /** The phone's words, without chips. */ readonly plain?: boolean; /** On an offer's line under the first of its name: only what differs from it. */ readonly only?: RowSplit }) {
   const all = accessOf(o).filter((a) => !only || (a.kind === "exits" ? only.exits : a.kind === "break" ? only.break : only.exits || only.break));
   const doubt = <DoubtMark o={o} on={["exits", "break"]} about={t.columns.access} />;
   if (plain)
@@ -61,7 +61,7 @@ function Access({ o, plain, only }: { o: DbOffer; /** The phone's words, without
 const conditionOf = (l: Label): Label => (l.id === "deposit-new-customers" ? { ...l, tone: "caution", icon: "lock" } : l);
 
 /** What the row carries under its name: a condition, a linkage, and a doubt about the linkage or the term beside them. */
-function Tags({ row }: { row: DbRow }) {
+function Tags({ row }: { readonly row: DbRow }) {
   const first = row.offers[0]!;
   const conditions = first.limited ? row.labels.filter((l) => l.id === "deposit-new-customers" || l.id === "deposit-closed-system") : [];
   const linked = isLinked(first);
@@ -88,7 +88,7 @@ function Tags({ row }: { row: DbRow }) {
  * The bank's printed conditions of a row's offers, each once, folded under the row with the bank page's words and mark ("בתנאי הבנק:",
  * "יש הערה של הבנק"), so the two pages draw one record alike. Null when the bank prints none.
  */
-function rowConditions(row: DbRow): { body: ReactNode; marks: FoldMark[]; label: string } | null {
+function rowConditions(row: DbRow): { readonly body: ReactNode; readonly marks: readonly FoldMark[]; readonly label: string } | null {
   const all = [...new Set(row.offers.map((o) => o.conditions).filter((c): c is string => !!c))];
   if (all.length === 0) return null;
   return {
@@ -107,7 +107,7 @@ function rowConditions(row: DbRow): { body: ReactNode; marks: FoldMark[]; label:
 }
 
 /** The kinds that say how the deposit works ("מבצע", "ריבית במהלך התקופה"), as words after its name; each opens its meaning. */
-function OfferName({ row }: { row: DbRow }) {
+function OfferName({ row }: { readonly row: DbRow }) {
   const notes = row.labels.filter((l) => l.id !== "deposit-new-customers" && l.id !== "deposit-closed-system");
   return (
     <span className="text-base text-muted-foreground whitespace-normal">
@@ -122,7 +122,7 @@ function OfferName({ row }: { row: DbRow }) {
   );
 }
 
-function BankName({ bank }: { bank: DbBank | undefined }) {
+function BankName({ bank }: { readonly bank: DbBank | undefined }) {
   if (!bank) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -134,21 +134,21 @@ function BankName({ bank }: { bank: DbBank | undefined }) {
 }
 
 export interface ListRow {
-  row: DbRow;
+  readonly row: DbRow;
   /** The list's top offer: its rate in the accent. */
-  top: boolean;
+  readonly top: boolean;
 }
 
 export interface ListContext {
-  term: TermId;
+  readonly term: TermId;
   /** The reader's amount, and the same as a value the interest's sheet names; null in the folded group of offers it does not open. */
-  amount: { n: number; value: SiteValue } | null;
-  today: string;
-  banks: DbBank[];
-  lit: string | null;
+  readonly amount: { readonly n: number; readonly value: SiteValue } | null;
+  readonly today: string;
+  readonly banks: readonly DbBank[];
+  readonly lit: string | null;
 }
 
-function Interest({ o, ctx, small }: { o: DbOffer; ctx: ListContext; small?: boolean }) {
+function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListContext; readonly small?: boolean }) {
   if (!ctx.amount) return null;
   const v = interestOn(o, ctx.amount.n, ctx.amount.value, ctx.today);
   if (!v)
@@ -177,7 +177,7 @@ function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
     <AmountRange min={first.amount_range.min} max={first.amount_range.max} edges={first.amount_range} />,
     <Access o={first} />,
   ];
-  const sub = (o: DbOffer): ReactNode[] => [
+  const sub = (o: DbOffer): readonly ReactNode[] => [
     <span className={cx(muted, "block border-s-2 border-border ps-3 ms-0.5 whitespace-normal")}>{variantWords(row, o)}</span>,
     <span className="flex flex-col items-start">
       <Num value={o.rate_offered} className="font-semibold" />
@@ -200,7 +200,7 @@ function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
   };
 }
 
-function PhoneRow({ row, top, ctx }: { row: DbRow; top: boolean; ctx: ListContext }) {
+function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolean; readonly ctx: ListContext }) {
   const bank = ctx.banks.find((b) => b.id === row.bank);
   const first = row.offers[0]!;
   const detail = rowConditions(row);
@@ -252,7 +252,7 @@ function PhoneRow({ row, top, ctx }: { row: DbRow; top: boolean; ctx: ListContex
   );
 }
 
-export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { ranked: ListRow[]; linked: ListRow[]; ctx: ListContext; sort: SortState | null; onSort?: (id: SortId) => void; foot?: (place: "phone" | "table") => ReactNode }) {
+export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { readonly ranked: readonly ListRow[]; readonly linked: readonly ListRow[]; readonly ctx: ListContext; readonly sort: SortState | null; readonly onSort?: (id: SortId) => void; readonly foot?: (place: "phone" | "table") => ReactNode }) {
   const state = (id: SortId) => (sort?.id === id ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
   const head = (id: SortId, label: string) => (onSort ? <SortHead label={label} state={state(id)} onPress={() => onSort(id)} /> : <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>);
   const plain = (label: ReactNode) => <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>;
@@ -307,7 +307,7 @@ export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { ranke
 }
 
 /** The list's last row: "עוד 15 הצעות", and "להציג פחות" once open. */
-export function FoldFoot({ open, more, onToggle }: { open: boolean; more: string; onToggle: () => void }) {
+export function FoldFoot({ open, more, onToggle }: { readonly open: boolean; readonly more: string; readonly onToggle: () => void }) {
   return (
     <button type="button" aria-expanded={open} onClick={onToggle} className="w-full flex items-center justify-between gap-3 min-h-14 px-4 md:px-6 border-t border-border text-link font-semibold hover:bg-accent cursor-pointer">
       <span>{open ? t.fold.less : more}</span>

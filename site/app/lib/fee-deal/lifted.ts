@@ -22,45 +22,45 @@ import { updateFee } from "./edits/deal";
 
 /** A thing lifted, with the words it is named by (`name`) where its undo line names it. */
 export type Lifted =
-  | { k: "col"; fee: string; case: string }
-  | { k: "step"; fee: string; t: number; step: number; name: string }
-  | { k: "value"; fee: string; t: number; key: string; name: string }
-  | { k: "cell"; fee: string; cases: string[]; row: CellRow; along: number }
-  | { k: "row"; fee: string; row: PartRow }
+  | { readonly k: "col"; readonly fee: string; readonly case: string }
+  | { readonly k: "step"; readonly fee: string; readonly t: number; readonly step: number; readonly name: string }
+  | { readonly k: "value"; readonly fee: string; readonly t: number; readonly key: string; readonly name: string }
+  | { readonly k: "cell"; readonly fee: string; readonly cases: readonly string[]; readonly row: CellRow; readonly along: number }
+  | { readonly k: "row"; readonly fee: string; readonly row: PartRow }
   /**
    * A part of one price of the open case (`price`: its side, and the month it starts): its row's content, or one note alone (`note`), which
    * leaves the price's other notes.
    */
-  | { k: "part"; fee: string; case: string | null; price: PriceAt; row: PartRow; note?: Note }
+  | { readonly k: "part"; readonly fee: string; readonly case: string | null; readonly price: PriceAt; readonly row: PartRow; readonly note?: Note }
   /** A thing of the band's head, by its place, with its words (so the chip a swap moves is not taken for the one now in its place). */
-  | { k: "thing"; fee: string; t: number; name?: string }
-  | { k: "fee"; fee: string; group: string };
+  | { readonly k: "thing"; readonly fee: string; readonly t: number; readonly name?: string }
+  | { readonly k: "fee"; readonly fee: string; readonly group: string };
 
 /** A place a lifted thing may be dropped on. */
 export type LiftTarget =
   /** A case's head, the open case, or a fee whose price changes by nothing (`case` null). */
-  | { k: "case"; fee: string; case: string | null }
+  | { readonly k: "case"; readonly fee: string; readonly case: string | null }
   /** A cell: its cases, its part row (or the whole case), and the thing it spans along. */
-  | { k: "cell"; fee: string; cases: string[]; row: CellRow; along: number }
+  | { readonly k: "cell"; readonly fee: string; readonly cases: readonly string[]; readonly row: CellRow; readonly along: number }
   /** A table's column head, by its case. */
-  | { k: "col"; fee: string; case: string }
+  | { readonly k: "col"; readonly fee: string; readonly case: string }
   /** A grid's row or column head, by its value of thing `t`. */
-  | { k: "value"; fee: string; t: number; key: string }
+  | { readonly k: "value"; readonly fee: string; readonly t: number; readonly key: string }
   /**
    * A grid's place no case holds: the value of thing `t` it is at, and of the grid's other thing the value of case `row`'s, or `other`
    * where it is given (a row or a column no case holds, whose value no case names).
    */
-  | { k: "place"; fee: string; row: string; t: number; when: When; other?: When }
+  | { readonly k: "place"; readonly fee: string; readonly row: string; readonly t: number; readonly when: When; readonly other?: When }
   /** A thing of a fee's band head. */
-  | { k: "thing"; fee: string; t: number }
+  | { readonly k: "thing"; readonly fee: string; readonly t: number }
   /** A fee's card, by its group. */
-  | { k: "fee"; fee: string; group: string }
+  | { readonly k: "fee"; readonly fee: string; readonly group: string }
   /**
    * The cases of a head, a part applied to every one of them: a grid's row or column head, or the fee's condition head (every case). With
    * the thing they stand along (`along`, the span their cell joins) and the words each is told apart by among them (`names`, for the undo
    * line).
    */
-  | { k: "cases"; fee: string; cases: readonly string[]; along: number; names: Readonly<Record<string, string>> };
+  | { readonly k: "cases"; readonly fee: string; readonly cases: readonly string[]; readonly along: number; readonly names: Readonly<Record<string, string>> };
 
 const PREFIX = "lift:";
 /** A lifted thing as the carried item's id. */
@@ -74,8 +74,8 @@ export function liftedOf(item: string): Lifted | null {
 
 /** The result of a drop: the deal after it, and, where it took something the person gave, the fee it changed and the undo line's words. */
 export interface LiftResult {
-  deal: FeeDeal;
-  kept?: { feeId: string; words: string };
+  readonly deal: FeeDeal;
+  readonly kept?: { readonly feeId: string; readonly words: string };
 }
 
 const feeOf = (deal: FeeDeal, id: string) => deal.fees.find((f) => f.id === id);
@@ -87,7 +87,7 @@ function oneFee(deal: FeeDeal, fee: Fee, next: Fee, words?: string): LiftResult 
 }
 
 /** The fees in the order the page shows them (`shown`), with `id` moved to stand before `before` in its group. */
-function reordered(shown: readonly string[], id: string, before: string): string[] {
+function reordered(shown: readonly string[], id: string, before: string): readonly string[] {
   const rest = shown.filter((x) => x !== id);
   const at = rest.indexOf(before);
   const from = shown.indexOf(id), to = shown.indexOf(before);
@@ -100,7 +100,7 @@ function reordered(shown: readonly string[], id: string, before: string): string
  * What dropping `l` on `on` does to the deal (`copy`: the modifier key was held, so a part stays where it was too), with `shown` the fees'
  * ids in the order the page shows them; null where the place does not take it (`liftTakes`).
  */
-export function liftDrop(deal: FeeDeal, l: Lifted, on: LiftTarget, opts: { copy?: boolean; shown?: readonly string[] } = {}): LiftResult | null {
+export function liftDrop(deal: FeeDeal, l: Lifted, on: LiftTarget, opts: { readonly copy?: boolean; readonly shown?: readonly string[] } = {}): LiftResult | null {
   const fee = feeOf(deal, l.fee);
   if (!fee) return null;
   switch (l.k) {
@@ -156,7 +156,7 @@ export function liftDrop(deal: FeeDeal, l: Lifted, on: LiftTarget, opts: { copy?
  * of the grid's two things the place's `other`, else the row's (the case `on.row`'s). Left as it is where the case, or the row's case
  * that gives the other value, is gone.
  */
-function intoPlace(fee: Fee, id: string, on: Extract<LiftTarget, { k: "place" }>): Fee {
+function intoPlace(fee: Fee, id: string, on: Extract<LiftTarget, { readonly k: "place" }>): Fee {
   const other = on.other ?? caseIn(fee, on.row)?.when[1 - on.t];
   if (other === undefined || !caseIn(fee, id)) return fee;
   return [0, 1].reduce((x, j) => setWhen(x, id, j, j === on.t ? on.when : other), fee);
@@ -229,7 +229,7 @@ function noteDrop(deal: FeeDeal, fee: Fee, from: string | null, note: Note, on: 
 }
 
 /** The cases of `from` a part leaves where it is moved onto a head (`copy`: none): those the head does not cover, where it is the same fee. */
-const leaves = (from: readonly (string | null)[], same: boolean, on: Extract<LiftTarget, { k: "cases" }>, copy: boolean): (string | null)[] =>
+const leaves = (from: readonly (string | null)[], same: boolean, on: Extract<LiftTarget, { readonly k: "cases" }>, copy: boolean): readonly (string | null)[] =>
   copy ? [] : from.filter((id) => !(same && id !== null && on.cases.includes(id)));
 
 /** Fee `fee` without part row `row` in cases `ids` (a null id: the fee's own price, where it changes by nothing). */
@@ -248,7 +248,7 @@ export function clashWords(c: CurrencyClash): string {
 }
 
 /** Why each of cases `ids` of fee `to` cannot take part row `row` of prices `src` in its currency, by case; a case that can, or cannot for another reason, is not named. */
-function clashesIn(to: Fee, src: Parameters<typeof currencyClash>[1], row: PartRow, ids: readonly string[]): Map<string, CurrencyClash> {
+function clashesIn(to: Fee, src: Parameters<typeof currencyClash>[1], row: PartRow, ids: readonly string[]): ReadonlyMap<string, CurrencyClash> {
   const out = new Map<string, CurrencyClash>();
   for (const id of ids) {
     const c = caseIn(to, id);
@@ -265,7 +265,7 @@ function clashesIn(to: Fee, src: Parameters<typeof currencyClash>[1], row: PartR
  * The undo line names the cases whose own part was replaced and those left out; a drop onto another fee's head keeps one only where it
  * leaves the source as it was (the undo puts back one fee), so one that leaves a case out keeps the part where it was too, for its line.
  */
-function headDrop(deal: FeeDeal, fee: Fee, from: readonly (string | null)[], row: PartRow, on: Extract<LiftTarget, { k: "cases" }>, keepAsked: boolean): LiftResult | null {
+function headDrop(deal: FeeDeal, fee: Fee, from: readonly (string | null)[], row: PartRow, on: Extract<LiftTarget, { readonly k: "cases" }>, keepAsked: boolean): LiftResult | null {
   const to = feeOf(deal, on.fee);
   const src = pricesOf(fee, from[0] ?? null);
   if (!to || !hasCases(to) || !src) return null;
@@ -294,7 +294,7 @@ function headDrop(deal: FeeDeal, fee: Fee, from: readonly (string | null)[], row
 }
 
 /** One note dropped on a head: added to every case it covers (`noteToCases`), taken from its own case where the head does not cover it, unless copied. */
-function noteHeadDrop(deal: FeeDeal, fee: Fee, from: string | null, note: Note, on: Extract<LiftTarget, { k: "cases" }>, keep: boolean): LiftResult | null {
+function noteHeadDrop(deal: FeeDeal, fee: Fee, from: string | null, note: Note, on: Extract<LiftTarget, { readonly k: "cases" }>, keep: boolean): LiftResult | null {
   const to = feeOf(deal, on.fee);
   if (!to || !hasCases(to)) return null;
   const put = noteToCases(to, note, on.cases);

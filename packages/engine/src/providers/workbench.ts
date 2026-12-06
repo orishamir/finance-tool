@@ -2,7 +2,7 @@
 // level (D4). Built on F-08 (`runSecurities`), F-61's building blocks (`withoutFeeLine`, `feeLines`) and F-80's
 // tie test. No I/O: the fee
 // snapshots (`data/fees/`) arrive as data.
-import { feesSnapshot, invariant, fractionOf, parsePercent, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
+import { unreachable, feesSnapshot, invariant, fractionOf, parsePercent, type FeesSnapshot, type ValueObject } from "@finance-tool/schema";
 import { coverageLine } from "../compare/coverage.ts";
 import { isTie, relativeGap } from "../compare/ranking.ts";
 import type { CoverageLine, Reason } from "../compare/types.ts";
@@ -23,90 +23,90 @@ export type FeeLevel = "list" | "regulator_average" | "tase_average" | "entered"
 
 /** The tariff lines of a securities run the person may type in (state "entered"); a line left out stays at the list price. */
 export interface EnteredTariff {
-  buy?: Commission;
+  readonly buy?: Commission;
   /** F-12: the price of a monthly purchase by standing order. Set only where the tariff has one; a line left out is the provider's own list line, if any (an entered `buy` or `sell` leaves the list's standing line out). */
-  buyStanding?: Commission;
-  sell?: Commission;
+  readonly buyStanding?: Commission;
+  readonly sell?: Commission;
   /** F-24: a redemption. Read by the makam run only. */
-  redeem?: Commission;
-  custody?: Custody;
+  readonly redeem?: Commission;
+  readonly custody?: Custody;
   /** A bare number is the percentage with no bounds; the `Commission` shape adds min and max in the instrument's currency (`in: "instrument"`); a `SizedConversion` prices it by its size. */
-  fx?: ConversionPrice;
+  readonly fx?: ConversionPrice;
   /** F-13: the conversion of a monthly purchase on a recurring plan. */
-  fxStanding?: ConversionPrice;
+  readonly fxStanding?: ConversionPrice;
   /** F-13 (D65): the spread the provider's list limits, at its ceiling, kept beside a conversion price the person or a group sets. Absent with `fx`: the list's spread, if any. */
-  fxSpread?: ConversionPrice;
+  readonly fxSpread?: ConversionPrice;
   /** F-13: the list's own price for a sale's conversion (`SecuritiesTariff.fxSale`); dropped where the person sets the conversion price, which then governs the sale too. */
-  fxSale?: SaleConversionPrice;
-  monthlyFee?: number;
+  readonly fxSale?: SaleConversionPrice;
+  readonly monthlyFee?: number;
   /** F-102 with F-101: the current account's monthly price in this stretch where a group's annex prints its own (0 for an exempt group);
    *  read only where the caller counts the bank's current account. Absent: the bank's ordinary minimum. */
-  currentAccount?: number;
+  readonly currentAccount?: number;
   /** F-102: where the group's own current-account price is printed (`groups.entries[].current_account.source`), for the row's `lineSources`. */
-  currentAccountSource?: { url: string; title: string; page?: number };
+  readonly currentAccountSource?: { readonly url: string; readonly title: string; readonly page?: number };
   /** F-12, F-13: a monthly purchase may be placed the regular way, one flag for each side (see `SecuritiesTariff.cheaperOfStandingTrade`). */
-  cheaperOfStandingTrade?: boolean;
-  cheaperOfStandingFx?: boolean;
+  readonly cheaperOfStandingTrade?: boolean;
+  readonly cheaperOfStandingFx?: boolean;
   /**
    * F-101: a price for a time, as a sequence. These lines apply to the run's months 1 to `months`; `then` is the tariff after
    * them (the provider's own list lines under whatever `then` names), and may carry a period of its own, counted from the start of the run.
    */
-  until?: { months: number; then: EnteredTariff };
+  readonly until?: { readonly months: number; readonly then: EnteredTariff };
 }
 
 /** What the run holds that a layered account may need (F-101): the shekels per unit of a currency, the fund's class and currency, its share price. */
 export interface LayeredRun {
-  fx: Record<string, number> | undefined;
-  instrumentClass: string;
-  currency: { code: string; startRate: number } | undefined;
-  sharePrice: number | undefined;
+  readonly fx: Readonly<Record<string, number>> | undefined;
+  readonly instrumentClass: string;
+  readonly currency: { readonly code: string; readonly startRate: number } | undefined;
+  readonly sharePrice: number | undefined;
 }
 /** A layer that needs what the run lacks: the provider's row is "not comparable" with this reason, as a list line that needs it would be. */
 export interface LayeredUnusable {
-  unusable: "needs-fx-rate" | "needs-share-price";
-  detail: string;
+  readonly unusable: "needs-fx-rate" | "needs-share-price";
+  readonly detail: string;
 }
 
 export interface ProviderInput {
   /** The provider's fee snapshot as `data/fees/<id>@<date>.json` holds it (checked here against the schema). */
-  snapshot: unknown;
-  level: FeeLevel;
+  readonly snapshot: unknown;
+  readonly level: FeeLevel;
   /** Required for `entered`: the person's own tariff. */
-  entered?: EnteredTariff;
+  readonly entered?: EnteredTariff;
   /** When a line has averages for several bands, the band to use (the snapshot's own text). */
-  averageBand?: string;
+  readonly averageBand?: string;
   /**
    * F-63: the plan the person is on, as the snapshot's `band` text names it (for example "מסלול ONE"); a plan line is read only when asked for here.
    * several texts may be given, one per base the snapshot splits by band (a trade band and an FX band); a line is asked for when its band contains any of them.
    */
-  band?: string | readonly string[];
+  readonly band?: string | readonly string[];
   /**
    * F-101: an account the person builds on this provider. With level `entered`, the provider's own list tariff for this fund
    * and channel is built first (the same `buildTariff` at level `list`, so no second reading of a price list exists) and handed to this
    * function, whose result is the entered tariff. A list tariff that cannot be built makes this provider's row "not comparable" as its own
    * list row would be.
    */
-  layered?: (list: SecuritiesInput["tariff"], run: LayeredRun) => EnteredTariff | LayeredUnusable;
+  readonly layered?: (list: SecuritiesInput["tariff"], run: LayeredRun) => EnteredTariff | LayeredUnusable;
   /**
    * F-102 (D64): count the current account the snapshot records (a bank's monthly minimum). The caller decides where it applies
    * (`countsCurrentAccount`); left out, no current account is counted, as on every page but the indices page.
    */
-  currentAccount?: boolean;
+  readonly currentAccount?: boolean;
 }
 
 /** What a run holds that the account priced by a deal is read for (F-128): the fund's class, where it is bought, its currency and its payout. */
 export interface DealRun {
-  instrumentClass: string;
-  listing: WorkbenchInput["listing"];
+  readonly instrumentClass: string;
+  readonly listing: WorkbenchInput["listing"];
   /** The fund's currency (ISO), null for shekels. */
-  currency: string | null;
-  distributes: boolean;
-  fx: Record<string, number> | undefined;
+  readonly currency: string | null;
+  readonly distributes: boolean;
+  readonly fx: Readonly<Record<string, number>> | undefined;
 }
 
 /** A deal account with no price for this run, and why, in the caller's words for it (a fee not priced yet, no case for what the plan buys). */
 export interface DealUnpriced {
-  unpriced: string;
+  readonly unpriced: string;
 }
 
 /**
@@ -114,21 +114,21 @@ export interface DealUnpriced {
  * The deal is read for each run, since what the plan buys (the fund's class, where it is bought, its currency) picks its cases (F-114).
  */
 export interface DealProvider {
-  id: string;
-  name: string;
-  providerClass: FeesSnapshot["provider"]["class"];
+  readonly id: string;
+  readonly name: string;
+  readonly providerClass: FeesSnapshot["provider"]["class"];
   /** The day the deal was saved, YYYY-MM-DD: the row's date, as a snapshot's is. */
-  saved: string;
+  readonly saved: string;
   /** The account for this run, or why it has no price here. */
-  account: (run: DealRun) => DealAccount | DealUnpriced;
+  readonly account: (run: DealRun) => DealAccount | DealUnpriced;
   /** F-109: a house's record of the listings it sells by amount, where the deal is that house's account; with none every order is whole units. */
-  byAmount?: FeesSnapshot["by_amount"];
+  readonly byAmount?: FeesSnapshot["by_amount"];
   /** F-09, G-20: who computes the tax on a sale at the deal's house, from its record (`gainTaxOfRecord`); with none, as its class says. */
-  gainTax?: GainTax;
+  readonly gainTax?: GainTax;
 }
 
 /** A record's gain item (data-schema 3.6, `gain_tax.counts`) as a run counts it (`GainItem`). */
-const GAIN_ITEM_OF: Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem> = {
+const GAIN_ITEM_OF: Readonly<Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][number]["item"], GainItem>> = {
   purchase_commission: "purchase",
   sale_commission: "sale",
   custody_fee: "custody",
@@ -140,10 +140,11 @@ const GAIN_ITEM_OF: Record<NonNullable<FeesSnapshot["gain_tax"]>["counts"][numbe
  * 3.6). A record with none (an account the person typed) is read by its class: the person's own return at a foreign broker (TXF-22), else
  * a withholder that confirms no item, the cautious reading of TXS open question 12.
  */
-export function gainTaxOfRecord(snapshot: { provider: Pick<FeesSnapshot["provider"], "class">; gain_tax?: FeesSnapshot["gain_tax"] }): GainTax {
+export function gainTaxOfRecord(snapshot: { readonly provider: Pick<FeesSnapshot["provider"], "class">; readonly gain_tax?: FeesSnapshot["gain_tax"] }): GainTax {
   const g = snapshot.gain_tax;
   if (!g) return snapshot.provider.class === "foreign_broker" ? { by: "self" } : WITHHELD_NOTHING_CONFIRMED;
   if (g.computed_by === "self") return { by: "self" };
+  // oxlint-disable-next-line finance/mutable-field -- filled item by item from the record's counts
   const counts: Partial<Record<GainItem, readonly string[]>> = {};
   for (const c of g.counts) counts[GAIN_ITEM_OF[c.item]] = c.rule_ids;
   return { by: "withholder", counts, ...(g.searched_in?.length ? { read: true } : {}) };
@@ -158,176 +159,185 @@ export function countsCurrentAccount(snapshot: Pick<FeesSnapshot, "current_accou
 }
 
 export interface WorkbenchInput {
-  goal: Goal;
+  readonly goal: Goal;
   /** A-01 and A-02; A-03 when the fund is quoted in a foreign currency. */
-  market: SecuritiesInput["market"];
+  readonly market: SecuritiesInput["market"];
   /** The fund held (its record and drag, A-06 to A-11). */
-  fund: Fund;
-  profile: Profile;
-  broker?: SecuritiesInput["broker"];
+  readonly fund: Fund;
+  readonly profile: Profile;
+  readonly broker?: SecuritiesInput["broker"];
   /** A-28: trades a month, as the person says they trade. FX is a percentage of each conversion, so the number of conversions does not change its cost; custody follows the tariff's own period. */
-  behaviour?: { ordersPerMonth?: number };
+  readonly behaviour?: { readonly ordersPerMonth?: number };
   /** The snapshot's instrument class the fund is (`applies_to` of a line), for example `etf_units`. */
-  instrumentClass: string;
+  readonly instrumentClass: string;
   /** The wrapper whose lines apply, default `brokerage-account`. */
-  wrapper?: string;
+  readonly wrapper?: string;
   /** The channel the person trades through (a line's `channel`); lines with no channel apply to every channel. */
-  channel?: string;
+  readonly channel?: string;
   /** Set when the fund is quoted in a foreign currency: the FX line then applies (F-13). */
-  currency?: { code: string; startRate: number; dollarRate?: number };
+  readonly currency?: { readonly code: string; readonly startRate: number; readonly dollarRate?: number };
   /**
    * F-63 (index page): shekels per one unit of a currency, by ISO code ("USD", "EUR", "GBP"), for the tariff lines set in
    * dollars, euros or pounds (per share, minimum, maximum). The site fills it from the ECB series with `crossRate` (F-84). A provider
    * whose line needs a currency this does not hold is "not comparable" (`needs-fx-rate`).
    */
-  fx?: Record<string, number>;
+  readonly fx?: Readonly<Record<string, number>>;
   /** P-01 as a fraction (`tieThreshold`). */
-  theta: number;
+  readonly theta: number;
   /**
    * F-109 (D94): where the fund is bought, on TASE or abroad on a US or a European exchange. Where the fund has a unit price (`fund.sharePrice`),
    * each house buys it in whole units unless its record says it sells that listing by amount (`by_amount`); a tracking fund
    * (`mutual_fund_units`) is bought from its manager by amount. Left out, every order is bought by amount.
    */
-  listing?: "tase" | "us" | "europe";
+  readonly listing?: "tase" | "us" | "europe";
   /** The provider list for the wrapper (F-83); the workbench accounts for each exactly once. */
-  providers: readonly ProviderInput[];
+  readonly providers: readonly ProviderInput[];
   /** F-128: the accounts priced by a deal, each a row after the providers'. */
-  deals?: readonly DealProvider[];
+  readonly deals?: readonly DealProvider[];
 }
 
 /** A snapshot line the tariff does not model, listed so the page can say so (never dropped silently). */
 export interface NotModelled {
-  lineId: string;
-  base: string;
-  reason: string;
+  readonly lineId: string;
+  readonly base: string;
+  readonly reason: string;
 }
 
+/** `TariffBuild` as `buildTariff` fills it, line by line, handed out as the `TariffBuild` it is. */
+// oxlint-disable-next-line finance/mutable-field, finance/mutable-array -- `buildTariff` adds to each list and raises the count as it reads each line
+type TariffDraft = { -readonly [K in keyof TariffBuild]: K extends "tariff" ? TariffFieldsDraft : TariffBuild[K] extends readonly (infer T)[] ? T[] : TariffBuild[K] };
+/** The tariff `buildTariff` fills. */
+// oxlint-disable-next-line finance/mutable-field -- `buildTariff` sets each of the tariff's fields as it reads the line that prices it
+type TariffFieldsDraft = { -readonly [K in keyof TariffBuild["tariff"]]: TariffBuild["tariff"][K] };
+
 export interface TariffBuild {
-  tariff: SecuritiesInput["tariff"];
+  readonly tariff: SecuritiesInput["tariff"];
   /** The snapshot lines (or averages) the tariff reads. */
-  linesUsed: string[];
+  readonly linesUsed: readonly string[];
   /** For each line read: the level and source of the rate used (an average row's source at an average level, F-63). */
-  lineSources: { lineId: string; level: FeeLevel | "list"; url: string; publisher: string; strength: ValueObject["source"]["strength"] }[];
+  readonly lineSources: readonly { readonly lineId: string; readonly level: FeeLevel | "list"; readonly url: string; readonly publisher: string; readonly strength: ValueObject["source"]["strength"] }[];
   /** Fee bases the snapshot has no applicable line for (trade, custody): the run charges nothing there, and the page says so. */
-  noLine: ("trade" | "custody")[];
-  notModelled: NotModelled[];
+  readonly noLine: readonly ("trade" | "custody")[];
+  readonly notModelled: readonly NotModelled[];
   /** Average rows applied (at an average level). */
-  averagesApplied: number;
+  readonly averagesApplied: number;
   /** Strengths of every line read, for the weakest-source label. */
-  strengths: ValueObject["source"]["strength"][];
-  flags: string[];
+  readonly strengths: readonly ValueObject["source"]["strength"][];
+  readonly flags: readonly string[];
   /**
    * F-12, F-13 (D41, D56): standing-order and recurring-plan lines that apply to this purchase but that the ranked price leaves out
    * (`not_ranked`): the monthly purchases ran on the regular line, and the page shows these beside the row with their reason.
    */
-  standingAside: string[];
+  readonly standingAside: readonly string[];
 }
 
 export type NotComparableReason =
-  | { code: "data-missing"; detail: string | null }
-  | { code: "no-applicable-line"; detail: string }
-  | { code: "no-average"; detail: string }
-  | { code: "line-without-value"; detail: string }
+  | { readonly code: "data-missing"; readonly detail: string | null }
+  | { readonly code: "no-applicable-line"; readonly detail: string }
+  | { readonly code: "no-average"; readonly detail: string }
+  | { readonly code: "line-without-value"; readonly detail: string }
   /** a bound printed in the trade's currency for other currencies only (`NotPrintedForCurrency`): the line's id, the trade's currency, the line's list. */
-  | { code: "not-printed-for-currency"; detail: string; line: string; currency: string; printed: string[] }
+  | { readonly code: "not-printed-for-currency"; readonly detail: string; readonly line: string; readonly currency: string; readonly printed: readonly string[] }
   /** a per-share line and the fund record has no `share_price`. */
-  | { code: "needs-share-price"; detail: string }
+  | { readonly code: "needs-share-price"; readonly detail: string }
   /** a line in a foreign currency and `fx` holds no rate for it. */
-  | { code: "needs-fx-rate"; detail: string }
+  | { readonly code: "needs-fx-rate"; readonly detail: string }
   /** the snapshot is ambiguous or a unit is not one the tariff reads; `detail` is the engine's message. */
-  | { code: "record-error"; detail: string }
+  | { readonly code: "record-error"; readonly detail: string }
   /** F-128: an account priced by a deal that has no price for this run; `detail` is the caller's reason (`DealUnpriced`). */
-  | { code: "deal-unpriced"; detail: string }
+  | { readonly code: "deal-unpriced"; readonly detail: string }
   /**
    * a run of the row stopped on its rule: on an open question whose readings gave it different results (`question`, `acrossReadings`), or on
    * a method gap where no reading of the case exists (`gap`, G-38). Nothing is ranked on one: its value after tax is not known.
    */
-  | { code: "rule-open"; ruleId: string; question?: string; gap?: string };
+  | { readonly code: "rule-open"; readonly ruleId: string; readonly question?: string; readonly gap?: string };
 
 export interface ProviderBase {
-  id: string;
-  name: string;
-  providerClass: FeesSnapshot["provider"]["class"];
-  level: FeeLevel;
-  snapshot: string;
-  tariffSource: FeesSnapshot["tariff"];
+  readonly id: string;
+  readonly name: string;
+  readonly providerClass: FeesSnapshot["provider"]["class"];
+  readonly level: FeeLevel;
+  readonly snapshot: string;
+  readonly tariffSource: FeesSnapshot["tariff"];
   /** Passed through from the snapshot (data-schema 3.6). */
-  protectionRuleIds: string[];
-  minimums: FeesSnapshot["minimums"];
+  readonly protectionRuleIds: readonly string[];
+  readonly minimums: FeesSnapshot["minimums"];
 }
 
 export interface ComparedProvider extends ProviderBase {
-  kind: "compared";
+  readonly kind: "compared";
   /** D7: list and average are sourced; entered is the person's. */
-  feeState: "sourced" | "entered";
-  tariff: SecuritiesInput["tariff"];
-  linesUsed: string[];
+  readonly feeState: "sourced" | "entered";
+  readonly tariff: SecuritiesInput["tariff"];
+  readonly linesUsed: readonly string[];
   /** Level and source of the rate each line used (additive). */
-  lineSources: TariffBuild["lineSources"];
-  noLine: ("trade" | "custody")[];
-  notModelled: NotModelled[];
-  flags: string[];
+  readonly lineSources: TariffBuild["lineSources"];
+  readonly noLine: readonly ("trade" | "custody")[];
+  readonly notModelled: readonly NotModelled[];
+  readonly flags: readonly string[];
   /** Standing-order lines the ranked price left out (`TariffBuild.standingAside`). */
-  standingAside: string[];
+  readonly standingAside: readonly string[];
   /** `V_T^real(∅) − V_T^real(F_p)`: real NIS over the horizon. */
-  horizonCost: ValueObject;
+  readonly horizonCost: ValueObject;
   /** `V_12(∅) − V_12(F_p)`: nominal NIS, liquidation value at month 12. */
-  yearOneCost: ValueObject;
+  readonly yearOneCost: ValueObject;
   /** Nominal fees paid in a 12-month run, exit commission included (trade, custody, fx, fixed). */
-  yearOneFeesPaid: number;
+  readonly yearOneFeesPaid: number;
   /** F-128: the deal the row is priced by, read for this run. */
-  account?: DealAccount;
+  readonly account?: DealAccount;
   /** F-128, F-91: each fee of the deal by what was paid on it, carried to the horizon before tax, real NIS, by the fee's index in the deal. */
-  byFee?: { fee: number; costBeforeTax: number }[];
+  readonly byFee?: readonly { readonly fee: number; readonly costBeforeTax: number }[];
   /** F-61 by fee type: `V(F \ {f}) − V(F)`, real NIS, for each provider line the tariff charges, largest first; `costBeforeTax` is the same difference before tax (F-91).
    *  In whole units (F-109) a line is what was paid on it, carried to the horizon before tax: `costBeforeTax` only, and `cost` is null, since no after-tax figure is worked for it. */
-  byType: { line: FeeLine; cost: number | null; costBeforeTax: number }[];
+  readonly byType: readonly { readonly line: FeeLine; readonly cost: number | null; readonly costBeforeTax: number }[];
   /** `total − Σ cost_f`; null in whole units, where the lines have no after-tax cost (the before-tax remainder is `horizonCostBeforeTax − Σ costBeforeTax_f`). */
-  interaction: number | null;
+  readonly interaction: number | null;
   /** Real value at the horizon with this provider's fees. */
-  real: number;
+  readonly real: number;
   /** `B(∅) − B(F_p)`, the horizon cost before the tax it saves, real NIS (F-91's account part; additive). */
-  horizonCostBeforeTax: number;
+  readonly horizonCostBeforeTax: number;
   /** The tax of this run (during and at exit) divided by `I_T` (F-91 helper). */
-  taxReal: number;
-  run: RunResult;
+  readonly taxReal: number;
+  readonly run: RunResult;
+  /** 1 for the highest real value: set once every row is built and sorted, since a row's split is read through getters only when asked. */
+  // oxlint-disable-next-line finance/mutable-field -- set in place once the rows are sorted: a copy would read the getters it holds back
   rank: number;
 }
 
 export interface NotComparableProvider extends ProviderBase {
-  kind: "not-comparable";
-  reason: NotComparableReason;
+  readonly kind: "not-comparable";
+  readonly reason: NotComparableReason;
 }
 
 export type ProviderRow = ComparedProvider | NotComparableProvider;
 
 export interface DecidingFeeType {
   /** The fee type with the largest absolute gap between the top two; null when every gap is zero. */
-  line: FeeLine | null;
+  readonly line: FeeLine | null;
   /** Second minus top, per type: positive means the type costs the runner-up more. */
-  gaps: Partial<Record<FeeLine, number>>;
+  readonly gaps: Partial<Readonly<Record<FeeLine, number>>>;
 }
 
 export interface ProviderRanking {
-  theta: number;
+  readonly theta: number;
   /** Provider ids, cheapest first. */
-  order: string[];
+  readonly order: readonly string[];
   /** The cheapest and every provider within θ of it (F-80, pairwise with the top). */
-  tieSet: string[];
-  entries: { id: string; rank: number; real: number; gapToNext?: number }[];
-  topTwo?: { top: string; second: string; gap: number; tie: boolean; deciding: DecidingFeeType };
+  readonly tieSet: readonly string[];
+  readonly entries: readonly { readonly id: string; readonly rank: number; readonly real: number; readonly gapToNext?: number }[];
+  readonly topTwo?: { readonly top: string; readonly second: string; readonly gap: number; readonly tie: boolean; readonly deciding: DecidingFeeType };
 }
 
 export interface ProviderWorkbench {
-  formula: "F-63";
+  readonly formula: "F-63";
   /** Real value with no provider fees (fund costs and spread stay), the base of every cost. */
-  realWithoutProviderFees: number;
+  readonly realWithoutProviderFees: number;
   /** The same run before tax (F-91), the base of every cost before tax. */
-  beforeTaxWithoutProviderFees: number;
-  rows: ProviderRow[];
-  ranking: ProviderRanking;
+  readonly beforeTaxWithoutProviderFees: number;
+  readonly rows: readonly ProviderRow[];
+  readonly ranking: ProviderRanking;
   /** F-83: every provider once, "ranked" or "not-evaluated". */
-  coverage: CoverageLine<"ranked" | "not-evaluated">;
+  readonly coverage: CoverageLine<"ranked" | "not-evaluated">;
 }
 
 /** A value the snapshot holds as null: the provider's data is incomplete, so its row is "not comparable". */
@@ -382,7 +392,7 @@ function nis(vo: ValueObject, what: string): number {
 
 const USD_UNITS = new Set(["usd", "usd_per_trade"]);
 /** The currency a fixed amount of a tariff line is printed in, by its unit (F-12): one table, so a bound in any of them is converted the same way (F-84). */
-const CURRENCY_OF_UNIT: Partial<Record<ValueObject["unit"], string>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
+const CURRENCY_OF_UNIT: Partial<Readonly<Record<ValueObject["unit"], string>>> = { usd: "USD", usd_per_trade: "USD", eur: "EUR", gbp_per_trade: "GBP" };
 
 /**
  * The run's instrument currency, with the dollar's rate beside another currency's where the run holds one (`fx`): TXF-27's threshold, in
@@ -429,10 +439,10 @@ const ranked = (l: SnapLine) => l.not_ranked === undefined;
  * that names the class itself is the more specific and wins. A foreign fund listed on TASE trades on the exchange-traded lines, and a line
  * can leave it out (`excludes`), as the standing-order lines do: they name a tracking fund as the law defines it (MF-58).
  */
-export const lineClasses = (cls: string): string[] => (cls === "tase_bonds" ? ["tase_bonds", "tase_shares_bonds"] : cls === "tase_foreign_fund_units" ? ["tase_foreign_fund_units", "etf_units"] : [cls]);
+export const lineClasses = (cls: string): readonly string[] => (cls === "tase_bonds" ? ["tase_bonds", "tase_shares_bonds"] : cls === "tase_foreign_fund_units" ? ["tase_foreign_fund_units", "etf_units"] : [cls]);
 
 /** What chooses a snapshot's line for a holding: its class, the wrapper, the channel and, for a conversion, the holding's currency. */
-export type LineChoice = Pick<WorkbenchInput, "instrumentClass" | "wrapper" | "channel"> & { currency?: Pick<NonNullable<WorkbenchInput["currency"]>, "code"> };
+export type LineChoice = Pick<WorkbenchInput, "instrumentClass" | "wrapper" | "channel"> & { readonly currency?: Pick<NonNullable<WorkbenchInput["currency"]>, "code"> };
 
 /** Whether a snapshot line applies to a holding of this class in this wrapper: it names the class, the wrapper or `all`, and does not exclude the class. */
 function appliesTo(l: SnapLine, input: Pick<LineChoice, "instrumentClass" | "wrapper">): boolean {
@@ -462,7 +472,7 @@ export function tariffLine(snapshot: FeesSnapshot, input: LineChoice, base: Snap
   }
   const exact = found.filter((l) => l.applies_to.includes(input.instrumentClass));
   if (exact.length > 0 && exact.length < found.length && lineClasses(input.instrumentClass).length > 1) found = exact;
-  const ambiguous = (ls: SnapLine[]) =>
+  const ambiguous = (ls: readonly SnapLine[]) =>
     new RecordInputError(`provider ${snapshot.id}: ${ls.length} ${base} lines apply (${ls.map((l) => l.id).join(", ")}); the snapshot is ambiguous`);
   // F-63: a plan line (a `band` the person names in `p.band`) wins when asked for; otherwise the standard line (`band: null`)
   // wins over every banded line. A fixed fee that only a plan has is the plan's price, not the standard tariff's.
@@ -481,11 +491,11 @@ export function tariffLine(snapshot: FeesSnapshot, input: LineChoice, base: Snap
 }
 
 /** A tariff can be read without a fund (the goal comparison's list of brokers): only a fee per share and a distribution line need one. */
-export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: WorkbenchInput["fund"] }, p: ProviderInput, snapshot: FeesSnapshot): TariffBuild {
+export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { readonly fund?: WorkbenchInput["fund"] }, p: ProviderInput, snapshot: FeesSnapshot): TariffBuild {
   const applicable = (l: SnapLine) => appliesTo(l, input);
-  const out: TariffBuild = { tariff: {}, linesUsed: [], lineSources: [], noLine: [], notModelled: [], averagesApplied: 0, strengths: [], flags: [], standingAside: [] };
+  const out: TariffDraft = { tariff: {}, linesUsed: [], lineSources: [], noLine: [], notModelled: [], averagesApplied: 0, strengths: [], flags: [], standingAside: [] };
   /** A line the tariff reads: its id, and the strength and source of the rate actually used (an average row's, not the list line's). */
-  const used = (l: SnapLine, rate: ValueObject, ...vos: (ValueObject | null | undefined)[]) => {
+  const used = (l: SnapLine, rate: ValueObject, ...vos: readonly (ValueObject | null | undefined)[]) => {
     out.linesUsed.push(l.id);
     out.lineSources.push({ lineId: l.id, level: rate === l.rate ? l.level : (averageLevel ?? l.level), url: rate.source.url, publisher: rate.source.publisher, strength: rate.source.strength });
     for (const vo of [rate, ...vos]) if (vo) out.strengths.push(vo.source.strength);
@@ -500,7 +510,7 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
    * converted at the run's rate for it (F-84) and so fixed for the run. A sum in the fund's currency beside one in another is refused, since a
    * line with bounds holds one currency.
    */
-  const lineSums = (line: SnapLine, figures: (ValueObject | null | undefined)[]): { in: "nis" | "instrument"; value: (vo: ValueObject, what: string) => number } => {
+  const lineSums = (line: SnapLine, figures: readonly (ValueObject | null | undefined)[]): { readonly in: "nis" | "instrument"; readonly value: (vo: ValueObject, what: string) => number } => {
     const fund = input.currency?.code ?? "ILS";
     const codeOf = (vo: ValueObject): string => {
       if (NIS_UNITS.has(vo.unit)) return "ILS";
@@ -574,27 +584,29 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
     const r = resolve("trade");
     if (r) {
       // E1: a dollar rate per share is charged on the share count, which needs the fund's price.
-      const commission = (l: { line: SnapLine; rate: ValueObject; min: ValueObject | null | undefined; max: ValueObject | null | undefined; cap: ValueObject | null | undefined }): Commission => {
-        const c: Commission = { rate: 0 };
+      const commission = (l: { readonly line: SnapLine; readonly rate: ValueObject; readonly min: ValueObject | null | undefined; readonly max: ValueObject | null | undefined; readonly cap: ValueObject | null | undefined }): Commission => {
         const flat = l.line.flat_up_to;
         const perShare = l.rate.unit === "usd_per_share";
         // E2: each sum in its currency, read at the trade's rate where it is the fund's (`lineSums`)
         const sums = lineSums(l.line, [perShare ? l.rate : null, l.min, l.max, flat?.amount, flat?.up_to]);
-        if (sums.in === "instrument") c.in = "instrument";
-        if (perShare) {
+        const perShareRate = (): number => {
           if (typeof l.rate.value !== "number") throw new Unusable("line-without-value", `${l.line.id} rate has no value`);
           if (!input.fund?.sharePrice) throw new Unusable("needs-share-price", `${l.line.id} is a fee per share and the fund record has no share_price`);
           const priced = input.fund.sharePriceCurrency;
           if (priced && priced !== "ILS" && priced !== (input.currency?.code ?? "ILS")) rateOf(input.fx, priced, `${l.line.id}: the fund's unit price`);
-          c.perShare = sums.value(l.rate, `${l.line.id} rate`);
-        } else c.rate = pct(l.rate, "pct_of_trade", `${l.line.id} rate`);
-        if (hasBound(l.min)) c.min = sums.value(l.min, `${l.line.id} min`);
-        if (hasBound(l.max)) c.max = sums.value(l.max, `${l.line.id} max`);
-        // E3: the cap is a share of the trade value and wins over the minimum.
-        if (hasBound(l.cap)) c.cap = pct(l.cap, "pct_of_trade", `${l.line.id} cap`);
-        // F-12: a flat price for an order up to a sum (BRK-54).
-        if (flat) c.flatUpTo = { amount: sums.value(flat.amount, `${l.line.id} flat amount`), upTo: sums.value(flat.up_to, `${l.line.id} flat up to`) };
-        return c;
+          return sums.value(l.rate, `${l.line.id} rate`);
+        };
+        return {
+          rate: perShare ? 0 : pct(l.rate, "pct_of_trade", `${l.line.id} rate`),
+          ...(sums.in === "instrument" ? { in: "instrument" } : {}),
+          ...(perShare ? { perShare: perShareRate() } : {}),
+          ...(hasBound(l.min) ? { min: sums.value(l.min, `${l.line.id} min`) } : {}),
+          ...(hasBound(l.max) ? { max: sums.value(l.max, `${l.line.id} max`) } : {}),
+          // E3: the cap is a share of the trade value and wins over the minimum.
+          ...(hasBound(l.cap) ? { cap: pct(l.cap, "pct_of_trade", `${l.line.id} cap`) } : {}),
+          // F-12: a flat price for an order up to a sum (BRK-54).
+          ...(flat ? { flatUpTo: { amount: sums.value(flat.amount, `${l.line.id} flat amount`), upTo: sums.value(flat.up_to, `${l.line.id} flat up to`) } } : {}),
+        };
       };
       const c = commission(r);
       out.tariff.buy = c;
@@ -634,12 +646,16 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
       // A zero rate prints no period (One Zero's "0 אחוז"): it charges nothing whatever the period is.
       const period = r.line.period ?? (r.rate.value === 0 ? "month" : null);
       if (period === null) throw new Unusable("line-without-value", `${r.line.id} has no period`);
-      const c: Custody = { rate: pct(r.rate, "pct_of_balance_per_period", `${r.line.id} rate`), everyMonths: periodMonths[period] };
+      const rate = pct(r.rate, "pct_of_balance_per_period", `${r.line.id} rate`);
+      const everyMonths = periodMonths[period];
       // F-14: a bound printed per month is per charging period here, so a yearly line with a monthly minimum charges twelve of them.
-      const boundOf = (b: ValueObject, what: string) => nis(b, what) * (b.unit === "nis_per_month" ? c.everyMonths : 1);
-      if (hasBound(r.min)) c.min = boundOf(r.min, `${r.line.id} min`);
-      if (hasBound(r.max)) c.max = boundOf(r.max, `${r.line.id} max`);
-      out.tariff.custody = c;
+      const boundOf = (b: ValueObject, what: string) => nis(b, what) * (b.unit === "nis_per_month" ? everyMonths : 1);
+      out.tariff.custody = {
+        rate,
+        everyMonths,
+        ...(hasBound(r.min) ? { min: boundOf(r.min, `${r.line.id} min`) } : {}),
+        ...(hasBound(r.max) ? { max: boundOf(r.max, `${r.line.id} max`) } : {}),
+      };
       used(r.line, r.rate, r.min, r.max);
     } else out.noLine.push("custody");
   }
@@ -664,7 +680,7 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
    * conversion (`flat_up_to`) as one step. `sums` are the figures in a currency, for the line's one-currency reading; `read` every figure read,
    * for the line's sources.
    */
-  const stepsOf = (line: SnapLine, on: "fee" | "spread", value: (vo: ValueObject, what: string) => number = (vo) => vo.value as number): { steps: SizeStep[]; sums: ValueObject[]; read: ValueObject[] } => {
+  const stepsOf = (line: SnapLine, on: "fee" | "spread", value: (vo: ValueObject, what: string) => number = (vo) => vo.value as number): { readonly steps: readonly SizeStep[]; readonly sums: readonly ValueObject[]; readonly read: readonly ValueObject[] } => {
     const sums: ValueObject[] = [];
     const read: ValueObject[] = [];
     const sum = (vo: ValueObject, what: string): number => {
@@ -703,31 +719,34 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
    * over it. Each sum keeps its currency (`lineSums`): dollars on a dollar fund stay in dollars (`in: "instrument"`), read at the rate of each
    * conversion; all of a line's sums, its bounds and its steps', are in one currency.
    */
-  const conversionOf = (l: { line: SnapLine; rate: ValueObject; min?: ValueObject | null; max?: ValueObject | null; sized: boolean }): { price: ConversionPrice; read: ValueObject[] } => {
-    const c: Commission = { rate: 0 };
-    // F-13: a conversion priced in shekels a dollar, not as a share of the amount.
-    if (l.rate.unit === "nis_per_usd") {
+  const conversionOf = (l: { readonly line: SnapLine; readonly rate: ValueObject; readonly min?: ValueObject | null; readonly max?: ValueObject | null; readonly sized: boolean }): { readonly price: ConversionPrice; readonly read: readonly ValueObject[] } => {
+    const perDollar = (): number => {
       if (input.currency!.code !== "USD") throw new RecordInputError(`${l.line.id}: the price is per dollar but the instrument currency is ${input.currency!.code}`);
       if (typeof l.rate.value !== "number") throw new Unusable("line-without-value", `${l.line.id} rate has no value`);
       // F-13 with F-116: a price per dollar takes no share off, as no deal can hold a discount on one
       if (l.sized && (l.line.size_tiers ?? []).some((t) => t.on === "fee" && t.discount_pct)) throw new RecordInputError(`${l.line.id}: a share off a conversion priced per dollar is not modelled`);
-      c.perCurrencyUnit = l.rate.value;
-    } else c.rate = pct(l.rate, "pct_of_trade", `${l.line.id} rate`);
+      return l.rate.value;
+    };
+    // F-13: a conversion priced in shekels a dollar, not as a share of the amount.
+    const base: Commission = l.rate.unit === "nis_per_usd" ? { rate: 0, perCurrencyUnit: perDollar() } : { rate: pct(l.rate, "pct_of_trade", `${l.line.id} rate`) };
     const figures = [l.min, l.max, ...(l.sized ? stepsOf(l.line, "fee").sums : [])].filter(hasBound);
-    const line = (): number | Commission => (hasBound(l.min) || hasBound(l.max) || c.perCurrencyUnit !== undefined ? c : c.rate);
-    if (!figures.length) return { price: line(), read: [] };
+    const lineOf = (c: Commission): number | Commission => (hasBound(l.min) || hasBound(l.max) || c.perCurrencyUnit !== undefined ? c : c.rate);
+    if (!figures.length) return { price: lineOf(base), read: [] };
     for (const vo of figures) if (!USD_UNITS.has(vo.unit) && !NIS_UNITS.has(vo.unit)) throw new RecordInputError(`${l.line.id}: unit is ${vo.unit}, expected shekels or dollars`);
     // one currency for all of the line's sums: refused where they are in two, even when neither is the fund's
     const units = new Set(figures.map((b) => (USD_UNITS.has(b.unit) ? "usd" : "nis")));
     if (units.size > 1) throw new RecordInputError(`${l.line.id}: the conversion's sums are in different units (${[...new Set(figures.map((b) => b.unit))].join(", ")})`);
     const sums = lineSums(l.line, figures);
-    if (sums.in === "instrument") c.in = "instrument";
-    if (hasBound(l.min)) c.min = sums.value(l.min, `${l.line.id} min`);
-    if (hasBound(l.max)) c.max = sums.value(l.max, `${l.line.id} max`);
-    if (!l.sized) return { price: line(), read: [] };
+    const c: Commission = {
+      ...base,
+      ...(sums.in === "instrument" ? { in: "instrument" } : {}),
+      ...(hasBound(l.min) ? { min: sums.value(l.min, `${l.line.id} min`) } : {}),
+      ...(hasBound(l.max) ? { max: sums.value(l.max, `${l.line.id} max`) } : {}),
+    };
+    if (!l.sized) return { price: lineOf(c), read: [] };
     const sized = stepsOf(l.line, "fee", sums.value);
-    if (!sized.steps.length) return { price: line(), read: [] };
-    return { price: { line: line(), steps: sized.steps, in: sums.in }, read: sized.read };
+    if (!sized.steps.length) return { price: lineOf(c), read: [] };
+    return { price: { line: lineOf(c), steps: sized.steps, in: sums.in }, read: sized.read };
   };
 
   /**
@@ -735,7 +754,7 @@ export function buildTariff(input: Omit<WorkbenchInput, "fund"> & { fund?: Workb
    * figure read for the line's sources. The steps by size, a flat price for a small conversion among them, and the spread are read at the list
    * price only: on the list's own line at its own rate. An average is a percentage with no bounds (F-63).
    */
-  const conversionAt = (r: NonNullable<ReturnType<typeof lineAt>>): { price: ConversionPrice; spread?: ConversionPrice; read: ValueObject[] } => {
+  const conversionAt = (r: NonNullable<ReturnType<typeof lineAt>>): { readonly price: ConversionPrice; readonly spread?: ConversionPrice; readonly read: readonly ValueObject[] } => {
     const atList = r.rate === r.line.rate && r.line.level === "list";
     const c = conversionOf({ ...r, sized: atList });
     // F-13 (D56, D65): a spread the price list limits ("עד 0.7%") is priced at its ceiling, beside the conversion fee and in a field of its
@@ -893,7 +912,7 @@ export type AccountKind = "price-list" | "deal";
  * trade line a house's list prices the fund on names its exchange in its band, which the caller picks (F-63), not the listing.
  */
 export function listingChangesRun(input: Pick<WorkbenchInput, "instrumentClass" | "fund">, account: AccountKind): boolean {
-  const changes: Record<AccountKind, () => boolean> = { deal: () => true, "price-list": () => unitPriced(input) };
+  const changes: Readonly<Record<AccountKind, () => boolean>> = { deal: () => true, "price-list": () => unitPriced(input) };
   return changes[account]();
 }
 
@@ -911,7 +930,7 @@ function unitPriceAt(input: Pick<WorkbenchInput, "listing" | "instrumentClass" |
  * order or on its recurring plan, can also buy whole units: both are run and the house is priced on the one that leaves more, as a monthly
  * purchase takes the standing line or the regular one. A house that sells only whole units, and a fund with no unit price, have one way.
  */
-export function unitWaysAt(input: Pick<WorkbenchInput, "listing" | "instrumentClass" | "fund" | "currency" | "fx">, snapshot: Pick<FeesSnapshot, "by_amount">, tariff: SecuritiesInput["tariff"]): SecuritiesInput["wholeUnits"][] {
+export function unitWaysAt(input: Pick<WorkbenchInput, "listing" | "instrumentClass" | "fund" | "currency" | "fx">, snapshot: Pick<FeesSnapshot, "by_amount">, tariff: SecuritiesInput["tariff"]): readonly SecuritiesInput["wholeUnits"][] {
   const own = wholeUnitsAt(input, snapshot, tariff);
   const price = unitPriceAt(input);
   if (price === undefined || (own && !own.monthlyByAmount)) return [own];
@@ -976,15 +995,15 @@ export function waitingReal(r: Pick<RunResult, "waitingCarried" | "series" | "ex
 /** F-91's inputs, every one a real value at the horizon in today's shekels. */
 export interface CostByWhoInput {
   /** `X`: B of the same deposits in the same fund with no fund cost, no distribution and no account: the plan's return alone. */
-  base: number;
+  readonly base: number;
   /** `V_T^real` of the way. */
-  left: number;
+  readonly left: number;
   /** `B(u, no account fees) − B(u, p)`: the account's cost before tax (`horizonCostBeforeTax`). */
-  account: number;
+  readonly account: number;
   /** `B(u with no fund cost, no account) − B(u, no account)`. */
-  fund: number;
+  readonly fund: number;
   /** F-109: the part of `account` that is the cash waiting for a whole unit (`waitingReal`); none for a run by amount. */
-  waiting?: number;
+  readonly waiting?: number;
 }
 
 /**
@@ -994,22 +1013,22 @@ export interface CostByWhoInput {
  * is the gap in their costs. In whole units (F-109) the account's part splits in two: the cash waiting for a unit (`waiting`,
  * a gain where the fund fell) and what the account's fees took, `fees = account − waiting`; by amount `fees` is the whole part.
  */
-export function costByWho(a: CostByWhoInput): { account: number; fees: number; waiting: number; fund: number; state: number } {
+export function costByWho(a: CostByWhoInput): { readonly account: number; readonly fees: number; readonly waiting: number; readonly fund: number; readonly state: number } {
   const waiting = a.waiting ?? 0;
   return { account: a.account, fees: a.account - waiting, waiting, fund: a.fund, state: a.base - a.left - a.account - a.fund };
 }
 
 /** One provider read for a run (F-63): its row's base, its tariff at its level, its member kind and the ways it buys the fund (F-109). */
 interface ReadyProvider {
-  kind: "ready";
-  base: ProviderBase;
-  level: FeeLevel;
+  readonly kind: "ready";
+  readonly base: ProviderBase;
+  readonly level: FeeLevel;
   /** F-128: the deal the account is priced by. */
-  deal?: DealAccount;
-  built: TariffBuild;
-  memberKind: NonNullable<SecuritiesInput["memberKind"]>;
-  ways: SecuritiesInput["wholeUnits"][];
-  gainTax: GainTax;
+  readonly deal?: DealAccount;
+  readonly built: TariffBuild;
+  readonly memberKind: NonNullable<SecuritiesInput["memberKind"]>;
+  readonly ways: readonly SecuritiesInput["wholeUnits"][];
+  readonly gainTax: GainTax;
 }
 
 /**
@@ -1098,16 +1117,30 @@ function prepareDeal(input: WorkbenchInput, runFund: Fund, d: DealProvider): Rea
 }
 
 /** The currencies a deal's sums are in (F-112): its bounds, flat prices, sums per action or per unit, third parties' sums and steps, the dollar of a sum per dollar converted, and the steps of what the plan sets (F-128). */
-function dealCurrencies(a: DealAccount): string[] {
+function dealCurrencies(a: DealAccount): readonly string[] {
   const out = new Set<string>();
   for (const ws of a.planWithin ?? []) for (const w of ws ?? []) if (w.on !== "count" && w.unit !== "units") out.add(w.unit);
   for (const f of a.deal.fees) {
     if (f.within) out.add(f.within.currency);
     for (const st of [...f.stages, ...(f.sale ?? [])]) {
       const p = st.price;
-      if ((p.kind === "action" || p.kind === "perUnit" || p.kind === "perAction") && p.currency) out.add(p.currency);
-      if ((p.kind === "action" || p.kind === "perUnit" || p.kind === "perAction") && p.third?.currency) out.add(p.third.currency);
-      if (p.kind === "perDollar") out.add("USD");
+      switch (p.kind) {
+        case "action":
+        case "perUnit":
+        case "perAction":
+          if (p.currency) out.add(p.currency);
+          if (p.third?.currency) out.add(p.third.currency);
+          break;
+        case "perDollar":
+          out.add("USD");
+          break;
+        case "free":
+        case "held":
+        case "sum":
+          break;
+        default:
+          return unreachable(p, "dealCurrencies: p.kind is of no kind a case handles");
+      }
     }
   }
   return [...out];
@@ -1119,21 +1152,26 @@ const dealPerUnit = (a: DealAccount): boolean =>
   a.deal.fees.some((f) => [...f.stages, ...(f.sale ?? [])].some((st) => perUnitOf(st.price) !== null));
 
 /** Every provider of the run, then every deal account (F-128), each read for the run. */
-function preparedAll(input: WorkbenchInput, runFund: Fund): (ReadyProvider | NotComparableProvider)[] {
+function preparedAll(input: WorkbenchInput, runFund: Fund): readonly (ReadyProvider | NotComparableProvider)[] {
   return [...input.providers.map((p) => prepareProvider(input, p)), ...(input.deals ?? []).map((d) => prepareDeal(input, runFund, d))];
 }
 
 /** F-63's input for one run of the fund: the goal over `months`, at a tariff, a member kind and a way of buying (F-109); a deal account's deal (F-128). */
 function planOf(input: WorkbenchInput, runFund: Fund) {
   return (tariff: SecuritiesInput["tariff"], months: number, memberKind?: SecuritiesInput["memberKind"], wholeUnits?: SecuritiesInput["wholeUnits"], deal?: DealAccount, gainTax?: GainTax): SecuritiesInput => {
-    const p: SecuritiesInput = { goal: { ...input.goal, months }, market: input.market, fund: runFund, tariff, profile: input.profile };
-    if (deal) p.deal = deal;
-    if (gainTax) p.gainTax = gainTax;
-    if (input.broker) p.broker = input.broker;
-    if (memberKind) p.memberKind = memberKind;
-    if (input.behaviour?.ordersPerMonth !== undefined) p.ordersPerMonth = input.behaviour.ordersPerMonth;
-    if (wholeUnits) p.wholeUnits = wholeUnits;
-    return p;
+    return {
+      goal: { ...input.goal, months },
+      market: input.market,
+      fund: runFund,
+      tariff,
+      profile: input.profile,
+      ...(deal ? { deal } : {}),
+      ...(gainTax ? { gainTax } : {}),
+      ...(input.broker ? { broker: input.broker } : {}),
+      ...(memberKind ? { memberKind } : {}),
+      ...(input.behaviour?.ordersPerMonth !== undefined ? { ordersPerMonth: input.behaviour.ordersPerMonth } : {}),
+      ...(wholeUnits ? { wholeUnits } : {}),
+    };
   };
 }
 
@@ -1144,7 +1182,7 @@ function planOf(input: WorkbenchInput, runFund: Fund) {
  * ranked, so a run listed, not ranked, for any other reason (a wrapper locked at the horizon, B3) has no place in it yet: comparing it would
  * rank it in silence, so it throws.
  */
-export function stoppedBeforeComparing(runs: readonly Pick<RunResult, "outcome">[]): { ruleId: string; question?: string; gap?: string } | null {
+export function stoppedBeforeComparing(runs: readonly Pick<RunResult, "outcome">[]): { readonly ruleId: string; readonly question?: string; readonly gap?: string } | null {
   for (const r of runs) {
     const stopped = stoppedOnRule(r);
     if (stopped) return stopped;
@@ -1272,18 +1310,17 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
   const sorted = compared.map((r, i) => ({ r, i })).sort((a, b) => b.r.real - a.r.real || a.i - b.i).map((x) => x.r);
   sorted.forEach((r, k) => (r.rank = k + 1));
   const entries = sorted.map((r, k) => {
-    const e: ProviderRanking["entries"][number] = { id: r.id, rank: k + 1, real: r.real };
     const next = sorted[k + 1];
-    if (next) e.gapToNext = relativeGap(r.real, next.real);
+    const e: ProviderRanking["entries"][number] = { id: r.id, rank: k + 1, real: r.real, ...(next ? { gapToNext: relativeGap(r.real, next.real) } : {}) };
     return e;
   });
-  const ranking: ProviderRanking = { theta: input.theta, order: sorted.map((r) => r.id), tieSet: [], entries };
   const top = sorted[0];
-  if (top) ranking.tieSet = sorted.filter((r) => r === top || isTie(top.real, r.real, input.theta)).map((r) => r.id);
+  const ranking: ProviderRanking = { theta: input.theta, order: sorted.map((r) => r.id), tieSet: top ? sorted.filter((r) => r === top || isTie(top.real, r.real, input.theta)).map((r) => r.id) : [], entries };
   const second = sorted[1];
   // read from the rows' split, so it runs only when first read too
   const decide = once(() => {
     invariant(top !== undefined && second !== undefined, "read only with two ranked providers");
+    // oxlint-disable-next-line finance/mutable-field -- each line's gap, set as the loop over the lines reads it
     const gaps: Partial<Record<FeeLine, number>> = {};
     let line: FeeLine | null = null;
     let best = 0;
@@ -1323,11 +1360,11 @@ export function providerWorkbench(input: WorkbenchInput, ctx: RunContext): Provi
 
 /** One month of the cumulative-fees series (F-63, chart note). */
 export interface CumulativeFeePoint {
-  month: number;
+  readonly month: number;
   /** Provider fees paid up to the end of the month: trade commissions, custody, FX and the fixed fee, nominal NIS. */
-  nominal: number;
+  readonly nominal: number;
   /** `nominal / I_m` (F-06): shekels of today. */
-  real: number;
+  readonly real: number;
 }
 
 /**
@@ -1336,7 +1373,7 @@ export interface CumulativeFeePoint {
  * ends before the sale, so the last point adds the exit commission and FX fee and equals the run's four fee totals.
  * Read from the run the row already holds; nothing is recomputed.
  */
-export function cumulativeProviderFees(row: ComparedProvider): CumulativeFeePoint[] {
+export function cumulativeProviderFees(row: ComparedProvider): readonly CumulativeFeePoint[] {
   const run = row.run;
   const total = run.fees.trade + run.fees.custody + run.fees.fx + run.fees.fixed + run.fees.account;
   return run.series.map((p) => {

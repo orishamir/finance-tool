@@ -17,15 +17,15 @@ import { CapLead, childFeeHelp, CompanySize, TrackList, type ProductCaps } from 
 /** As on the tracks page: the first rows at once, the rest the moment after. */
 const FIRST_ROWS = 12;
 
-export function CompanyTracks({ data, product, defaults, caps, foot }: { data: TbData; /** The product shown, chosen by the page (the company template's side list). */ product: string; /** The tracks a new member joins. */ defaults: readonly number[]; /** The product's legal caps (its record's `fee_caps`): from md each is the caption over its fee's head. */ caps: ProductCaps | null; /** The line under the list on a phone, whose rows have no heads (the caps); told whether the line above the list
-   *  already says the deposit fee's cap, so the foot leaves it out. */ foot: (depositCapAbove: boolean) => ReactNode }) {
+export function CompanyTracks({ data, product, defaults, caps, foot }: { readonly data: TbData; /** The product shown, chosen by the page (the company template's side list). */ readonly product: string; /** The tracks a new member joins. */ readonly defaults: readonly number[]; /** The product's legal caps (its record's `fee_caps`): from md each is the caption over its fee's head. */ readonly caps: ProductCaps | null; /** The line under the list on a phone, whose rows have no heads (the caps); told whether the line above the list
+   *  already says the deposit fee's cap, so the foot leaves it out. */ readonly foot: (depositCapAbove: boolean) => ReactNode }) {
   const view = useMemo(() => buildProductView(data, product) ?? null, [data, product]);
   const { hydrated } = useAddressParams();
   const { chosen: sortSet, set: setSort, press } = useAddressSort(SORT_IDS, defaultSort);
   // a column sorts where it orders the product's tracks
   const sortable = useMemo(() => new Set<SortId>(view ? sortableIn(view, "company") : []), [view]);
   const sort = sortInForce(sortSet, sortable);
-  const groups = useMemo<TbGroup[]>(
+  const groups = useMemo<readonly TbGroup[]>(
     () =>
       (view ? [view] : []).map((v) => {
         const list = sortTracks(v.tracks, sort, "company");

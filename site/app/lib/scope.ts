@@ -11,14 +11,14 @@ export type Scope = RuleRecord["scope"];
 
 /** A company a page can link to: its Hebrew name and where the site lists its terms (its page, or its group on /documents). */
 export interface CompanyLink {
-  name: string;
-  href: string;
+  readonly name: string;
+  readonly href: string;
   /** False when the site has no page of its own for the company (a fund manager, an index provider, a foreign broker): `href` is then its group on /documents. */
-  hasPage: boolean;
+  readonly hasPage: boolean;
   /** Where its own documents live (the registry's `own_hosts`, `filing_names`): a rule card drops "לפי החברה" only on a source there (D31). */
-  docs?: OwnDocumentKeys;
+  readonly docs?: OwnDocumentKeys;
   /** Whether it manages funds (the registry's `kind`: a fund or provident manager), so its own document about a fund is the fund's own. */
-  managesFunds?: boolean;
+  readonly managesFunds?: boolean;
 }
 
 /** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
@@ -34,7 +34,7 @@ export type OwnDocs = Record<string, readonly string[]>;
 export const isGeneral = (rule: Pick<RuleRecord, "scope"> | undefined): boolean => rule?.scope === "general";
 
 /** The companies a record names, in its order: the institution's own, or where an unsettled one was seen. */
-export function scopeCompanies(rule: Pick<RuleRecord, "scope_institutions">): { id: string; name_he: string }[] {
+export function scopeCompanies(rule: Pick<RuleRecord, "scope_institutions">): readonly { readonly id: string; readonly name_he: string }[] {
   return rule.scope_institutions ?? [];
 }
 
@@ -42,7 +42,7 @@ export function scopeCompanies(rule: Pick<RuleRecord, "scope_institutions">): { 
  * Of a list of rule ids, the ones a product context may show: those whose record is general. An id with no record on the page is
  * kept (its chip says the text is missing; nothing about a company is claimed).
  */
-export function generalOnly(ids: readonly string[], rules: Record<string, Pick<RuleRecord, "scope">>): string[] {
+export function generalOnly(ids: readonly string[], rules: Record<string, Pick<RuleRecord, "scope">>): readonly string[] {
   return ids.filter((id) => !rules[id] || isGeneral(rules[id]));
 }
 
@@ -50,7 +50,7 @@ export function generalOnly(ids: readonly string[], rules: Record<string, Pick<R
 export const isNotRule = (id: string): boolean => Object.hasOwn(notRules, id);
 
 /** Of the companies a record names, those whose own document it cites: the record is found in their documents. */
-export function ownDocCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined): { id: string; name_he: string }[] {
+export function ownDocCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined): readonly { readonly id: string; readonly name_he: string }[] {
   const own = new Set(ownDocs?.[rule.id] ?? []);
   return scopeCompanies(rule).filter((c) => own.has(c.id));
 }
@@ -59,13 +59,13 @@ export function ownDocCompanies(rule: Pick<RuleRecord, "id" | "scope_institution
  * The companies whose section lists a record (spec §4): those whose own document it cites, never for a not-rule
  * (`listedAt` in the schema, which the validator shares). A record about a company that cites none of its documents is not that company's.
  */
-export function listedCompanies(rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">, ownDocs: OwnDocs | undefined): { id: string; name_he: string }[] {
+export function listedCompanies(rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">, ownDocs: OwnDocs | undefined): readonly { readonly id: string; readonly name_he: string }[] {
   const listed = new Set(listedAt(rule, ownDocs?.[rule.id] ?? []));
   return scopeCompanies(rule).filter((c) => listed.has(c.id));
 }
 
 /** The link of each company: the page's own map first, then the company's group on /documents. */
-export function companyLinksOf(list: readonly { id: string; name_he: string }[], companies: Record<string, CompanyLink> | undefined): (CompanyLink & { id: string })[] {
+export function companyLinksOf(list: readonly { readonly id: string; readonly name_he: string }[], companies: Record<string, CompanyLink> | undefined): readonly (CompanyLink & { readonly id: string })[] {
   return list.map((c) => ({ id: c.id, name: c.name_he, href: companies?.[c.id]?.href ?? documentsPath({ hash: noPageAnchor(c.id) }), hasPage: companies?.[c.id]?.hasPage ?? false }));
 }
 
@@ -85,13 +85,13 @@ export function companyTermsHref(rule: Pick<RuleRecord, "id" | "scope" | "scope_
  * none of their documents (a regulator's announcement about them) is shown as about every company it names (PEN-37 names
  * Meitav, but cites no document of Meitav, so neither its chip nor its card counts Meitav).
  */
-export function shownCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined): { id: string; name_he: string }[] {
+export function shownCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined): readonly { readonly id: string; readonly name_he: string }[] {
   const own = ownDocCompanies(rule, ownDocs);
   return own.length > 0 ? own : scopeCompanies(rule);
 }
 
 /** Whether a source on a company's term is one of that company's own documents (D31: only such a source drops "לפי החברה"). */
-export function isOwnSourceOf(rule: Pick<RuleRecord, "id" | "scope_institutions">, source: { url: string; title: string; title_he?: string }, ownDocs: OwnDocs | undefined, companies: Record<string, CompanyLink> | undefined): boolean {
+export function isOwnSourceOf(rule: Pick<RuleRecord, "id" | "scope_institutions">, source: { readonly url: string; readonly title: string; readonly title_he?: string }, ownDocs: OwnDocs | undefined, companies: Record<string, CompanyLink> | undefined): boolean {
   return ownDocCompanies(rule, ownDocs).some((c) => {
     const docs = companies?.[c.id]?.docs;
     return !!docs && isOwnDocument(source, docs);
@@ -107,7 +107,7 @@ export function isOwnSourceOf(rule: Pick<RuleRecord, "id" | "scope_institutions"
 export function pageView(rule: RuleRecord, page: readonly string[], companies: Record<string, CompanyLink> | undefined): RuleRecord {
   const scoped = pageScope(rule, page);
   if (scoped === rule) return rule;
-  const foreign = (s: { url: string; title: string; title_he?: string }) => {
+  const foreign = (s: { readonly url: string; readonly title: string; readonly title_he?: string }) => {
     const c = sourceCompany(rule, s, companies);
     return !!c && !page.includes(c.id);
   };
@@ -128,7 +128,7 @@ export function pageScope<R extends Pick<RuleRecord, "scope" | "scope_institutio
 }
 
 /** Of the companies a record names, the one whose own document a source is; null for a law or a regulator. */
-export function sourceCompany(rule: Pick<RuleRecord, "scope_institutions">, source: { url: string; title: string; title_he?: string }, companies: Record<string, CompanyLink> | undefined): { id: string; name_he: string } | null {
+export function sourceCompany(rule: Pick<RuleRecord, "scope_institutions">, source: { readonly url: string; readonly title: string; readonly title_he?: string }, companies: Record<string, CompanyLink> | undefined): { readonly id: string; readonly name_he: string } | null {
   return (
     scopeCompanies(rule).find((c) => {
       const docs = companies?.[c.id]?.docs;
@@ -142,7 +142,7 @@ export function sourceCompany(rule: Pick<RuleRecord, "scope_institutions">, sour
  * page's own companies' documents first, then the sources of no company (the law, the regulator), then other companies' documents.
  * The order within each part is kept.
  */
-export function sourcesForPage<S extends { url: string; title: string; title_he?: string }>(rule: Pick<RuleRecord, "scope_institutions">, sources: readonly S[], page: readonly string[], companies: Record<string, CompanyLink> | undefined): S[] {
+export function sourcesForPage<S extends { readonly url: string; readonly title: string; readonly title_he?: string }>(rule: Pick<RuleRecord, "scope_institutions">, sources: readonly S[], page: readonly string[], companies: Record<string, CompanyLink> | undefined): readonly S[] {
   const rank = (s: S) => {
     const c = sourceCompany(rule, s, companies);
     return !c ? 1 : page.includes(c.id) ? 0 : 2;
@@ -162,7 +162,7 @@ const pageIds = (current: PageCompanies): readonly string[] => (current === unde
  * company's name, not a code): on the page of a company the record shows, that company alone (the first of the page's members it
  * names); else the first, with the count of the others, over the same companies the card names (`shownCompanies`). None when it names none.
  */
-function chipCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined, current: PageCompanies): { named: { id: string; name_he: string }[]; more: number } {
+function chipCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined, current: PageCompanies): { readonly named: readonly { readonly id: string; readonly name_he: string }[]; readonly more: number } {
   const list = shownCompanies(rule, ownDocs);
   const page = pageIds(current);
   // on the page of a company the record names, the chip names that company alone (D30)
@@ -183,14 +183,14 @@ export function chipName(rule: Pick<RuleRecord, "id" | "scope_institutions">, ow
  * The companies a card's tag names in full (`scopeTag`): with `short` (a rule card's tag, worded as the chip) the chip's companies when
  * it counts none unnamed, and none when it shortens them ("לאומי ועוד 3"); without it every company the card names.
  */
-export function tagCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined, short?: { company: PageCompanies }): { id: string; name_he: string }[] {
+export function tagCompanies(rule: Pick<RuleRecord, "id" | "scope_institutions">, ownDocs: OwnDocs | undefined, short?: { readonly company: PageCompanies }): readonly { readonly id: string; readonly name_he: string }[] {
   if (!short) return shownCompanies(rule, ownDocs);
   const { named, more } = chipCompanies(rule, ownDocs, short.company);
   return more === 0 ? named : [];
 }
 
 /** Whether two lists name the same companies, in any order. */
-export function sameCompanies(a: readonly { id: string }[], b: readonly { id: string }[]): boolean {
+export function sameCompanies(a: readonly { readonly id: string }[], b: readonly { readonly id: string }[]): boolean {
   const ids = new Set(a.map((c) => c.id));
   return a.length > 0 && ids.size === new Set(b.map((c) => c.id)).size && b.every((c) => ids.has(c.id));
 }
@@ -204,7 +204,7 @@ export function joinNames(names: readonly string[]): string {
 }
 
 /** The rule ids a record's figures cite: each figure on the card opens a value sheet that shows them as chips. */
-export function figureRuleIds(rule: Pick<RuleRecord, "figures">): string[] {
+export function figureRuleIds(rule: Pick<RuleRecord, "figures">): readonly string[] {
   const out: string[] = [];
   for (const f of Object.values(rule.figures ?? {})) {
     const values = Array.isArray(f) ? f.flatMap((b) => [b.up_to, b.rate]) : "by_tax_year" in f ? Object.values(f.by_tax_year) : [f];
@@ -218,11 +218,11 @@ export function figureRuleIds(rule: Pick<RuleRecord, "figures">): string[] {
  * the rules whose figures fill its text's slots. They travel with the card, so each chip on it, or on a figure's sheet, opens its
  * record, and each slot in its text is a figure, never "—".
  */
-export function pointedIds(rule: Pick<RuleRecord, "id" | "derived_from" | "examples" | "figures" | "text_he">): string[] {
+export function pointedIds(rule: Pick<RuleRecord, "id" | "derived_from" | "examples" | "figures" | "text_he">): readonly string[] {
   return [...new Set([...(rule.derived_from ?? []), ...(rule.examples ?? []), ...figureRuleIds(rule), ...slotIds(rule.text_he ?? "")])].filter((id) => id !== rule.id);
 }
 
 /** Records by id from bundles' lists (a bundle's `pointed`), for `ProvenanceData.pointed` on a page built from bundles. */
-export function recordsById(...lists: (readonly RuleRecord[] | undefined)[]): Record<string, RuleRecord> {
+export function recordsById(...lists: readonly (readonly RuleRecord[] | undefined)[]): Record<string, RuleRecord> {
   return Object.fromEntries(lists.flatMap((l) => l ?? []).map((r) => [r.id, r]));
 }

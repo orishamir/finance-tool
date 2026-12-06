@@ -10,13 +10,13 @@ import { engineBase, type FeeKindId } from "./shapes";
 
 export interface LeftOut {
   /** Fees left out because their prices are not in order yet. */
-  unread: FeeRef[];
+  readonly unread: FeeRef[];
   /** Fees left out because a price of theirs from the reading's month on is not given yet. */
-  unpriced: FeeRef[];
+  readonly unpriced: FeeRef[];
   /** Fees left out because the picks give them no case (F-114): the price list prints no price for what is picked. */
-  unmatched: (FeeRef & { noCurrency?: true; notPrinted?: true })[];
+  readonly unmatched: (FeeRef & { readonly noCurrency?: true; readonly notPrinted?: true })[];
   /** Fees the law bans here, read as nothing charged, with the rules that ban them (`DealRead.banned`). */
-  banned: (FeeRef & { ban: BanSaid })[];
+  readonly banned: (FeeRef & { readonly ban: BanSaid })[];
 }
 
 /** A fee of the deal the reading leaves out as a line names it: its id, kind, the person's name for it, and the house it was copied from. */
@@ -44,7 +44,7 @@ export type PanelKey = string;
  * its own side where its kind is charged on one side alone, else both; null for a fee not charged on an action (on what is held, on the
  * account, offset against an action, or one F-111 places by a price form it has not got).
  */
-export function actionOfLeft(kind: FeeKindId, deal: Pick<Deal, "foreign">): { action: DealAction; side: DealSide } | null {
+export function actionOfLeft(kind: FeeKindId, deal: Pick<Deal, "foreign">): { readonly action: DealAction; readonly side: DealSide } | null {
   const base = engineBase(kind);
   const on = chargedOn(base, { kind: "free" });
   const action = groupAction(deal, base, { kind: "free" });
@@ -69,7 +69,7 @@ export function panelOfLeft(fee: FeeRef, deal: Pick<Deal, "foreign">, panels: Pi
 }
 
 /** The fees left out by the panel each is said in, each kind of reason in its own list; those no panel takes under `rest`. */
-export function leftByPanel(l: LeftOut, deal: Pick<Deal, "foreign">, panels: Pick<Panels, "actions" | "held">): { byPanel: Record<PanelKey, LeftOut>; rest: LeftOut } {
+export function leftByPanel(l: LeftOut, deal: Pick<Deal, "foreign">, panels: Pick<Panels, "actions" | "held">): { readonly byPanel: Record<PanelKey, LeftOut>; readonly rest: LeftOut } {
   const empty = (): LeftOut => ({ unread: [], unpriced: [], unmatched: [], banned: [] });
   const byPanel: Record<PanelKey, LeftOut> = {};
   const rest = empty();

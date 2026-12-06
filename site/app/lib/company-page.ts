@@ -4,11 +4,11 @@ import type { RuleFigures } from "./rule-card-file";
 import { ruleFigure, type SiteValue } from "./value";
 
 export interface DocGroup {
-  key: string;
-  title: string;
-  ids: string[];
+  readonly key: string;
+  readonly title: string;
+  readonly ids: readonly string[];
   /** The products a product record names an entry under, by entry (`CompanyTermGroup.about`). */
-  about?: Record<string, readonly string[]>;
+  readonly about?: Record<string, readonly string[]>;
 }
 
 /**
@@ -33,7 +33,7 @@ const DOC_PRODUCTS: Record<string, readonly string[]> = {
  * child-savings fund's fees are paid by the National Insurance Institute until the child is 21, and come from the savings, within the
  * general provident caps, after that (CS-18).
  */
-export const CAPS_FROM_AGE: Readonly<Record<string, { rule: string; figure: string }>> = {
+export const CAPS_FROM_AGE: Readonly<Record<string, { readonly rule: string; readonly figure: string }>> = {
   "child-savings-provident": { rule: "CS-18", figure: "nii_pays_until_age" },
 };
 
@@ -41,7 +41,7 @@ export const CAPS_FROM_AGE: Readonly<Record<string, { rule: string; figure: stri
  * The age from which a product's legal fee caps bind (`CAPS_FROM_AGE`), as its rule's figure (`ruleFigure`), with that rule's id; null
  * where the caps bind from the start, or the rule holds no such figure. A child-savings fee's words and caution "?" read the same age.
  */
-export function capsFromAge(rules: Readonly<Record<string, RuleFigures>>, productId: string, today: string): { rule: string; age: SiteValue } | null {
+export function capsFromAge(rules: Readonly<Record<string, RuleFigures>>, productId: string, today: string): { readonly rule: string; readonly age: SiteValue } | null {
   const at = CAPS_FROM_AGE[productId];
   const rule = at ? rules[at.rule] : undefined;
   const age = at && rule ? ruleFigure(rule, at.figure, today) : null;
@@ -52,7 +52,7 @@ export function capsFromAge(rules: Readonly<Record<string, RuleFigures>>, produc
  * The groups by product (only the page's products), and those that belong to none of them. An entry a product record names stands only
  * under the products whose records name it (BANK-38, the savings plans'); an entry no record names stands under each of its group's.
  */
-export function splitDocGroups(groups: readonly DocGroup[], products: readonly string[]): { byProduct: Record<string, DocGroup[]>; rest: DocGroup[] } {
+export function splitDocGroups(groups: readonly DocGroup[], products: readonly string[]): { readonly byProduct: Record<string, readonly DocGroup[]>; readonly rest: readonly DocGroup[] } {
   const have = new Set(products);
   const byProduct: Record<string, DocGroup[]> = {};
   const rest: DocGroup[] = [];
@@ -71,13 +71,13 @@ export function splitDocGroups(groups: readonly DocGroup[], products: readonly s
 }
 
 /** The ids of the entries in some groups (each is an element id on the page, a link's `#id`). */
-export const entryIds = (groups: readonly DocGroup[] | undefined): string[] => (groups ?? []).flatMap((g) => g.ids);
+export const entryIds = (groups: readonly DocGroup[] | undefined): readonly string[] => (groups ?? []).flatMap((g) => g.ids);
 
 /**
  * The part of the page that holds an element an address names: the first part listing it, else null (the id is in every part, or none).
  * `parts` maps a part's id ("" for the overview) to the ids it holds.
  */
-export function partOf(hash: string, parts: readonly { id: string; anchors: readonly string[] }[]): string | null {
+export function partOf(hash: string, parts: readonly { readonly id: string; readonly anchors: readonly string[] }[]): string | null {
   if (!hash) return null;
   return parts.find((p) => p.anchors.includes(hash))?.id ?? null;
 }
@@ -108,6 +108,6 @@ export const currentEntry = (page: string, id: string): string => MOVED_ENTRY[pa
  * Where a company link to one of its entries leads: the entry's anchor on the company's own page (the page opens the part that holds it),
  * or the company's group on /documents when it has no page here.
  */
-export function companyEntryHref(company: { href: string; hasPage: boolean }, entry: string): string {
+export function companyEntryHref(company: { readonly href: string; readonly hasPage: boolean }, entry: string): string {
   return company.hasPage ? `${company.href}#${entry}` : company.href;
 }

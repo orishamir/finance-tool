@@ -212,7 +212,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
         detail: run.detail,
         profileUsed: run.profileUsed,
         amountFlags: run.flags.filter((f) => f.amount !== undefined),
-        rules: run.rules,
+        rules: [...run.rules],
       });
       run.flags.forEach((f) => {
         if (f.amount !== undefined) return;
@@ -224,7 +224,7 @@ export function runTimeline(bundle: Bundle, inputs: TimelineInputs): Timeline {
     // the amount put in now is month 0 of every year's run, so the first year's says what the ceiling kept out of it
     const first = runs[0];
     const notCountedNow = first ? sumOf(keptOutOf(plan, first).filter((r) => r.month === 0)) : 0;
-    return { kind: "ok", horizon, years, rules: mergedRules(runs), flags: [...flags], taxWorded: [...taxWorded.values()], labels: mergedLabels(runs), enteredReturn: "A-01" in entered, notCountedNow };
+    return { kind: "ok", horizon, years, rules: [...mergedRules(runs)], flags: [...flags], taxWorded: [...taxWorded.values()], labels: [...mergedLabels(runs)], enteredReturn: "A-01" in entered, notCountedNow };
   } catch (e) {
     if (e instanceof BlockedError) return { kind: "blocked", ruleId: e.ruleId, ...(e.question ? { question: e.question } : {}), ...(e.gap ? { gap: e.gap } : {}), messageHe: blockedHe };
     if (e instanceof FigureNotUpdatedError) return { kind: "figure-not-updated", ruleId: e.ruleId, figure: e.figure, messageHe: figureNotUpdatedHe };

@@ -7,10 +7,10 @@ import { createElement, type ReactElement } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch, CatchPlace } from "../provenance";
 
-type Mark = { about: string; kind: string; parts: string[] };
+type Mark = { readonly about: string; readonly kind: string; readonly parts: readonly string[] };
 
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch whole. */
-function partsOf(c: Catch): string[] {
+function partsOf(c: Catch): readonly string[] {
   if (c.kind === "flags") return c.codes.map((code) => `flag ${code}`);
   if (c.kind === "reading") return c.rules.map((r) => `reading ${r}`);
   if (c.kind === "statements") return c.statements.map((st) => `statement ${st.term} ${st.source.url}`);
@@ -200,7 +200,7 @@ describe("the index page says each catch once in a view", () => {
 // range price it) and on none before it (the account's lines, its whole part, the fund's part); on a steady dollar the two readings give
 // one tax, and no figure's sheet says the question.
 describe("a typed fund in euros on the S&P 500: the reading of its tax index opens only on the figures after the exit tax", () => {
-  type Drawn = { about: string; after: boolean; mark: string; sheet: string };
+  type Drawn = { readonly about: string; readonly after: boolean; readonly mark: string; readonly sheet: string };
   const drawnAt: Record<number, Drawn[]> = {};
   let doubtWords = "";
   let keptWords = "";

@@ -7,7 +7,7 @@ import { Sheet } from "../Sheet";
 import { Button } from "./button";
 import { Card } from "./card";
 
-export function ConfirmAsk({ open, question, body, yes, no, onYes, onNo }: { open: boolean; question: string; /** What follows, one sentence. */ body: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {
+export function ConfirmAsk({ open, question, body, yes, no, onYes, onNo }: { readonly open: boolean; readonly question: string; /** What follows, one sentence. */ readonly body: string; readonly yes: string; readonly no: string; readonly onYes: () => void; readonly onNo: () => void }) {
   const wide = useMedia(MQ.md);
   const id = useId();
   return (

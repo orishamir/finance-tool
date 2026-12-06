@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alignLine, cssMs, follow, mergeTicks, sameSeries, valueOn } from "./chart-glide-math";
 
-const pts = (...v: number[]) => v.map((n, year) => ({ year, v: n }));
+const pts = (...v: readonly number[]) => v.map((n, year) => ({ year, v: n }));
 
 describe("valueOn", () => {
   it("reads between points and holds past the ends", () => {

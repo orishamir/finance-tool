@@ -74,7 +74,7 @@ describe("rulesOfRuns", () => {
 
 describe("the guides' runs: each figure lists the rules of its part", () => {
   const signature = (id: string) => need(need(buildGuidePage(id), `the guide ${id}`).signature, `the signature of ${id}`);
-  const ids = (rules: readonly { id: string }[]) => rules.map((r) => r.id).sort();
+  const ids = (rules: readonly { readonly id: string }[]) => rules.map((r) => r.id).sort();
 
   it("a pension deposit is the minimum rates, and the average wage only where the salary is above it (PEN-03, PEN-04)", () => {
     const d = signature("provident-for-annuity");

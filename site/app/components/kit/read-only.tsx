@@ -7,7 +7,7 @@ import { createContext, useContext, type ReactNode } from "react";
 
 const Mode = createContext(false);
 
-export function ReadOnly({ children }: { children: ReactNode }) {
+export function ReadOnly({ children }: { readonly children: ReactNode }) {
   return <Mode.Provider value={true}>{children}</Mode.Provider>;
 }
 

@@ -12,7 +12,7 @@ type TagTone = "neutral" | "entered" | "caution" | "blocked" | "positive" | "par
  * `size`: `xs`, 12 px words of medium weight, or `sm`, 14 px words of normal weight, for labels that stand among a row's own words (what a
  * deposit lets you do before its end).
  */
-export function Tag({ tone = "neutral", shape, size = "xs", icon, children, className, wrap }: { tone?: TagTone; shape?: "tag" | "roomy"; size?: "xs" | "sm"; icon?: ReactNode; children: ReactNode; className?: string; wrap?: boolean }) {
+export function Tag({ tone = "neutral", shape, size = "xs", icon, children, className, wrap }: { readonly tone?: TagTone; readonly shape?: "tag" | "roomy"; readonly size?: "xs" | "sm"; readonly icon?: ReactNode; readonly children: ReactNode; readonly className?: string; readonly wrap?: boolean }) {
   const styles = {
     neutral: "bg-muted text-foreground",
     parameter: "bg-secondary text-foreground",
@@ -44,7 +44,7 @@ export function Tag({ tone = "neutral", shape, size = "xs", icon, children, clas
  * grey tag with the word; only the icon takes the step's colour, teal to red, so the tag stays calm beside the
  * figures and is not read as a flag. Never without the icon and the word.
  */
-export function StepTag({ step, icon, children }: { step: 1 | 2 | 3 | 4; icon: ReactNode; children: ReactNode }) {
+export function StepTag({ step, icon, children }: { readonly step: 1 | 2 | 3 | 4; readonly icon: ReactNode; readonly children: ReactNode }) {
   const tone = { 1: "text-access-1", 2: "text-access-2", 3: "text-access-3", 4: "text-access-4" }[step];
   return (
     <span className="inline-flex w-fit items-center gap-1.5 rounded-[6px] bg-muted text-foreground px-2.5 py-1 text-sm font-semibold whitespace-nowrap">

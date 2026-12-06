@@ -23,17 +23,17 @@ import { setDockRoom } from "../../lib/dock-room";
 export type ToolKind = "charge" | "off" | "bound" | "when" | "rule";
 
 export interface ToolPart {
-  id: string;
+  readonly id: string;
   /** The part in words, a figure it asks for said by its sign: "% לכל פעולה", "הנחה % מהמחיר", "החזר ₪". */
-  label: ReactNode;
+  readonly label: ReactNode;
   /** The case already has it: on (a ✓, an outline and a faint fill of its kind's colour), and no tap unless a tap takes it away (`removeLabel`). */
-  used?: boolean;
+  readonly used?: boolean;
   /** Where the case has it and a tap takes it away again: the spoken name of that tap ("להפסיק להבחין לפי המסלול"). */
-  removeLabel?: string;
+  readonly removeLabel?: string;
   /** The case cannot take it (a fourth thing to change by): faint, no tap; the group says why (`offWhy`). */
-  off?: boolean;
+  readonly off?: boolean;
   /** The name of the row it stands in, under its group's head ("מה ואיפה"); cards of one row stand together, in the order they come. */
-  row?: string;
+  readonly row?: string;
 }
 
 /**
@@ -42,22 +42,22 @@ export interface ToolPart {
  * changes from). A tap adds it, as a part's card does (`onAdd` with its id).
  */
 export interface ToolLine {
-  id: string;
-  label: string;
-  icon?: ReactNode;
+  readonly id: string;
+  readonly label: string;
+  readonly icon?: ReactNode;
   /** It cannot be added here: faint, no tap; the group says why (`offWhy`). */
-  off?: boolean;
+  readonly off?: boolean;
 }
 
 export interface ToolGroup {
-  id: string;
-  kind: ToolKind;
-  name: string;
-  parts: ToolPart[];
+  readonly id: string;
+  readonly kind: ToolKind;
+  readonly name: string;
+  readonly parts: readonly ToolPart[];
   /** Its cards drawn as lines (`ToolLine`), after its parts. */
-  lines?: ToolLine[];
+  readonly lines?: readonly ToolLine[];
   /** Why the cards marked `off` cannot be added, under the group: a sentence, or one line per reason. */
-  offWhy?: ReactNode;
+  readonly offWhy?: ReactNode;
 }
 
 /**
@@ -72,7 +72,7 @@ const HELD = "bg-primary-subtle outline outline-1 -outline-offset-1 outline-prim
  * A part the case has whose tap does nothing is `aria-disabled`, not disabled, so a card tapped that becomes so keeps the focus. `held`:
  * the card is held, drawn so, and a tap lets it go.
  */
-function PartCard({ kind, part: p, held, onAdd, onRemove }: { kind: ToolKind; part: ToolPart; held: boolean; onAdd: () => void; onRemove?: (() => void) | undefined }) {
+function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: ToolKind; readonly part: ToolPart; readonly held: boolean; readonly onAdd: () => void; readonly onRemove?: (() => void) | undefined }) {
   const removes = !!(p.used && p.removeLabel && onRemove);
   const inert = !!p.used && !removes;
   const drag = useDragSource(p.used || p.off ? null : p.id);
@@ -103,7 +103,7 @@ function PartCard({ kind, part: p, held, onAdd, onRemove }: { kind: ToolKind; pa
 }
 
 /** A line's card: a "+" and the line it adds, its words centred on it, the whole card the button; it is never dragged. */
-function LineCard({ kind, line, held, onAdd }: { kind: ToolKind; line: ToolLine; held: boolean; onAdd: () => void }) {
+function LineCard({ kind, line, held, onAdd }: { readonly kind: ToolKind; readonly line: ToolLine; readonly held: boolean; readonly onAdd: () => void }) {
   return (
     <button
       type="button"
@@ -124,7 +124,7 @@ function LineCard({ kind, line, held, onAdd }: { kind: ToolKind; line: ToolLine;
 }
 
 /** The group's cards two to a row, under their rows' names, then its lines; `held`, the id of the card held. */
-function Parts({ group, held, onAdd, onRemove }: { group: ToolGroup; held: string | null; onAdd: (group: string, part: string) => void; onRemove?: ((group: string, part: string) => void) | undefined }) {
+function Parts({ group, held, onAdd, onRemove }: { readonly group: ToolGroup; readonly held: string | null; readonly onAdd: (group: string, part: string) => void; readonly onRemove?: ((group: string, part: string) => void) | undefined }) {
   const card = (p: ToolPart) => <PartCard key={p.id} kind={group.kind} part={p} held={p.id === held} onAdd={() => onAdd(group.id, p.id)} onRemove={onRemove && (() => onRemove(group.id, p.id))} />;
   const rows = [...new Set(group.parts.map((p) => p.row))];
   return (
@@ -143,9 +143,9 @@ function Parts({ group, held, onAdd, onRemove }: { group: ToolGroup; held: strin
 
 /** The card held while the page shows where it can go: its id, the line that says what is being added, and what lets it go. */
 export interface ToolHeld {
-  part: string;
-  words: ReactNode;
-  onCancel: () => void;
+  readonly part: string;
+  readonly words: ReactNode;
+  readonly onCancel: () => void;
 }
 
 /**
@@ -153,7 +153,7 @@ export interface ToolHeld {
  * It speaks as it appears (`role="status"`); the page lets the card go on Escape or a tap elsewhere too (`data-tool-hold` marks the line,
  * whose taps are its own).
  */
-function HoldLine({ held }: { held: ToolHeld }) {
+function HoldLine({ held }: { readonly held: ToolHeld }) {
   return (
     <div data-tool-hold="" className="flex items-center gap-3 rounded-lg border border-primary bg-primary-subtle py-1 ps-3 pe-1.5">
       <p role="status" className="min-w-0 flex-1 text-sm">
@@ -184,17 +184,17 @@ function HoldLine({ held }: { held: ToolHeld }) {
  * where it is longer than the sheet, a fade at its cut edge saying so.
  */
 export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, docked, folded: heldFolded, onFold, onClose }: {
-  addTo?: { lead: ReactNode; target?: ReactNode } | null;
-  held?: ToolHeld | null;
-  groups: ToolGroup[];
-  onAdd: (group: string, part: string) => void;
-  onRemove?: (group: string, part: string) => void;
-  foot?: ReactNode;
-  sheet?: boolean;
-  docked?: boolean;
-  folded?: boolean;
-  onFold?: (folded: boolean) => void;
-  onClose?: () => void;
+  readonly addTo?: { readonly lead: ReactNode; readonly target?: ReactNode } | null;
+  readonly held?: ToolHeld | null;
+  readonly groups: readonly ToolGroup[];
+  readonly onAdd: (group: string, part: string) => void;
+  readonly onRemove?: (group: string, part: string) => void;
+  readonly foot?: ReactNode;
+  readonly sheet?: boolean;
+  readonly docked?: boolean;
+  readonly folded?: boolean;
+  readonly onFold?: (folded: boolean) => void;
+  readonly onClose?: () => void;
 }) {
   const id = useId();
   const [shown, setShown] = useState(groups[0]?.id ?? "");

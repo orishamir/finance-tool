@@ -61,7 +61,7 @@ const sheet = (value: SiteValue, data: ProvenanceData) => {
   return { html, words };
 };
 /** The figure's own source as its sheet must show it from the first moment: its link, its title and the date it was checked. */
-const expectOwnSource = (s: { html: string; words: string }) => {
+const expectOwnSource = (s: { readonly html: string; readonly words: string }) => {
   expect(s.html).toContain(`href="${cited.url.replaceAll("&", "&amp;")}`);
   expect(s.words).toContain(fmt.date(checked));
 };

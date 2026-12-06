@@ -9,7 +9,7 @@ import type { FeesData } from "../../lib/fee-page-data";
  * The picker for the deal on screen. `from` says which step opened it, and outlives the sheet's closing: the price list step's (a pick
  * opens a new deal, `onNew`) or the track step's (a pick sets the track on this deal, `onTrack`). A pick that gives no deal does nothing.
  */
-export function useTemplatePicker({ deal, data, today, onTrack, onNew }: { deal: FeeDeal; data: FeesData; today: string; onTrack: (next: FeeDeal) => void; onNew: (next: FeeDeal, id: string) => void }) {
+export function useTemplatePicker({ deal, data, today, onTrack, onNew }: { readonly deal: FeeDeal; readonly data: FeesData; readonly today: string; readonly onTrack: (next: FeeDeal) => void; readonly onNew: (next: FeeDeal, id: string) => void }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [from, setFrom] = useState<"new" | "track">("new");
   const open = (step: "new" | "track") => (at: HTMLElement) => {
@@ -30,7 +30,7 @@ export function useTemplatePicker({ deal, data, today, onTrack, onNew }: { deal:
   };
   // what each price list leaves out of a deal of this kind and holding, for the picker; a track's the new deal says
   const left = useMemo(() => {
-    const m = new Map<string, LeftOut[]>();
+    const m = new Map<string, readonly LeftOut[]>();
     if (!anchor) return m;
     const probe: FeeDeal = newDeal(deal.kind);
     for (const o of options) if (o.source === "house") m.set(o.id, templateOf(probe, o.id, data, today)?.left ?? []);

@@ -15,7 +15,7 @@ const w = kitCopy.tariffDate;
  * `checked` false leaves out the day the site checked, where the line already shows when the list was collected.
  * `titled` is for a line under a heading that already names the price list ("תעריפון {provider}"): the word is not said twice.
  */
-export function TariffDate({ dated, checked = true, titled = false, date }: { dated: TariffDated; checked?: boolean; titled?: boolean; date?: (lead: string, iso: string) => ReactNode }) {
+export function TariffDate({ dated, checked = true, titled = false, date }: { readonly dated: TariffDated; readonly checked?: boolean; readonly titled?: boolean; readonly date?: (lead: string, iso: string) => ReactNode }) {
   // a document that prints only a month ("2025-11") is said in words, and a maqaf lead writes its letter on it: "תעריפון מנובמבר 2025"
   const at = date ?? ((lead: string, iso: string) => <When iso={iso} lead={lead} />);
   const tail = (iso: string) =>

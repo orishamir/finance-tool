@@ -39,8 +39,8 @@ export function surtax(
   otherIncome: number,
   real: number,
   otherCapitalIncome: number,
-  base: { rate: number; threshold: number },
-  capital: { rate: number; threshold: number },
+  base: { readonly rate: number; readonly threshold: number },
+  capital: { readonly rate: number; readonly threshold: number },
 ) {
   const r = Math.max(0, real);
   const general =

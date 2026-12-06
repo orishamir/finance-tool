@@ -18,29 +18,29 @@ import { assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@fin
 /** A group or joining offer as it stood in the house's record when the account was started (docs/data-schema.md 3.6): kept whole, so a later change of the record moves nothing in the row. */
 export interface GroupCopy {
   /** The entry's name, for display. */
-  name: string;
-  kind: GroupEntry["kind"];
+  readonly name: string;
+  readonly kind: GroupEntry["kind"];
   /** The date of the record it was copied from. */
-  snapshot: string;
+  readonly snapshot: string;
   /** Every price of the entry, with its words and source; the ones with a `value` are the ones the row prices. */
-  prices: GroupPrice[];
+  readonly prices: readonly GroupPrice[];
   /**
    * The fees whose price the person chose to use although its words do not name fund units (the panel's "use this price"). An adopted price is
    * read like one that names funds: it keeps its own end (`for_months`) and the person's stay in the group. Absent: none.
    */
-  adopted?: GroupFee[];
+  readonly adopted?: readonly GroupFee[];
   /** F-102: the group's own current-account price where its annex prints one (the record's `current_account` of the entry): exempt for
    *  `exemptMonths` from joining, with where the annex prints it. Read only where the bank's row counts its current account. A copy saved
    *  before it existed has none; one saved before its source was kept has no `source`. */
-  currentAccount?: { exemptMonths: number; source?: { url: string; title: string; page?: number } };
+  readonly currentAccount?: { readonly exemptMonths: number; readonly source?: { readonly url: string; readonly title: string; readonly page?: number } };
 }
 
 /** The house an account is built on, by its provider id (so a newer price list is followed), and the group it started from, if any. */
 export interface BrokerBase {
-  houseId: string;
+  readonly houseId: string;
   /** For display when the house is no longer on the site. */
-  houseName: string;
-  group: GroupCopy | null;
+  readonly houseName: string;
+  readonly group: GroupCopy | null;
 }
 
 export type GroupFee = GroupPrice["fee"];
@@ -49,27 +49,27 @@ export type GroupFee = GroupPrice["fee"];
 
 export interface StartingPoint {
   /** `list`, or `group:<n>` for the n-th entry of the record's groups. */
-  key: string;
-  kind: "list" | GroupEntry["kind"];
-  nameHe: string;
+  readonly key: string;
+  readonly kind: "list" | GroupEntry["kind"];
+  readonly nameHe: string;
   /** Null for the price list. */
-  group: GroupCopy | null;
+  readonly group: GroupCopy | null;
   /** How many of the entry's prices state numbers (the ones the row prices), and how many are words only. */
-  priced: number;
-  wordsOnly: number;
+  readonly priced: number;
+  readonly wordsOnly: number;
   /** The months the entry's prices hold from joining, each once, where the record prints them (Leumi's opening offer: 12). A price that prints none holds for as long as the person stays; the "until when" field starts empty. */
-  endsMonths: number[];
+  readonly endsMonths: readonly number[];
 }
 
 /** The distinct `for_months` of a group's prices, in order: the ends the record prints. A price that states none has no end of its own. */
-export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): number[] {
+export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): readonly number[] {
   return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].sort((a, b) => a - b);
 }
 
 export const copyOfGroup = (s: Pick<FeesSnapshot, "snapshot">, e: GroupEntry): GroupCopy => ({ name: e.name_he, kind: e.kind, snapshot: s.snapshot, prices: e.prices.map((p) => structuredClone(p)), ...(e.current_account ? { currentAccount: { exemptMonths: e.current_account.for_months, source: { url: e.current_account.source.url, title: e.current_account.source.title, ...(e.current_account.source.page !== undefined ? { page: e.current_account.source.page } : {}) } } } : {}) });
 
 /** The price list first, then each group or offer of the house's latest record that states at least one price in numbers, in the record's order. */
-export function startingPointsOf(s: FeesSnapshot): StartingPoint[] {
+export function startingPointsOf(s: FeesSnapshot): readonly StartingPoint[] {
   const out: StartingPoint[] = [{ key: "list", kind: "list", nameHe: "", group: null, priced: 0, wordsOnly: 0, endsMonths: [] }];
   const groups = s.groups;
   if (groups?.state !== "prices") return out;
@@ -81,12 +81,12 @@ export function startingPointsOf(s: FeesSnapshot): StartingPoint[] {
   return out;
 }
 
-export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { provider: Pick<FeesSnapshot["provider"], "name_he"> }, point: Pick<StartingPoint, "group">): BrokerBase => ({ houseId: s.id, houseName: s.provider.name_he, group: point.group });
+export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { readonly provider: Pick<FeesSnapshot["provider"], "name_he"> }, point: Pick<StartingPoint, "group">): BrokerBase => ({ houseId: s.id, houseName: s.provider.name_he, group: point.group });
 
 // ---------------------------------------------------------------- a group's figures, as sourced values
 
 /** The lines of a group's prices that state numbers, by fee. */
-export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> {
+export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> {
   const out: Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> = {};
   for (const price of g?.prices ?? []) if (price.value) out[price.fee] = { price, value: price.value };
   return out;
@@ -97,7 +97,7 @@ export type FigurePart = "rate" | "discount" | "floor" | "flat" | "flat_up_to" |
 /** One number of a group price as a sourced value: the group's own document is its source, a company's figure (institution strength)
  * shown only beside that house, so its own (D31: plain sourced, no caution). */
 /** A cited place's page and the words its web page opens at, when the record has them (`sourceHref` reads both). */
-const placeOf = (s: { page?: number | undefined; fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
+const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
 
 export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, part: FigurePart): SiteValue | null {
   const v = price.value;
@@ -136,7 +136,7 @@ export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, 
   };
 }
 
-const PARTS: FigurePart[] = ["rate", "discount", "floor", "flat", "flat_up_to", "per_share", "min", "max", "exempt", "for_months"];
+const PARTS: readonly FigurePart[] = ["rate", "discount", "floor", "flat", "flat_up_to", "per_share", "min", "max", "exempt", "for_months"];
 /** Every number of the group's priced lines the run reads (those whose words name fund units) as a sourced value, for a computed figure's list of inputs (D7). */
 export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteValue> {
   const g = b.base?.group;
@@ -152,7 +152,7 @@ export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteV
 // ---------------------------------------------------------------- the layers
 
 const MONTHS = { month: 1, quarter: 3, year: 12 } as const;
-const without = <T extends object, K extends keyof T>(o: T, ...keys: K[]): Omit<T, K> => {
+const without = <T extends object, K extends keyof T>(o: T, ...keys: readonly K[]): Omit<T, K> => {
   const copy = { ...o };
   for (const k of keys) delete copy[k];
   return copy;
@@ -179,7 +179,7 @@ function inShekels(amount: number, currency: GroupPriceValue["currency"], run: L
  * stays in it and is charged at its rate at each trade; a sum in shekels stays in shekels; a sum in another currency is shekels at the run's rate
  * for it. The line's own sums keep theirs (`Commission.sumIn`), so a line may hold sums in two currencies, each read at its own rate.
  */
-function taking(currency: GroupPriceValue["currency"], run: LayeredRun): { in: "nis" | "instrument"; sum: (amount: number) => number } {
+function taking(currency: GroupPriceValue["currency"], run: LayeredRun): { readonly in: "nis" | "instrument"; readonly sum: (amount: number) => number } {
   if (run.currency && (currency ?? "ILS") === run.currency.code) return { in: "instrument", sum: (a) => a };
   return { in: "nis", sum: (a) => inShekels(a, currency, run) };
 }
@@ -244,11 +244,11 @@ export function groupCustody(c: Custody | undefined, v: GroupPriceValue, run: La
 /** One price of the group the run applies: the fee it is for, its numbers, which side it covers and the month it ends (Infinity: it does not). */
 interface Part {
   /** `account`: the group's own current-account price (F-102), exempt. */
-  fee: "trade" | "custody" | "account";
-  value: GroupPriceValue;
+  readonly fee: "trade" | "custody" | "account";
+  readonly value: GroupPriceValue;
   /** `buy` or `sell` where the words name only that side. */
-  side: GroupPriceValue["side"];
-  end: number;
+  readonly side: GroupPriceValue["side"];
+  readonly end: number;
 }
 
 /**
@@ -257,7 +257,7 @@ interface Part {
  * words beside the list price, with a way to use one. A house whose price list has no line for the kind of holding has none for a group's price
  * to replace. Each price ends at its own `for_months`, and the person's stay in the group (`stayMonths`) ends them all no later.
  */
-export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff, run: LayeredRun, stayMonths: number | null): Part[] {
+export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff, run: LayeredRun, stayMonths: number | null): readonly Part[] {
   const values = groupValues(g);
   const side = run.instrumentClass === "foreign_securities" ? "abroad" : "israel";
   const out: Part[] = [];
@@ -278,21 +278,20 @@ export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff,
 
 /** The tariff with the group's prices on the lines they name; a fee the group says nothing about stays the list's. */
 export function applyParts(list: SecuritiesTariff, parts: readonly Part[], run: LayeredRun): SecuritiesTariff {
-  const out: SecuritiesTariff = { ...list };
-  for (const part of parts) {
-    if (part.fee === "account") out.currentAccount = 0;
-    else if (part.fee === "trade") {
-      // a price that names a purchase alone or a sale alone leaves the other side the list's price
-      if (part.side !== "sell") out.buy = groupTrade(list.buy, part.value, run);
-      if (part.side !== "buy") out.sell = groupTrade(list.sell, part.value, run);
-      // the list's standing-order line stays; a monthly purchase pays the lower of it and the group's regular price
-      if (part.side !== "sell" && list.buyStanding) out.cheaperOfStandingTrade = true;
-    } else {
-      const c = groupCustody(list.custody, part.value, run);
-      if (c) out.custody = c;
-    }
-  }
-  return out;
+  return parts.reduce<SecuritiesTariff>((out, part) => {
+    if (part.fee === "account") return { ...out, currentAccount: 0 };
+    if (part.fee === "trade")
+      return {
+        ...out,
+        // a price that names a purchase alone or a sale alone leaves the other side the list's price
+        ...(part.side !== "sell" ? { buy: groupTrade(list.buy, part.value, run) } : {}),
+        ...(part.side !== "buy" ? { sell: groupTrade(list.sell, part.value, run) } : {}),
+        // the list's standing-order line stays; a monthly purchase pays the lower of it and the group's regular price
+        ...(part.side !== "sell" && list.buyStanding ? { cheaperOfStandingTrade: true } : {}),
+      };
+    const c = groupCustody(list.custody, part.value, run);
+    return c ? { ...out, custody: c } : out;
+  }, { ...list });
 }
 
 // ---------------------------------------------------------------- the person's own values
@@ -307,75 +306,72 @@ type Own = Pick<CustomBroker, "tradePct" | "tradeMin" | "custodyPct" | "custodyM
  * pays the lower of the two.
  */
 export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTariff = base): SecuritiesTariff {
-  const out: SecuritiesTariff = { ...base };
   const pct = percentValue(own.tradePct);
   const min = numberOf(own.tradeMin);
-  if (pct !== null || min !== null) {
-    const line = (c: Commission | undefined): Commission => {
-      let next: Commission = { ...(c ?? { rate: 0 }) };
-      if (pct !== null) {
-        // a rate of one's own replaces a flat price, and the minimum that came with it
-        const flat = !!next.flatUpTo;
-        next = { ...without(next, ...RATE_SHAPE), rate: fractionOf(pct) };
-        if (flat && min === null) delete next.min;
-      }
-      // a minimum typed in shekels stays in shekels beside the line's other sums, each in its own currency (`Commission.sumIn`)
-      if (min !== null) next = withSumsIn({ ...next, min }, "nis", "min");
-      return next;
-    };
-    out.buy = line(base.buy);
-    out.sell = line(base.sell);
-    if (base.buyStanding) out.cheaperOfStandingTrade = true;
-  }
+  const line = (c: Commission | undefined): Commission => {
+    const was: Commission = { ...(c ?? { rate: 0 }) };
+    // a rate of one's own replaces a flat price, and the minimum that came with it
+    const rated: Commission = pct === null ? was : { ...without(was, ...RATE_SHAPE), rate: fractionOf(pct) };
+    const next: Commission = pct !== null && was.flatUpTo !== undefined && min === null ? without(rated, "min") : rated;
+    // a minimum typed in shekels stays in shekels beside the line's other sums, each in its own currency (`Commission.sumIn`)
+    return min !== null ? withSumsIn({ ...next, min }, "nis", "min") : next;
+  };
+  const trade: Partial<SecuritiesTariff> = pct !== null || min !== null ? { buy: line(base.buy), sell: line(base.sell), ...(base.buyStanding ? { cheaperOfStandingTrade: true } : {}) } : {};
   const cPct = percentValue(own.custodyPct);
   const cMin = numberOf(own.custodyMin);
-  if (cPct !== null || cMin !== null) {
+  const custody = (): Custody => {
     const every = base.custody?.everyMonths ?? list.custody?.everyMonths ?? 1;
     // the list's bound is printed for the list's period; per month it is the same in every period (F-14)
     const fromList = (b: number | undefined) => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
     const keptMin = base.custody?.min ?? fromList(list.custody?.min);
     const keptMax = base.custody?.max ?? fromList(list.custody?.max);
-    const next: Custody = { rate: base.custody?.rate ?? 0, everyMonths: every, ...(keptMin !== undefined ? { min: keptMin } : {}), ...(keptMax !== undefined ? { max: keptMax } : {}) };
     // typed as a percent a year and shekels a month: a period of `every` months is `every / 12` of the year and `every` months (F-14)
-    if (cPct !== null) next.rate = yearlyOver(perYear(fractionOf(cPct)), every);
-    if (cMin !== null) next.min = cMin * every;
-    out.custody = next;
-  }
+    const ownMin = cMin !== null ? cMin * every : undefined;
+    return {
+      rate: cPct !== null ? yearlyOver(perYear(fractionOf(cPct)), every) : (base.custody?.rate ?? 0),
+      everyMonths: every,
+      ...(keptMin !== undefined ? { min: ownMin ?? keptMin } : {}),
+      ...(keptMax !== undefined ? { max: keptMax } : {}),
+      ...(keptMin === undefined && ownMin !== undefined ? { min: ownMin } : {}),
+    };
+  };
   const fx = percentValue(own.fxPct);
-  if (fx !== null) {
+  const monthly = numberOf(own.monthlyFee);
+  return {
+    ...base,
+    ...trade,
+    ...(cPct !== null || cMin !== null ? { custody: custody() } : {}),
     // a rate of one's own replaces the conversion's rate and a price per unit of currency, and keeps its bounds and its steps by size (a flat
     // price for a small conversion among them): the typed rate prices what the steps leave to the line, so it never makes a small conversion
     // dearer than the list (F-13)
-    out.fx = base.fx === undefined ? fractionOf(fx) : conversionWithRate(base.fx, fractionOf(fx));
-    if (base.fxStanding !== undefined) out.cheaperOfStandingFx = true;
+    ...(fx !== null ? { fx: base.fx === undefined ? fractionOf(fx) : conversionWithRate(base.fx, fractionOf(fx)) } : {}),
+    ...(fx !== null && base.fxStanding !== undefined ? { cheaperOfStandingFx: true } : {}),
     // F-101 (1): the typed rate is laid over each side's own line, so a sale the list prices on a line of its own (F-13) keeps that line's
     // bounds and steps (Interactive Brokers' spot order, its USD 2 minimum) at the typed rate
-    if (base.fxSale) out.fxSale = { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fractionOf(fx)) };
-  }
-  const monthly = numberOf(own.monthlyFee);
-  if (monthly !== null) out.monthlyFee = monthly;
-  return out;
+    ...(fx !== null && base.fxSale ? { fxSale: { ...base.fxSale, fx: conversionWithRate(base.fxSale.fx, fractionOf(fx)) } } : {}),
+    ...(monthly !== null ? { monthlyFee: monthly } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- the sequence of tariffs
 
 /** The lines the entered tariff names: everything the layers built (the provider's own `currency` stays the run's). */
 function enteredOf(t: SecuritiesTariff): Omit<EnteredTariff, "until"> {
-  const out: Omit<EnteredTariff, "until"> = {};
-  if (t.buy) out.buy = t.buy;
-  if (t.buyStanding) out.buyStanding = t.buyStanding;
-  if (t.sell) out.sell = t.sell;
-  if (t.redeem) out.redeem = t.redeem;
-  if (t.custody) out.custody = t.custody;
-  if (t.fx !== undefined) out.fx = t.fx;
-  if (t.fxStanding !== undefined) out.fxStanding = t.fxStanding;
-  if (t.fxSpread !== undefined) out.fxSpread = t.fxSpread;
-  if (t.fxSale !== undefined) out.fxSale = t.fxSale;
-  if (t.monthlyFee !== undefined) out.monthlyFee = t.monthlyFee;
-  if (t.currentAccount !== undefined) out.currentAccount = t.currentAccount;
-  if (t.cheaperOfStandingTrade) out.cheaperOfStandingTrade = true;
-  if (t.cheaperOfStandingFx) out.cheaperOfStandingFx = true;
-  return out;
+  return {
+    ...(t.buy ? { buy: t.buy } : {}),
+    ...(t.buyStanding ? { buyStanding: t.buyStanding } : {}),
+    ...(t.sell ? { sell: t.sell } : {}),
+    ...(t.redeem ? { redeem: t.redeem } : {}),
+    ...(t.custody ? { custody: t.custody } : {}),
+    ...(t.fx !== undefined ? { fx: t.fx } : {}),
+    ...(t.fxStanding !== undefined ? { fxStanding: t.fxStanding } : {}),
+    ...(t.fxSpread !== undefined ? { fxSpread: t.fxSpread } : {}),
+    ...(t.fxSale !== undefined ? { fxSale: t.fxSale } : {}),
+    ...(t.monthlyFee !== undefined ? { monthlyFee: t.monthlyFee } : {}),
+    ...(t.currentAccount !== undefined ? { currentAccount: t.currentAccount } : {}),
+    ...(t.cheaperOfStandingTrade ? { cheaperOfStandingTrade: true } : {}),
+    ...(t.cheaperOfStandingFx ? { cheaperOfStandingFx: true } : {}),
+  };
 }
 
 export const untilMonthsOf = (b: Pick<CustomBroker, "untilYears">): number | null => (b.untilYears === null || b.untilYears === undefined ? null : Math.max(0, Math.round(b.untilYears * 12)));

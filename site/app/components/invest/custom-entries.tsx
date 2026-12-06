@@ -46,20 +46,20 @@ type PanelData = IndexFormData & Pick<IndicesBundle, "funds" | "rules" | "today"
 /** Holds what is being edited and the one panel; the rows and buttons below it reach it through the context. */
 export function CustomEntriesHost({ index, funds, customs, data, writable, onSaveFund, onSaveIndex, onRemoveFund, world, children }: {
   /** What a fund's preview prices on; null while the page has no comparison. */
-  world: PanelWorld | null;
-  index: IndexRef | null;
+  readonly world: PanelWorld | null;
+  readonly index: IndexRef | null;
   /** Every fund the person saved, those that lack an answer among them (`IncompleteFund`). */
-  funds: readonly SavedFund[];
+  readonly funds: readonly SavedFund[];
   /** The indices the person added, for the index form's check that a name is not taken. */
-  customs: readonly CustomIndex[];
+  readonly customs: readonly CustomIndex[];
   /** What the index form reads: the known indices a name may be, and the rules its preview reads the tax rates from; null before the data arrives. */
-  data: PanelData | null;
-  writable: boolean;
-  onSaveFund: (f: CustomFund) => void;
+  readonly data: PanelData | null;
+  readonly writable: boolean;
+  readonly onSaveFund: (f: CustomFund) => void;
   /** An index the person added, as its form saves it. */
-  onSaveIndex: (i: CustomIndex) => void;
-  onRemoveFund: (id: string) => void;
-  children: ReactNode;
+  readonly onSaveIndex: (i: CustomIndex) => void;
+  readonly onRemoveFund: (id: string) => void;
+  readonly children: ReactNode;
 }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   // the index's form, over the fund's panel where it was opened from there, which it returns to
@@ -155,7 +155,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
  * The button that adds a fund: the kit's `add` under a list, or with `primary` the one thing a page with no fund asks for (a custom index).
  * Outside the host (a test of a list alone) it is not drawn.
  */
-export function AddEntryButton({ primary = false, none }: { primary?: boolean; /** No fund stands in the lists above it: a fund, not "another". */ none: boolean }) {
+export function AddEntryButton({ primary = false, none }: { readonly primary?: boolean; /** No fund stands in the lists above it: a fund, not "another". */ readonly none: boolean }) {
   const e = useEditors();
   if (!e) return null;
   const word = none ? c.addFirstFund : c.addFund;
@@ -182,7 +182,7 @@ export function AddEntryButton({ primary = false, none }: { primary?: boolean; /
 }
 
 /** The lists of funds that wait, in the order they are drawn, each with its lead. */
-const WAITS: readonly { kind: FundWait["kind"]; lead: string }[] = [
+const WAITS: readonly { readonly kind: FundWait["kind"]; readonly lead: string }[] = [
   { kind: "incomplete", lead: c.incomplete.lead },
   { kind: "index-changed", lead: c.indexChanged.lead },
 ];
@@ -192,7 +192,7 @@ const WAITS: readonly { kind: FundWait["kind"]; lead: string }[] = [
  * entered ink it says the fund is the person's own; what was typed is in the panel and in the sheets of the figures it prices. Outside the
  * host (a test of a list alone) it is not drawn.
  */
-export function FundEditMark({ id }: { id: string }) {
+export function FundEditMark({ id }: { readonly id: string }) {
   const e = useEditors();
   if (!e) return null;
   return (
@@ -250,13 +250,13 @@ function draftRecord(d: FundDraft, index: IndexRef, today: string): FundRecord |
  * itself, under the checklist. The tax inside the fund is left out, since its checklist item says it (`needsOf`); a hedge not chosen yet
  * says nothing of the currency.
  */
-function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf, rules: ScopedRules): LabelReason[] {
+function readLabels(d: FundDraft, rec: FundRecord | null, seen: IndexRef, rate: RateOf, rules: ScopedRules): readonly LabelReason[] {
   if (!rec) return [];
   const read = fundLabels(rec, seen, optionOfFund(rec, seen.exposure ?? undefined), rate, rules).filter((l) => !Object.hasOwn(DIVIDEND_TAX_COUNTS, l.id));
   return (d.hedged === null ? read.filter((l) => !HEDGE_LABELS.has(l.id)) : read).map((l) => ({ label: l, reason: reasonOf(l) }));
 }
 const HEDGE_LABELS: ReadonlySet<Label["id"]> = new Set<RuleLabelId>(["currency", "currency-many", "currency-foreign", "currency-bought", "tax-currency"]);
-type LabelReason = { label: Label; reason: string | null };
+type LabelReason = { readonly label: Label; readonly reason: string | null };
 
 /**
  * Which answer gave a typed fund a label, in the words of the panel's question (copy `labelBecause`), for every label but the tax inside the
@@ -293,7 +293,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
  * the person added, its years against the index's, which hold the tax inside it (F-133 (c)); where the index holds no years yet, they are
  * to fill in its form first.
  */
-function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules, today: string): Need[] {
+function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules, today: string): readonly Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
   const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
@@ -364,14 +364,14 @@ function gapNeed(rec: FundRecord | null, gaps: readonly string[], dearer: boolea
  * A foreign fund's yearly fee's "?": where the figure is printed, and, for a country that charges the fund itself a tax that figure already
  * holds, a sentence saying so, with the tax's rule among the mark's rules (F-20, `taxesInFeeAt`).
  */
-function feeWhere(country: CountryAnswer | null): { where: { about: string; text: string }; rules: readonly string[] } {
+function feeWhere(country: CountryAnswer | null): { readonly where: { readonly about: string; readonly text: string }; readonly rules: readonly string[] } {
   const taxes = country ? taxesInFeeAt(country) : [];
   const said = taxes.map((t) => { const w = c.feeHolds[t.tax]; return `${w.before} ${w.stated}${w.after}`; });
   return { where: { about: c.where.yearly.about, text: [c.where.yearly.text, ...said].join(" ") }, rules: taxes.map((t) => t.rule) };
 }
 
 /** The checklist with each note that states a rule opening that rule and its source (`Ruled`), as the fund's label for it does. */
-export const withRuledNotes = (needs: readonly Need[]): Need[] => needs.map((x) => (x.rules && x.note ? { ...x, note: <Ruled id={x.rules}>{x.note}</Ruled> } : x));
+export const withRuledNotes = (needs: readonly Need[]): readonly Need[] => needs.map((x) => (x.rules && x.note ? { ...x, note: <Ruled id={x.rules}>{x.note}</Ruled> } : x));
 
 /**
  * The question of the form each checklist item is given in, by the end of its id (`Question`'s, or the fees' box): the tax inside the fund
@@ -420,7 +420,7 @@ function goToFirstMissing(form: HTMLElement | null): boolean {
 }
 
 /** What a held save asks of a question, under it, naming the question (`goToFirstMissing`). */
-function MissingLine({ text, question }: { text: string; question: string }): ReactElement {
+function MissingLine({ text, question }: { readonly text: string; readonly question: string }): ReactElement {
   return (
     <p className="text-xs text-destructive" data-missing={question}>
       {text}
@@ -429,7 +429,7 @@ function MissingLine({ text, question }: { text: string; question: string }): Re
 }
 
 /** The checklist with the way to its question on each item not done that the form asks, by the panel's id (`ids`). */
-export function withQuestionWay(needs: readonly Need[], ids: string): Need[] {
+export function withQuestionWay(needs: readonly Need[], ids: string): readonly Need[] {
   return needs.map((x) => {
     const q = QUESTION_OF[x.id];
     return q && x.state !== "done" && x.state !== "fill" ? { ...x, go: () => goToQuestion(`${ids}-${q}`) } : x;
@@ -437,7 +437,7 @@ export function withQuestionWay(needs: readonly Need[], ids: string): Need[] {
 }
 
 /** The checklist with the way to the index's form on each item to fill, which is filled there. */
-function withIndexWay(needs: readonly Need[], onEditIndex: () => void): Need[] {
+function withIndexWay(needs: readonly Need[], onEditIndex: () => void): readonly Need[] {
   return needs.map((x) => (x.state === "fill" ? { ...x, action: <Button variant="quiet" size="sm" onClick={onEditIndex}>{c.needs.fillIndex}</Button> } : x));
 }
 
@@ -448,17 +448,17 @@ const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range
  * A checklist item, with the words the status names it by where a price leaves it out (`without`), in a phone's bar where it is to fill
  * (`short`), and the rules its note states (`rules`).
  */
-type Need = NeedItem & { without?: string; short?: string; rules?: readonly string[] };
+type Need = NeedItem & { readonly without?: string; readonly short?: string; readonly rules?: readonly string[] };
 
 /** What a price without the items left out, or still to fill, leaves out, in the checklist's order, for the status's words. */
-const withoutOf = (needs: readonly Need[]): string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
+const withoutOf = (needs: readonly Need[]): readonly string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
  * would save: the checklist, the labels under it and where the calculation stands; `data` gives the rule files' rates the tax inside the
  * fund rests on (F-107).
  */
-export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, data: PanelData): { labels: LabelReason[]; needs: Need[]; status: PanelStatus; without: string[] } {
+export function panelStateOf(draft: FundDraft, index: IndexRef, today: string, data: PanelData): { readonly labels: readonly LabelReason[]; readonly needs: readonly Need[]; readonly status: PanelStatus; readonly without: readonly string[] } {
   const seen = seenBy(draft, index);
   const rec = draftRecord(draft, index, today);
   const rate = rulesRate(data);
@@ -477,7 +477,7 @@ const statusOf = (d: FundDraft, index: IndexRef, today: string, needs: readonly 
   blockOf(d, measureOn(index), today) ? "blocked" : !placed(d, index, today) ? "required" : needs.some((x) => x.state === "missing") ? "missing" : withoutOf(needs).length > 0 ? "left-out" : "complete";
 
 /** The status in words, in full beside the checklist and short in a phone's bar: what a price leaves out, by name. */
-export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { full: string; short: string } {
+export function statusWords(status: PanelStatus, without: readonly string[], needs: readonly Need[]): { readonly full: string; readonly short: string } {
   switch (status) {
     case "blocked":
       return { full: c.status.blocked, short: c.statusShort.blocked };
@@ -507,11 +507,11 @@ const PREVIEW_PENCIL = (
  * `chosen`: the fund is that pair, its word in its figure's place; `no-price`: why the account gives it none; `none`: the page will draw no
  * row for it, with the page's words for why where it says them. `sub`: the words beside its name (`fundSubOf`).
  */
-type PreviewRow = { name: string; typed: boolean } & (
-  | { kind: "priced"; sub: string; figure: ReactNode }
-  | { kind: "chosen"; sub: string; chosen: boolean }
-  | { kind: "no-price"; sub: string; why: ReactNode }
-  | { kind: "none"; why: string | null }
+type PreviewRow = { readonly name: string; readonly typed: boolean } & (
+  | { readonly kind: "priced"; readonly sub: string; readonly figure: ReactNode }
+  | { readonly kind: "chosen"; readonly sub: string; readonly chosen: boolean }
+  | { readonly kind: "no-price"; readonly sub: string; readonly why: ReactNode }
+  | { readonly kind: "none"; readonly why: string | null }
 );
 
 /** Whether the answers the record needs are given (`fundOfAnswers`), and on any index but an Israeli one the hedge. */
@@ -531,7 +531,7 @@ function unpricedRow(d: FundDraft, index: IndexRef, world: PanelWorld | null, to
 }
 
 /** What the preview asks the page's worker (`useFundWayRun`), with the draft and the page's world it is asked on, which come back with the answer. */
-type PreviewAsked = Asked<"way"> & { draft: FundDraft; world: PanelWorld };
+type PreviewAsked = Asked<"way"> & { readonly draft: FundDraft; readonly world: PanelWorld };
 
 /**
  * The row the fund list will draw for the fund a draft would save, from the worker's answer and the request it answers, never another
@@ -590,13 +590,13 @@ function previewFigure(row: PreviewRow): ReactNode {
  * until the answer for the draft comes, the row of the last answer stays.
  */
 export const FundPreview = memo(function FundPreview({ draft, index, world, editing, today }: {
-  draft: FundDraft;
-  index: IndexRef;
-  world: PanelWorld | null;
+  readonly draft: FundDraft;
+  readonly index: IndexRef;
+  readonly world: PanelWorld | null;
   /** The saved fund the panel edits; null for a new one. */
-  editing: string | null;
+  readonly editing: string | null;
   /** The device's day, which the save stamps on what was typed (`parseFund`); the list dates its differences on the data's day, the world's. */
-  today: string;
+  readonly today: string;
 }) {
   const fund = useMemo(() => (placed(draft, index, today) ? draftFund(draft, index, today) : null), [draft, index, today]);
   const asked = useMemo((): PreviewAsked | null => {
@@ -629,12 +629,12 @@ export const FundPreview = memo(function FundPreview({ draft, index, world, edit
 });
 
 /** The typed-fund panel: its questions, checklist and labels beside each other. One-off: the only form that types a fund, built from kit pieces. */
-function FundPanel({ headId, indexEditId, data, index, fund, start, others, saved, customs, writable, onSave, onCancel, onRemove, onEditIndex }: { headId: string; indexEditId: string; data: PanelData; index: IndexRef; fund: SavedFund | null; start: Editing["start"]; others: readonly SavedFund[]; /** Every fund saved, on any index, and the indices the person added: a paste's findings name a fund saved with the same ISIN, and its index. */ saved: readonly SavedFund[]; customs: readonly CustomIndex[]; writable: boolean; onSave: (f: CustomFund, again: { buyAt: BuyAt; country: CountryAnswer } | null) => void; onCancel: () => void; onRemove: (id: string) => void; onEditIndex: () => void }) {
+function FundPanel({ headId, indexEditId, data, index, fund, start, others, saved, customs, writable, onSave, onCancel, onRemove, onEditIndex }: { readonly headId: string; readonly indexEditId: string; readonly data: PanelData; readonly index: IndexRef; readonly fund: SavedFund | null; readonly start: Editing["start"]; readonly others: readonly SavedFund[]; /** Every fund saved, on any index, and the indices the person added: a paste's findings name a fund saved with the same ISIN, and its index. */ readonly saved: readonly SavedFund[]; readonly customs: readonly CustomIndex[]; readonly writable: boolean; readonly onSave: (f: CustomFund, again: { readonly buyAt: BuyAt; readonly country: CountryAnswer } | null) => void; readonly onCancel: () => void; readonly onRemove: (id: string) => void; readonly onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, { start: start ?? { buyAt: null, country: index.israeli ? "IL" : null }, israeliIndex: index.israeli, years: yearsOn(index) }));
   const [errors, setErrors] = useState<readonly EntryError[]>([]);
   // the last held save, a new one each time, so the focus goes to what holds it once its messages are drawn
-  const [heldSave, setHeldSave] = useState<{ missing: readonly EntryError[] } | null>(null);
+  const [heldSave, setHeldSave] = useState<{ readonly missing: readonly EntryError[] } | null>(null);
   const form = useRef<HTMLDivElement>(null);
   const editors = useEditors();
   const world = editors?.world ?? null;
@@ -667,7 +667,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
     indexId: index.id,
     id: fund?.id ?? null,
     funds: saved,
-    indexNames: Object.fromEntries([...data.exposures.map((e) => [e.id, refOfExposure(e).name]), ...customs.map((x) => [x.id, x.name])]),
+    indexNames: Object.fromEntries([...data.exposures.map((e): readonly [string, string] => [e.id, refOfExposure(e).name]), ...customs.map((x): readonly [string, string] => [x.id, x.name])]),
     cutoff: yearGapCutoffOf(data.p12),
   };
   const findings = pasted === null ? [] : pasteFindings(draft, pasted, pasteCtx);
@@ -821,7 +821,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
  * At the top of a fund's panel on an index the person added: the index, its four years and the currency of their table, or, in the caution
  * role, that they are missing, since the person can give them, and the way to its form.
  */
-function IndexLine({ index, editId, onEdit }: { index: CustomIndex; editId: string; onEdit: () => void }): ReactElement {
+function IndexLine({ index, editId, onEdit }: { readonly index: CustomIndex; readonly editId: string; readonly onEdit: () => void }): ReactElement {
   const w = c.indexLine;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-card px-3 py-2 text-sm">
@@ -884,7 +884,7 @@ function gateAsks(g: SaveGate): boolean {
  * the person added, `first`, with the way to type the fund's number under it (`numberWay`) until the number shows. One-off: only this panel
  * reads a fund's page.
  */
-function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings, numberWay }: { n: number; first: boolean; pasted: Pasted | null; refused: boolean; text: string; onButton: () => void; onText: (text: string) => void; findings: ReactNode; numberWay: ReactNode }): ReactElement {
+function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings, numberWay }: { readonly n: number; readonly first: boolean; readonly pasted: Pasted | null; readonly refused: boolean; readonly text: string; readonly onButton: () => void; readonly onText: (text: string) => void; readonly findings: ReactNode; readonly numberWay: ReactNode }): ReactElement {
   const read = pastedRead(pasted);
   return (
     <Step n={n} done={read !== null && read > 0} title={asked(c.steps.paste, c.pasteWhere)}>
@@ -916,7 +916,7 @@ function pastedRead(p: Pasted | null): number | null {
 }
 
 /** Under the paste step on an index the person added: a fund with no page on justETF is typed by its number, whose field this opens. */
-function NumberWay({ onOpen }: { onOpen: () => void }): ReactElement {
+function NumberWay({ onOpen }: { readonly onOpen: () => void }): ReactElement {
   return (
     <p className="text-sm text-muted-foreground">
       {c.numberWay.lead}{" "}
@@ -931,7 +931,7 @@ function NumberWay({ onOpen }: { onOpen: () => void }): ReactElement {
  * What a paste found (`PasteFinding`), in the order found, each in the page's words: a stop or a doubt in a callout of its tone, a match or
  * a fact in a quiet line; then, while a save waits for it (`asking`), the question whose yes saves. One-off: only a paste finds these.
  */
-function PasteFindings({ findings, onOpen, asking, confirmId, onConfirm }: { findings: readonly PasteFinding[]; /** Opens a saved fund's panel. */ onOpen: (id: string) => void; asking: boolean; confirmId: string; onConfirm: () => void }): ReactElement | null {
+function PasteFindings({ findings, onOpen, asking, confirmId, onConfirm }: { readonly findings: readonly PasteFinding[]; /** Opens a saved fund's panel. */ readonly onOpen: (id: string) => void; readonly asking: boolean; readonly confirmId: string; readonly onConfirm: () => void }): ReactElement | null {
   if (findings.length === 0) return null;
   const w = c.findings;
   return (
@@ -1008,14 +1008,14 @@ function findingView(f: PasteFinding, onOpen: (id: string) => void): ReactElemen
 // ---------------------------------------------------------------- the questions
 
 /** What a fund's number may name: the collected funds and their indices, and the panel's close, which the way to such a fund takes first. */
-type NumberSite = { funds: readonly FundRecord[]; exposures: IndicesBundle["exposures"]; leave: () => void };
+type NumberSite = { readonly funds: readonly FundRecord[]; readonly exposures: IndicesBundle["exposures"]; readonly leave: () => void };
 
 /**
  * Under the fund's number: what it says against the country chosen (`numberNoteOf`), an ISIN of another country with the tap that chooses
  * its, or a text that is no ISIN; and a collected fund it names, on any index, with the way to it there. One-off: only a typed fund's
  * number is read against the funds the site collected.
  */
-function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: FundDraft; asksCountry: boolean; onSwitch: (c: CountryAnswer) => void; site: NumberSite }) {
+function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { readonly draft: FundDraft; readonly asksCountry: boolean; readonly onSwitch: (c: CountryAnswer) => void; readonly site: NumberSite }) {
   const note = numberNoteOf(draft, asks);
   const found = collectedOf(draft.number, site.funds);
   const foundIndex = found ? site.exposures.find((e) => e.id === found.exposure_id) : undefined;
@@ -1058,10 +1058,10 @@ function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { draft: Fund
 type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
 
 /** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
-const whereMark = (where: { about: string; text: string }, rules?: readonly string[]) => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
-const asked = (words: string, where: { about: string; text: string }, rules?: readonly string[]) => <HeldMark words={words} mark={whereMark(where, rules)} />;
+const whereMark = (where: { readonly about: string; readonly text: string }, rules?: readonly string[]) => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
+const asked = (words: string, where: { readonly about: string; readonly text: string }, rules?: readonly string[]) => <HeldMark words={words} mark={whereMark(where, rules)} />;
 
-function Question({ id, text, aside, children, after }: { id: string; text: ReactNode; aside?: ReactNode; children: ReactNode; after?: ReactNode }) {
+function Question({ id, text, aside, children, after }: { readonly id: string; readonly text: ReactNode; readonly aside?: ReactNode; readonly children: ReactNode; readonly after?: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 min-w-0">
       <p id={id} className="text-sm font-medium">
@@ -1078,7 +1078,7 @@ function Question({ id, text, aside, children, after }: { id: string; text: Reac
  * Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is
  * for doubt). `pasted`: the years came from a justETF page, whose currency is fixed on the page and pasted again.
  */
-function BlockLine({ block, kind, pasted }: { block: FundBlock | null; kind: FundBlock["kind"]; pasted: boolean }): ReactElement | null {
+function BlockLine({ block, kind, pasted }: { readonly block: FundBlock | null; readonly kind: FundBlock["kind"]; readonly pasted: boolean }): ReactElement | null {
   if (block?.kind !== kind) return null;
   return <Callout tone="blocked">{blockText(block, pasted)}</Callout>;
 }
@@ -1107,11 +1107,11 @@ function blockText(block: FundBlock, pasted: boolean): string {
  * asked for (`number.shown`). On a collected index, how it follows the index and its gap; on an index the person added, its return in each
  * of the index's years. One-off: the questions are this form's own; each field is a kit field.
  */
-function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site, paste, number }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ ids: string; draft: FundDraft; set: SetDraft; setMany: (p: Partial<FundDraft>) => void; index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ block: FundBlock | null; errors: readonly EntryError[]; today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ site: NumberSite;
+function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site, paste, number }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ readonly ids: string; readonly draft: FundDraft; readonly set: SetDraft; readonly setMany: (p: Partial<FundDraft>) => void; readonly index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ readonly block: FundBlock | null; readonly errors: readonly EntryError[]; readonly today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ readonly priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ readonly site: NumberSite;
   /** The paste's step, none where it is not offered; whether it comes first (an index the person added); whether a page filled the form. */
-  paste: { readonly step: ReactNode; readonly first: boolean; readonly filled: boolean };
+  readonly paste: { readonly step: ReactNode; readonly first: boolean; readonly filled: boolean };
   /** Whether the number's field shows, and the id of its box, which the way to it focuses. */
-  number: { readonly shown: boolean; readonly id: string };
+  readonly number: { readonly shown: boolean; readonly id: string };
 }): ReactElement {
   const w = c.fields;
   const read = readFundNumber(draft.number);
@@ -1278,10 +1278,10 @@ const PER_YEAR_IDS = PER_YEAR.map(String);
  * prints them; a return may be below zero. Under them, where the years work out to no gap (`years-beyond`), and, once a save was held for
  * them, that each is needed. One-off: only this question types a fund's years against an index's, in kit number fields.
  */
-function YearsQuestion({ id, draft, set, index, block, errors, pasted }: { id: string; draft: FundDraft; set: SetDraft; index: IndexYears | null; block: FundBlock | null; errors: readonly EntryError[]; /** A justETF page filled the form. */ pasted: boolean }): ReactElement {
+function YearsQuestion({ id, draft, set, index, block, errors, pasted }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; readonly index: IndexYears | null; readonly block: FundBlock | null; readonly errors: readonly EntryError[]; /** A justETF page filled the form. */ readonly pasted: boolean }): ReactElement {
   const w = c.fields;
   const valueIn = (year: number) => draft.years.find((y) => y.year === year)?.fund ?? null;
-  const setYear = (row: { year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
+  const setYear = (row: { readonly year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
     <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /></>}>
       {index && (
@@ -1322,7 +1322,7 @@ function YearsQuestion({ id, draft, set, index, block, errors, pasted }: { id: s
  * (ETF-10), and a net version deducts at a rate its provider sets (ETF-53). One-off: a question only a typed fund asks, a kit
  * `ChoiceChips` with its own answers.
  */
-function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft; set: SetDraft }) {
+function IndexVersionQuestion({ id, draft, set }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft }) {
   return (
     <Question id={id} text={asked(c.ask.indexVersion, c.where.indexVersion, ["ETF-10", "ETF-53"])}>
       <ChoiceChips ids={INDEX_VERSIONS} labels={c.indexVersionNames} value={draft.indexVersion ?? UNSURE} onChange={(v) => set("indexVersion", v as IndexVersion)} ariaLabel={c.ask.indexVersion} look={{ [UNSURE]: "unsure" }} wrap />
@@ -1338,7 +1338,7 @@ function IndexVersionQuestion({ id, draft, set }: { id: string; draft: FundDraft
  * for them (`held`), since a row is typed one box at a time. One-off: the gap's three forms are this question's own, each built from kit
  * fields.
  */
-function GapQuestion({ id, draft, set, today, held }: { id: string; draft: FundDraft; set: SetDraft; today: string; held: boolean }) {
+function GapQuestion({ id, draft, set, today, held }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; readonly today: string; readonly held: boolean }) {
   const w = c.fields;
   const r = draft.gapReturns;
   const setReturn = (k: keyof FundDraft["gapReturns"], v: number | null) => set("gapReturns", { ...r, [k]: v });
@@ -1377,7 +1377,7 @@ function withKeys(keys: readonly number[], count: number): readonly number[] {
  * F-92 (a)'s years as the fund's own table prints them: a row each, the year and the fund's and its index's return that year. One-off:
  * only this question types a table of years, in kit number fields with the kit's `AddLine`.
  */
-function GapRows({ rows, onChange, today }: { rows: readonly DraftGapRow[]; onChange: (rows: readonly DraftGapRow[]) => void; today: string }) {
+function GapRows({ rows, onChange, today }: { readonly rows: readonly DraftGapRow[]; readonly onChange: (rows: readonly DraftGapRow[]) => void; readonly today: string }) {
   const w = c.fields;
   // the calendar years a fund's table can print, the latest first: from `GAP_ROW_FIRST_YEAR` to the one before this one
   const last = lastGapYear(today);

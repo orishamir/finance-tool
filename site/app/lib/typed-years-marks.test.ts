@@ -45,7 +45,7 @@ type IndexName = keyof typeof INDICES;
  * the fees, % a year: Ireland 0.35 − 0.12 = 0.23; Luxembourg 0.05 − 0.12 below zero, so 0; the United States, paying out, 0.50 − 0.12 =
  * 0.38; another country, keeping its income, 0.20 − 0.12 = 0.08.
  */
-const FUNDS: { id: string; country: CountryAnswer; lag: number; payout: "accumulating" | "distributing"; cost: number }[] = [
+const FUNDS: readonly { readonly id: string; readonly country: CountryAnswer; readonly lag: number; readonly payout: "accumulating" | "distributing"; readonly cost: number }[] = [
   { id: "ie", country: "IE", lag: 0.35, payout: "accumulating", cost: 0.23 },
   { id: "lu", country: "LU", lag: 0.05, payout: "accumulating", cost: 0 },
   { id: "us", country: "US", lag: 0.5, payout: "distributing", cost: 0.38 },
@@ -57,7 +57,7 @@ const atHundred = <D extends Parameters<typeof withCent>[0]>(d: D): D => {
   return unit ? { ...d, unitPrice: { value: unit === "agorot" ? 10000 : 100, unit } } : d;
 };
 const fundId = (index: IndexName, id: string) => `custom-fund-${INDICES[index].id}-${id}`;
-const fundsOn = (index: IndexName): CustomFund[] => {
+const fundsOn = (index: IndexName): readonly CustomFund[] => {
   const i = INDICES[index];
   return FUNDS.map((f) => {
     const d = atHundred({ ...draftOf(null, { buyAt: "us-usd", country: f.country }, false, i.years), name: `${index} ${f.id}`, number: "IE00B4K48X80", fixed: 0.12, payout: f.payout, yield: f.payout === "distributing" ? 1.5 : null, perYear: f.payout === "distributing" ? (4 as const) : null, hedged: false });
@@ -73,7 +73,7 @@ const viewAt = (index: IndexName, plan: keyof typeof PLANS): InvestView => {
   if (!v) views.set(key, (v = buildInvest({ bundle: DATA, index: refOfCustom(INDICES[index]), plan: PLANS[plan] })));
   return v;
 };
-const runsOf = (view: InvestView): { house: string; rec: FundRecord; way: WayPrice }[] =>
+const runsOf = (view: InvestView): readonly { readonly house: string; readonly rec: FundRecord; readonly way: WayPrice }[] =>
   allFunds(view).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, way]) => ("valueN" in way ? [{ house, rec: f.rec, way }] : [])));
 const twoEnds = (v: SiteValue) => (v.labels ?? []).some((l) => l.code === "cautious" && l.ends !== undefined);
 

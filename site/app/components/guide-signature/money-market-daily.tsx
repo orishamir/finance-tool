@@ -127,7 +127,7 @@ export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
  * of a daily fund (MF-34, MF-10, MF-74); the longest wait between fixed dates, whose figure opens MF-08 and whose words open a
  * renewable fund's rule (MF-35).
  */
-function WhenNote({ speed, interval }: { speed: Speed; interval: ReturnType<typeof fact> }) {
+function WhenNote({ speed, interval }: { readonly speed: Speed; readonly interval: ReturnType<typeof fact> }) {
   if (speed === "trading-day")
     return (
       <span className="text-sm text-muted-foreground">
@@ -145,7 +145,7 @@ function WhenNote({ speed, interval }: { speed: Speed; interval: ReturnType<type
 }
 
 /** A row's product, with the bank's name when its rate is one bank's own published figure (D30, D31): never a bank's rate as the product's. */
-function RowName({ row }: { row: LadderRow }) {
+function RowName({ row }: { readonly row: LadderRow }) {
   const name = copy.ladder.rows[row.id] ?? row.id;
   return row.rate.own ? (
     <>

@@ -110,7 +110,7 @@ export default function GuidePage() {
   return <ProductGuide data={data} />;
 }
 
-function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }> }) {
+function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly kind: "product" }> }) {
   const { record, heads, figures, today } = data;
   const content = productContent(record.id);
   const current = useCurrentSection(copy.sections.map((s) => s.id));
@@ -134,7 +134,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   const exit = record.lawful_exit;
   const exitCopy = blocks.exit as Record<string, string | { before: string; after: string }>;
   const lockUp = exit.kind === "after_years" || exit.kind === "at_age" || exit.kind === "at_child_age";
-  const exitRules = (...vs: (SiteValue | undefined)[]) => [...new Set(vs.flatMap((v) => v?.rule_ids ?? []))];
+  const exitRules = (...vs: readonly (SiteValue | undefined)[]) => [...new Set(vs.flatMap((v) => v?.rule_ids ?? []))];
   // the rules the record's sentence cites join the fact's own, so its detail is read in their cards
   const exitTextRules = exit.kind === "any_time" ? [] : data.exitTextRules.filter((id) => isGeneral(heads[id]));
   // a value with a figure: the figure opens the rules behind it; a value in words: the words state the fact's rules and those of the record's sentence
@@ -222,7 +222,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
   };
 
   // ---- what each company sets for itself (D30): the fee table says it for its own fees; the rest, with the general rules on the same property, sit under "who offers it" (D49)
-  const companyTerms = (): RuleRowItem[] =>
+  const companyTerms = (): readonly RuleRowItem[] =>
     Object.entries(record.company_terms ?? {})
       .filter(([dim, ids]) => ids.length > 0 && !content?.omitCompanyTerms?.includes(dim) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
       .map(([dim, ids]) => ({ id: dim, label: data.dimensionNames[dim] ?? feeCopy[Object.keys(feeDimension).find((b) => feeDimension[b] === dim) ?? ""]?.name ?? dim, value: <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> }));
@@ -379,7 +379,7 @@ function ProductGuide({ data }: { data: Extract<LoaderData, { kind: "product" }>
     </>
   );
   // a step's headline is the words that state the rules its record cites for it (D116)
-  const plainStep = (id: string, when: string, step: { formula: string; rule_ids: string[] }): TaxStep => ({
+  const plainStep = (id: string, when: string, step: { readonly formula: string; readonly rule_ids: readonly string[] }): TaxStep => ({
     id,
     when,
     headline: stepCopy(step.formula)?.headline ? stated(stepCopy(step.formula)!.headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),

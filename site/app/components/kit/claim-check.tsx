@@ -10,7 +10,7 @@ import { isPdfUrl, sourceHref } from "../../lib/sources";
 import { DocLink } from "./doc-link";
 import { Tag } from "./tag";
 
-function Side({ lead, words, href, title, when }: { lead: string; words?: string; href: string; title: string; when: string }) {
+function Side({ lead, words, href, title, when }: { readonly lead: string; readonly words?: string; readonly href: string; readonly title: string; readonly when: string }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
       <span className="text-xs text-muted-foreground">{lead}</span>
@@ -28,7 +28,7 @@ function Side({ lead, words, href, title, when }: { lead: string; words?: string
 }
 
 /** One claim: the fee and the verdict as a label, the advert's words, then the binding document's words (or that it does not say so). */
-export function ClaimCheck({ entry, className }: { entry: AdvertisingEntry; className?: string }) {
+export function ClaimCheck({ entry, className }: { readonly entry: AdvertisingEntry; readonly className?: string }) {
   const b = entry.binding_source;
   return (
     <article className={cx("flex flex-col gap-2 py-3 border-b border-border last:border-b-0", className)}>
@@ -51,7 +51,7 @@ export function ClaimCheck({ entry, className }: { entry: AdvertisingEntry; clas
 }
 
 /** A house's claims, one after another, ruled between. */
-export function ClaimList({ entries, className }: { entries: readonly AdvertisingEntry[]; className?: string }) {
+export function ClaimList({ entries, className }: { readonly entries: readonly AdvertisingEntry[]; readonly className?: string }) {
   return (
     <div className={cx("flex flex-col", className)}>
       {entries.map((e) => (

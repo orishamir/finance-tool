@@ -11,17 +11,17 @@ import { fmt } from "../../lib/format";
 import { LaneLabel, Marker, useWidth } from "./marker";
 
 export interface PileSlice {
-  own: number;
+  readonly own: number;
   /** What another hand added: an employer, or a tax refund. */
-  extra: number;
+  readonly extra: number;
   /** After fees; below zero when the fees and rising prices took more than the return gave. */
-  gain: number;
+  readonly gain: number;
   /** What the fees took; the return before them is `gain + fees`. */
-  fees?: number;
-  tax: number;
+  readonly fees?: number;
+  readonly tax: number;
   /** The part of `tax` paid out of the salary along the way; the rest is paid at the withdrawal. */
-  taxFromSalary?: number;
-  net: number;
+  readonly taxFromSalary?: number;
+  readonly net: number;
 }
 
 /** The pile after the fees, before tax. */
@@ -63,7 +63,7 @@ const NOTE_GAP = 8;
 const AMOUNT_H = 22;
 
 /** The note's height as laid out, 0 while there is none: a narrow phone wraps it to a fourth line, which would stand on the amounts. */
-function useNoteHeight(): [(el: HTMLDivElement | null) => void, number] {
+function useNoteHeight(): readonly [(el: HTMLDivElement | null) => void, number] {
   const [height, setHeight] = useState(0);
   const watch = useRef<ResizeObserver | null>(null);
   const ref = useCallback((el: HTMLDivElement | null) => {
@@ -99,25 +99,25 @@ export function PileYears({
   label,
   valueText,
 }: {
-  years: readonly (PileSlice | null)[];
-  year: number;
-  onYear: (y: number) => void;
+  readonly years: readonly (PileSlice | null)[];
+  readonly year: number;
+  readonly onYear: (y: number) => void;
   /** The first year out of the lock: the dashed line stands before it. */
-  lockYear: number;
+  readonly lockYear: number;
   /** The year the picked one is set against, or null. */
-  compare: number | null;
-  before: ReactNode;
-  after: ReactNode;
+  readonly compare: number | null;
+  readonly before: ReactNode;
+  readonly after: ReactNode;
   /** The years' axis name, under them. */
-  axis: string;
+  readonly axis: string;
   /** What the amounts are, written up the value axis at the chart's left. */
-  valueAxis?: string;
+  readonly valueAxis?: string;
   /** Words pointing at `compare`'s column. */
-  note?: ReactNode;
+  readonly note?: ReactNode;
   /** A year's net as written above its column; `picked` for the year picked. */
-  amount: (net: number, picked: boolean) => string;
-  label: string;
-  valueText: string;
+  readonly amount: (net: number, picked: boolean) => string;
+  readonly label: string;
+  readonly valueText: string;
 }) {
   const [ref, W] = useWidth(720);
   const [noteRef, noteFit] = useNoteHeight();
@@ -149,7 +149,7 @@ export function PileYears({
   const labelY = (yr: number) => (lift && yr === compare ? Math.min(rawY(yr), rawY(year) - CHART_TEXT_PX - 3) : rawY(yr));
   // two neighbours clash when their words overlap sideways and stand within a line of each other
   const clashes = (a: number, b: number) => (widths[a - 1]! + widths[b - 1]!) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
-  const clashing = (shownYears: number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(shownYears[k - 1]!, a) ? [shownYears[k - 1]!, a] : []));
+  const clashing = (shownYears: readonly number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(shownYears[k - 1]!, a) ? [shownYears[k - 1]!, a] : []));
   const all = years.map((_, i) => i + 1).filter((yr) => texts[yr - 1]);
   let labelled = all;
   if (clashing(all).length) {
@@ -223,7 +223,7 @@ export function PileYears({
 export type PileBarPart = "own" | "extra" | "gain" | "loss" | "fees" | "salary" | "tax";
 
 /** The parts `PileBar` draws for a slice, each a figure: those of more than half a shekel. */
-export function pileBarParts(s: PileSlice): PileBarPart[] {
+export function pileBarParts(s: PileSlice): readonly PileBarPart[] {
   const before = s.gain + (s.fees ?? 0);
   const paid = Math.min(s.taxFromSalary ?? 0, s.tax);
   const sizes: Record<PileBarPart, number> = { own: s.own, extra: s.extra, gain: Math.max(before, 0), loss: Math.max(-before, 0), fees: s.fees ?? 0, salary: paid, tax: s.tax - paid };
@@ -276,18 +276,18 @@ export function PileBar({
   gap,
   label,
 }: {
-  slice: PileSlice | null;
+  readonly slice: PileSlice | null;
   /** The legend's name of each part. */
-  names: Record<PileBarPart, string>;
+  readonly names: Record<PileBarPart, string>;
   /** A part's figure; `compact` when the chart is phone-wide and has no room for the shekel sign. */
-  number: (part: PileBarPart, compact: boolean) => ReactNode;
+  readonly number: (part: PileBarPart, compact: boolean) => ReactNode;
   /** Whether a part's figure carries a catch's mark after it (a calculated figure with a catch, provenance `catchesOf`): its room is counted where the figures are placed. */
-  marked?: (part: PileBarPart) => boolean;
+  readonly marked?: (part: PileBarPart) => boolean;
   /** The bracket's words and what is left, in bold. */
-  left: { words: string; number: ReactNode };
-  other?: { net: number | null; words: ReactNode; number: ReactNode };
-  gap?: ReactNode;
-  label: string;
+  readonly left: { readonly words: string; readonly number: ReactNode };
+  readonly other?: { readonly net: number | null; readonly words: ReactNode; readonly number: ReactNode };
+  readonly gap?: ReactNode;
+  readonly label: string;
 }) {
   const [ref, W] = useWidth(720);
   const compact = W < 520;
@@ -300,7 +300,7 @@ export function PileBar({
   const paid = Math.min(s.taxFromSalary ?? 0, s.tax);
   // the pile at its full length: what went in and the return before fees
   const segs = (["own", "extra", "gain"] as const)
-    .map((part): { part: PileBarPart; from: number; to: number; value: number } => {
+    .map((part): { readonly part: PileBarPart; readonly from: number; readonly to: number; readonly value: number } => {
       const from = part === "own" ? 0 : part === "extra" ? s.own : deposits;
       const value = part === "own" ? s.own : part === "extra" ? s.extra : Math.max(before, 0);
       return { part, from, to: from + value, value };
@@ -348,7 +348,7 @@ export function PileBar({
   const under = place(cuts, true);
   const hatch = useId();
   const legend = (["own", "extra", "gain", "loss", "fees", "salary", "tax"] as const).filter((k) => [...segs, ...cuts].some((p) => p.part === k)).map((k) => ({ id: k, swatch: cuts.some((p) => p.part === k) ? <span className={cx("size-2.5 rounded-sm", HATCH_INK[k])} style={{ background: "repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px)" }} /> : <Swatch shape="box" className={SWATCH[k]} />, label: names[k] }));
-  const rect = (p: { part: PileBarPart; from: number; to: number }, fill?: string) => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill ? { fill } : { className: BAR_FILL[p.part] })} />;
+  const rect = (p: { readonly part: PileBarPart; readonly from: number; readonly to: number }, fill?: string) => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill ? { fill } : { className: BAR_FILL[p.part] })} />;
   return (
     <div className="flex flex-col gap-2">
       {slice && <ChartLegend items={legend} />}

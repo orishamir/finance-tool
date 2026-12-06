@@ -9,7 +9,7 @@ import { Callout, FixedTable, Sentence, SortNote } from "../../components/kit";
 import type { ContentProps } from "./types";
 import { GuideFold, GuidePart } from "../../components/guide/sections";
 
-const NoBreak = ({ v }: { v: ReactNode }) => <bdi className="whitespace-nowrap">{v}</bdi>;
+const NoBreak = ({ v }: { readonly v: ReactNode }) => <bdi className="whitespace-nowrap">{v}</bdi>;
 
 // a company's figure about its own funds, under its own name, is plain sourced (D31)
 const ownFigure = (figure: ContentProps["figure"], company: string) => (id: string, name: string) => {

@@ -25,10 +25,10 @@ import { ANCHOR } from "./receipt";
 const n = c.noFund;
 
 /** The funds the person typed on the index, which no account prices (a hedged one, D44). */
-const typedOn = (view: InvestView): FundWay[] => view.options.filter((o) => o.exists).flatMap((o) => o.funds);
+const typedOn = (view: InvestView): readonly FundWay[] => view.options.filter((o) => o.exists).flatMap((o) => o.funds);
 
 /** The one thing the page asks for while it has no fund: the fund, so it can say what is left. */
-export function NoFundCall({ view }: { view: InvestView }) {
+export function NoFundCall({ view }: { readonly view: InvestView }) {
   return (
     <Card pad="roomy" className="flex flex-col gap-2">
       <h3 className="font-semibold">{n.callTitle}</h3>
@@ -41,11 +41,11 @@ export function NoFundCall({ view }: { view: InvestView }) {
 }
 
 /** A house the page prices on the index: what its account charges for the cheapest kind of fund at it, and which kind that is. */
-type PricedHouse = HouseRow & { generic: BrokerCell & { costN: number; option: OptionId } };
+type PricedHouse = HouseRow & { readonly generic: BrokerCell & { readonly costN: number; readonly option: OptionId } };
 const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefined && h.generic.option !== undefined;
 
 /** The priced accounts in the list's order: by what the account charges, then by name. */
-const pricedOrder = (view: InvestView): PricedHouse[] => view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
+const pricedOrder = (view: InvestView): readonly PricedHouse[] => view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
 
 /**
  * Why a house prices no kind of fund, over every kind its row stands for (its group's, all of them for the person's own account), in the
@@ -63,7 +63,7 @@ function whyNone(view: InvestView, bundle: IndicesBundle, h: HouseRow): WhyNone 
  * where the plan's monthly purchases are priced on the house's standing-order line (F-12, D41), and "בטלפון בלבד" where the house sells
  * that kind only by phone, which opens its words.
  */
-function KindWords({ kind, standing, phone }: { kind: OptionId | null; standing: boolean; phone: ReturnType<typeof phoneOnlyValue> }) {
+function KindWords({ kind, standing, phone }: { readonly kind: OptionId | null; readonly standing: boolean; readonly phone: ReturnType<typeof phoneOnlyValue> }) {
   if (!kind && !standing && !phone) return null;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -75,14 +75,14 @@ function KindWords({ kind, standing, phone }: { kind: OptionId | null; standing:
 }
 
 export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: {
-  view: InvestView;
-  bundle: IndicesBundle;
-  years: number;
+  readonly view: InvestView;
+  readonly bundle: IndicesBundle;
+  readonly years: number;
   /** The plan's monthly deposit: at 0 nothing is bought on a standing order. */
-  monthly: number;
-  mayaHref: string | null;
+  readonly monthly: number;
+  readonly mayaHref: string | null;
   /** From 1280 px: the two lists beside each other, as wide as beside the ruler of an index with a fund. */
-  beside: boolean;
+  readonly beside: boolean;
 }) {
   const dealApi = useDealAccounts();
   const placeAt = useCatchPlace();
@@ -174,7 +174,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
 }
 
 /** Under the funds' side: where a fund's fees are found, and the request that the site collect funds on the index. */
-function FundsWhere({ view, mayaHref }: { view: InvestView; mayaHref: string | null }) {
+function FundsWhere({ view, mayaHref }: { readonly view: InvestView; readonly mayaHref: string | null }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     setCopied((await writeClipboard(c.funds.requestText(view.index.name))).ok);

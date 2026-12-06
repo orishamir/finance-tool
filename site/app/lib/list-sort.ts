@@ -2,9 +2,9 @@
 import { useAddressParams } from "./hooks";
 
 export interface ListSort<Id extends string> {
-  id: Id;
+  readonly id: Id;
   /** 1: the column's natural order; -1: reversed. */
-  dir: 1 | -1;
+  readonly dir: 1 | -1;
 }
 
 /** A press on a column head: another column starts in its natural order; the same column again reverses it. */
@@ -29,9 +29,9 @@ export const sortParams = <Id extends string>(s: ListSort<Id>, byDefault: ListSo
  * the pressed head in view.
  */
 export function useAddressSort<Id extends string>(ids: readonly Id[], byDefault: ListSort<Id>): {
-  chosen: ListSort<Id>;
-  set: (s: ListSort<Id>) => void;
-  press: (id: Id, inForce: ListSort<Id>, list?: HTMLElement | null) => void;
+  readonly chosen: ListSort<Id>;
+  readonly set: (s: ListSort<Id>) => void;
+  readonly press: (id: Id, inForce: ListSort<Id>, list?: HTMLElement | null) => void;
 } {
   const { params, update } = useAddressParams();
   const chosen = sortFromParams(params, ids) ?? byDefault;

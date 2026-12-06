@@ -10,18 +10,18 @@ export const priced = (x: FundWay["byHouse"][string] | undefined): x is WayPrice
 
 /** One fund's spot in an account's stretch: the pair's value. */
 export interface Spot {
-  fund: string;
-  value: number;
+  readonly fund: string;
+  readonly value: number;
 }
 
 /** An account's stretch: what is left with its cheapest fund (`best`) and with its dearest (`worst`), and every fund's spot, most first. */
 export interface Stretch {
-  house: string;
-  best: number;
-  worst: number;
+  readonly house: string;
+  readonly best: number;
+  readonly worst: number;
   /** The fund at `best`. */
-  bestFund: string;
-  spots: Spot[];
+  readonly bestFund: string;
+  readonly spots: readonly Spot[];
 }
 
 /** An account's stretch over the funds it ranks; null where it ranks none. */
@@ -36,7 +36,7 @@ export function stretchOf(funds: readonly FundWay[], house: string): Stretch | n
 }
 
 /** Every account's stretch, in the order given; an account that ranks no fund is left out. */
-export function stretchesOf(funds: readonly FundWay[], houses: readonly string[]): Stretch[] {
+export function stretchesOf(funds: readonly FundWay[], houses: readonly string[]): readonly Stretch[] {
   return houses.flatMap((h) => {
     const s = stretchOf(funds, h);
     return s ? [s] : [];
@@ -45,8 +45,8 @@ export function stretchesOf(funds: readonly FundWay[], houses: readonly string[]
 
 /** The ruler's scale: from the lowest to the highest value over every stretch; null with none. */
 export interface Scale {
-  lo: number;
-  hi: number;
+  readonly lo: number;
+  readonly hi: number;
 }
 export function scaleOf(stretches: readonly Stretch[]): Scale | null {
   if (stretches.length === 0) return null;
@@ -71,7 +71,7 @@ export function cleanStep(span: number, most: number): number {
 }
 
 /** The clean values inside the scale, highest first, a step apart, about `most` of them at most. */
-export function ticksOf(scale: Scale, most: number): number[] {
+export function ticksOf(scale: Scale, most: number): readonly number[] {
   const step = cleanStep(scale.hi - scale.lo, most);
   if (step === 0) return [];
   const out: number[] = [];

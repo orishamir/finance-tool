@@ -19,46 +19,46 @@ import { feeNameOf } from "./part-words";
  * Why a fee is not read, in the order the page says it: banned here, its sums in a currency the deal does not know, its sums printed for
  * other currencies than the trade's, no case for the picks, or a price not given yet. Its card and its line in what the reading leaves out both say this one reason.
  */
-export const unreadReason = (x: { banned?: BanSaid | undefined; noCurrency?: boolean; notPrinted?: boolean; unmatched?: boolean }): "banned" | "noCurrency" | "notPrinted" | "unmatched" | "noPrice" =>
+export const unreadReason = (x: { readonly banned?: BanSaid | undefined; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly unmatched?: boolean }): "banned" | "noCurrency" | "notPrinted" | "unmatched" | "noPrice" =>
   x.banned ? "banned" : x.noCurrency ? "noCurrency" : x.notPrinted ? "notPrinted" : x.unmatched ? "unmatched" : "noPrice";
 
 export const banSaid = (b: Ban): BanSaid => ({ rules: b.cite, ...(b.reading ? { reading: true as const } : {}), ...(b.distribution ? { distribution: true as const } : {}) });
 
 /** A deal read once: the fees F-110 can read (in order), the engine's deal over them, its reading, and the day and month it is for. */
 export interface DealRead {
-  deal: FeeDeal;
-  kind: DealKind | null;
+  readonly deal: FeeDeal;
+  readonly kind: DealKind | null;
   /** The fees read, in the deal's order, each in the case the picks give it (F-114); the engine's indices are indices into this. */
-  fees: ReadFee[];
+  readonly fees: readonly ReadFee[];
   /** The picks the deal is read for (F-114): its own, and the start of every thing it does not pick. */
-  picks: ReadPick[];
+  readonly picks: readonly ReadPick[];
   /** The ids of the deal's fees left out of the reading because their prices are not in order yet (F-110). */
-  unread: string[];
+  readonly unread: readonly string[];
   /** The ids of the deal's fees in order left out of the reading because a price of theirs is not given yet (`feePriced`). */
-  unpriced: string[];
+  readonly unpriced: readonly string[];
   /** Each fee of `unpriced`, by id: the cases the reading reads it in with a price not given, and the figure missing (`Unpriced`). */
-  unpricedAt: Record<string, Unpriced>;
+  readonly unpricedAt: Record<string, Unpriced>;
   /** The ids of the deal's fees the picks give no case (F-114): the price list prints no price for what is picked. */
-  unmatched: string[];
+  readonly unmatched: readonly string[];
   /** Of `unmatched`, the fees read in a case whose sums are in the action's currency, which the deal does not know for the picks (`inTrade`). */
-  noCurrency: string[];
+  readonly noCurrency: readonly string[];
   /** Of `unmatched`, the fees read in a case whose sums in the action's currency the list prints for other currencies only (F-114). */
-  notPrinted: string[];
+  readonly notPrinted: readonly string[];
   /**
    * The deal's fees the law bans here (the rule table's `ban`, `banFor`), with the rules that ban them: read as nothing charged, so left out
    * of the reading whatever their prices, and said as banned.
    */
-  banned: ({ fee: string } & BanSaid)[];
-  engine: Deal;
-  reading: DealReading;
+  readonly banned: readonly ({ readonly fee: string } & BanSaid)[];
+  readonly engine: Deal;
+  readonly reading: DealReading;
   /** The device's day, YYYY-MM-DD, and its month. */
-  today: string;
-  month: CalendarMonth;
+  readonly today: string;
+  readonly month: CalendarMonth;
   /**
    * The deal's fees filled from another house's price list than the deal's own (a fee copied from it, beside the deal's or in place of
    * it), by id: that house's name, which every place that names the fee says after its name, so two fees of one kind never read alike.
    */
-  copied: Record<string, string>;
+  readonly copied: Record<string, string>;
 }
 
 /** The house part of a price list's id (`house:<id>`, or `house:<id>/<line>`). */
@@ -69,7 +69,7 @@ const houseOfId = (id: string) => id.split("/", 1)[0]!;
  * the fee says after its name; undefined for a fee of the deal's own list or of none. The fee may be one the deal no longer holds (an
  * undo's line names a fee taken away).
  */
-export function copiedHouse(deal: Pick<FeeDeal, "template">, f: { house?: string }, houses: (id: string) => string | null): string | undefined {
+export function copiedHouse(deal: Pick<FeeDeal, "template">, f: { readonly house?: string }, houses: (id: string) => string | null): string | undefined {
   const own = deal.template ? houseOfId(deal.template.id) : null;
   if (!f.house || houseOfId(f.house) === own) return undefined;
   return houses(f.house) ?? undefined;
@@ -110,7 +110,7 @@ function readWith(deal: FeeDeal, kind: DealKind | null, today: string, copied: R
     return ban ? [{ fee: f.id, ...banSaid(ban) }] : [];
   });
   const kept = (id: string) => !banned.some((b) => b.fee === id);
-  const ids = (xs: ReadFee[]) => [...new Set(xs.map(feeOf))].filter(kept);
+  const ids = (xs: readonly ReadFee[]) => [...new Set(xs.map(feeOf))].filter(kept);
   const unread = ids(read.fees.filter((f) => !feeInOrder(f)));
   const unpriced = ids(read.fees.filter((f) => feeInOrder(f) && !feePriced(f, from))).filter((id) => !unread.includes(id));
   // a fee is read whole or not at all: a size read across sizes with one step out of order or not priced reads none of its steps (§10.6)
@@ -128,20 +128,20 @@ function readWith(deal: FeeDeal, kind: DealKind | null, today: string, copied: R
  * share of what is held or a sum per period: the typed figure itself where it is already a year's, else computed.
  */
 export interface PriceView {
-  form: FormId;
+  readonly form: FormId;
   /** Its rate or sum is not given yet (`Num.blank`): `figures` leaves it out, and the price's box stands empty. */
-  blank?: true;
-  figures: PriceFigures;
-  per?: Months;
-  every?: Months;
+  readonly blank?: true;
+  readonly figures: PriceFigures;
+  readonly per?: Months;
+  readonly every?: Months;
   /** The months a share of what is held prints its bounds per, where not per charge ("מינימום 40 ₪ בחודש"). */
-  boundsEvery?: Months;
-  currency?: string;
+  readonly boundsEvery?: Months;
+  readonly currency?: string;
   /** A free price a template filled: nothing charged, with its record's source (`freeValue`). */
-  free?: SiteValue;
-  yearly?: SiteValue;
+  readonly free?: SiteValue;
+  readonly yearly?: SiteValue;
   /** The parts of the price beside its figures (F-116, F-117, and the parts §10.6 states without computing), where it has any. */
-  parts?: PartsView;
+  readonly parts?: PartsView;
 }
 
 /**
@@ -151,11 +151,11 @@ export interface PriceView {
  * (`figures.refund`); and the notes on an order (the last four §10.6 states without computing).
  */
 export interface PartsView {
-  discount?: { alsoMin: boolean };
-  third?: { who?: string; form?: "action" | "perUnit" | "perAction"; currency?: string };
-  offset?: FeeKindId;
-  refund?: true;
-  notes?: Note[];
+  readonly discount?: { readonly alsoMin: boolean };
+  readonly third?: { readonly who?: string; readonly form?: "action" | "perUnit" | "perAction"; readonly currency?: string };
+  readonly offset?: FeeKindId;
+  readonly refund?: true;
+  readonly notes?: readonly Note[];
 }
 
 function partsView(p: Price): PartsView | undefined {
@@ -210,10 +210,10 @@ export const mainOf = (v: PriceView): SiteValue | undefined => v.yearly ?? v.fig
  * charged, after its discount (F-116), whose share is an input beside the typed figure.
  */
 export interface StandingView {
-  standing: Standing;
-  share: SiteValue | null;
+  readonly standing: Standing;
+  readonly share: SiteValue | null;
   /** Where the cap holds only in a case the deal does not state (`why: "caveat"`): which case, and the cap's rules. */
-  caveat?: { id: NonNullable<FeeCap["caveat"]>; rules: readonly string[] };
+  readonly caveat?: { readonly id: NonNullable<FeeCap["caveat"]>; readonly rules: readonly string[] };
 }
 
 export function standingView(r: Pick<DealRead, "kind" | "deal" | "today">, fees: readonly Pick<SlimFee, "kind">[], i: number, p: Price, view: PriceView): StandingView {
@@ -233,21 +233,21 @@ export function standingView(r: Pick<DealRead, "kind" | "deal" | "today">, fees:
  * (F-115), the stretch it is charged on (`step`: its bottom and top as the range's figures, none for the first's bottom and the last's top).
  */
 export interface FeeRef {
-  fee: string;
-  kind: FeeKindId;
-  name?: string;
+  readonly fee: string;
+  readonly kind: FeeKindId;
+  readonly name?: string;
   /** The house of another price list than the deal's that the fee was filled from (`DealRead.copied`), said after its name. */
-  house?: string;
-  of?: string;
-  case?: string;
-  step?: StepRef;
+  readonly house?: string;
+  readonly of?: string;
+  readonly case?: string;
+  readonly step?: StepRef;
 }
 
 /** A step's stretch of sizes as a line says it: on an action or on what is held, from above `from` (none: from nothing) up to `to` (none: no top). */
 export interface StepRef {
-  on: "action" | "held";
-  from: SiteValue | null;
-  to: SiteValue | null;
+  readonly on: "action" | "held";
+  readonly from: SiteValue | null;
+  readonly to: SiteValue | null;
 }
 
 /**
@@ -262,7 +262,7 @@ export const refOf = (f: ReadFee | FeeRef, today?: string): FeeRef => {
 };
 
 /** The stage of a fee whose price holds in month `i` (F-110: the first whose end is after it, else the last). */
-export function stageIn(stages: readonly { until?: MonthKey }[], at: CalendarMonth): number {
+export function stageIn(stages: readonly { readonly until?: MonthKey }[], at: CalendarMonth): number {
   const k = stages.findIndex((s) => s.until !== undefined && monthsBetween(at, monthOf(s.until)) > 0);
   return k < 0 ? stages.length - 1 : k;
 }
@@ -273,7 +273,7 @@ export function stageIn(stages: readonly { until?: MonthKey }[], at: CalendarMon
  * What a fee is charged on, as the views group it (F-111): an action (a conversion folded into a purchase or sale where what is held is not
  * in shekels; null where §10.6 names no action), what is held, the account, cover, or nothing said (a free price of a fee of the person's own).
  */
-export type GroupOn = { on: "action"; action: DealAction | null } | { on: "held" } | { on: "account" } | { on: "cover" } | { on: "unsaid" };
+export type GroupOn = { readonly on: "action"; readonly action: DealAction | null } | { readonly on: "held" } | { readonly on: "account" } | { readonly on: "cover" } | { readonly on: "unsaid" };
 
 export function groupOn(r: Pick<DealRead, "engine">, fee: ReadFee, p: Price): GroupOn {
   const { sale: _s, read: _r, ...plain } = fee;

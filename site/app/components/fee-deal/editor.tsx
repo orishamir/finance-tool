@@ -74,26 +74,26 @@ export const TOOLBOX_COLUMN_PX = 75 * 16;
 const PHONE = "(max-width: 47.99rem)";
 
 /** The reading's picks as the band's choices (`ReadForBand`): each thing, its values in words, its pick, and `onPick` (the editor's) to set it. */
-export const pickItems = (things: readonly PickThing[], onPick: (by: string, is: string) => void): ReadPick[] =>
+export const pickItems = (things: readonly PickThing[], onPick: (by: string, is: string) => void): readonly ReadPick[] =>
   things.map((t) => ({ name: t.words, items: t.options.map((o) => ({ id: o.is, label: whenText(o.words) })), value: t.chosen, onSelect: (is: string) => onPick(t.by, is) }));
 
 /** What the editor opens on and keeps: the page's data, the device's day and saved deals, whether it can save, and the deal first shown. */
 export interface EditorInput {
-  data: FeesData;
-  today: string;
-  saved: readonly FeeDeal[];
-  writable: boolean;
-  first: FeeDeal;
+  readonly data: FeesData;
+  readonly today: string;
+  readonly saved: readonly FeeDeal[];
+  readonly writable: boolean;
+  readonly first: FeeDeal;
   /** Another deal came on screen: what the host keeps of the deal before it goes. */
-  onShown?: () => void;
+  readonly onShown?: () => void;
   /** Whether the host draws /deal's reading, which the editor then gives what it is read from (`ReadingInput`); a host that reads the deal otherwise leaves it out. */
-  withReading?: boolean;
+  readonly withReading?: boolean;
   /** What the host adds to each fee, its head and its cases' marks (`FeeSlot`, `FeesColumn.headOf`). */
-  feeHead?: (fee: Fee) => FeeSlot | undefined;
+  readonly feeHead?: (fee: Fee) => FeeSlot | undefined;
   /** The fees stand with no heading of their own, where the host's head says what they are (`FeesColumn.untitled`). */
-  untitled?: boolean;
+  readonly untitled?: boolean;
   /** Whether the deal on screen is the one /deal reopens (`useDealDocument`'s `remember`); a host outside /deal sets it off. */
-  remember?: boolean;
+  readonly remember?: boolean;
 }
 
 /** The editor's pieces and hands, for its host to lay out (`useDealEditor`). */
@@ -186,7 +186,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   const onRemoveChange = (feeId: string, side: Side, k: number, caseId: string | undefined) => kept(removeChangeKept(deal, feeId, side, k, chosen, caseId));
   // a charge the toolbox puts on a price that charges nothing, or the bin of a price's charge ("free"), on price `k` on `side`; a part
   // waiting for what it asks waits on, unless the change leaves it no place (`useOpenCase`, `pendingStands`)
-  const onCharge = (feeId: string, part: PartId, caseId: string | null, at: { side: Side; k: number }) => void doc.changeForm(feeId, part, caseId, at);
+  const onCharge = (feeId: string, part: PartId, caseId: string | null, at: { readonly side: Side; readonly k: number }) => void doc.changeForm(feeId, part, caseId, at);
   const onRemoveCase = (feeId: string, caseId: string) => {
     oc.menus.closeSlot();
     kept(removeCaseKept(deal, feeId, caseId, chosen));

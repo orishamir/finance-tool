@@ -24,13 +24,13 @@ const feeCard = (feeId: string) => document.querySelector(`li[data-fee="${CSS.es
  * document holds, since its changes and its undo choose a fee too). `phone`: the toolbox is a sheet at the foot of the screen;
  * `panelColumn`: it has a column of its own.
  */
-export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn }: { deal: FeeDeal; read: DealRead; chosen: string | null; setChosen: (id: string | null) => void; phone: boolean; panelColumn: boolean }) {
-  const [caseOpen, setCaseOpen] = useState<{ fee: string; case: string } | null>(null);
+export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn }: { readonly deal: FeeDeal; readonly read: DealRead; readonly chosen: string | null; readonly setChosen: (id: string | null) => void; readonly phone: boolean; readonly panelColumn: boolean }) {
+  const [caseOpen, setCaseOpen] = useState<{ readonly fee: string; readonly case: string } | null>(null);
   // the toolbox adding to several of a fee's cases at once, and what a part it added asks of them all
   const [several, setSeveral] = useState<CasesTarget | null>(null);
   const [casesAsk, setCasesAsk] = useState<CasesAsk | null>(null);
-  const [menu, setMenu] = useState<{ fee: string; case: string; t: number; at: HTMLElement } | null>(null);
-  const [thingOpen, setThingOpen] = useState<{ fee: string; t: number; at: HTMLElement } | null>(null);
+  const [menu, setMenu] = useState<{ readonly fee: string; readonly case: string; readonly t: number; readonly at: HTMLElement } | null>(null);
+  const [thingOpen, setThingOpen] = useState<{ readonly fee: string; readonly t: number; readonly at: HTMLElement } | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   // a toolbox card held while the person picks one of its places: it belongs to the fee and case it was tapped for
   const [held, setHeld] = useState<Held | null>(null);
@@ -49,7 +49,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
   const [marked, setMarked] = useState<string | null>(null);
   const panelCard = useRef<HTMLDivElement>(null);
   // a fee chosen from the keyboard, or from the reading or what it leaves out: its panel's first field, or its card and panel, once drawn
-  const after = useRef<{ fee: string; how: "panel" | "view" } | null>(null);
+  const after = useRef<{ readonly fee: string; readonly how: "panel" | "view" } | null>(null);
   useIsoLayoutEffect(() => {
     const a = after.current;
     if (!a || a.fee !== chosen) return;
@@ -62,7 +62,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
   }, [chosen]);
   // a fee opened by the pointer stays where it was under it: the fee open before closes in the same frame, and where it stood above, the
   // page moves by what it gave back, before the frame is painted (and once more after the browser's own scroll anchoring)
-  const opened = useRef<{ fee: string; top: number } | null>(null);
+  const opened = useRef<{ readonly fee: string; readonly top: number } | null>(null);
   useIsoLayoutEffect(() => {
     const o = opened.current;
     opened.current = null;

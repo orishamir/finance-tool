@@ -11,7 +11,7 @@ import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { guideListPath, guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
-const N = ({ v, prefix, display }: { v: SiteValue; prefix?: string; display?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
+const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
 
 /**
  * How many times a year, in the words the sentence uses ("ארבע פעמים", "פעמיים"). A count the words do not hold would print a number no

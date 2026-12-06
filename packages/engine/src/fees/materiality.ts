@@ -3,7 +3,7 @@
 import { RecordInputError, type RunPlan } from "../inputs.ts";
 import { conversionCharges, feeCharged, withFee, type Commission, type Custody } from "../formulas/fees.ts";
 import type { FeeType } from "../result.ts";
-import { assertNever } from "@finance-tool/schema";
+import { unreachable, assertNever } from "@finance-tool/schema";
 
 /** The fee lines of a run, as the result reports them (`FeeType`). */
 export type FeeLine = FeeType;
@@ -15,7 +15,7 @@ const positive = (n: number | undefined) => (n ?? 0) > 0;
 const configured = (c: Commission | Custody | undefined) => c !== undefined && (positive(c.rate) || positive(c.min) || ("perCurrencyUnit" in c && positive(c.perCurrencyUnit)) || ("flatUpTo" in c && positive(c.flatUpTo?.amount)));
 
 /** The fee lines this plan charges: those whose input is set and not zero. Deposits (bank) have none. */
-export function feeLines(plan: RunPlan): FeeLine[] {
+export function feeLines(plan: RunPlan): readonly FeeLine[] {
   const has = new Set<FeeLine>();
   switch (plan.run) {
     case "runProvident":
@@ -78,9 +78,14 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
       if (line !== "deposit" && line !== "balance" && line !== "direct") return noLine(plan, line);
       // A-19: the line's own discount goes with it, so "without this fee" charges nothing in any month
       const fees = withFee(plan.input.fees, line, 0);
-      return plan.run === "runProvident"
-        ? { run: "runProvident", input: { ...plan.input, fees } }
-        : { run: "runPension", input: { ...plan.input, fees } };
+      switch (plan.run) {
+        case "runProvident":
+          return { run: "runProvident", input: { ...plan.input, fees } };
+        case "runPension":
+          return { run: "runPension", input: { ...plan.input, fees } };
+        default:
+          return unreachable(plan, "withoutFeeLine: plan.run is of no kind a case handles");
+      }
     }
     case "runSecurities": {
       // F-101: a tariff line is removed from every tariff of a price for a time; a tariff without the line stays as it is
@@ -173,9 +178,14 @@ export function withoutFeeLine(plan: RunPlan, line: FeeLine): RunPlan {
         if (!tariff.custody) return noLine(plan, line);
         delete tariff.custody;
       }
-      return plan.run === "runMakam"
-        ? { run: "runMakam", input: { ...plan.input, tariff } }
-        : { run: "runBond", input: { ...plan.input, tariff } };
+      switch (plan.run) {
+        case "runMakam":
+          return { run: "runMakam", input: { ...plan.input, tariff } };
+        case "runBond":
+          return { run: "runBond", input: { ...plan.input, tariff } };
+        default:
+          return unreachable(plan, "withoutFeeLine: plan.run is of no kind a case handles");
+      }
     }
     case "runDeposit":
       return noLine(plan, line);

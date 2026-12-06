@@ -10,6 +10,6 @@ export function changedByShare(value: number, share: number, whole = false): num
  * F-90 The result at each of several values of one plan number: `L(plan with key = x)` for each `x` in `xs`, in the slider's unit;
  * `scale` reads the plan in it (100 for a return held as a fraction and shown in percent). Null where a run gives no value.
  */
-export function sweep<K extends string, P extends Record<K, number>>(left: (plan: P) => number | null, plan: P, key: K, xs: readonly number[], scale = 1): (number | null)[] {
+export function sweep<K extends string, P extends Readonly<Record<K, number>>>(left: (plan: P) => number | null, plan: P, key: K, xs: readonly number[], scale = 1): readonly (number | null)[] {
   return xs.map((x) => left({ ...plan, [key]: x / scale }));
 }

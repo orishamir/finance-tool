@@ -181,7 +181,7 @@ export interface IndicesBundle {
   p02: ParameterRecord;
   p05: ParameterRecord;
   /** P-12: the gap between a fund's and its index's return in a year above which the fund panel calls the year far (paste-findings.ts). */
-  p12: ParameterRecord;
+  readonly p12: ParameterRecord;
   links: { maya: RefLink | null };
   /** A provider's snapshot id to the regulator's company id (the legal id the company page is addressed by); absent when the data names no such company. */
   providerCompany: Record<string, string>;

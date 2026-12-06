@@ -6,7 +6,7 @@ import type { CustomBroker } from "../custom-entries";
 import { compare, differing, houses, on, readBack, unstated } from "./move-fixtures";
 
 describe("the move: an account built on a house leaves what it left, on every index", () => {
-  const shapes = houses.flatMap((id): [string, string, CustomBroker][] => [
+  const shapes = houses.flatMap((id): readonly [string, string, CustomBroker][] => [
     [id, "nothing typed", on(id, {})],
     [id, "every field typed", on(id, { tradePct: 0.05, tradeMin: 3, custodyPct: 0.08, custodyMin: 1, fxPct: 0.2, monthlyFee: 5 })],
     [id, "the trade's percent alone", on(id, { tradePct: 0.07 })],
@@ -34,7 +34,7 @@ describe("the move: an account built on a house selling one side only, on every 
     ["in Israel only", { israeli: true, abroad: false }],
     ["abroad only", { israeli: false, abroad: true }],
   ] as const;
-  const shapes = houses.flatMap((id) => sides.flatMap(([where, sells]): [string, string, CustomBroker][] => [
+  const shapes = houses.flatMap((id) => sides.flatMap(([where, sells]): readonly [string, string, CustomBroker][] => [
     [id, `${where}, nothing typed`, { ...on(id, {}), sells }],
     [id, `${where}, every field typed`, { ...on(id, { tradePct: 0.05, tradeMin: 3, custodyPct: 0.08, custodyMin: 1, fxPct: 0.2, monthlyFee: 5 }), sells }],
   ]));

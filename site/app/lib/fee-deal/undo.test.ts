@@ -183,7 +183,7 @@ describe("a fee filled from a house of another kind of provider", () => {
   const here = (): FeeDeal => ({ ...account(), readFor: [{ by: "what", is: "tase" }] });
   const bank = data.houses.find((h) => h.provider === "bank" && feePriceLists(here(), "trade", { houses: [h] }).length > 0)!;
   const other = data.houses.find((h) => h.provider === "non-bank" && feePriceLists(here(), "trade", { houses: [h] }).length > 0)!;
-  const id = (h: { id: string }) => `house:${h.id}`;
+  const id = (h: { readonly id: string }) => `house:${h.id}`;
 
   it("takes the deal's provider away, which the undo puts back", () => {
     const d: FeeDeal = { ...here(), provider: "bank" };
@@ -285,7 +285,7 @@ describe("another kind of product for the deal", () => {
 });
 
 describe("a price put in another form from the toolbox", () => {
-  const names = (f: { kind: string }) => f.kind;
+  const names = (f: { readonly kind: string }) => f.kind;
   /** A trade fee with cases, its US case 0.03 $ a unit with a minimum and a percent maximum, as Excellence's list fills it. */
   const us = (): FeeDeal => ({
     ...account(),

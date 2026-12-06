@@ -73,12 +73,12 @@ export type Ask = "pct" | "sum" | "fee" | "month" | null;
  * the month a price changes from (`month`), and the fee an offset is against (`against`).
  */
 export interface PartAt {
-  caseId?: string;
-  side?: Side;
-  k?: number;
-  value?: number;
-  month?: MonthKey;
-  against?: FeeKindId;
+  readonly caseId?: string;
+  readonly side?: Side;
+  readonly k?: number;
+  readonly value?: number;
+  readonly month?: MonthKey;
+  readonly against?: FeeKindId;
 }
 
 /**
@@ -87,41 +87,41 @@ export interface PartAt {
  * that side's prices holds in the month it asks); or on the fee's prices, or a case's, as a whole (`fee`: a sale priced apart).
  */
 type FeeEdit = <F extends Fee>(fee: F, on: boolean, at: PartAt) => F;
-type PartEdit = { on: "price"; edit: (p: Price, on: boolean, at: PartAt, kind: FeeKindId) => Price } | { on: "side"; edit: FeeEdit } | { on: "fee"; edit: FeeEdit };
+type PartEdit = { readonly on: "price"; readonly edit: (p: Price, on: boolean, at: PartAt, kind: FeeKindId) => Price } | { readonly on: "side"; readonly edit: FeeEdit } | { readonly on: "fee"; readonly edit: FeeEdit };
 /** Where a part goes, by its edit (`PartEdit`): on one price, on one side's prices as a whole, or on the fee or a case as a whole. */
 export type PartGoes = PartEdit["on"];
 
 /** A part as the registry defines it; `holds` is derived from it (`PartDef`). */
 interface PartSpec {
-  kind: PartKind;
+  readonly kind: PartKind;
   /** The form it puts the price in, for a form of the price. */
-  form?: FormId;
+  readonly form?: FormId;
   /** The key of the price it is kept in, for a part a price holds beside its main figure: it stands where the key has a place (`KEY_FORMS`). */
-  field?: PartKey;
+  readonly field?: PartKey;
   /**
    * The forms between which a change of form carries it, where narrower than where its key stands: a minimum and a maximum carry between a
    * share of an action and a sum per unit, which bound the action the same way, and not to or from a share of what is held, whose bounds
    * are per charge.
    */
-  carriesIn?: (form: FormId) => boolean;
+  readonly carriesIn?: (form: FormId) => boolean;
   /** The capacity field a fee's form must list for the part to stand on its price (capacity.ts); none where every price with its key can. */
-  capField?: PartFieldId;
+  readonly capField?: PartFieldId;
   /** Whether a fee can hold it, for a part of the fee's prices (a later price, a sale) rather than of one price. */
-  feeHolds?: (kind: FeeKindId) => boolean;
+  readonly feeHolds?: (kind: FeeKindId) => boolean;
   /** The figures it holds, in the order its boxes stand. */
-  figures: readonly Figure[];
+  readonly figures: readonly Figure[];
   /** What it asks for before it stands (the toolbox hands it to the open case to ask); null where it stands at once. */
-  ask: Ask;
+  readonly ask: Ask;
   /** The toolbox group it shows in; null where the toolbox does not offer it (a note only a template fills, a later price). */
-  tool: ToolGroupId | null;
+  readonly tool: ToolGroupId | null;
   /** Whether the reading states it without computing it (§10.6's stated parts), where the price has it. */
-  stated?: true;
+  readonly stated?: true;
   /** Whether a change of form that leaves it behind says so by name (undo.ts): every part kept in a key of the price, a bound, a link or a note, so nothing goes unsaid. */
-  lost?: true;
+  readonly lost?: true;
   /** Whether a price has it; a part of the fee's prices (a later price, a sale) asks the case's prices `x`. */
-  used: (p: Price, x?: Priced) => boolean;
+  readonly used: (p: Price, x?: Priced) => boolean;
   /** The edit that adds it (`on`) or takes it away. */
-  apply: PartEdit;
+  readonly apply: PartEdit;
 }
 
 export interface PartDef extends PartSpec {
@@ -130,7 +130,7 @@ export interface PartDef extends PartSpec {
    * price's form has a place for the key and the fee's capacity lists its field there; a part of the fee's prices, where the fee can. A
    * part the price cannot hold is not offered and is not put on; a form of the price that can is.
    */
-  holds: (kind: FeeKindId, p: Price) => boolean;
+  readonly holds: (kind: FeeKindId, p: Price) => boolean;
 }
 
 const onPrice = (edit: (p: Price, on: boolean, at: PartAt, kind: FeeKindId) => Price): PartEdit => ({ on: "price", edit });
@@ -213,19 +213,19 @@ type Specs = typeof SPECS;
 type IdsWhere<C> = { [K in PartId]: Specs[K] extends C ? K : never }[PartId];
 
 /** A form of the price, as a part. */
-export type FormPart = IdsWhere<{ form: FormId }>;
+export type FormPart = IdsWhere<{ readonly form: FormId }>;
 /** A part that is no form of the price: the parts a rule row names (rules.ts). */
 export type RulePart = Exclude<PartId, FormPart>;
 /** A part the toolbox adds that cannot stand until it has what it asks for (`ask`): a figure, a month or a fee. */
-export type PendingPart = Exclude<PartId, IdsWhere<{ ask: null }>>;
+export type PendingPart = Exclude<PartId, IdsWhere<{ readonly ask: null }>>;
 /** A part the toolbox offers. */
-export type ToolPartId = Exclude<PartId, IdsWhere<{ tool: null }>>;
+export type ToolPartId = Exclude<PartId, IdsWhere<{ readonly tool: null }>>;
 /** The parts the toolbox offers in a group. */
-export type ToolPartIn<G extends ToolGroupId> = IdsWhere<{ tool: G }>;
+export type ToolPartIn<G extends ToolGroupId> = IdsWhere<{ readonly tool: G }>;
 /** A part a change of form names when it leaves it behind (undo.ts). */
-export type LostPart = IdsWhere<{ lost: true }>;
+export type LostPart = IdsWhere<{ readonly lost: true }>;
 /** A part the reading states without computing (§10.6's stated parts). */
-export type StatedPartId = IdsWhere<{ stated: true }>;
+export type StatedPartId = IdsWhere<{ readonly stated: true }>;
 
 /** Whether a part kept in a key stands on the price: its key has a place in the form, and the fee's form lists its capacity field. */
 const keyHolds = (spec: PartSpec, kind: FeeKindId, p: Price): boolean =>
@@ -239,7 +239,7 @@ function defOf(spec: PartSpec): PartDef {
 /** Every part, by id, with where it holds. */
 export const PARTS = Object.fromEntries(Object.entries(SPECS).map(([id, spec]) => [id, defOf(spec)])) as { readonly [K in PartId]: Specs[K] & PartDef };
 
-export const PART_IDS = Object.keys(PARTS) as PartId[];
+export const PART_IDS = Object.keys(PARTS) as readonly PartId[];
 
 /** Whether a part asks for something before it stands. */
 export const isPending = (id: PartId): id is PendingPart => PARTS[id].ask !== null;
@@ -261,7 +261,7 @@ export const partGoes = (id: PartId): PartGoes => PARTS[id].apply.on;
  * The parts a price says, in the registry's order (its price, its end, its bounds, its links, its notes): the parts it has, its notes in
  * the order they were added, its end where the line gives one (`until`), and a sale priced apart where the line has one (`sale`).
  */
-export function partsSaid(p: Price, line: { until?: MonthKey; sale?: boolean }): PartId[] {
+export function partsSaid(p: Price, line: { readonly until?: MonthKey; readonly sale?: boolean }): readonly PartId[] {
   const out: PartId[] = [];
   for (const id of PART_IDS) {
     const def = PARTS[id];
@@ -347,6 +347,6 @@ function without<P extends Price>(p: P, key: PartFieldId): P {
 }
 
 /** The parts the open case's first price leaves behind in a change of form that name themselves (`lost`), in the registry's order. */
-export function lostParts(before: Price, after: Price | null, x: Priced): LostPart[] {
+export function lostParts(before: Price, after: Price | null, x: Priced): readonly LostPart[] {
   return PART_IDS.filter((id): id is LostPart => !!PARTS[id].lost && PARTS[id].used(before, x) && !(after && PARTS[id].used(after, x)));
 }

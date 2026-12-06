@@ -9,36 +9,36 @@ import { RUN_RESULT_FIELDS, stampRun, type Outcome, type RunContext, type RunRes
 import { boundsRaised, exitTax, flagLeftOut, gainCounted, gainTaxOf, lookedAt, OrderCash, takeCounted, taxedBeside, Tally, unlessBlocked, yearlySurtax, type GainTax, type Profile } from "./common.ts";
 
 export interface MakamInput {
-  goal: Goal;
-  market: { inflation: number };
+  readonly goal: Goal;
+  readonly market: { readonly inflation: number };
   /** A-22 yield to redemption; series term in months (12 for the yearly series, GOV-23). */
-  makam: { yield: number; termMonths?: number };
+  readonly makam: { readonly yield: number; readonly termMonths?: number };
   /**
    * Buy and sell lines for makam (F-12). `redeem` is the tariff's own line for a redemption where it names one (F-24); with
    * none, a redemption costs nothing. The custody line, if the tariff has one for makam (F-14), and the account's F-17 monthly fee in NIS,
    * which the account charges whatever it holds.
    */
-  tariff: { buy?: Commission; sell?: Commission; redeem?: Commission; custody?: Custody; monthlyFee?: number };
+  readonly tariff: { readonly buy?: Commission; readonly sell?: Commission; readonly redeem?: Commission; readonly custody?: Custody; readonly monthlyFee?: number };
   /**
    * F-14: a bank may not charge custody on makam (BRK-17, BANK-18); no rule limits a non-bank member's custody fee on
    * it (BRK-52), so there the tariff's custody line applies. Default `bank`, the case P-05's tariff (a bank's) is.
    */
-  memberKind?: "bank" | "non-bank";
-  profile?: Profile;
+  readonly memberKind?: "bank" | "non-bank";
+  readonly profile?: Profile;
   /** F-09, G-20: who computes the tax on a sale, so what its gain counts beside the price; absent, a withholder that confirms none (`gainTaxOf`). */
-  gainTax?: GainTax;
+  readonly gainTax?: GainTax;
 }
 
 interface Series {
-  face: number;
+  readonly face: number;
   /** The price paid for it, against which its discount is measured at redemption (TXI-11). */
-  cost: number;
-  maturity: number;
+  readonly cost: number;
+  readonly maturity: number;
   /**
    * The purchase commission paid on it. A sale's gain counts it in the cost where the gain's computation does (TXS-06, G-20); a redemption's
    * discount does not, since whether a commission lowers a discount taxed as interest is open (TXI open question 21, G-39).
    */
-  commission: number;
+  readonly commission: number;
 }
 
 const DAYS = 365;
@@ -69,7 +69,7 @@ export function runMakam(input: MakamInput, ctx: RunContext): RunResult {
  * `offDiscount`, a redemption's commissions and its series' purchase commissions taken off the discount its tax is on (G-39's other
  * reading); `beside`, a run made only to be compared, which bounds no flag of its own.
  */
-type MakamReading = { offDiscount?: boolean; beside?: boolean };
+type MakamReading = { readonly offDiscount?: boolean; readonly beside?: boolean };
 
 /** `runMakam` under the readings `ctx` holds (method §13). */
 function runMakamUnder(input: MakamInput, ctx: RunContext, reading: MakamReading = {}): RunResult {

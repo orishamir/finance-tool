@@ -5,13 +5,13 @@ import { fractionOf, type DepositTerms, type Percent } from "@finance-tool/schem
 /** The answer of F-85: the rate, how many of the banks pay it, how many banks were collected, and how many of them pay anything. */
 export interface CommonRate {
   /** The most common rate, % a year. */
-  rate: number;
+  readonly rate: number;
   /** Banks that publish exactly that rate. */
-  count: number;
+  readonly count: number;
   /** Banks collected (one rate each). */
-  of: number;
+  readonly of: number;
   /** Banks that publish a rate above 0. */
-  paying: number;
+  readonly paying: number;
 }
 
 /**
@@ -34,11 +34,11 @@ export function mostCommonRate(rates: readonly number[]): CommonRate | null {
 /** The answer of F-86: the lowest and the highest published rate, and how many banks were collected. */
 export interface RateRange {
   /** The lowest rate, % a year. */
-  lo: number;
+  readonly lo: number;
   /** The highest rate, % a year. */
-  hi: number;
+  readonly hi: number;
   /** Banks collected (one rate each). */
-  count: number;
+  readonly count: number;
 }
 
 /**
@@ -53,13 +53,13 @@ export function rateRange(rates: readonly number[]): RateRange | null {
 /** F-105: one fee base's list fees across the managers collected. */
 export interface ListFeeRange {
   /** The lowest list fee, in the fee's own unit. */
-  lo: number;
+  readonly lo: number;
   /** The highest. */
-  hi: number;
+  readonly hi: number;
   /** Managers collected (one list each). */
-  count: number;
+  readonly count: number;
   /** How many of them print the legal cap: the managers that publish no lower rate. */
-  atCap: number;
+  readonly atCap: number;
 }
 
 /**
@@ -91,7 +91,7 @@ export function currentAccountYearlyInterest(balance: number, rate: Percent, cei
 }
 
 /** A current account's printed condition on a balance (`balance_conditions`, F-26), as far as F-26 reads it: the figure's value alone. */
-export type BalanceCondition = Pick<NonNullable<DepositTerms["balance_conditions"]>[number], "measure" | "bound" | "inclusive"> & { value: { value: unknown } };
+export type BalanceCondition = Pick<NonNullable<DepositTerms["balance_conditions"]>[number], "measure" | "bound" | "inclusive"> & { readonly value: { readonly value: unknown } };
 
 /**
  * F-26 (the current-account page): the first of the bank's printed conditions on the balance that `balance` itself breaks, the balance
@@ -184,7 +184,7 @@ export function breakTermOf(b: BreakRecord["break"]): BreakTerm {
  * F-104's records: every collected one-year bank deposit (wrapper `bank-deposit`, `term_months` 12), of every rate type, linkage and
  * variant, in the order given. The page's sheet lists exactly these.
  */
-export function oneYearDeposits<T extends BreakRecord>(records: readonly T[]): T[] {
+export function oneYearDeposits<T extends BreakRecord>(records: readonly T[]): readonly T[] {
   return records.filter((r) => r.wrapper_id === "bank-deposit" && r.term_months.value === 12);
 }
 
@@ -194,7 +194,8 @@ export function oneYearDeposits<T extends BreakRecord>(records: readonly T[]): T
  * picks for `amount` (P-05's amount now): the highest rate the amount opens, then the smaller id. A bank whose plain deposits the amount
  * opens none of is left out. One per bank, sorted by bank.
  */
-export function plainOneYearDeposits<T extends PlainDepositRecord>(records: readonly T[], amount: number): T[] {
+export function plainOneYearDeposits<T extends PlainDepositRecord>(records: readonly T[], amount: number): readonly T[] {
+  // oxlint-disable-next-line finance/mutable-array -- each bank's offers of its latest snapshot, added to in place as the loop reads them
   const byBank = new Map<string, T[]>();
   for (const d of records) {
     if (d.wrapper_id !== "bank-deposit" || d.rate_type !== "fixed" || d.linkage !== "none" || d.term_months.value !== 12) continue;
@@ -213,10 +214,10 @@ export function plainOneYearDeposits<T extends PlainDepositRecord>(records: read
 
 /** One bank with a deposit that can be broken, as F-104 gives it: its deposits collected, and how many can be broken with a penalty and without one. */
 export interface BankBreak {
-  bank: string;
-  deposits: number;
-  withPenalty: number;
-  free: number;
+  readonly bank: string;
+  readonly deposits: number;
+  readonly withPenalty: number;
+  readonly free: number;
 }
 
 /**
@@ -225,13 +226,13 @@ export interface BankBreak {
  */
 export interface BreakCount {
   /** Deposits collected, and the banks they come from. */
-  deposits: number;
-  banks: number;
+  readonly deposits: number;
+  readonly banks: number;
   /** Banks none of whose collected deposits can be broken, and how many of those have a deposit with exit points. */
-  lockedBanks: number;
-  lockedBanksWithExits: number;
+  readonly lockedBanks: number;
+  readonly lockedBanksWithExits: number;
   /** Each bank with a deposit that can be broken, in order of first appearance; its penalty is its own term. */
-  breakable: BankBreak[];
+  readonly breakable: readonly BankBreak[];
 }
 
 /**

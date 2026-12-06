@@ -6,7 +6,7 @@ import { Button } from "./button";
 import { cx } from "./cx";
 
 /** `what`: what changed without being tapped. `back`: the way back's words. `stack`: the way back on a line of its own, at the end (a narrow cell). */
-export function AlsoChanged({ what, back, onBack, stack = false, className }: { what: ReactNode; back: string; onBack: (e: MouseEvent<HTMLButtonElement>) => void; stack?: boolean; className?: string }) {
+export function AlsoChanged({ what, back, onBack, stack = false, className }: { readonly what: ReactNode; readonly back: string; readonly onBack: (e: MouseEvent<HTMLButtonElement>) => void; readonly stack?: boolean; readonly className?: string }) {
   return (
     <span className={cx("text-foreground", stack ? "flex flex-col items-end" : "inline", className)}>
       <span>{what}</span>

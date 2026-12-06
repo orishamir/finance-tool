@@ -7,15 +7,15 @@
 import type { CSSProperties } from "react";
 
 export interface ColWidth {
-  pc: string;
+  readonly pc: string;
   /** The phone's width, when it differs from the computer's. */
-  phone?: string;
+  readonly phone?: string;
 }
 
 /** The class of a cell (th or td) of a column whose phone width is "0". */
 export const PHONE_GONE = "max-md:hidden";
 
-export function TableCols({ widths }: { widths: (ColWidth | string)[] }) {
+export function TableCols({ widths }: { readonly widths: readonly (ColWidth | string)[] }) {
   return (
     <colgroup>
       {widths.map((c, i) => {

@@ -8,7 +8,7 @@ export type TrackLabel = "new";
  * "new": the track opened in or after the calendar year of the fee averages (CAT-36: the report year's previous year), so it has no
  * full year's average yet; it explains "עוד לא דווח".
  */
-export function trackLabels(t: { inception: string | null; reportPeriod: string }): TrackLabel[] {
+export function trackLabels(t: { readonly inception: string | null; readonly reportPeriod: string }): readonly TrackLabel[] {
   const out: TrackLabel[] = [];
   const feeYear = Number(t.reportPeriod.slice(0, 4)) - 1;
   if (t.inception && Number(t.inception.slice(0, 4)) >= feeYear) out.push("new");

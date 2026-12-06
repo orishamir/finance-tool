@@ -22,7 +22,7 @@ const figureKey = (n: Num | undefined): string | null =>
   n ? JSON.stringify([n.blank ? null : n.v, n.src ? [n.src.url, n.src.own ?? null, n.src.page ?? null] : "entered"]) : null;
 
 /** A part's figures in a price, in the registry's order, those the price has a place for. */
-const placed = (p: Price, part: PartId): Figure[] => PARTS[part].figures.filter((f) => FIGURES[f].placed(p));
+const placed = (p: Price, part: PartId): readonly Figure[] => PARTS[part].figures.filter((f) => FIGURES[f].placed(p));
 
 /**
  * How many of a part's figures its words show (part-words.ts, `SAID`): its first, and a flat price's sum it holds up to as its second; a

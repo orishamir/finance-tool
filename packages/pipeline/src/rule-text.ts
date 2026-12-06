@@ -12,7 +12,7 @@ import { readLeftovers, readRuleList, ruleListFile } from "./checks/lib/kit.ts";
 const FIGURE_SLOT = /\{([A-Z0-9-]+):([a-z0-9_]+)(?:\.from)?\}/g;
 
 /** The figure slots in a sentence, in order. */
-export function figureSlots(text: string): { id: string; figure: string }[] {
+export function figureSlots(text: string): readonly { readonly id: string; readonly figure: string }[] {
   return [...text.matchAll(FIGURE_SLOT)].map((m) => ({ id: m[1] ?? "", figure: m[2] ?? "" }));
 }
 
@@ -53,12 +53,12 @@ const NUMBER_WORDS = [
 const SPELLED_NUMBER = new RegExp(`(?<![${LETTER}])(?<!\\d\\s?)[ובלמהשכ]{0,2}(?:${NUMBER_WORDS.join("|")})(?![${LETTER}])(?![-־]בית)`, "g");
 
 /** Each number of ten or more (a year, a count, an age) a text spells in Hebrew words. */
-export function spelledNumbers(text: string): string[] {
+export function spelledNumbers(text: string): readonly string[] {
   return [...text.matchAll(SPELLED_NUMBER)].map((m) => m[0]);
 }
 
 /** A figure's value objects: itself, or one per tax year. A table of brackets has no single value to type. */
-function figureValues(figure: unknown): { value?: unknown; unit?: unknown }[] {
+function figureValues(figure: unknown): readonly { readonly value?: unknown; readonly unit?: unknown }[] {
   if (!figure || typeof figure !== "object" || Array.isArray(figure)) return [];
   const byYear = (figure as { by_tax_year?: unknown }).by_tax_year;
   return byYear && typeof byYear === "object" ? (Object.values(byYear) as { value?: unknown; unit?: unknown }[]) : [figure];
@@ -71,7 +71,7 @@ const plain = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 6, useGrou
  * The ways a reader sees a figure's value printed: a percent with its sign ("25%"), an amount of money with thousands separators
  * ("50,000"), any other number (an age, a year, a count of days) plain and grouped.
  */
-export function printedForms(value: number, unit: string): string[] {
+export function printedForms(value: number, unit: string): readonly string[] {
   if (unit.startsWith("pct")) return [`${grouped.format(value)}%`];
   if (/^(?:nis|usd|eur|gbp)/.test(unit)) return [grouped.format(value)];
   return [...new Set([plain.format(value), grouped.format(value)])];
@@ -89,7 +89,7 @@ export function typedForm(form: string): RegExp {
 }
 
 /** The figures of a rule whose value its text types in digits, outside a slot, each form standing alone (typedForm). */
-export function typedFigures(rule: { text_he?: string; figures?: Record<string, unknown> }): string[] {
+export function typedFigures(rule: { readonly text_he?: string; readonly figures?: Record<string, unknown> }): readonly string[] {
   const text = withoutSlots(rule.text_he ?? "");
   return Object.entries(rule.figures ?? {})
     .filter(([, figure]) =>
@@ -103,11 +103,11 @@ export function typedFigures(rule: { text_he?: string; figures?: Record<string, 
 
 /** What a rule card's text may carry: the fields of a rule record the checks read. */
 export interface RuleText {
-  id: string;
-  title_he?: string;
-  text_he?: string;
-  scope?: string;
-  figures?: Record<string, unknown>;
+  readonly id: string;
+  readonly title_he?: string;
+  readonly text_he?: string;
+  readonly scope?: string;
+  readonly figures?: Record<string, unknown>;
 }
 
 /** A kind of flaw in a rule card's text, each with its own ratchet. */
@@ -125,7 +125,7 @@ const termsFile = z.strictObject({ "term-copy": z.array(z.string()) });
 
 /** The phrase lists, and by flaw the ids of the rule records still allowed to carry it, with the glossary copies still allowed. */
 export interface TextLeftovers extends z.infer<typeof phrasesFile> {
-  leftovers: Record<TextFlaw | "term-copy", string[]>;
+  readonly leftovers: Record<TextFlaw | "term-copy", readonly string[]>;
 }
 
 /** The phrase lists of leftovers/phrases.json, which the note checks read too. */
@@ -169,7 +169,7 @@ const FIX: Record<TextFlaw, string> = {
  * a record not listed for it in `leftovers`. That a listed record no longer carries its flaw is `staleTextLeftovers`'s, held by a test
  * over the whole of data/, since a folder of a few records stands in for no listed one.
  */
-export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers: TextLeftovers): { id: string; message: string }[] {
+export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers: TextLeftovers): readonly { readonly id: string; readonly message: string }[] {
   const out: { id: string; message: string }[] = [];
   for (const rule of rules.values()) {
     for (const { id, figure } of figureSlots(rule.text_he ?? "")) {
@@ -184,7 +184,7 @@ export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers
 }
 
 /** The leftovers of the whole rules collection `rules` that are gone: a listed id with no record, or whose text no longer carries its flaw. */
-export function staleTextLeftovers(rules: ReadonlyMap<string, RuleText>, leftovers: TextLeftovers): string[] {
+export function staleTextLeftovers(rules: ReadonlyMap<string, RuleText>, leftovers: TextLeftovers): readonly string[] {
   const out: string[] = [];
   for (const flaw of TEXT_FLAWS)
     for (const id of leftovers.leftovers[flaw]) {

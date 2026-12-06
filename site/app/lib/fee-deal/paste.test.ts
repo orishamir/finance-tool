@@ -18,7 +18,7 @@ const grid = (): CasesFee => ({
   ],
 });
 const deal = (): FeeDeal => ({ id: "deal-p", name: "", kind: "brokerage-account", fees: [grid()] });
-const place = (cases: string[], along = 1): PastePlace => ({ k: "cases", fee: "fee-t", cases, along, names: Object.fromEntries(cases.map((id) => [id, id])) });
+const place = (cases: readonly string[], along = 1): PastePlace => ({ k: "cases", fee: "fee-t", cases, along, names: Object.fromEntries(cases.map((id) => [id, id])) });
 const fee = (d: FeeDeal) => d.fees[0] as CasesFee;
 /** The snapshot Ctrl+C takes of a cell of the deal's fee: case `id`, its part row `row` (or the whole case). */
 const copied = (d: FeeDeal, id: string, row: Parameters<typeof clipOf>[1]["row"]) => clipOf(fee(d), { k: "cell", fee: "fee-t", cases: [id], row, along: 1 })!;

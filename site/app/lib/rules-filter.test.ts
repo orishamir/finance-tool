@@ -16,7 +16,7 @@ const rule = (id: string, over: Partial<LightRule> = {}): LightRule => ({
   ...over,
 });
 
-const light: LightRule[] = [
+const light: readonly LightRule[] = [
   rule("TXH-01", { score: 2, products: ["keren-hishtalmut"], recheck_date: "2027-01-15" }),
   rule("TXH-02", { score: 5, products: ["keren-hishtalmut"] }),
   rule("KH-01", { shelf: "access", file: "keren-hishtalmut.md", products: ["keren-hishtalmut"], recheck_date: "2026-12-01" }),
@@ -24,7 +24,7 @@ const light: LightRule[] = [
   rule("SW-01", { shelf: "access", file: "switching-and-transfers.md" }),
   rule("TXS-01", { file: "tax-securities-israeli.md", recheck_date: "2027-01-02" }),
 ];
-const ids = (rs: LightRule[]) => rs.map((r) => r.id);
+const ids = (rs: readonly LightRule[]) => rs.map((r) => r.id);
 
 describe("address", () => {
   it("round-trips every parameter", () => {

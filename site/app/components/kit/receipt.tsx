@@ -8,7 +8,7 @@ import { IconChevronUp, IconDrillIn } from "../icons";
 import { Sheet } from "../Sheet";
 import { cx } from "./cx";
 
-export function ReceiptPaper({ children, className, label }: { children: ReactNode; className?: string; /** The paper's spoken name, for a region. */ label?: string }) {
+export function ReceiptPaper({ children, className, label }: { readonly children: ReactNode; readonly className?: string; /** The paper's spoken name, for a region. */ readonly label?: string }) {
   return (
     // the shadow sits on a wrapper: the torn edge's mask would clip the paper's own
     <div className={cx("drop-shadow-md", className)}>
@@ -35,17 +35,17 @@ export function Leader() {
  * figure opens its own sheet; the amount keeps its own tap.
  */
 export function ReceiptLine({ label, value, swatch, sub, parts, edge, opens, size = "base", strong = false }: {
-  label: ReactNode;
-  value: ReactNode;
-  swatch?: string;
-  sub?: ReactNode;
-  parts?: ReactNode;
+  readonly label: ReactNode;
+  readonly value: ReactNode;
+  readonly swatch?: string;
+  readonly sub?: ReactNode;
+  readonly parts?: ReactNode;
   /** The indented parts' edge colour, a `border-` class. */
-  edge?: string;
-  opens?: { title: ReactNode; body: ReactNode };
+  readonly edge?: string;
+  readonly opens?: { readonly title: ReactNode; readonly body: ReactNode };
   /** `base` (16 px) for a line of the receipt, `sm` (14 px) for a part of one. */
-  size?: "base" | "sm";
-  strong?: boolean;
+  readonly size?: "base" | "sm";
+  readonly strong?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -63,7 +63,7 @@ export function ReceiptLine({ label, value, swatch, sub, parts, edge, opens, siz
 }
 
 /** A line's name as the button that opens its own lines in a sheet (`ReceiptLine` `opens`). */
-function LineOpens({ title, body, children }: { title: ReactNode; body: ReactNode; children: ReactNode }) {
+function LineOpens({ title, body, children }: { readonly title: ReactNode; readonly body: ReactNode; readonly children: ReactNode }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const id = useId();
   return (
@@ -87,12 +87,12 @@ function LineOpens({ title, body, children }: { title: ReactNode; body: ReactNod
   );
 }
 
-export function ReceiptRule({ kind }: { kind: "double" | "dashed" }) {
+export function ReceiptRule({ kind }: { readonly kind: "double" | "dashed" }) {
   return <hr aria-hidden="true" className={cx("border-0", kind === "double" ? "h-[5px] border-y border-muted-foreground/60" : "border-t border-dashed border-muted-foreground/50")} />;
 }
 
 /** One of the ticket's two side parts: a small label with the part's colour (`swatch`, a `bg-` class), the name large, then its lines. */
-export function TicketPart({ label, swatch, name, aside, children }: { label: ReactNode; swatch: string; name: ReactNode; /** Quiet references at the caption's other end (a fund's number and document), on the caption's own line. */ aside?: ReactNode; children: ReactNode }) {
+export function TicketPart({ label, swatch, name, aside, children }: { readonly label: ReactNode; readonly swatch: string; readonly name: ReactNode; /** Quiet references at the caption's other end (a fund's number and document), on the caption's own line. */ readonly aside?: ReactNode; readonly children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -114,7 +114,7 @@ export function TicketPart({ label, swatch, name, aside, children }: { label: Re
  * that opens its page, a short fact with its figure). An empty item (null, false) is left out, so a caller lists each fact with its
  * condition; either row only where it has something, nothing where neither has.
  */
-export function PartFacts({ labels, details }: { labels: readonly ReactNode[]; details: readonly ReactNode[] }) {
+export function PartFacts({ labels, details }: { readonly labels: readonly ReactNode[]; readonly details: readonly ReactNode[] }) {
   const shown = labels.filter(Boolean);
   const quiet = details.filter(Boolean);
   if (shown.length === 0 && quiet.length === 0) return null;
@@ -132,7 +132,7 @@ export function PartFacts({ labels, details }: { labels: readonly ReactNode[]; d
  * as what is left, then, where given, a row of three cells under a dashed rule (`foot`, in the same columns). Round notches bite the ticket's top and
  * bottom edges where the middle part's edges meet them. The popover surface, flat; the lines, amounts and marks are the caller's.
  */
-export function ReceiptTicket({ label, top, start, middle, end, foot, ref }: { label?: string; top: ReactNode; start: ReactNode; middle: ReactNode; end: ReactNode; foot?: [ReactNode, ReactNode, ReactNode]; ref?: Ref<HTMLElement> }) {
+export function ReceiptTicket({ label, top, start, middle, end, foot, ref }: { readonly label?: string; readonly top: ReactNode; readonly start: ReactNode; readonly middle: ReactNode; readonly end: ReactNode; readonly foot?: readonly [ReactNode, ReactNode, ReactNode]; readonly ref?: Ref<HTMLElement> }) {
   const notch = "absolute size-[22px] rounded-full bg-background";
   return (
     <section ref={ref} aria-label={label} className={cx("relative grid grid-cols-[minmax(0,1fr)_40%_minmax(0,1fr)] rounded-2xl bg-popover text-popover-foreground", foot ? "grid-rows-[auto_auto_auto]" : "grid-rows-[auto_auto]")}>
@@ -203,7 +203,7 @@ function useOutOfSightAbove(target: RefObject<HTMLElement | null>, area: RefObje
  * (the page's footer); hidden, it is inert: not focusable, and a tap goes through it. `inline`: drawn in its place and always shown (the
  * gallery).
  */
-export function ReceiptStub({ names, label, figure, go, target, area, inline = false }: { names: ReactNode; label: ReactNode; figure: ReactNode; go: string; target: RefObject<HTMLElement | null>; area: RefObject<HTMLElement | null>; inline?: boolean }) {
+export function ReceiptStub({ names, label, figure, go, target, area, inline = false }: { readonly names: ReactNode; readonly label: ReactNode; readonly figure: ReactNode; readonly go: string; readonly target: RefObject<HTMLElement | null>; readonly area: RefObject<HTMLElement | null>; readonly inline?: boolean }) {
   const away = useOutOfSightAbove(target, area, !inline);
   const shown = inline || away;
   const onClick = () => {

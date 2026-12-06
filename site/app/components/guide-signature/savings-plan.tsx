@@ -27,7 +27,7 @@ const legendItems = [
   { id: "free", swatch: <Swatch shape="box" className="bg-chart-value" />, label: copy.plan.legend.free },
   { id: "locked", swatch: <Swatch shape="box" className="bg-muted border border-chart-marker" />, label: copy.plan.legend.locked },
   { id: "notYet", swatch: <Swatch shape="box" className="border border-chart-axis" />, label: copy.plan.legend.notYet },
-] satisfies { id: LadderState; swatch: ReactNode; label: string }[];
+] satisfies readonly { readonly id: LadderState; readonly swatch: ReactNode; readonly label: string }[];
 
 export function SavingsPlanVisual({ data, today, question }: VisualProps) {
   const bundle = data.bundles["savings-plan"]!;
@@ -45,7 +45,7 @@ export function SavingsPlanVisual({ data, today, question }: VisualProps) {
   // the axis runs to the plan's end, where every deposit is paid out; the date starts there
   const last = term;
   const m = Math.min(last, Math.max(0, month ?? term));
-  const stateAt = (r: { unlock: number; from: number }): LadderState => (r.unlock <= m ? "free" : r.from <= m ? "locked" : "notYet");
+  const stateAt = (r: { readonly unlock: number; readonly from: number }): LadderState => (r.unlock <= m ? "free" : r.from <= m ? "locked" : "notYet");
   const drawnStates = new Set<string>(model?.rows.map(stateAt) ?? []);
   const [box, width] = useWidth();
   const pid = useId().replace(/:/g, "");

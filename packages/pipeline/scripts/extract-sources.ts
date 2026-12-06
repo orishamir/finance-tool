@@ -885,7 +885,7 @@ export function conditionsLineOf(body: string): string | undefined {
  * question 14" of the block's own file, "`tax-general.md` open question 13", `questionWordsAt`). Words inside a link (its title, its
  * address) are not read. A pointer to an entry or a question that does not exist is listed in `skipped` and left out.
  */
-export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = [], words?: { own: string; prefixOf: Map<string, string> }): SeeAlso[] {
+export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<string>, questions: ReadonlySet<string>, skipped: string[] = [], words?: { own: string; prefixOf: ReadonlyMap<string, string> }): SeeAlso[] {
   const out: SeeAlso[] = [];
   const seen = new Set<string>();
   for (const line of lines) {

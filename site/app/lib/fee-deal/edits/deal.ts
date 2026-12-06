@@ -17,7 +17,7 @@ export const updateFee = (deal: FeeDeal, feeId: string, fn: (f: Fee) => Fee): Fe
  * `Rank`). Null where the deal has no such fee or holds as many fees as a deal may (`FEES_MAX`); a kind that stands alone (`feeAlone`) is
  * the page's to refuse.
  */
-export function duplicateFee(deal: FeeDeal, feeId: string): { deal: FeeDeal; feeId: string } | null {
+export function duplicateFee(deal: FeeDeal, feeId: string): { readonly deal: FeeDeal; readonly feeId: string } | null {
   const at = deal.fees.findIndex((f) => f.id === feeId);
   if (at < 0 || !feeRoom(deal)) return null;
   const copy: Fee = { ...structuredClone(deal.fees[at]!), id: newFeeId() };
@@ -28,14 +28,14 @@ export function duplicateFee(deal: FeeDeal, feeId: string): { deal: FeeDeal; fee
  * The deal with a new fee of a kind at the end, its price in the form given (the first its product's fee is offered in, `Offer.usual`).
  * Null where the deal holds as many fees as a deal may (`FEES_MAX`).
  */
-export function addFee(deal: FeeDeal, kind: FeeKindId, form?: FormId): { deal: FeeDeal; fee: Fee } | null {
+export function addFee(deal: FeeDeal, kind: FeeKindId, form?: FormId): { readonly deal: FeeDeal; readonly fee: Fee } | null {
   if (!feeRoom(deal)) return null;
   const fee = newFee(kind, undefined, form);
   return { deal: { ...deal, fees: [...deal.fees, fee] }, fee };
 }
 
 /** The deal with a new fee of a kind at the end, its price in the first form the deal's product (`product`) is offered it in. */
-export const addOfferedFee = (deal: FeeDeal, product: DealKind | null, kind: FeeKindId): { deal: FeeDeal; fee: Fee } | null => addFee(deal, kind, offerFor(product, kind).usual ?? undefined);
+export const addOfferedFee = (deal: FeeDeal, product: DealKind | null, kind: FeeKindId): { readonly deal: FeeDeal; readonly fee: Fee } | null => addFee(deal, kind, offerFor(product, kind).usual ?? undefined);
 
 /**
  * A deal of another kind: a fee the new kind is not offered (`feeOffered`: one it does not have, one the data bars, `bar`, or one the rule

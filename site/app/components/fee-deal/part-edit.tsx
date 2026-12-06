@@ -30,8 +30,8 @@ export const PART_MARK: Partial<Record<PartId, PartMark>> = { min: "min", max: "
  * place's prices as they were (places.ts `Waiting`: a price, or a side's prices for the month a price changes from).
  */
 export interface Pending extends Waiting {
-  fee: string;
-  case: string | null;
+  readonly fee: string;
+  readonly case: string | null;
 }
 
 /**
@@ -69,25 +69,25 @@ const monthOptions = (words: Record<number, string>) => MONTHS.map((m) => ({ id:
  * a figure's box (`box`), and the price's currency chooser, which the part it stands beside draws (`OpenPart.chooser`).
  */
 export interface PartPlace {
-  fee: Fee;
-  caseId?: string;
-  side: Side;
-  k: number;
-  until?: MonthKey;
-  stages: readonly Stage[];
-  price: Price;
-  deal: FeeDeal;
-  label: (field: string) => string;
-  edit: (fn: (p: Price) => Price) => void;
-  onFee: (f: Fee) => void;
+  readonly fee: Fee;
+  readonly caseId?: string;
+  readonly side: Side;
+  readonly k: number;
+  readonly until?: MonthKey;
+  readonly stages: readonly Stage[];
+  readonly price: Price;
+  readonly deal: FeeDeal;
+  readonly label: (field: string) => string;
+  readonly edit: (fn: (p: Price) => Price) => void;
+  readonly onFee: (f: Fee) => void;
   /** A figure's box; `unit` replaces its sign in the box (the price's currency chooser, beside the number as a sign is). */
-  box: (part: PartId, f: PartField, opts?: { optional?: boolean; unit?: ReactNode }) => ReactNode;
-  chooser: ReactNode;
+  readonly box: (part: PartId, f: PartField, opts?: { readonly optional?: boolean; readonly unit?: ReactNode }) => ReactNode;
+  readonly chooser: ReactNode;
 }
 
 interface BodyProps {
-  part: OpenPart;
-  at: PartPlace;
+  readonly part: OpenPart;
+  readonly at: PartPlace;
 }
 
 /**
@@ -214,7 +214,7 @@ const FreeBody = ({ part }: BodyProps) => (part.words.figure ? <Fig value={part.
 const QuietBody = ({ part }: BodyProps) => <>{part.words.quiet ? quiet(bare(part.words.quiet)) : null}</>;
 
 /** Each part's body, and the words it leads with where they are not its words' own (an offset's: its choice of fee is said around it). */
-const BODIES: Readonly<Record<LinePart, { Body: ComponentType<BodyProps>; lead?: string }>> = {
+const BODIES: Readonly<Record<LinePart, { readonly Body: ComponentType<BodyProps>; readonly lead?: string }>> = {
   share: { Body: MainBody },
   perUnit: { Body: MainBody },
   perAction: { Body: MainBody },
@@ -245,7 +245,7 @@ const BODIES: Readonly<Record<LinePart, { Body: ComponentType<BodyProps>; lead?:
  * for a free price); carried from its own surface as `lift`, where it can be. With `landing`, the landing copy of the part a toolbox card
  * would put on the price (`at`: the price as the card's tap leaves it), its bin kept for its room.
  */
-export function PartLine({ part, at, onRemove, lift, landing }: { part: OpenPart; at: PartPlace; onRemove: (() => void) | undefined; lift?: PartLift; landing?: Landing }) {
+export function PartLine({ part, at, onRemove, lift, landing }: { readonly part: OpenPart; readonly at: PartPlace; readonly onRemove: (() => void) | undefined; readonly lift?: PartLift; readonly landing?: Landing }) {
   const { Body, lead } = BODIES[part.id];
   return (
     <PartEdit {...(landing ? { landing } : { id: partFieldId(at.fee.id, partPlaceId(at.side, at.k, part.id)) })} kind={part.kind} mark={PART_MARK[part.id]} lead={bare(lead ?? part.words.lead)} onRemove={onRemove} removeLabel={at.label(dealCases.removePart)} {...(lift ? { lift } : {})}>
@@ -255,7 +255,7 @@ export function PartLine({ part, at, onRemove, lift, landing }: { part: OpenPart
 }
 
 /** The fee an offset is against: the deal's other fees, else every fee the site names (the reading states it, as method §10.6 says under "What the page states and does not compute"; it reads no figure of it). */
-function OffsetChoice({ deal, fee, value, label, onChange }: { deal: FeeDeal; fee: Fee; value: FeeKindId | null; label: string; onChange: (kind: FeeKindId) => void }) {
+function OffsetChoice({ deal, fee, value, label, onChange }: { readonly deal: FeeDeal; readonly fee: Fee; readonly value: FeeKindId | null; readonly label: string; readonly onChange: (kind: FeeKindId) => void }) {
   const others = [...new Set(deal.fees.filter((f) => f.id !== fee.id).map((f) => f.kind))];
   const kinds = others.length ? others : FEE_KIND_IDS.filter((k) => k !== "own");
   return <InlineSelect chip label={label} all={value === null ? copy.cases.parts.offsetPick : undefined} options={kinds.map((k) => ({ id: k, name: feeName(k) }))} value={value} onChange={(v) => v && onChange(v as FeeKindId)} />;
@@ -267,9 +267,9 @@ function OffsetChoice({ deal, fee, value, label, onChange }: { deal: FeeDeal; fe
  * something, drawn again when the fee is back to one price, is not fresh and leaves the focus where it is.
  */
 export interface PendingHands {
-  onDone: () => void;
-  fresh: () => boolean;
-  onShown: () => void;
+  readonly onDone: () => void;
+  readonly fresh: () => boolean;
+  readonly onShown: () => void;
 }
 
 /**
@@ -277,7 +277,7 @@ export interface PendingHands {
  * goes on, its words, its box's spoken name and sign): an offset its fee, a bound or a percent maximum its figure,
  * whose box takes the focus as it first appears (`hands.fresh`).
  */
-export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: { fee: Fee; caseId?: string; pending: OpenPending; deal: FeeDeal; name: string; onFee: (f: Fee) => void; hands: PendingHands }) {
+export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }) {
   const onDone = hands.onDone;
   const { part, figure } = pending;
   const asksFigure = figure !== undefined;
@@ -306,7 +306,7 @@ export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: 
 }
 
 /** The landing copy of a part a held or carried toolbox card would leave asking for what it needs here (`PendingEdit`, before it is there). */
-export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { fee: Fee; caseId?: string; pending: OpenPending; deal: FeeDeal; name: string; landing: Landing }) {
+export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }) {
   return <PendingLine fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={() => undefined} onDrop={() => undefined} landing={landing} />;
 }
 
@@ -315,7 +315,7 @@ export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { 
  * empty box or its choice of fee, and its bin. What is given hands on the fee with the part in it, and the box the focus goes on to
  * (`onGive`, given by Enter on a price); its bin drops it (`onDrop`).
  */
-function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing }: { fee: Fee; caseId?: string; pending: OpenPending; deal: FeeDeal; name: string; onGive: (next: Fee, box?: string) => void; onDrop: () => void; landing?: Landing }) {
+function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onGive: (next: Fee, box?: string) => void; readonly onDrop: () => void; readonly landing?: Landing }) {
   const { part, ask, place, words, field, sign, figure } = pending;
   const at = partAt(place, caseId);
   const label = copy.builder.fieldName(name, field);
@@ -343,7 +343,7 @@ function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing
  * after it. The amount is given whole when the box is left or Enter is pressed (`settles`, and `by` says which), as giving it puts the
  * part in its place; Escape, or a box left empty, gives nothing.
  */
-function AmountBox({ id, label, sign, tail, onCommit }: { id?: string; label: string; sign: string | undefined; tail: string | undefined; onCommit: (n: number, by: Settled) => void }) {
+function AmountBox({ id, label, sign, tail, onCommit }: { readonly id?: string; readonly label: string; readonly sign: string | undefined; readonly tail: string | undefined; readonly onCommit: (n: number, by: Settled) => void }) {
   const shown = signText(sign ?? "pct");
   return <FigureField value={null} label={label} unit={shown} sign={shown} tight settles {...(id ? { id } : {})} words={<span className="text-muted-foreground">{tail}</span>} onCommit={(n, by) => onCommit(n, by ?? "left")} />;
 }
@@ -355,7 +355,7 @@ function AmountBox({ id, label, sign, tail, onCommit }: { id?: string; label: st
  * (`onGive`: by Enter or by leaving the box, `by`; a fee once chosen) puts the part in each of them; its bin drops it (`onDrop`). Nothing
  * is put in before the person has given it whole.
  */
-export function AskOnce({ fee, deal, part, words, name, onGive, onDrop }: { fee: Fee; deal: FeeDeal; part: PendingPart; words: PendingWords; name: string; onGive: (given: PartGiven, by: Settled) => void; onDrop: () => void }) {
+export function AskOnce({ fee, deal, part, words, name, onGive, onDrop }: { readonly fee: Fee; readonly deal: FeeDeal; readonly part: PendingPart; readonly words: PendingWords; readonly name: string; readonly onGive: (given: PartGiven, by: Settled) => void; readonly onDrop: () => void }) {
   // its box's id, which the page looks for; the part's own, which takes the focus into its box or its choice
   const box = partFieldId(fee.id, `${part}-across`);
   const id = `${box}-part`;

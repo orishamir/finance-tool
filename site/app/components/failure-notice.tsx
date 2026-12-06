@@ -11,7 +11,7 @@ import { anySheet, watchSheets } from "./sheet-stack";
 import { Button, Callout } from "./kit";
 
 /** `where`: on the page (the shell's, which stands aside while a sheet is open), or in the sheet shown. */
-export function FailureNotice({ where }: { where: "page" | "sheet" }) {
+export function FailureNotice({ where }: { readonly where: "page" | "sheet" }) {
   const shown = useFailureShown();
   const sheetOpen = useSyncExternalStore(watchSheets, anySheet, () => false);
   const box = useRef<HTMLDivElement>(null);

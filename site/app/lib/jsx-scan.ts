@@ -2,14 +2,14 @@
 // direct children. It handles `{...}` expressions, string and template literals, comments and nested elements of the same name.
 
 export interface Element {
-  tag: string;
+  readonly tag: string;
   /** Index of "<" in the source. */
-  start: number;
+  readonly start: number;
   /** The opening tag text, from "<" to ">". */
-  open: string;
+  readonly open: string;
   /** Everything between the opening tag and its closing tag; "" for a self-closing element. */
-  inner: string;
-  line: number;
+  readonly inner: string;
+  readonly line: number;
 }
 
 /** The index of the ">" that ends the opening tag starting at `i`, skipping `{...}` and quoted strings. */
@@ -30,7 +30,7 @@ function openTagEnd(s: string, i: number): number {
 }
 
 /** Every element with one of these tag names. Self-closing elements have an empty `inner`. */
-export function findElements(src: string, tags: string[]): Element[] {
+export function findElements(src: string, tags: readonly string[]): readonly Element[] {
   const out: Element[] = [];
   const re = new RegExp(`<(${tags.join("|")})(?=[\\s>/])`, "g");
   let m: RegExpExecArray | null;
@@ -62,7 +62,7 @@ export function findElements(src: string, tags: string[]): Element[] {
 }
 
 /** The class tokens of an opening tag: every word inside the string literals of its className attribute. */
-export function classTokens(open: string): string[] {
+export function classTokens(open: string): readonly string[] {
   const i = open.indexOf("className=");
   if (i < 0) return [];
   let j = i + "className=".length;
@@ -111,11 +111,11 @@ function numAtTop(body: string): boolean {
 
 export interface DirectChildren {
   /** `<Num>`s, directly or in an expression (`{x && <Num/>}`). */
-  nums: number;
+  readonly nums: number;
   /** Words of the element's own: JSX text, and expressions that are a name or a string (`{label}`, `{"x"}`), not an element. */
-  text: number;
+  readonly text: number;
   /** Child elements and expressions that hold an element. */
-  elements: number;
+  readonly elements: number;
 }
 
 /** What sits directly inside an element: its `<Num>`s, its own words, and its child elements. */

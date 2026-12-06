@@ -24,7 +24,7 @@ function useScrollToHash(hash: string, ready: boolean) {
 }
 
 /** The not-rules, each its rule card in full. */
-function Cards({ ids }: { ids: readonly string[] }) {
+function Cards({ ids }: { readonly ids: readonly string[] }) {
   const data = useProvenanceData();
   if (!data) return null;
   return (
@@ -41,7 +41,7 @@ function Cards({ ids }: { ids: readonly string[] }) {
 }
 
 /** A company's entries as its page would show them: the cards they open read as on that page (`pageView`), the company's part only. */
-function CompanyEntries({ ids, company, idOf }: { ids: readonly string[]; company: string; idOf: (id: string) => string }) {
+function CompanyEntries({ ids, company, idOf }: { readonly ids: readonly string[]; readonly company: string; readonly idOf: (id: string) => string }) {
   const page = useProvenanceData();
   const data = useMemo(() => (page ? { ...page, company, pageCompanies: [company] } : null), [page, company]);
   if (!data) return null;
@@ -57,9 +57,9 @@ function CompanyEntries({ ids, company, idOf }: { ids: readonly string[]; compan
  * does not show as a rule, which no company's section lists (the not-rules: a list, a count, a site's
  * terms, a company's tariff), its cards shown in full.
  */
-export function NoPageCompanyTerms({ companies, none }: { companies: readonly { id: string; name: string; ids: string[] }[]; none: readonly string[] }) {
+export function NoPageCompanyTerms({ companies, none }: { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: readonly string[] }[]; readonly none: readonly string[] }) {
   const hash = useHash();
-  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   // a record from the documents of two companies (TXF-49: BlackRock's and Invesco's) stands under each; its own id names its line under
   // the first of them, where an address of it (#TXF-49) lands, and the other line's id is its company's (`terms-<company>-TXF-49`)
   const firstUnder = new Map<string, string>();

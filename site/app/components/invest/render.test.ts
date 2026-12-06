@@ -22,7 +22,7 @@ describe("the pair set beside the person's (2026-10-28)", () => {
     let seen = 0;
     for (const index of knownIndices(bundle)) {
       const view = buildInvest({ bundle, index, plan });
-      const valueOf = (p: { house: string; fund: string }) => {
+      const valueOf = (p: { readonly house: string; readonly fund: string }) => {
         const at = allFunds(view).find((f) => f.rec.id === p.fund)!.byHouse[p.house]!;
         return "valueN" in at ? at.valueN : Number.NaN;
       };

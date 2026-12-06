@@ -13,22 +13,22 @@ import { useWidth } from "./marker";
 export type StairHue = "start" | "account" | "kind" | "fund";
 
 export interface StairColumn {
-  id: string;
+  readonly id: string;
   /** What is left here. */
-  level: number;
+  readonly level: number;
   /** What is left at the column before (the start's own level for the start): the stair floats between the two. */
-  from: number;
+  readonly from: number;
   /** The text over the column: the level for the start, the signed difference for the others. */
-  top: string;
-  hue: StairHue;
+  readonly top: string;
+  readonly hue: StairHue;
   /** A step that leaves less than the one before it is red whatever it changed. */
-  loses: boolean;
+  readonly loses: boolean;
   /** Taken by the person (the start counts); the others are the suggested ones. */
-  taken: boolean;
+  readonly taken: boolean;
   /** Where the person is now. */
-  current: boolean;
+  readonly current: boolean;
   /** What a screen reader and a tooltip say about the column. */
-  label: string;
+  readonly label: string;
 }
 
 /** Columns on screen at most; a longer chain folds its first steps away. */
@@ -50,7 +50,7 @@ export const STAIR_SWATCH: Record<StairHue | "loss", string> = { start: "bg-char
  */
 export const isoNumbers = (s: string) => s.replace(/(?<![A-Za-z&][ ]?)(?<![\d,.])[−+]?\d[\d,.]*%?(?: ₪)?(?![A-Za-z])/g, (m) => `\u2066${m}\u2069`);
 
-function Txt({ x, y, a = "right", size = 13, className = "fill-chart-text", weight = 400, children }: { x: number; y: number; a?: "right" | "left" | "mid"; size?: number; className?: string; weight?: number; children: string }) {
+function Txt({ x, y, a = "right", size = 13, className = "fill-chart-text", weight = 400, children }: { readonly x: number; readonly y: number; readonly a?: "right" | "left" | "mid"; readonly size?: number; readonly className?: string; readonly weight?: number; readonly children: string }) {
   return (
     <text x={x} y={y} direction="rtl" textAnchor={a === "right" ? "start" : a === "left" ? "end" : "middle"} fontSize={size} fontWeight={weight} className={cx("stroke-card", className)} strokeWidth={4} style={{ paintOrder: "stroke" }}>
       {isoNumbers(children)}
@@ -59,7 +59,7 @@ function Txt({ x, y, a = "right", size = 13, className = "fill-chart-text", weig
 }
 
 /** A text broken into lines of at most `max` characters, at the spaces. */
-export function wrapLines(text: string, max: number): string[] {
+export function wrapLines(text: string, max: number): readonly string[] {
   const out: string[] = [];
   let line = "";
   for (const w of text.split(" ")) {
@@ -83,18 +83,18 @@ export function StairsChart({
   result,
 }: {
   /** The columns on screen (at most `STAIRS_SLOTS`). */
-  columns: StairColumn[];
+  readonly columns: readonly StairColumn[];
   /** The last column: where the steps end, its total and the words inside it (a heading line, then any more). */
-  result: { level: number; total: string; words: string[] };
+  readonly result: { readonly level: number; readonly total: string; readonly words: readonly string[] };
   /** How many steps are folded away before the first column; a column's index for `onGo` counts them. */
-  fold: number;
+  readonly fold: number;
   /** The levels the plot spans (no figures drawn on the axis: the amounts on the columns are the axis, charts.md). */
-  axis: { lo: number; hi: number };
+  readonly axis: { readonly lo: number; readonly hi: number };
   /** The dashed line: what the most that any priced pair leaves, and the words beside it on a computer (the first is a heading). */
-  ceiling: { level: number; lines: string[] };
-  now: string;
-  label: string;
-  onGo: (index: number) => void;
+  readonly ceiling: { readonly level: number; readonly lines: readonly string[] };
+  readonly now: string;
+  readonly label: string;
+  readonly onGo: (index: number) => void;
 }) {
   const [ref, W] = useWidth(1000);
   const compact = W < 860;
@@ -274,7 +274,7 @@ export function StairsChart({
  * The table under the stairs on a computer: one column per step and the result, on the chart's own columns, so each figure sits under its
  * stair. Rows are given heading and cells; a row with fewer cells than slots leaves the rest blank, and the grid keeps its shape.
  */
-export function StairsTable({ rows, slots, bare = false }: { rows: { id: string; head: ReactNode; cells: ReactNode[]; className?: string; headClassName?: string }[]; /** The chart's columns, the result's included (`stairsSlots`). */ slots: number; /** The chart's right margin is bare (no words beside its dashed line). */ bare?: boolean }) {
+export function StairsTable({ rows, slots, bare = false }: { readonly rows: readonly { readonly id: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly className?: string; readonly headClassName?: string }[]; /** The chart's columns, the result's included (`stairsSlots`). */ readonly slots: number; /** The chart's right margin is bare (no words beside its dashed line). */ readonly bare?: boolean }) {
   const g = STAIRS_MARGIN.left * 100;
   const r = (bare ? STAIRS_MARGIN.rightBare : STAIRS_MARGIN.right) * 100;
   const c = (100 - g - r) / slots;
@@ -298,22 +298,22 @@ export function StairsTable({ rows, slots, bare = false }: { rows: { id: string;
 }
 
 export interface StairStep {
-  id: string;
-  hue: StairHue;
-  loses: boolean;
+  readonly id: string;
+  readonly hue: StairHue;
+  readonly loses: boolean;
   /** The name of the step, with a lock when it is open (a node). */
-  head: ReactNode;
+  readonly head: ReactNode;
   /** The figure on the right: the level for the start, the signed difference for the others (a `Num`). */
-  delta: ReactNode;
+  readonly delta: ReactNode;
   /** The parts under it: what each of the three costs changed by. Null for the start. */
-  parts: ReactNode | null;
+  readonly parts: ReactNode | null;
   /** The largest step still ahead, not yet taken: its name is muted. */
-  next: boolean;
-  label: string;
+  readonly next: boolean;
+  readonly label: string;
 }
 
 /** The same steps as a list, where the columns do not fit (a phone): a step is a tap, its figures open their sheets. */
-export function StairsSteps({ steps, onGo }: { steps: StairStep[]; onGo: (index: number) => void }) {
+export function StairsSteps({ steps, onGo }: { readonly steps: readonly StairStep[]; readonly onGo: (index: number) => void }) {
   return (
     <ol className="m-0 mt-1.5 flex min-h-[290px] list-none flex-col p-0">
       {steps.map((s, i) => (

@@ -26,7 +26,7 @@ describe("a fee copied from another price list", () => {
   it("lists what each fee's own list left out: a fee copied from another house brings that house's lines of its kind, in place of the template's", () => {
     const deal = fibi();
     const t = templateOf(deal, deal.template!.id, data, TODAY)!;
-    const kindsOf = (left: LeftOut[]) => left.filter((x): x is Extract<LeftOut, { line: string }> => "line" in x);
+    const kindsOf = (left: readonly LeftOut[]) => left.filter((x): x is Extract<LeftOut, { readonly line: string }> => "line" in x);
     expect(kindsOf(leftOfFees(deal, t.left, data)).some((x) => x.line.startsWith("fibi-") && x.base === "trade")).toBe(true);
     const leumi = copyHouseFee(deal, "house:leumi", "trade", "replace", data)!.deal;
     const left = kindsOf(leftOfFees(leumi, t.left, data));
@@ -58,7 +58,7 @@ describe("a fee copied from another price list", () => {
   it("drops the averages and the lines of a kind the template filled once the deal no longer has it from the template's list", () => {
     const deal = fibi();
     const t = templateOf(deal, deal.template!.id, data, TODAY)!;
-    const lines = (d: FeeDeal) => leftOfFees(d, t.left, data).filter((x): x is Extract<LeftOut, { line: string }> => "line" in x);
+    const lines = (d: FeeDeal) => leftOfFees(d, t.left, data).filter((x): x is Extract<LeftOut, { readonly line: string }> => "line" in x);
     const cols = (d: FeeDeal) => [...new Set(averagesOfFees(d, t.averages, data)?.columns.map((c) => c.column.fee))];
     // the custody fee taken away: its averages and its lines go, as a kind replaced from another list does
     const noCustody: FeeDeal = { ...deal, fees: deal.fees.filter((f) => f.kind !== "custody") };
@@ -76,7 +76,7 @@ describe("a fee copied from another price list", () => {
     const deal = fibi();
     const t = templateOf(deal, deal.template!.id, data, TODAY)!;
     const filled = new Set(t.fees.map((f) => f.kind));
-    const unfilled = t.left.filter((x): x is Extract<LeftOut, { line: string }> => "line" in x && !!x.base && !filled.has(x.base as Fee["kind"]));
+    const unfilled = t.left.filter((x): x is Extract<LeftOut, { readonly line: string }> => "line" in x && !!x.base && !filled.has(x.base as Fee["kind"]));
     const kept = leftOfFees(deal, t.left, data);
     expect(unfilled.length).toBeGreaterThan(0);
     for (const l of unfilled) expect(kept).toContainEqual(l);

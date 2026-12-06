@@ -12,8 +12,8 @@ import { typed, type CasesFee, type FeeDeal, type Price, type When } from "./mod
 
 const ROWS = ["price", "min", "max", "notes"];
 const p = (row: string, key: string): LayoutPart => ({ row, key });
-const c = (id: string, when: When[], ...parts: LayoutPart[]): LayoutCase => ({ id, when, parts });
-type Of<S extends FeeLayout["shape"]> = Extract<FeeLayout, { shape: S }>;
+const c = (id: string, when: readonly When[], ...parts: readonly LayoutPart[]): LayoutCase => ({ id, when, parts });
+type Of<S extends FeeLayout["shape"]> = Extract<FeeLayout, { readonly shape: S }>;
 const as = <S extends FeeLayout["shape"]>(l: FeeLayout, shape: S): Of<S> => {
   expect(l.shape).toBe(shape);
   return l as Of<S>;

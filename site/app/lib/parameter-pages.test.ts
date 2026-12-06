@@ -16,7 +16,7 @@ import { loadParameters } from "./data.server";
 const app = resolve(__dirname, "..");
 const routesSrc = readFileSync(join(app, "routes.ts"), "utf8");
 /** Every route in routes.ts: its pattern ("" for the index) and its module. */
-const routes: { pattern: string; file: string }[] = [
+const routes: readonly { readonly pattern: string; readonly file: string }[] = [
   ...[...routesSrc.matchAll(/\bindex\("([^"]+)"\)/g)].map((m) => ({ pattern: "", file: m[1]! })),
   ...[...routesSrc.matchAll(/\broute\("([^"]+)",\s*"([^"]+)"\)/g)].map((m) => ({ pattern: m[1]!, file: m[2]! })),
 ];
@@ -59,7 +59,7 @@ const jsonRoutes = new Map(routes.filter((r) => /^[\w-]+\.json$/.test(r.pattern)
  * A route module, every site module it imports (static or `import()`), and the .json routes the route module itself names, comments
  * left out. Only the route's own .json: the header's search fetches the search index, whose code reaches nearly every reader.
  */
-function closure(entry: string): Map<string, string> {
+function closure(entry: string): ReadonlyMap<string, string> {
   const seen = new Map<string, string>();
   const todo = [entry];
   while (todo.length) {

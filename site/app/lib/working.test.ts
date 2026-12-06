@@ -24,7 +24,7 @@ const today = "2026-11-26";
 
 describe("the symbols of a drawn line", () => {
   it("are found whole: not inside a longer symbol, a script or a command", () => {
-    const at = (line: string, symbols: string[]) => symbolsIn(line, symbols).map((f) => f.symbol);
+    const at = (line: string, symbols: readonly string[]) => symbolsIn(line, symbols).map((f) => f.symbol);
     expect(at(String.raw`P = C_0 + 12 \times n \times C`, ["P", "C_0", "C", "n"])).toEqual(["P", "C_0", "n", "C"]);
     expect(at(String.raw`S_c = \frac{E_{\text{ILS}}}{E_c}`, ["S_c", String.raw`E_{\text{ILS}}`, "E_c", "E", "c", "r"])).toEqual(["S_c", String.raw`E_{\text{ILS}}`, "E_c"]);
     expect(at(String.raw`\left(\frac{r_{t+12H}}{r_t}\right)^{1/H} - 1`, ["r_t", "r_{t+12H}", "H"])).toEqual(["r_{t+12H}", "r_t", "H"]);
@@ -78,7 +78,7 @@ describe("the evaluator the tests work lines out with", () => {
 });
 
 /** Every value reachable from `roots` through the inputs of what is computed. */
-function walk(roots: readonly (SiteValue | null | undefined)[]): SiteValue[] {
+function walk(roots: readonly (SiteValue | null | undefined)[]): readonly SiteValue[] {
   const seen = new Set<SiteValue>();
   const go = (v: SiteValue | null | undefined) => {
     if (!v || typeof v !== "object" || seen.has(v)) return;
@@ -90,7 +90,7 @@ function walk(roots: readonly (SiteValue | null | undefined)[]): SiteValue[] {
 }
 
 /** The number a head writes, with the size of its last digit: "−7.73%" is −7.73 to 0.01, "1,234 ₪" 1,234 to 1. */
-function headNumber(head: string): { n: number; unit: number } {
+function headNumber(head: string): { readonly n: number; readonly unit: number } {
   const t = head.replace(/[^\d.−-]/g, "");
   const n = Number(t.replace("−", "-"));
   const decimals = t.includes(".") ? t.length - t.indexOf(".") - 1 : 0;
@@ -105,7 +105,7 @@ const PERCENT_LINES = new Set(["F-87#0", "F-88#0"]);
  * a number stands for one, and the line with its values put in comes to the head's figure within half its last digit. Returns the lines,
  * by name, that were drawn with no values.
  */
-function checkFormulas(values: readonly SiteValue[]): { checked: number; noValues: Set<string> } {
+function checkFormulas(values: readonly SiteValue[]): { readonly checked: number; readonly noValues: ReadonlySet<string> } {
   let checked = 0;
   const noValues = new Set<string>();
   for (const v of values) {

@@ -7,26 +7,26 @@ import type { SiteValue } from "./value";
 
 export type AbroadPlaceView =
   | {
-      country: AbroadCountry;
-      found: true;
+      readonly country: AbroadCountry;
+      readonly found: true;
       /** The product's name as its own pages write it. */
-      product: string;
+      readonly product: string;
       /** The Hebrew names of the pages' publishers, each once, in the record's order. */
-      publishers: string[];
+      readonly publishers: readonly string[];
       /** The first page, the one the note's link opens. */
-      href: string;
+      readonly href: string;
       /** The last day a page was read. */
-      checked: string;
+      readonly checked: string;
       /** The record's facts by key, and who may open the product under `who` where the page says it. */
-      facts: Record<string, SiteValue>;
+      readonly facts: Record<string, SiteValue>;
     }
-  | { country: AbroadCountry; found: false; checked: string };
+  | { readonly country: AbroadCountry; readonly found: false; readonly checked: string };
 
 export interface AbroadView {
-  opensOn: AbroadCountry;
+  readonly opensOn: AbroadCountry;
   /** The three facts every found country shows, by key, under the guide's three headings. */
-  tiles: [string, string, string];
-  countries: AbroadPlaceView[];
+  readonly tiles: readonly [string, string, string];
+  readonly countries: readonly AbroadPlaceView[];
 }
 
 /**

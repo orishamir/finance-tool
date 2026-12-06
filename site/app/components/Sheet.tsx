@@ -27,46 +27,46 @@ const NONE_SAID: ReadonlySet<string> = new Set();
 export const CatchesSaidCtx = createContext<ReadonlySet<string>>(NONE_SAID);
 
 export interface SheetProps {
-  open: boolean;
-  onClose: () => void;
+  readonly open: boolean;
+  readonly onClose: () => void;
   /** Element the sheet opened from: on PC the card sits beside it; focus returns to it on close where nothing had the focus as it opened (a tap on a phone gives none). */
-  anchor?: HTMLElement | null;
-  pc?: "popover" | "center";
+  readonly anchor?: HTMLElement | null;
+  readonly pc?: "popover" | "center";
   /** As a share, in percent, of the height in sight on a phone (`dvh`: Safari's bars excluded while they show). */
-  height?: 70 | 78 | 80 | 100;
-  labelledBy?: string;
-  describedBy?: string;
-  onBack?: () => void;
+  readonly height?: 70 | 78 | 80 | 100;
+  readonly labelledBy?: string;
+  readonly describedBy?: string;
+  readonly onBack?: () => void;
   /**
    * What the sheet shows, where one open sheet shows one thing after another (the provenance sheet's drill-in and back, a list whose pick
    * opens what was picked in its place): a new value starts at the top too (a figure opened from inside a sheet opened at the scroll of the
    * one before, its head hidden), and where the focus was in what went, it goes to the new view's `data-autofocus`, else to the sheet's
    * first control.
    */
-  view?: string | number;
+  readonly view?: string | number;
   /** Where the focus goes as the sheet closes when what opened it has left the page meanwhile (a row deleted from inside the sheet). */
-  focusAfter?: () => HTMLElement | null;
+  readonly focusAfter?: () => HTMLElement | null;
   /**
    * A sheet (the default), or a window: a large dialog the person works in, which stays shown, dimmed and inert, under the sheets opened
    * from it (sheet-stack.ts). Read as it opens.
    */
-  kind?: LayerKind;
-  children: ReactNode;
-  className?: string;
+  readonly kind?: LayerKind;
+  readonly children: ReactNode;
+  readonly className?: string;
 }
 
 /**
  * More of the body lies below what the sheet shows (a gap sheet's third year sat under the edge with nothing
  * saying more followed). A pixel's slack for a fractional scroll position.
  */
-export const moreBelow = (el: { scrollHeight: number; scrollTop: number; clientHeight: number }) => el.scrollHeight - el.scrollTop - el.clientHeight > 1;
+export const moreBelow = (el: { readonly scrollHeight: number; readonly scrollTop: number; readonly clientHeight: number }) => el.scrollHeight - el.scrollTop - el.clientHeight > 1;
 
 /** The few parts of an element and of the window the sign reads; a test hands in its own. */
 export interface MoreEnv {
-  ResizeObserver?: { new (cb: () => void): { observe(el: Element): void; disconnect(): void } };
-  MutationObserver?: { new (cb: () => void): { observe(el: Node, o: { childList: boolean; subtree: boolean }): void; disconnect(): void } };
+  readonly ResizeObserver?: { new (cb: () => void): { observe(el: Element): void; disconnect(): void } };
+  readonly MutationObserver?: { new (cb: () => void): { observe(el: Node, o: { readonly childList: boolean; readonly subtree: boolean }): void; disconnect(): void } };
 }
-type Body = { scrollHeight: number; scrollTop: number; clientHeight: number; children: ArrayLike<Element>; addEventListener(t: "scroll", f: () => void, o?: { passive: boolean }): void; removeEventListener(t: "scroll", f: () => void): void };
+type Body = { readonly scrollHeight: number; readonly scrollTop: number; readonly clientHeight: number; readonly children: ArrayLike<Element>; addEventListener(t: "scroll", f: () => void, o?: { readonly passive: boolean }): void; removeEventListener(t: "scroll", f: () => void): void };
 
 /**
  * Keeps the sign that more lies below up to date for as long as the sheet is open: on its scroll, on a change of its size or of any block

@@ -25,10 +25,10 @@ export const isSpreadName = (n: string): n is SpreadName => (SPREAD_NAMES as rea
  * assets it names (its words alone); `none`, no mix at all (its words alone).
  */
 type NameRule =
-  | { kind: "range"; rule: string; from: string; to: string; help: string }
-  | { kind: "cap"; rule: string; to: string }
-  | { kind: "floor"; rule: string; min: string }
-  | { kind: "none"; rule: string };
+  | { readonly kind: "range"; readonly rule: string; readonly from: string; readonly to: string; readonly help: string }
+  | { readonly kind: "cap"; readonly rule: string; readonly to: string }
+  | { readonly kind: "floor"; readonly rule: string; readonly min: string }
+  | { readonly kind: "none"; readonly rule: string };
 
 /** Each name's rule on the chart: CAT-23 for "כללי", CAT-47, CAT-48 and CAT-57 for the others, and CAT-44, the exposure the shares divide. */
 export const NAME_RULES: Readonly<Record<SpreadName, NameRule>> = {
@@ -44,44 +44,44 @@ export const SPREAD_RULES: readonly string[] = [...new Set(Object.values(NAME_RU
 
 /** One track as the loader sends it: its fund id, its company's name as the site calls it, its own name and its amounts. */
 export interface SpreadRow {
-  f: number;
-  c: string;
-  n: string;
-  h: CompactHoldings;
+  readonly f: number;
+  readonly c: string;
+  readonly n: string;
+  readonly h: CompactHoldings;
 }
 
 export interface SpreadProductData {
-  id: SpreadProduct;
-  period: string;
-  template: HoldingsTemplate;
-  names: Partial<Record<SpreadName, SpreadRow[]>>;
+  readonly id: SpreadProduct;
+  readonly period: string;
+  readonly template: HoldingsTemplate;
+  readonly names: Partial<Record<SpreadName, readonly SpreadRow[]>>;
 }
 
 export interface TrackSpreadData {
-  products: SpreadProductData[];
+  readonly products: readonly SpreadProductData[];
 }
 
 /** One track at its share: the computed figure, and its number. */
 interface SpreadTrack {
-  id: string;
-  company: string;
-  name: string;
-  share: SiteValue;
-  value: number;
+  readonly id: string;
+  readonly company: string;
+  readonly name: string;
+  readonly share: SiteValue;
+  readonly value: number;
 }
 
 /** What the chart shows for one product and one name. */
 export interface SpreadView {
-  tracks: SpreadTrack[];
-  low: SpreadTrack;
-  high: SpreadTrack;
+  readonly tracks: readonly SpreadTrack[];
+  readonly low: SpreadTrack;
+  readonly high: SpreadTrack;
   /** F-135's spread's two ends, as computed figures over the two tracks' shares. */
-  lowShare: SiteValue;
-  highShare: SiteValue;
-  count: SiteValue;
-  companies: SiteValue;
+  readonly lowShare: SiteValue;
+  readonly highShare: SiteValue;
+  readonly count: SiteValue;
+  readonly companies: SiteValue;
   /** Every track is of a different company. */
-  oneEach: boolean;
+  readonly oneEach: boolean;
 }
 
 /** The tracks of one product and one name, each at its share, and the spread over them; null when no track of it has a share. */

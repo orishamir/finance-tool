@@ -17,7 +17,7 @@ export const READING_ID = "deal-reading";
  * or a case whose sums are in a currency the deal does not know (`noCurrency`) or printed for other currencies only (`notPrinted`); or
  * banned by law here, which the line says with its rules (`banned`).
  */
-function LeftLine({ fee, unmatched, noCurrency, notPrinted, banned }: { fee: FeeRef; unmatched?: boolean; noCurrency?: boolean; notPrinted?: boolean; banned?: BanSaid }) {
+function LeftLine({ fee, unmatched, noCurrency, notPrinted, banned }: { readonly fee: FeeRef; readonly unmatched?: boolean; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly banned?: BanSaid }) {
   const { marked, handlers } = useFeeMark(fee.fee);
   const links = useFeeLinks();
   return (
@@ -34,7 +34,7 @@ function LeftLine({ fee, unmatched, noCurrency, notPrinted, banned }: { fee: Fee
 }
 
 /** The fees a panel leaves out, as lines of its notes list (`<li>`s); nothing where it leaves none out. */
-export function LeftOutNotes({ left }: { left: LeftOut | undefined }) {
+export function LeftOutNotes({ left }: { readonly left: LeftOut | undefined }) {
   if (!left || !leavesOut(left)) return null;
   return (
     <>
@@ -61,7 +61,7 @@ export function LeftOutNotes({ left }: { left: LeftOut | undefined }) {
 export type NoneRead = "unpriced" | "off";
 
 /** Where no panel stands: that no fee is read, and why (`empty`), and the fees left out as a plain list; nothing where neither is so. */
-export function LeftOutList({ left, empty }: { left: LeftOut; empty?: NoneRead | null }) {
+export function LeftOutList({ left, empty }: { readonly left: LeftOut; readonly empty?: NoneRead | null }) {
   if (!leavesOut(left) && !empty) return null;
   const lines = left.unpriced.length + left.unmatched.length + left.banned.length > 0;
   return (

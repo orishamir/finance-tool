@@ -11,29 +11,29 @@ import { IdRef } from "../provenance";
 import { AxisLabels, YearLabels, ZoomBar, ZoomBrush, cx, pickDim, tickFade, useFadingTicks, useGlidingNumbers, useGlidingRows, useYearZoom, useBox, ticksOn, yearTicksIn } from "../kit";
 
 export interface ChartPoint {
-  year: number;
-  net: number;
-  tax: number;
-  fees: number;
-  contributions: number;
+  readonly year: number;
+  readonly net: number;
+  readonly tax: number;
+  readonly fees: number;
+  readonly contributions: number;
 }
 
 export interface Marker {
-  year: number;
-  label: ReactNode;
+  readonly year: number;
+  readonly label: ReactNode;
 }
 
 export interface TimelineChartProps {
-  points: ChartPoint[];
-  hover: number | null;
-  onHover: (year: number | null) => void;
-  markers?: Marker[];
-  blocked?: { fromYear: number; code: string } | null;
-  enteredReturn?: boolean;
-  ariaLabel: string;
-  dimmed?: boolean;
+  readonly points: readonly ChartPoint[];
+  readonly hover: number | null;
+  readonly onHover: (year: number | null) => void;
+  readonly markers?: readonly Marker[];
+  readonly blocked?: { readonly fromYear: number; readonly code: string } | null;
+  readonly enteredReturn?: boolean;
+  readonly ariaLabel: string;
+  readonly dimmed?: boolean;
   /** The series the legend sets apart: `net`, `tax`, `fees` or `contributions`. */
-  highlight?: string | null;
+  readonly highlight?: string | null;
 }
 
 /** Right padding after the horizon; the value axis sits at the plot's start edge (AxisLabels), not in a strip. */

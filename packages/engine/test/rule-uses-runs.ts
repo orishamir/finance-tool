@@ -1,7 +1,7 @@
 // The runs rule-uses.test.ts reads the uses of: golden scenarios' own inputs (tests/golden/scenarios.md), one or more on each ledger and on
 // each branch that tags a rule (architecture 3.4), and a few cases the golden set does not hold (a bank money-market fund, the current
 // account's cap, an early withdrawal at 65, each relief path, a fee discount on a plan that deposits once).
-import type { PensionInput, ProvidentInput, RunContext, RunResult, SecuritiesInput } from "../src/index.ts";
+import type { PensionEmployee, PensionInput, ProvidentInput, RunContext, RunResult, SecuritiesInput } from "../src/index.ts";
 import { employerLinePension, runBond, runDeposit, runMakam, runPension, runProvident, runSecurities } from "../src/index.ts";
 
 const s11: SecuritiesInput = {
@@ -43,13 +43,14 @@ export const s23: ProvidentInput = {
   hishtalmut: s23Hishtalmut,
   profile: {},
 };
+export const s27Employee: PensionEmployee = { employment: "employee", monthlySalary: 10_000, existingEmployeeRate: 0.06, employer: { pensionRate: 0.065, severanceRate: 0.06 } };
 export const s27: PensionInput = {
   wrapper: "pension-comprehensive",
   goal: { amountNow: 0, monthly: 300, months: 360 },
   market: { grossReturn: 0.05, inflation: 0.02 },
   fees: { deposit: 0.01, balance: 0.0022, direct: 0 },
   insurance: { rate: 0.015 },
-  pension: { employment: "employee", monthlySalary: 10_000, existingEmployeeRate: 0.06, employer: { pensionRate: 0.065, severanceRate: 0.06 } },
+  pension: s27Employee,
   profile: { ageAtStart: 30 },
 };
 // S30: the same money in a provident fund for annuity
@@ -60,11 +61,11 @@ const discount = { months: 24, listRate: 0.007 };
 /** The relief paths of F-30 to F-32 (method), each a pension run whose every year falls on that path. */
 export const reliefPaths = {
   // S27's employee on a salary whose deposits stay under 16% of the average wage: the credit under the year's tax
-  "F-31": { ...s27, pension: { ...s27.pension, monthlySalary: 7_000 } },
+  "F-31": { ...s27, pension: { ...s27Employee, monthlySalary: 7_000 } },
   // an employee on so small a salary that the credit on the floor's amount passes the year's tax, and is cut to it
-  "F-31, cut to the year's tax": { ...s27, pension: { ...s27.pension, monthlySalary: 400 } },
+  "F-31, cut to the year's tax": { ...s27, pension: { ...s27Employee, monthlySalary: 400 } },
   // S28's employee depositing past 16% of the average wage with the employer's money
-  "F-32, beneficiary member": { ...s27, goal: { ...s27.goal, monthly: 2_000 }, pension: { ...s27.pension, monthlySalary: 15_000 } },
+  "F-32, beneficiary member": { ...s27, goal: { ...s27.goal, monthly: 2_000 }, pension: { ...s27Employee, monthlySalary: 15_000 } },
   // S29: self-employed, a beneficiary member
   "F-32, self-employed beneficiary member": { ...s27, goal: { amountNow: 0, monthly: 30_415.6 / 12, months: 240, contributions: "nominal" }, pension: { employment: "self-employed", annualIncome: 240_000 }, profile: {} },
   // S30's self-employed person below the threshold: TXP-05 limb (1) with TXP-06's second-tier extras
@@ -118,7 +119,7 @@ export function runs(ctx: RunContext): Record<string, () => RunResult> {
     "kupat gemel lehashkaa, one deposit with a discount": () => runProvident({ ...kgl, goal: { amountNow: 50_000, monthly: 0, months: 36 }, fees: { deposit: 0, balance: 0.002, direct: 0, discount } }, ctx),
     ...Object.fromEntries(Object.entries(reliefPaths).map(([name, input]) => [`pension, ${name}`, () => runPension(input, ctx)])),
     "S27 pension employer line": () => employerLinePension(s27, ctx),
-    "S27 pension employer line, severance above its ceiling": () => employerLinePension({ ...s27, pension: { ...s27.pension, monthlySalary: 50_000, employer: { pensionRate: 0.065, severanceRate: 0.0833 } } }, ctx),
+    "S27 pension employer line, severance above its ceiling": () => employerLinePension({ ...s27, pension: { ...s27Employee, monthlySalary: 50_000, employer: { pensionRate: 0.065, severanceRate: 0.0833 } } }, ctx),
     "S30 provident fund for annuity": () => runPension(s30, ctx),
     "S30 provident fund for annuity, employer line": () => employerLinePension(s30, ctx),
     "general pension fund": () => runPension({ ...s27, wrapper: "pension-general" }, ctx),

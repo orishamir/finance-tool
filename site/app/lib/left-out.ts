@@ -10,38 +10,38 @@ import { isPdfUrl, sourceHref, withoutCodes } from "./sources";
 
 /** A document, at the page a thing is on where it has pages. */
 interface LeftOutDoc {
-  href: string;
-  title: string;
+  readonly href: string;
+  readonly title: string;
 }
 
 /** One sentence about a thing left out, with the document it rests on. */
 export interface LeftOutSentence {
-  text: string;
-  doc?: LeftOutDoc;
+  readonly text: string;
+  readonly doc?: LeftOutDoc;
 }
 
 /** A thing that can change what some reader pays: its short name, and what the documents and the record say of it. */
 interface LeftOutChange {
-  head: string;
-  lines: LeftOutSentence[];
+  readonly head: string;
+  readonly lines: readonly LeftOutSentence[];
 }
 
 export interface LeftOutView {
   /** The things that can change what some reader pays, said as a warning beside the price. */
-  changes: LeftOutChange[];
+  readonly changes: readonly LeftOutChange[];
   /** The other things the documents hold and the price leaves out, by their short names. */
-  others: string[];
+  readonly others: readonly string[];
 }
 
 /** One of the sheet's parts (the shape of `SheetPart` in components/provenance). */
 export interface LeftOutPart {
-  head?: string;
-  text: string;
-  doc?: LeftOutDoc;
-  group?: string;
+  readonly head?: string;
+  readonly text: string;
+  readonly doc?: LeftOutDoc;
+  readonly group?: string;
 }
 
-type Record_ = Pick<FeesSnapshot, "left_out"> & { tariff: Pick<FeesSnapshot["tariff"], "url" | "title"> };
+type Record_ = Pick<FeesSnapshot, "left_out"> & { readonly tariff: Pick<FeesSnapshot["tariff"], "url" | "title"> };
 type Entry = NonNullable<FeesSnapshot["left_out"]>[number];
 
 /** An entry's short name for the reader: every latest bank's or broker's record gives one (the data check); an older record, never shown, may not. */
@@ -79,7 +79,7 @@ export function withAside(view: LeftOutView | null, head: string, aside: readonl
  * The view as a sheet: its lead, then each thing that can change a price (its name over its first sentence, each sentence with its
  * document), then the others as a list, under their own heading after the warnings, or with none where nothing can change the price.
  */
-export function sheetOf(view: LeftOutView): { lead: string; parts: LeftOutPart[] } {
+export function sheetOf(view: LeftOutView): { readonly lead: string; readonly parts: readonly LeftOutPart[] } {
   const warn = view.changes.length > 0;
   return {
     lead: warn ? c.sheetLead : c.sheetLeadOther,

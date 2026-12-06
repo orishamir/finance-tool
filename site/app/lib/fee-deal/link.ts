@@ -15,7 +15,7 @@ import { dealFromTrack, withLaterFills } from "./templates";
 // ---------------------------------------------------------------- the subject in the address
 
 /** The product or the track the address names (`?wrapper=`, `?track=`), or null. */
-export function parseSubject(search: string): { kind: "wrapper"; wrapperId: string } | { kind: "track"; trackId: number } | null {
+export function parseSubject(search: string): { readonly kind: "wrapper"; readonly wrapperId: string } | { readonly kind: "track"; readonly trackId: number } | null {
   const q = new URLSearchParams(search);
   const wrapper = q.get("wrapper");
   const track = q.get("track");
@@ -52,7 +52,7 @@ const TEXT_MAX = 200_000;
 export type LinkFailure = "empty" | "broken" | "version" | "wrapper" | "track";
 
 /** A deal a link carried, with the fees in it that did not open (`readLinkedDeal`); or why the link did not open. */
-type Unpacked = { deal: FeeDeal; left: FeeLeftOut[] } | { failed: LinkFailure };
+type Unpacked = { readonly deal: FeeDeal; readonly left: readonly FeeLeftOut[] } | { readonly failed: LinkFailure };
 const failed = (why: LinkFailure): Unpacked => ({ failed: why });
 
 /**
@@ -81,7 +81,7 @@ const LONG: Record<string, string> = Object.fromEntries(Object.entries(SHORT).ma
  */
 const FIGURE_KEYS: ReadonlySet<string> = new Set([...FIGURE_IDS.flatMap((f) => FIGURES[f].keys), "tops"]);
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Renames every key by `names`, leaving out a key it does not name (so no `__proto__` or other stray key is ever set). */
@@ -240,10 +240,10 @@ export async function encodedDealPath(deal: FeeDeal): Promise<string | null> {
  * empty one, and not given).
  */
 export interface AddressDeal {
-  deal: FeeDeal;
-  given: boolean;
-  left: FeeLeftOut[];
-  failed: LinkFailure | null;
+  readonly deal: FeeDeal;
+  readonly given: boolean;
+  readonly left: readonly FeeLeftOut[];
+  readonly failed: LinkFailure | null;
 }
 
 /**

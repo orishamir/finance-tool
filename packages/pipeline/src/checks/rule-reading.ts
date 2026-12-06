@@ -10,14 +10,14 @@ import { latestRecords, ruleCards, ruleRatchet, type CheckData, type CheckProble
 export const name = "rule-reading";
 
 /** The net-deduction rules the exposures name (`net_deduction_rule`), which a swap fund on that index may be counted on as a reading. */
-function netDeductionRules(data: CheckData): string[] {
+function netDeductionRules(data: CheckData): readonly string[] {
   return latestRecords(data, "instruments").flatMap(({ key, record }) => {
     const rule = key.startsWith("instruments/exposures/") ? (record as { net_deduction_rule?: unknown } | undefined)?.net_deduction_rule : undefined;
     return typeof rule === "string" ? [rule] : [];
   });
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const out: CheckProblem[] = [];
   const missing = new Map<string, Offence>();

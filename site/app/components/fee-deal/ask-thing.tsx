@@ -76,8 +76,8 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
     <FigureField
       value={null}
       label={q.ask}
-      unit={q.units && q.units.length > 1 ? <InlineSelect chip label={c.slot.unit} options={q.units.map((u) => ({ id: u.unit, name: u.words }))} value={unit} onChange={(v) => v && setUnit(v as RangeUnit)} /> : (q.units?.[0]?.words ?? "")}
-      sign={q.units?.find((u) => u.unit === unit)?.words ?? ""}
+      unit={q.units.length > 1 ? <InlineSelect chip label={c.slot.unit} options={q.units.map((u) => ({ id: u.unit, name: u.words }))} value={unit} onChange={(v) => v && setUnit(v as RangeUnit)} /> : (q.units[0]?.words ?? "")}
+      sign={q.units.find((u) => u.unit === unit)?.words ?? ""}
       tight
       words={<span className="text-muted-foreground">{c.upTo.trim()}</span>}
       asks

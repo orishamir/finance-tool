@@ -30,12 +30,12 @@ import { feeName } from "./words";
 import { keysReach } from "../sheet-stack";
 
 /** A change that may keep what it took for the undo: the deal after it, the fee chosen after it, and what it took (null for none). */
-export type KeptChange = (Omit<MaybeUndoable, "undo"> & { undo: Undo | KindUndo | null }) | null;
+export type KeptChange = (Omit<MaybeUndoable, "undo"> & { readonly undo: Undo | KindUndo | null }) | null;
 
 /** A change refused because the deal would pass a limit: the fee it was made on (null: the deal's fees as a whole), and its words. */
 export interface Refusal {
-  feeId: string | null;
-  words: string;
+  readonly feeId: string | null;
+  readonly words: string;
 }
 
 /** A refusal's words, with the limit's number. */
@@ -60,7 +60,7 @@ function refusalOf(before: FeeDeal, next: FeeDeal): Refusal | null {
  */
 export function useOpenedDeal(address: AddressDeal | null, saved: readonly FeeDeal[], today: string): FeeDeal {
   const navigate = useNavigate();
-  const opened = useRef<{ deal: FeeDeal; fromAddress: boolean; given: boolean } | null>(null);
+  const opened = useRef<{ readonly deal: FeeDeal; readonly fromAddress: boolean; readonly given: boolean } | null>(null);
   if (!opened.current) {
     const twin = address?.given ? savedTwin(address.deal, saved) : undefined;
     opened.current = { deal: twin ?? address?.deal ?? reopened(saved, lastOpenId()) ?? newDeal(null), fromAddress: address !== null, given: !!address?.given && !twin };
@@ -84,7 +84,7 @@ export function useOpenedDeal(address: AddressDeal | null, saved: readonly FeeDe
  * deal on screen is the one /deal reopens (`rememberOpen`); a host that shows a deal outside /deal (the indices page's popup) sets it off,
  * and only its own links to /deal say which deal opens there. `within`: the editor's place on the page, which the history's keys must reach.
  */
-export function useDealDocument({ first, saved, today, data, onShown, within, remember = true }: { first: FeeDeal; saved: readonly FeeDeal[]; today: string; data: FeesData; onShown: () => void; within: RefObject<HTMLElement | null>; remember?: boolean }) {
+export function useDealDocument({ first, saved, today, data, onShown, within, remember = true }: { readonly first: FeeDeal; readonly saved: readonly FeeDeal[]; readonly today: string; readonly data: FeesData; readonly onShown: () => void; readonly within: RefObject<HTMLElement | null>; readonly remember?: boolean }) {
   const [deal, setDeal] = useState<FeeDeal>(first);
   const [chosen, setChosen] = useState<string | null>(first.fees[0]?.id ?? null);
   const [focus, setFocus] = useState<FeeFocus | null>(null);
@@ -98,7 +98,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
   // each deal's history for the session, by its id, and the deal right after the change the undo line stands for: while the deal on
   // screen is still that one, the line's change is the last step
   const histories = useRef(new Map<string, History>());
-  const lineAfter = useRef<{ u: AnyUndo; deal: FeeDeal } | null>(null);
+  const lineAfter = useRef<{ readonly u: AnyUndo; readonly deal: FeeDeal } | null>(null);
   const historyOf = (id: string) => histories.current.get(id) ?? emptyHistory;
   // each focus of a field is one run of typing: what it changes while it keeps the focus is one step
   const focusRun = useRef(0);
@@ -190,14 +190,14 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     dealStore.update((ds) => savedWith(ds, deal, today));
   };
   /** What putting charge `part` on a price does (`formStep`), with the undo the page keeps now. */
-  const formStep = (feeId: string, part: PartId, caseId: string | null, at: { side: Side; k: number }) => formStepOf(deal, undoing && "dealId" in undoing ? undoing : null, feeId, part, chosen, caseId, at);
+  const formStep = (feeId: string, part: PartId, caseId: string | null, at: { readonly side: Side; readonly k: number }) => formStepOf(deal, undoing && "dealId" in undoing ? undoing : null, feeId, part, chosen, caseId, at);
   /**
    * A charge put on price `at.k` on side `at.side` of a fee (in case `caseId`): the toolbox's, on a price that charges nothing, or "free"
    * from the bin of the price's charge, which keeps the price as it stood for the undo, whose line stands under the fee's block without
    * taking the focus. The focus goes to the part now there: the charge's blank figure, so typing goes on there, or the free price's
    * "חינם". False where nothing changed.
    */
-  const changeForm = (feeId: string, part: PartId, caseId: string | null, at: { side: Side; k: number }): boolean => {
+  const changeForm = (feeId: string, part: PartId, caseId: string | null, at: { readonly side: Side; readonly k: number }): boolean => {
     const focusPart = () => setFocus({ fee: feeId, on: "part", part: partPlaceId(at.side, at.k, part) });
     const step = formStep(feeId, part, caseId, at);
     if (!step) return false;
@@ -216,7 +216,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     return true;
   };
   /** The fee as a charge put on its price would leave it (`changeForm`, carried out on nothing), for the charge's landing copy; null where nothing changes. */
-  const formAfter = (feeId: string, part: PartId, caseId: string | null, at: { side: Side; k: number }): Fee | null => {
+  const formAfter = (feeId: string, part: PartId, caseId: string | null, at: { readonly side: Side; readonly k: number }): Fee | null => {
     const step = formStep(feeId, part, caseId, at);
     const next = !step ? null : "back" in step ? (undo(deal, step.back, chosen)?.deal ?? null) : step.r.deal;
     return next?.fees.find((f) => f.id === feeId) ?? null;

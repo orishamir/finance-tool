@@ -18,18 +18,18 @@ export const ACCOUNT_KIND = "brokerage-account";
  * (data-schema §3.3, `regulator`), which the rule table reads (offers/rules.ts).
  */
 export interface DealKind {
-  id: ProductId;
-  name: string;
-  bases: FeeBase[];
-  caps: Partial<Record<FeeBase, FeeCap>>;
-  regulator: string;
+  readonly id: ProductId;
+  readonly name: string;
+  readonly bases: readonly FeeBase[];
+  readonly caps: Partial<Record<FeeBase, FeeCap>>;
+  readonly regulator: string;
 }
 
 /**
  * The kinds of the product records, for the fee page's data: every record that lists a fee base. Built at build time; each cap ships
  * without its record's working notes, which the page does not show.
  */
-export function dealKindsOf(records: readonly ProductRecord[]): DealKind[] {
+export function dealKindsOf(records: readonly ProductRecord[]): readonly DealKind[] {
   const shipped = (c: FeeCap): FeeCap => {
     const { notes: _notes, ...rest } = c;
     return rest;
@@ -52,9 +52,9 @@ export const capOf = (kind: DealKind | null, fee: FeeKindId): FeeCap | undefined
  * distribution fee may still be charged on the units.
  */
 export interface BanSaid {
-  rules: readonly string[];
-  reading?: true;
-  distribution?: true;
+  readonly rules: readonly string[];
+  readonly reading?: true;
+  readonly distribution?: true;
 }
 
 /**
@@ -64,10 +64,10 @@ export interface BanSaid {
  * `banned`, the law bans the fee for the deal (the rule table's `ban`, read in `DealRead.banned`), with the rules that ban it.
  */
 export type CapLine =
-  | { state: "value"; value: SiteValue; binds?: FeeCap["binds"]; caveat?: FeeCap["caveat"]; ruleIds: string[] }
-  | { state: "none"; value: SiteValue; caveat?: FeeCap["caveat"]; ruleIds: string[] }
-  | { state: "absent" }
-  | { state: "banned"; ban: BanSaid };
+  | { readonly state: "value"; readonly value: SiteValue; readonly binds?: FeeCap["binds"]; readonly caveat?: FeeCap["caveat"]; readonly ruleIds: readonly string[] }
+  | { readonly state: "none"; readonly value: SiteValue; readonly caveat?: FeeCap["caveat"]; readonly ruleIds: readonly string[] }
+  | { readonly state: "absent" }
+  | { readonly state: "banned"; readonly ban: BanSaid };
 
 export function capLine(kind: DealKind | null, fee: FeeKindId): CapLine {
   const cap = capOf(kind, fee);
@@ -91,7 +91,7 @@ export function capLine(kind: DealKind | null, fee: FeeKindId): CapLine {
  * is its main figure, or its minimum where the rate is zero, and 0 for a price that charges nothing. Undefined where the price's form is
  * not one the cap's unit states.
  */
-export function inCapUnit(p: Price, unit: FeeCap["unit"], cap: number): { x: number; converted: boolean } | undefined {
+export function inCapUnit(p: Price, unit: FeeCap["unit"], cap: number): { readonly x: number; readonly converted: boolean } | undefined {
   const as = (x: number, converted = false) => ({ x, converted });
   if (!charged(p)) return as(0);
   const own = withoutThird(p);
@@ -130,7 +130,7 @@ const withoutThird = (p: ChargedPrice): ChargedPrice => {
 };
 
 /** F-113's answer for one price, or `other-form` where the price is typed in a form the cap's unit does not state. */
-export type Standing = CapStanding | { judged: false; why: "other-form" };
+export type Standing = CapStanding | { readonly judged: false; readonly why: "other-form" };
 
 /**
  * F-113 One price of a fee against the kind's cap for it, judged for the deal's provider. A cap with a `caveat` is never judged, whatever

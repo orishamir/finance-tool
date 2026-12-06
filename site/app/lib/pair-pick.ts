@@ -9,8 +9,8 @@ import { priced } from "./stretch";
 import { differenceOf, type SiteValue } from "./value";
 
 export interface Pick {
-  house: string;
-  fund: string;
+  readonly house: string;
+  readonly fund: string;
 }
 
 /** The default pick: the cheapest complete way. */
@@ -19,7 +19,7 @@ export const pickOfHeadline = (view: InvestView): Pick | null => (view.headline 
 /**
  * What the address names of the pair: both halves (a pick on the page), the account alone (a house's page sends it), or the fund alone.
  */
-export type PickAddress = { kind: "both"; house: string; fund: string } | { kind: "house"; house: string } | { kind: "fund"; fund: string };
+export type PickAddress = { readonly kind: "both"; readonly house: string; readonly fund: string } | { readonly kind: "house"; readonly house: string } | { readonly kind: "fund"; readonly fund: string };
 
 /** The address's pair from its `?house=` and `?fund=`; null where it names neither. */
 export function addressOf(house: string | null, fund: string | null): PickAddress | null {
@@ -68,7 +68,7 @@ export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => 
 export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
 
 /** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
-export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): FundWay[] {
+export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): readonly FundWay[] {
   const rank = kindRank(kinds);
   return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
 }
@@ -106,10 +106,10 @@ export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${
 
 /** A fund of the other kind against the pair in the receipt, over the dollar's range (F-94): each end's difference, and the two figures its sheet opens. */
 export interface Cross {
-  atLo: number;
-  atHi: number;
-  lo: SiteValue;
-  hi: SiteValue;
+  readonly atLo: number;
+  readonly atHi: number;
+  readonly lo: SiteValue;
+  readonly hi: SiteValue;
 }
 
 /**
@@ -117,11 +117,11 @@ export interface Cross {
  * rise; each difference is the fund's pair less the receipt's at the same end of P-02's range. Null where the page runs no dollar range or
  * the receipt's pair has no value at its ends.
  */
-export function crossOf(a: { bundle: IndicesBundle; index: IndexRef; plan: WorkbenchInputs; pick: Pick; pickName: string; pickKey: string; today: string; about: string }): ((f: { id: string; name: string }) => Cross | null) | null {
+export function crossOf(a: { readonly bundle: IndicesBundle; readonly index: IndexRef; readonly plan: WorkbenchInputs; readonly pick: Pick; readonly pickName: string; readonly pickKey: string; readonly today: string; readonly about: string }): ((f: { readonly id: string; readonly name: string }) => Cross | null) | null {
   const range = a.bundle.dollarRange;
   if (!range) return null;
   const bound = { lo: dollarBound(a.bundle, "lo"), hi: dollarBound(a.bundle, "hi") };
-  const at = (f: { id: string; name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
+  const at = (f: { readonly id: string; readonly name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
   const pLo = at({ id: a.pick.fund, name: a.pickName }, "lo"), pHi = at({ id: a.pick.fund, name: a.pickName }, "hi");
   if (!pLo || !pHi) return null;
   const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
@@ -138,7 +138,7 @@ export function crossOf(a: { bundle: IndicesBundle; index: IndexRef; plan: Workb
  * as the page will read its view then: the pair the address names (`pickAt`), the fund edited (`editing`) standing in for itself as `way`;
  * else the headline; null where no fund has a price, which leaves the list of an index with no fund. `chosen`: the pair is the address's.
  */
-export function pairAfter(address: PickAddress | null, view: InvestView, way: FundWay, editing: string | null): { pick: Pick; chosen: boolean } | null {
+export function pairAfter(address: PickAddress | null, view: InvestView, way: FundWay, editing: string | null): { readonly pick: Pick; readonly chosen: boolean } | null {
   const pick = address && pickAt(view, address.kind !== "house" && address.fund === editing ? { ...address, fund: way.rec.id } : address);
   if (pick) return { pick, chosen: true };
   const head = pickOfHeadline(view);
@@ -150,7 +150,7 @@ export function pairAfter(address: PickAddress | null, view: InvestView, way: Fu
  * (`pairAfter`), as the fund list draws it (F-94); null where its row shows one amount or none. `bundle` holds the fund; `today` is the
  * list's day.
  */
-export function crossAfter(a: { bundle: IndicesBundle; plan: WorkbenchInputs; view: InvestView; way: FundWay; address: PickAddress | null; editing: string | null; today: string }): { x: Cross } | null {
+export function crossAfter(a: { readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly view: InvestView; readonly way: FundWay; readonly address: PickAddress | null; readonly editing: string | null; readonly today: string }): { readonly x: Cross } | null {
   const { bundle, view, way } = a;
   const pair = pairAfter(a.address, view, way, a.editing);
   if (!pair || pair.pick.fund === way.rec.id) return null;

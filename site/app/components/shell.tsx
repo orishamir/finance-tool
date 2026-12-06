@@ -19,9 +19,9 @@ declare const __DATA_AS_OF__: string;
 const dataAsOf: string = typeof __DATA_AS_OF__ === "string" ? __DATA_AS_OF__ : "";
 
 const byHref = (href: string) => site.menuItems.find((m) => m.href === href)!;
-type NavItem = { href: string; label: string; current?: Current };
+type NavItem = { readonly href: string; readonly label: string; readonly current?: Current };
 /** The doors, in the order the first page gives them: what the person came to do. */
-const doorItems: NavItem[] = [
+const doorItems: readonly NavItem[] = [
   byHref("/guide"),
   byHref("/companies"),
   byHref("/indices"),
@@ -30,7 +30,7 @@ const doorItems: NavItem[] = [
 ];
 /** "Behind the scenes": the rule base, the parameters, what is not covered, the tool for moving to another device. */
 const documentsItem: NavItem = { href: "/documents", label: knowledgeEntry.menuDocuments, current: "documents" };
-const behindItems: NavItem[] = [documentsItem, byHref("/parameters"), { href: site.notCovered.href, label: site.notCovered.label }, { href: r3workbench.entry.transfer.href, label: r3workbench.entry.transfer.label }];
+const behindItems: readonly NavItem[] = [documentsItem, byHref("/parameters"), { href: site.notCovered.href, label: site.notCovered.label }, { href: r3workbench.entry.transfer.href, label: r3workbench.entry.transfer.label }];
 
 /** The footer links: the same pages, destinations first, then the reference pages, then the tool. */
 const footerLinks = (() => {
@@ -50,7 +50,7 @@ export function useOpenSearch() {
   return useContext(SearchOpenCtx);
 }
 
-export function PageShell({ current, data: pageData, children }: { current: Current; data: ProvenanceData; children: ReactNode }) {
+export function PageShell({ current, data: pageData, children }: { readonly current: Current; readonly data: ProvenanceData; readonly children: ReactNode }) {
   // every page's sheets know the parameter cards, the source hosts' Hebrew names, the open questions and where each company's terms are listed (root loader)
   const method = useRouteLoaderData<typeof rootLoader>("root");
   const data = useMemo<ProvenanceData>(() => {
@@ -111,13 +111,13 @@ export function PageShell({ current, data: pageData, children }: { current: Curr
 }
 
 /** The first-page field and the header field are the same component; this is the page's. */
-export function PageSearchField({ inputId }: { inputId: string }) {
+export function PageSearchField({ inputId }: { readonly inputId: string }) {
   const open = useOpenSearch();
   const ready = useHydrated();
   return <SearchCombo inputId={inputId} variant="home" ready={ready} onSheet={open} />;
 }
 
-function Header({ width, current, ready, onMenu, onSearch }: { width: string; current: Current; ready: boolean; onMenu: () => void; onSearch: OpenSearch }) {
+function Header({ width, current, ready, onMenu, onSearch }: { readonly width: string; readonly current: Current; readonly ready: boolean; readonly onMenu: () => void; readonly onSearch: OpenSearch }) {
   const { pathname } = useLocation();
   return (
     <header data-site-header="" className="sticky top-0 z-(--z-sticky) bg-background/90 backdrop-blur border-b border-border">
@@ -157,7 +157,7 @@ function Header({ width, current, ready, onMenu, onSearch }: { width: string; cu
   );
 }
 
-function Footer({ width }: { width: string }) {
+function Footer({ width }: { readonly width: string }) {
   return (
     <footer className="border-t border-border mt-section">
       <div className={cx("mx-auto px-gutter py-3 pb-7 flex flex-wrap items-center gap-x-6 gap-y-0 text-sm", width)}>
@@ -225,7 +225,7 @@ function ToTop() {
   );
 }
 
-function MenuSheet({ open, onClose, current }: { open: boolean; onClose: () => void; current: Current }) {
+function MenuSheet({ open, onClose, current }: { readonly open: boolean; readonly onClose: () => void; readonly current: Current }) {
   const id = useId();
   const { pathname } = useLocation();
   const row = (item: NavItem) => {
@@ -256,7 +256,7 @@ function MenuSheet({ open, onClose, current }: { open: boolean; onClose: () => v
 // ---------------------------------------------------------------- breadcrumbs
 
 /** Phone: the parent as a back link with a chevron pointing right. PC: parent › current. */
-export function Breadcrumb({ parent, middle, current }: { parent: { href: string; label: string }; /** A step between the parent and this page (a company, before the product shown on its page); on a phone the back link goes to it. */ middle?: { href: string; label: string }; current: string }) {
+export function Breadcrumb({ parent, middle, current }: { readonly parent: { readonly href: string; readonly label: string }; /** A step between the parent and this page (a company, before the product shown on its page); on a phone the back link goes to it. */ readonly middle?: { readonly href: string; readonly label: string }; readonly current: string }) {
   // the first page is "ראשי", not the site's name
   if (parent.href === "/") parent = { href: "/", label: site.homeCrumb };
   const back = middle ?? parent;

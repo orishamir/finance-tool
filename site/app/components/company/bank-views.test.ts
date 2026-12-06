@@ -50,7 +50,7 @@ function rowsIn(part: string, rows: readonly TableRow[], where: string): (row: T
  * fold, opened. The phone's rows come before the table in the page; the fold is built only once opened, so it is rendered apart, from the
  * facts the table itself builds (`tableModel`).
  */
-function seen(kind: "deposits" | "savings", products: readonly ProductRowData[], known: ReadonlySet<string>, where: string, asOf: ProductGroup["asOf"] = null): { row: TableRow; shared: Shared; html: string; table: string }[] {
+function seen(kind: "deposits" | "savings", products: readonly ProductRowData[], known: ReadonlySet<string>, where: string, asOf: ProductGroup["asOf"] = null): readonly { readonly row: TableRow; readonly shared: Shared; readonly html: string; readonly table: string }[] {
   const html = markup(createElement(BankTable, { kind, products, known, asOf }));
   const { rows, shared } = tableModel(products);
   const cut = html.indexOf("<table");
@@ -66,7 +66,7 @@ function seen(kind: "deposits" | "savings", products: readonly ProductRowData[],
 }
 const all = tables.flatMap((t) => seen(kindOf(t.g), t.g.products, t.known, t.bank, t.g.asOf).map((s) => ({ ...s, t })));
 /** Both views of a row: a phone's and a computer's. */
-const views = (s: { html: string; table: string }) => [{ on: "phone", html: s.html }, { on: "computer", html: s.table }];
+const views = (s: { readonly html: string; readonly table: string }) => [{ on: "phone", html: s.html }, { on: "computer", html: s.table }];
 const find = (id: string) => {
   const s = all.find((x) => x.row.lines.some((p) => p.id === id));
   if (!s) throw new Error(`no row holds ${id}`);
@@ -76,7 +76,7 @@ const find = (id: string) => {
 };
 
 const groupsOf = (wrapperId: string) => pages.flatMap((page) => page.groups.filter((g) => g.wrapperId === wrapperId));
-const firstOf = (wrapperId: string): { g: ProductGroup; p: ProductRowData } => {
+const firstOf = (wrapperId: string): { readonly g: ProductGroup; readonly p: ProductRowData } => {
   const g = groupsOf(wrapperId).find((x) => x.products.length > 0);
   const p = g?.products[0];
   if (!g || !p) throw new Error(`no bank has a ${wrapperId}`);
@@ -174,7 +174,7 @@ describe("a bank's table of deposits or savings plans", () => {
   it("says a deposit's exit points as its record has them", () => {
     const daily = find("mizrahi-tefahot-rimonim-yomi-prime-shana-287");
     expect(daily.p.exitPoints).toMatchObject({ exists: true, everyMonths: null });
-    const exits = (s: { html: string }) => /תחנות יציאה:\s*([^<.·]*)/.exec(s.html)?.[1]?.trim();
+    const exits = (s: { readonly html: string }) => /תחנות יציאה:\s*([^<.·]*)/.exec(s.html)?.[1]?.trim();
     expect(exits(daily)).toBe(r4catalogue.exits.someCard);
     const said = (p: ProductRowData) => (p.exitPoints.exists && exitTiming(p.exitPoints) === null && p.conditions ? r4catalogue.exits.someCard : exitWords(p.exitPoints));
     for (const s of all)

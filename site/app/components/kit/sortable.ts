@@ -7,23 +7,23 @@
 
 /** A box on the page, in the page's coordinates (scrolling moves none of them). */
 export interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 /** Along which a list runs: across (`x`, right to left) or down (`y`). */
 export type Axis = "x" | "y";
 
 /** A box's start and end along the axis in reading order: right to left across, so its start is its right edge, read as a falling number. */
-const span = (b: Box, axis: Axis): { start: number; end: number } => (axis === "y" ? { start: b.top, end: b.bottom } : { start: -b.right, end: -b.left });
+const span = (b: Box, axis: Axis): { readonly start: number; readonly end: number } => (axis === "y" ? { start: b.top, end: b.bottom } : { start: -b.right, end: -b.left });
 
 /** A point's place along the axis, in the same reading order as `span`. */
-const at = (p: { x: number; y: number }, axis: Axis): number => (axis === "y" ? p.y : -p.x);
+const at = (p: { readonly x: number; readonly y: number }, axis: Axis): number => (axis === "y" ? p.y : -p.x);
 
 /** The members of a list in reading order: the indexes of `boxes` sorted by where each starts along the axis. */
-export function readingOrder(boxes: readonly Box[], axis: Axis): number[] {
+export function readingOrder(boxes: readonly Box[], axis: Axis): readonly number[] {
   return boxes.map((_, i) => i).sort((a, b) => span(boxes[a]!, axis).start - span(boxes[b]!, axis).start);
 }
 
@@ -32,7 +32,7 @@ export function readingOrder(boxes: readonly Box[], axis: Axis): number[] {
  * of them, `boxes.length` after the last when it comes from outside). It passes every other member whose middle the pointer has passed,
  * along the axis in reading order. `boxes` stand in reading order (`readingOrder`).
  */
-export function landing(boxes: readonly Box[], source: number | null, p: { x: number; y: number }, axis: Axis): number {
+export function landing(boxes: readonly Box[], source: number | null, p: { readonly x: number; readonly y: number }, axis: Axis): number {
   const here = at(p, axis);
   let k = 0;
   boxes.forEach((b, j) => {
@@ -44,7 +44,7 @@ export function landing(boxes: readonly Box[], source: number | null, p: { x: nu
 }
 
 /** Whether a point stands in a box grown by `margin` on every side. */
-export const inside = (b: Box, p: { x: number; y: number }, margin = 0): boolean => p.x >= b.left - margin && p.x <= b.right + margin && p.y >= b.top - margin && p.y <= b.bottom + margin;
+export const inside = (b: Box, p: { readonly x: number; readonly y: number }, margin = 0): boolean => p.x >= b.left - margin && p.x <= b.right + margin && p.y >= b.top - margin && p.y <= b.bottom + margin;
 
 /** The box around every one of `boxes`. */
 export function around(boxes: readonly Box[]): Box {
@@ -62,7 +62,7 @@ export function around(boxes: readonly Box[]): Box {
  * Each member keeps its size, and the room between the first two stands between every two (a list of one member has none). `boxes` stand
  * in reading order. Across, a positive number is to the right.
  */
-export function shifts(boxes: readonly Box[], source: number, to: number, axis: Axis): number[] {
+export function shifts(boxes: readonly Box[], source: number, to: number, axis: Axis): readonly number[] {
   const spans = boxes.map((b) => span(b, axis));
   const gap = spans.length > 1 ? Math.max(0, spans[1]!.start - spans[0]!.end) : 0;
   const order = boxes.map((_, i) => i);
@@ -84,11 +84,11 @@ export function shifts(boxes: readonly Box[], source: number, to: number, axis: 
  * it is laid over the page where it stands (`over`: a computer's bin, drawn over what follows its block).
  */
 export interface Place {
-  key: string;
-  box: Box;
-  depth: number;
-  fixed: boolean;
-  over?: boolean;
+  readonly key: string;
+  readonly box: Box;
+  readonly depth: number;
+  readonly fixed: boolean;
+  readonly over?: boolean;
 }
 
 /** How far a place stands over the page: fixed on the screen, laid over the page, or in it. */
@@ -101,7 +101,7 @@ const layer = (p: Place) => (p.fixed ? 2 : p.over ? 1 : 0);
  * the innermost. `page` is the
  * pointer in the page's coordinates, `screen` in the screen's. Null where none holds it.
  */
-export function placeAt(places: readonly Place[], page: { x: number; y: number }, screen: { x: number; y: number }): string | null {
+export function placeAt(places: readonly Place[], page: { readonly x: number; readonly y: number }, screen: { readonly x: number; readonly y: number }): string | null {
   let best: Place | null = null;
   for (const p of places) {
     if (!inside(p.box, p.fixed ? screen : page)) continue;

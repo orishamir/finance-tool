@@ -69,13 +69,13 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
 }
 
 /** Numbers that glide together, such as the two ends of an axis. */
-export function useGlidingNumbers(target: readonly number[]): number[] {
+export function useGlidingNumbers(target: readonly number[]): readonly number[] {
   const shown = useGlidingSeries({ n: target.map((v, year) => ({ year, v })) });
   return target.map((v, i) => shown.n?.[i]?.v ?? v);
 }
 
 /** Rows of a year with several numbers, gliding: `keys` are the numeric fields. */
-export function useGlidingRows<R extends { year: number }>(rows: readonly R[], keys: readonly (keyof R & string)[]): R[] {
+export function useGlidingRows<R extends { readonly year: number }>(rows: readonly R[], keys: readonly (keyof R & string)[]): readonly R[] {
   const series: GlideSeries = {};
   for (const k of keys) series[k] = rows.map((r) => ({ year: r.year, v: r[k] as number }));
   const shown = useGlidingSeries(series);
@@ -88,9 +88,9 @@ export function useGlidingRows<R extends { year: number }>(rows: readonly R[], k
 }
 
 /** An axis's ticks with a phase, for `tickFade`: ticks that go stay a moment and fade while the scale still carries them. */
-export function useFadingTicks(values: readonly number[]): GlideTick[] {
+export function useFadingTicks(values: readonly number[]): readonly GlideTick[] {
   const key = values.join();
-  const [list, setList] = useState<GlideTick[]>(() => values.map((value) => ({ value, phase: "still" })));
+  const [list, setList] = useState<readonly GlideTick[]>(() => values.map((value) => ({ value, phase: "still" })));
   const first = useRef(true);
   // the effect runs when the ticks' values change (`key`), and reads the values of that render
   const merge = useEffectEvent(() => setList((prev) => mergeTicks(prev, values)));
@@ -107,7 +107,7 @@ export function useFadingTicks(values: readonly number[]): GlideTick[] {
 }
 
 /** The ticks inside the plot now: while an axis glides, some stand past its ends for a moment. `ends` are the plot's two ends in px. */
-export function ticksOn(ticks: GlideTick[], y: (v: number) => number, ends: readonly number[]): GlideTick[] {
+export function ticksOn(ticks: readonly GlideTick[], y: (v: number) => number, ends: readonly number[]): readonly GlideTick[] {
   return ticks.filter((t) => y(t.value) >= Math.min(...ends) - 1 && y(t.value) <= Math.max(...ends) + 1);
 }
 
@@ -118,7 +118,7 @@ export const tickFade = (t: GlideTick) => (t.phase === "in" ? "chart-tick-in" : 
  * The years under a plot. Each label stays centred on its year and stops at the plot's edge, so it never flips from one anchor to another as
  * the axis glides. `word` writes a year ("היום" for 0); `y` is the text's baseline; `left` and `right` are the plot's edges in px.
  */
-export function YearLabels({ ticks, x, y, left, right, word = String }: { ticks: GlideTick[]; x: (year: number) => number; y: number; left: number; right: number; word?: (year: number) => string }) {
+export function YearLabels({ ticks, x, y, left, right, word = String }: { readonly ticks: readonly GlideTick[]; readonly x: (year: number) => number; readonly y: number; readonly left: number; readonly right: number; readonly word?: (year: number) => string }) {
   return (
     <>
       {ticks.map((t) => {
@@ -140,14 +140,14 @@ type FlipKey = string | Element;
 
 /** A list's rows: each `[data-flip]` (named by its id), and each child of a `[data-flip-list]` (named by itself: React keeps a kept row's
  *  element). A row that is not shown (folded away, the other screen size's layout) is left out. */
-function flipRows(root: HTMLElement): { el: HTMLElement; key: FlipKey; box: Element }[] {
+function flipRows(root: HTMLElement): readonly { readonly el: HTMLElement; readonly key: FlipKey; readonly box: Element }[] {
   const named = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map((el) => ({ el, key: el.dataset.flip! as FlipKey, box: root as Element }));
   const children = [...root.querySelectorAll<HTMLElement>("[data-flip-list]")].flatMap((list) => [...list.children].map((el) => ({ el: el as HTMLElement, key: el as FlipKey, box: list })));
   return [...named, ...children].filter((r) => r.el.offsetParent);
 }
 
 /** Each row's top on the screen, from the list's top, with its slide where it is in one: scrolling between two changes moves nothing. */
-function flipPlaces(root: HTMLElement): Map<FlipKey, number> {
+function flipPlaces(root: HTMLElement): ReadonlyMap<FlipKey, number> {
   const top = root.getBoundingClientRect().top;
   return new Map(flipRows(root).map((r) => [r.key, r.el.getBoundingClientRect().top - top]));
 }
@@ -167,7 +167,7 @@ const sliding = new WeakMap<Element, Animation>();
 export function useFlip<E extends HTMLElement = HTMLOListElement>(order: string | null, held?: () => string | null | undefined) {
   const ref = useRef<E>(null);
   const shown = useRef(order);
-  const reading = useRef<{ order: string | null; places: Map<FlipKey, number> } | null>(null);
+  const reading = useRef<{ readonly order: string | null; readonly places: ReadonlyMap<FlipKey, number> } | null>(null);
   // the row held is asked when the order changes, not followed: a new `held` alone moves nothing
   const heldNow = useEffectEvent(() => held?.());
   // read once per new order: a render that is thrown away and done again keeps the first reading

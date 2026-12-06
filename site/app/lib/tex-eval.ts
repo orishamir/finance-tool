@@ -2,9 +2,9 @@
 // \max and TeX's percent sign, so a test can hold a figure's line with its values put in to the figure its sheet heads with. Throws on
 // anything else: a line it cannot read is a line the test names.
 
-type Token = { kind: "num"; value: number } | { kind: "op"; value: string } | { kind: "cmd"; value: "frac" | "min" | "max" };
+type Token = { readonly kind: "num"; readonly value: number } | { readonly kind: "op"; readonly value: string } | { readonly kind: "cmd"; readonly value: "frac" | "min" | "max" };
 
-function tokens(tex: string): Token[] {
+function tokens(tex: string): readonly Token[] {
   const s = tex.replace(/\{,\}/g, "").replace(/\\left|\\right/g, "");
   const out: Token[] = [];
   for (let i = 0; i < s.length; ) {

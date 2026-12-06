@@ -24,7 +24,7 @@ const YEARS_SCALE = linearScale({ ...YEARS, step: 1 });
  * writes no sign in its box, has no unit word for percentage points, and its checks have none for a range of percentage points. Like the
  * kit's slider it runs left to right, its least at the left, with no values at its ends.
  */
-function Range({ id, label, valueText, min, max, step, value, onChange }: { id: string; label: string; valueText: React.ReactNode; min: number; max: number; step: number; value: number; onChange: (v: number) => void }) {
+function Range({ id, label, valueText, min, max, step, value, onChange }: { readonly id: string; readonly label: string; readonly valueText: React.ReactNode; readonly min: number; readonly max: number; readonly step: number; readonly value: number; readonly onChange: (v: number) => void }) {
   const fill = ((value - min) / (max - min)) * 100;
   return (
     <div className="field">

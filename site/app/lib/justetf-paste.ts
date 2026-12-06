@@ -8,6 +8,7 @@
 //
 // justETF works its returns out from the fund's NAV, bridging gaps with closing prices, distributions reinvested on the ex-date ("Avoiding
 // ETF performance pitfalls"), in the currency chosen at the top of the page.
+import { assertNever } from "@finance-tool/schema";
 import { BUY_ABROAD, type BuyAt, type CountryAnswer, type FundDraft, type FundPayout, type PerYear } from "./custom-entries";
 import { draftPriceUnit, unitOfCurrency } from "./custom-entries";
 import { isFundNumber, readFundNumber, type Isin } from "./fund-id";
@@ -16,27 +17,27 @@ import { calendarYear, FUND_YEARS_CURRENCIES, returnPct, type CalendarYear, type
 
 /** What a pasted page says, each null where it is not read. */
 export interface PastedFund {
-  name: string | null;
-  isin: Isin | null;
+  readonly name: string | null;
+  readonly isin: Isin | null;
   /** The index the fund tracks, as the page names it ("MSCI Europe"). */
-  index: string | null;
+  readonly index: string | null;
   /** Percent a year. */
-  ter: number | null;
-  hedged: boolean | null;
-  payout: FundPayout | null;
-  perYear: PerYear | null;
+  readonly ter: number | null;
+  readonly hedged: boolean | null;
+  readonly payout: FundPayout | null;
+  readonly perYear: PerYear | null;
   /** Percent a year. */
-  yield: number | null;
-  country: CountryAnswer | null;
+  readonly yield: number | null;
+  readonly country: CountryAnswer | null;
   /** An ISO date. */
-  inception: string | null;
+  readonly inception: string | null;
   /** Where the fund is bought abroad, by its listings (`BUY_AT`'s lines abroad), in the panel's order. */
-  buyAt: readonly BuyAt[];
-  returns: readonly { year: CalendarYear; pct: ReturnPct }[];
+  readonly buyAt: readonly BuyAt[];
+  readonly returns: readonly { readonly year: CalendarYear; readonly pct: ReturnPct }[];
   /** The currency the returns table is shown in, by the switch over its heading; null where the copied text has no such line. */
-  returnsCurrency: FundYearsCurrency | null;
+  readonly returnsCurrency: FundYearsCurrency | null;
   /** The price of a unit at the head of the page, in its trade currency (a three-letter code). */
-  quote: { currency: string; value: number } | null;
+  readonly quote: { readonly currency: string; readonly value: number } | null;
 }
 
 /** The line before `at` that holds text (the lines trimmed); null where there is none. */
@@ -139,7 +140,16 @@ const pick = <T>(table: Readonly<Record<string, T>>, key: string | null): T | nu
 /** The ISIN of a line "ISIN IE00B4K48X80"; null where the line holds no ISIN after the word (`readFundNumber`). */
 function isinOf(text: string): Isin | null {
   const read = readFundNumber(text.slice("ISIN ".length));
-  return read.kind === "isin" && text === `ISIN ${read.isin}` ? read.isin : null;
+  switch (read.kind) {
+    case "isin":
+      return text === `ISIN ${read.isin}` ? read.isin : null;
+    case "tase":
+    case "not-isin":
+    case "none":
+      return null;
+    default:
+      return assertNever(read);
+  }
 }
 
 /** The labels of the Basics table: the line after "Index" where its row has no value, which is no index's name. */
@@ -230,7 +240,7 @@ export function readPastedPage(text: string): PastedFund {
  * years of the index the person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
  * The panel pastes no page of another fund than the ISIN typed (paste-findings.ts `pasteInto`).
  */
-export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYears | null, asksCountry: boolean): { draft: FundDraft; read: number } {
+export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYears | null, asksCountry: boolean): { readonly draft: FundDraft; readonly read: number } {
   const d = p.isin !== null && !isFundNumber(readFundNumber(typed.number)) ? draftWithNumber(typed, p.isin, asksCountry) : typed;
   const numbered = p.isin !== null && d.number === p.isin ? p.isin : null;
   const take = <T>(v: T | null, fallback: T): T => (v === null ? fallback : v);

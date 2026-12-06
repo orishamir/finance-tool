@@ -8,9 +8,9 @@ import { Button, InlineSelect, TextField } from "../kit";
 
 /** A value of the person's own being typed: its name, and for what is bought or held, where it is bought and its currency. */
 export interface OwnTyped {
-  name: string;
-  place: OwnPlace["place"];
-  currency: BoundCurrency;
+  readonly name: string;
+  readonly place: OwnPlace["place"];
+  readonly currency: BoundCurrency;
 }
 
 /** A value of the person's own as its form opens: no name yet, bought where a new one is (`NEW_PLACE`). */
@@ -21,7 +21,7 @@ export const NEW_OWN: OwnTyped = { name: "", place: NEW_PLACE.place, currency: N
  * is bought and its currency. `value` is the value being typed, which the caller holds (`onChange`). It opens with the focus in the name,
  * and Enter there adds it. A name the list has already (`taken`, its spaces trimmed) is refused, and said under the field.
  */
-export function OwnValueForm({ value, nameLabel, place, add, onChange, onAdd, taken }: { value: OwnTyped; nameLabel: string; place: boolean; add: string; onChange: (v: OwnTyped) => void; onAdd: () => void; taken?: (name: string) => boolean }) {
+export function OwnValueForm({ value, nameLabel, place, add, onChange, onAdd, taken }: { readonly value: OwnTyped; readonly nameLabel: string; readonly place: boolean; readonly add: string; readonly onChange: (v: OwnTyped) => void; readonly onAdd: () => void; readonly taken?: (name: string) => boolean }) {
   const s = copy.cases.slot;
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => root.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }), []);

@@ -1,7 +1,7 @@
 // What the panel says after a justETF page is pasted (paste-findings.ts): another fund's page fills nothing; the page's index set against
 // the index's name; the fund's years far from the index's; the same ISIN already saved; and what each leaves the save.
 import { describe, expect, it } from "vitest";
-import type { ParameterRecord } from "@finance-tool/schema";
+import { assertNever, type ParameterRecord } from "@finance-tool/schema";
 import type { SavedFund } from "./custom-entries";
 import { readFundNumber, type Isin } from "./fund-id";
 import { readPastedPage } from "./justetf-paste";
@@ -26,6 +26,8 @@ function isin(text: string): Isin {
     case "not-isin":
     case "none":
       return expect.unreachable(`${text} is no ISIN`);
+    default:
+      return assertNever(read);
   }
 }
 const IE = isin("IE00B4K48X80");

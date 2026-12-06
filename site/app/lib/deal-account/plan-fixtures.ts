@@ -35,7 +35,7 @@ export const planAt = (amount: number, monthly: number, years: number, ret: numb
  * Each is [what it is, the plan, A-03 in percent a year]. The first six, the large ones, run in plan-large.deals.deep.test.ts, the rest in
  * plan-small.deals.deep.test.ts.
  */
-export const PLANS: [string, WorkbenchInputs, number][] = [
+export const PLANS: readonly [string, WorkbenchInputs, number][] = [
   ["1,000,000 now, 20 years at 5%", planAt(1_000_000, 0, 20, 5), 0],
   ["1,000,000 now, 20 years at 5%, the dollar up 3% a year", planAt(1_000_000, 0, 20, 5), 3],
   ["1,000,000 now, 20 years at 5%, the dollar down 3% a year", planAt(1_000_000, 0, 20, 5), -3],
@@ -51,13 +51,13 @@ export const PLANS: [string, WorkbenchInputs, number][] = [
 ];
 
 /** A fund on which a deal leaves another amount than its house's row: null where one of the two has no price. */
-export type Differing = { id: string; ix: string; fund: string; row: number | null; deal: number | null };
+export type Differing = { readonly id: string; readonly ix: string; readonly fund: string; readonly row: number | null; readonly deal: number | null };
 
 /**
  * Every fund of `funds` on which the deal from house `id` leaves another amount than the house's row, after tax,
  * compared to `unit` shekels. A fund neither prices is not compared.
  */
-export const differing = (id: string, ix: string, funds: FundWay[], unit: number): Differing[] =>
+export const differing = (id: string, ix: string, funds: readonly FundWay[], unit: number): readonly Differing[] =>
   funds.flatMap((f) => {
     const r = { row: leftOn(f, id), deal: leftOn(f, dealProviderId(`deal-${id}`)) };
     if (r.row === null && r.deal === null) return [];

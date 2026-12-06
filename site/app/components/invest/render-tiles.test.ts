@@ -88,7 +88,7 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
   // the same over 30 years
   const long: WorkbenchInputs = { ...base, years: 30, values: { ...base.values, years: entered(30, "years", t) } };
   const theta = tieShareOf(bundle);
-  const key = (x: { house: string; fund: string }) => `${x.house} ${x.fund}`;
+  const key = (x: { readonly house: string; readonly fund: string }) => `${x.house} ${x.fund}`;
   // A fixed input built for the ties: the collected data with a twin of the S&P 500 page's top fund, the same record under its own number
   // and the same name, so the two leave the same at every house that sells both. IBI sells the twin's kind fund by fund here, under an
   // agreement that names the top fund and every other fund it has in the collected data's tie sets, but not the twin (BRK-38), so the twin
@@ -112,10 +112,10 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
   };
   /** A house sells the twin where it sells the top fund, except IBI, whose agreement here does not name it. */
   const sellsTwin = (house: string) => house !== "ibi";
-  const expected = (t0: { house: string; fund: string }[]) => new Set([...t0.map(key), ...t0.filter((x) => x.fund === rec.id && sellsTwin(x.house)).map((x) => key({ house: x.house, fund: twinId }))]);
+  const expected = (t0: readonly { readonly house: string; readonly fund: string }[]) => new Set([...t0.map(key), ...t0.filter((x) => x.fund === rec.id && sellsTwin(x.house)).map((x) => key({ house: x.house, fund: twinId }))]);
   const e10 = expected(t10);
   const e30 = expected(t30);
-  const fundsOf = (e: Set<string>) => new Set([...e].map((k) => k.split(" ")[1]));
+  const fundsOf = (e: ReadonlySet<string>) => new Set([...e].map((k) => k.split(" ")[1]));
   const spIndex = sure(indexById(tied, "index-sp500"), "the S&P 500");
   const sp = buildInvest({ bundle: tied, index: spIndex, plan: base });
   const head = sure(pickOfHeadline(sp), "the fixed input's top pair");

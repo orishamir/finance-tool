@@ -30,7 +30,7 @@ export type Limit = "fees" | "stages" | "cases" | "tops" | "values" | "picks";
 /** Each limit's number, for the words that say it. */
 export const LIMITS: Readonly<Record<Limit, number>> = { fees: FEES_MAX, stages: STAGES_MAX, cases: CASES_MAX, tops: TOPS_MAX, values: VALUES_MAX, picks: PICKS_MAX };
 
-const stagesOver = (x: { stages: readonly unknown[]; sale?: readonly unknown[] }): boolean => x.stages.length > STAGES_MAX || (x.sale?.length ?? 0) > STAGES_MAX;
+const stagesOver = (x: { readonly stages: readonly unknown[]; readonly sale?: readonly unknown[] }): boolean => x.stages.length > STAGES_MAX || (x.sale?.length ?? 0) > STAGES_MAX;
 
 /**
  * Whether `after` makes a list thing keep more values than it may: more than `VALUES_MAX`, and more than the same thing (by its place and
@@ -61,7 +61,7 @@ export function feeBreach(fee: Fee): Limit | null {
 }
 
 /** The first limit a deal passes, and the fee that passes it where one does; null where it passes none. */
-export function dealBreach(deal: FeeDeal): { limit: Limit; feeId: string | null } | null {
+export function dealBreach(deal: FeeDeal): { readonly limit: Limit; readonly feeId: string | null } | null {
   if (deal.fees.length > FEES_MAX) return { limit: "fees", feeId: null };
   if ((deal.readFor?.length ?? 0) > PICKS_MAX) return { limit: "picks", feeId: null };
   for (const f of deal.fees) {

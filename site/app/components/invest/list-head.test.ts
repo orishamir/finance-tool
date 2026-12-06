@@ -16,7 +16,7 @@ const READ = "שהאתר לא מצא במסמכים של החברה";
 const caveat = { id: "X-01", text: "החישוב מניח שהקרן לא משנה את דמי הניהול.", line: "החישוב מניח שדמי הניהול לא משתנים." };
 const sourced = (value: number): SiteValue => ({ value, unit: "nis", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" }, checked: today, effective_from: null, effective_to: null, update_rule: "market", state: "sourced" });
 /** What an account leaves: G-20 at its own amount where `g20` is given, in its unread wording where `unread`, and the assumption where `assumed`. */
-function left(value: number, g20: { amount: number; unread: boolean } | null, assumed: boolean): SiteValue {
+function left(value: number, g20: { readonly amount: number; readonly unread: boolean } | null, assumed: boolean): SiteValue {
   const v = computed(value, "nis", "F-08", { a: sourced(value) }, { today, ...(g20 ? { flags: ["G-20"] } : {}) });
   return {
     ...v,
@@ -25,22 +25,22 @@ function left(value: number, g20: { amount: number; unread: boolean } | null, as
   };
 }
 
-type Row = { name: string; value: SiteValue };
+type Row = { readonly name: string; readonly value: SiteValue };
 /** Three accounts with the first's documents unread, the second's read: the first two carry G-20 at their own amounts, the third none. */
-const MIXED: Row[] = [
+const MIXED: readonly Row[] = [
   { name: "וואן זירו", value: left(100_000, { amount: 890, unread: true }, false) },
   { name: "הפועלים", value: left(99_000, { amount: 551, unread: false }, false) },
   { name: "יהב", value: left(98_000, null, false) },
 ];
 /** The same three, each with the same assumption as well: a catch every row carries alike. */
-const ALIKE: Row[] = MIXED.map((r) => ({ ...r, value: { ...r.value, caveat } }));
+const ALIKE: readonly Row[] = MIXED.map((r) => ({ ...r, value: { ...r.value, caveat } }));
 
 interface Drawn {
-  html: string;
+  readonly html: string;
   /** What each mark opens, in the order drawn: the rows' marks. */
-  items: Item[];
+  readonly items: readonly Item[];
 }
-let draw: (rows: Row[]) => Drawn;
+let draw: (rows: readonly Row[]) => Drawn;
 let sheetOf: (item: Item) => string;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 

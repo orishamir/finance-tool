@@ -7,7 +7,7 @@
 //   index or another currency: a warning the save asks the person to confirm;
 // - the same ISIN already saved: on this index the save is held, with the way to the fund saved; on another index, a line only.
 // The page is the person's word for what it says: nothing here stops a save the person confirms, except a second copy of a fund on the index.
-import type { ParameterRecord } from "@finance-tool/schema";
+import { assertNever, type ParameterRecord } from "@finance-tool/schema";
 import type { FundDraft, SavedFund } from "./custom-entries";
 import { readFundNumber, type FundNumber, type Isin } from "./fund-id";
 import type { CalendarYear, IndexYears } from "./index-years";
@@ -69,6 +69,8 @@ function isinOfNumber(n: FundNumber): Isin | null {
     case "not-isin":
     case "none":
       return null;
+    default:
+      return assertNever(n);
   }
 }
 
@@ -136,7 +138,7 @@ function farYears(d: Pick<FundDraft, "years" | "yearsCurrency">, years: IndexYea
 }
 
 /** The saved funds, the one edited aside, whose number is the ISIN the form holds: on this index, and on another. */
-function savedFindings(d: Pick<FundDraft, "number">, ctx: PasteContext): PasteFinding[] {
+function savedFindings(d: Pick<FundDraft, "number">, ctx: PasteContext): readonly PasteFinding[] {
   const isin = isinOfNumber(readFundNumber(d.number));
   if (isin === null) return [];
   const same = ctx.funds.filter((f) => f.id !== ctx.id && f.number !== null && isinOfNumber(readFundNumber(f.number)) === isin);
@@ -148,7 +150,7 @@ function savedFindings(d: Pick<FundDraft, "number">, ctx: PasteContext): PasteFi
 }
 
 /** What the panel says of a paste, read off the draft as it stands now, in the order it says them. */
-export function pasteFindings(d: FundDraft, pasted: Pasted, ctx: PasteContext): PasteFinding[] {
+export function pasteFindings(d: FundDraft, pasted: Pasted, ctx: PasteContext): readonly PasteFinding[] {
   switch (pasted.kind) {
     case "other-fund": {
       const other = otherFundOf(d, pasted.reading);
@@ -158,9 +160,11 @@ export function pasteFindings(d: FundDraft, pasted: Pasted, ctx: PasteContext): 
       const saved = savedFindings(d, ctx);
       const here = saved.filter((f) => f.kind === "added-here");
       const elsewhere = saved.filter((f) => f.kind === "added-elsewhere");
-      const one = (f: PasteFinding | null): PasteFinding[] => (f === null ? [] : [f]);
+      const one = (f: PasteFinding | null): readonly PasteFinding[] => (f === null ? [] : [f]);
       return [...here, ...one(indexFinding(pasted.reading, ctx)), ...one(farYears(d, ctx.index?.years ?? null, ctx.cutoff)), ...elsewhere];
     }
+    default:
+      return assertNever(pasted);
   }
 }
 
@@ -168,7 +172,7 @@ export function pasteFindings(d: FundDraft, pasted: Pasted, ctx: PasteContext): 
 export type SaveGate = { readonly kind: "go" } | { readonly kind: "held"; readonly fund: FundNamed } | { readonly kind: "confirm" };
 
 /** Whether a finding asks the person to confirm the fund before a save. */
-const ASKS_CONFIRM = { "other-fund": false, "added-here": false, "index-same": false, "index-differs": true, "years-far": true, "added-elsewhere": false } as const satisfies Record<PasteFinding["kind"], boolean>;
+const ASKS_CONFIRM = { "other-fund": false, "added-here": false, "index-same": false, "index-differs": true, "years-far": true, "added-elsewhere": false } as const satisfies Readonly<Record<PasteFinding["kind"], boolean>>;
 
 /** The save's gate (`SaveGate`): `confirmed`, the person confirmed the fund since the page or the index last changed. */
 export function saveGateOf(findings: readonly PasteFinding[], confirmed: boolean): SaveGate {
@@ -182,6 +186,8 @@ export function saveGateOf(findings: readonly PasteFinding[], confirmed: boolean
       case "years-far":
       case "added-elsewhere":
         break;
+      default:
+        return assertNever(f);
     }
   }
   return !confirmed && findings.some((f) => ASKS_CONFIRM[f.kind]) ? { kind: "confirm" } : { kind: "go" };
@@ -189,6 +195,7 @@ export function saveGateOf(findings: readonly PasteFinding[], confirmed: boolean
 
 /** P-12's cutoff, in percentage points; null while its value is not set. */
 export function yearGapCutoffOf(p: Pick<ParameterRecord, "value">): number | null {
-  const v = p.value;
-  return v !== undefined && v.unit === "percentage_points" && typeof v.value === "number" ? v.value : null;
+  // in percentage points, the file's one unit (docs/data-schema.md §3.2)
+  const v = p.value?.value;
+  return typeof v === "number" ? v : null;
 }

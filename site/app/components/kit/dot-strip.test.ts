@@ -8,8 +8,8 @@ import { stripLayout, type StripDot, type StripRule } from "./dot-strip";
 const TICKS = [0, 25, 50, 75, 100, 125];
 const tick = (v: number) => `${v}%`;
 const note = (text: string): StripRule => ({ kind: "note", text, words: text });
-const dots = (values: readonly number[], names: readonly string[] = []): StripDot[] => values.map((v, i) => ({ id: String(i), value: v, name: names[i] ?? `חברה ${i}`, shown: `${v}%` }));
-const layout = (values: readonly number[], width: number, extra: { names?: readonly string[]; rule?: StripRule } = {}) =>
+const dots = (values: readonly number[], names: readonly string[] = []): readonly StripDot[] => values.map((v, i) => ({ id: String(i), value: v, name: names[i] ?? `חברה ${i}`, shown: `${v}%` }));
+const layout = (values: readonly number[], width: number, extra: { readonly names?: readonly string[]; readonly rule?: StripRule } = {}) =>
   stripLayout({ dots: dots(values, extra.names), max: 125, ticks: TICKS, tick, rule: extra.rule ?? note("כלל"), width });
 
 describe("the dot strip's layout", () => {

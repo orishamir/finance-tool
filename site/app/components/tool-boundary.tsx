@@ -8,19 +8,19 @@ import { system } from "../copy";
 import { Button, Callout } from "./kit";
 
 interface Props {
-  children: ReactNode;
-  resetKey?: string;
+  readonly children: ReactNode;
+  readonly resetKey?: string;
   /** Puts the fields the tool reads back to the site's example, or clears the one that may have broken it; the tool is then tried again. */
-  onReset?: () => void;
-  words?: { title: string; line: string; reset?: string };
+  readonly onReset?: () => void;
+  readonly words?: { readonly title: string; readonly line: string; readonly reset?: string };
   /** What stands above the notice when the tool fails: the title a tool draws itself (a guide's visual and its question). */
-  head?: ReactNode;
+  readonly head?: ReactNode;
 }
 
 interface State {
-  failed: boolean;
+  readonly failed: boolean;
   /** The `resetKey` the tool was last drawn under. */
-  key: string | undefined;
+  readonly key: string | undefined;
 }
 
 export class ToolBoundary extends Component<Props, State> {

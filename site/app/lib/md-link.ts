@@ -2,10 +2,10 @@
 // `.../תקנות_(קופות_גמל)_(דמי_ניהול)` were cut at the first ")" by a lazy pattern, and the cut address is a 404.
 
 export interface MdLink {
-  text: string;
-  url: string;
+  readonly text: string;
+  readonly url: string;
   /** Index just after the closing parenthesis. */
-  end: number;
+  readonly end: number;
 }
 
 /** The first `[text](url)` in `source`, or null. Brackets inside the text are balanced the same way. A "(" inside the url opens a level that its ")" closes; the url ends at the ")" that closes the first one. */

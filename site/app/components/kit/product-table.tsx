@@ -19,76 +19,76 @@ import { TableCols } from "./table-cols";
 import { cssMs } from "./chart-glide-math";
 
 export interface ProductColumn {
-  id: string;
-  head: ReactNode;
+  readonly id: string;
+  readonly head: ReactNode;
   /** As wide as its longest real content, in rem (a number, a link, figures), and not wrapping; the columns without it share the rest. */
-  width?: number;
+  readonly width?: number;
   /** A column without a `width`: the least it keeps, in rem, before the table scrolls sideways in its card (11 unless said). */
-  least?: number;
+  readonly least?: number;
   /** A column with a `width` whose cells may wrap onto a second line (words, such as a deposit's exit points or a range of fees). */
-  wrap?: boolean;
+  readonly wrap?: boolean;
   /** 4 px at the sides of its head and cells, for a narrow column that holds only an arrow or an icon. */
-  tight?: boolean;
-  headClassName?: string;
-  cellClassName?: string;
+  readonly tight?: boolean;
+  readonly headClassName?: string;
+  readonly cellClassName?: string;
   /** The column's sort state, when its head sorts the table (a `SortHead` inside `head`): sets `aria-sort` on the head's cell. */
-  sort?: "ascending" | "descending" | "none";
+  readonly sort?: "ascending" | "descending" | "none";
   /** Dimmed in place, head and cells, while a choice elsewhere on the page sets it aside (an amount the reader does not deposit): it never moves. */
-  dim?: boolean;
+  readonly dim?: boolean;
   /** A caption over this column and the ones after it that carry the same `band` string ("ריבית בשנה, לפי סכום ההפקדה"): a row above the heads. */
-  band?: string;
+  readonly band?: string;
   /** What the caption shows in place of its `band` words, where it holds a figure that opens its source or a "?" beside its words; read
    *  from the run's first column. The `band` string still tells the runs apart. */
-  bandHead?: ReactNode;
+  readonly bandHead?: ReactNode;
   /**
    * One head over this column and the neighbours with the same `key`, in the head under the caption row, with each column's own `head`
    * under it (the past yield over its years: "תשואת עבר" over "3 שנים" and "5 שנים"); the other heads take both lines. `spoken` comes before
    * each column's own head for a screen reader, so its header reads whole ("תשואת עבר, 3 שנים").
    */
-  over?: { key: string; head: ReactNode; spoken: string };
+  readonly over?: { readonly key: string; readonly head: ReactNode; readonly spoken: string };
 }
 
 export interface ProductRow {
-  key: string;
+  readonly key: string;
   /** One cell per column, in the columns' order. */
-  cells: ReactNode[];
+  readonly cells: readonly ReactNode[];
   /** The phone's row: a `ProductPhoneRow`. */
-  phone: ReactNode;
+  readonly phone: ReactNode;
   /** What the row belongs to (a bank), as `data-row-of` on the table's row, so a page can find and scroll to its rows; the phone row is the caller's and carries its own. */
-  rowOf?: string;
+  readonly rowOf?: string;
   /** The row lights for a moment (`row-lit`): the rows a press elsewhere on the page scrolled to. */
-  lit?: boolean;
+  readonly lit?: boolean;
   /**
    * One product sold on several terms under one name (a bank's deposit with and without exit points): one line for each, under one name.
    * The columns named in `columns` take a cell on every line (`rows`, in order); every other column keeps the row's own cell, once,
    * spanning the lines. The phone row is the caller's and shows the lines its own way. A line's cell can take the room of the cells after it
    * (`spans`, one number per cell: how many of the line's columns it covers, 1 where left out); the cells it covers are not drawn.
    */
-  lines?: { columns: string[]; rows: { key: string; cells: ReactNode[]; spans?: number[] }[] };
+  readonly lines?: { readonly columns: readonly string[]; readonly rows: readonly { readonly key: string; readonly cells: readonly ReactNode[]; readonly spans?: readonly number[] }[] };
   /**
    * What else there is to say about the product, folded under its row and closed until the reader opens it: a narrow column at the row's end
    * holds the button. `marks` are small icons on the button for what should not hide silently (a note of the company's, a doubt); `label`
    * is the button's spoken name. The phone row is the caller's (`RowFoldButton`).
    */
-  detail?: { body: ReactNode; marks?: FoldMark[]; label: string };
+  readonly detail?: { readonly body: ReactNode; readonly marks?: readonly FoldMark[]; readonly label: string };
 }
 
 /** A small icon on a row's fold button, with what it stands for. */
 export interface FoldMark {
-  key: string;
-  icon: ReactNode;
-  label: string;
+  readonly key: string;
+  readonly icon: ReactNode;
+  readonly label: string;
 }
 
 export interface ProductGroup {
-  key: string;
-  rows: ProductRow[];
+  readonly key: string;
+  readonly rows: readonly ProductRow[];
   /** A caution line over rows that belong together, with the alert icon (tracks that share a name). */
-  banner?: ReactNode;
+  readonly banner?: ReactNode;
   /** A heading over the group's rows, on the table's width and on a phone: its title (a company, a kind), then a line of figures. */
-  heading?: { title: ReactNode; line?: ReactNode };
+  readonly heading?: { readonly title: ReactNode; readonly line?: ReactNode };
   /** The page holds the group's fold (with `foldable`): a group that starts closed, or that the page opens itself (the offers an amount does not open, folded at a list's end). */
-  fold?: { open: boolean; onToggle: () => void };
+  readonly fold?: { readonly open: boolean; readonly onToggle: () => void };
 }
 
 const MIN_SHARED_REM = 11;
@@ -99,7 +99,7 @@ const DIM = "transition-opacity duration-(--duration-base)";
 
 /** The head's caption row: each run of neighbouring columns with one `band` under one cell, the others under empty cells. The first column
  *  stands alone, so its cell can stay in place while the table scrolls sideways. */
-function bandRuns(columns: readonly ProductColumn[]): { key: string; band: string | null; head: ReactNode; span: number }[] {
+function bandRuns(columns: readonly ProductColumn[]): readonly { readonly key: string; readonly band: string | null; readonly head: ReactNode; readonly span: number }[] {
   const out: { key: string; band: string | null; head: ReactNode; span: number }[] = [];
   columns.forEach((c, i) => {
     const band = c.band ?? null;
@@ -111,7 +111,7 @@ function bandRuns(columns: readonly ProductColumn[]): { key: string; band: strin
 }
 
 /** The heads' first row: a column alone, or a run of neighbouring columns under one `over` head. */
-function overRuns(columns: readonly ProductColumn[]): { key: string; first: number; span: number; over: ProductColumn["over"] }[] {
+function overRuns(columns: readonly ProductColumn[]): readonly { readonly key: string; readonly first: number; readonly span: number; readonly over: ProductColumn["over"] }[] {
   const out: { key: string; first: number; span: number; over: ProductColumn["over"] }[] = [];
   columns.forEach((c, i) => {
     const last = out.at(-1);
@@ -169,7 +169,7 @@ function useFitsWidth(place: "phone" | "table" | null) {
  */
 const STRIP_THROUGH = "[&>span]:pointer-events-none [&>span_:is(a,button,[role=button])]:pointer-events-auto [&>span_:is(a,button,[role=button])]:relative [&>span_:is(a,button,[role=button])]:z-10";
 
-function HeadingParts({ heading, fold }: { heading: NonNullable<ProductGroup["heading"]>; fold?: { open: boolean; toggle: () => void } }) {
+function HeadingParts({ heading, fold }: { readonly heading: NonNullable<ProductGroup["heading"]>; readonly fold?: { readonly open: boolean; readonly toggle: () => void } }) {
   return (
     <>
       {/* a press anywhere on the strip folds it, as its chevron does: a button stretched over the strip, whose words let a press through to it
@@ -196,7 +196,7 @@ function HeadingParts({ heading, fold }: { heading: NonNullable<ProductGroup["he
   );
 }
 
-export function ProductTable({ columns, groups, foot, stickyHead, foldable, dense }: { columns: ProductColumn[]; groups: ProductGroup[]; foot?: (place: "phone" | "table") => ReactNode; /** The head row stays under the site's header while the page scrolls (a long list). It sticks while the table fits its card; a table that scrolls sideways scrolls its head with it. */ stickyHead?: boolean; /** A heading's strip folds its group's rows; every group starts open. */ foldable?: boolean; /** A dense table of many narrow columns (a company page's tracks, beside its side list): 8 px at each side of a cell between columns instead of 12; the table's two outer edges keep 12, so a figure or a "?" there keeps its 44 px inside the card. A column's `width` counts its cells' padding: 1 rem between columns, 1.25 at an edge. */ dense?: boolean }) {
+export function ProductTable({ columns, groups, foot, stickyHead, foldable, dense }: { readonly columns: readonly ProductColumn[]; readonly groups: readonly ProductGroup[]; readonly foot?: (place: "phone" | "table") => ReactNode; /** The head row stays under the site's header while the page scrolls (a long list). It sticks while the table fits its card; a table that scrolls sideways scrolls its head with it. */ readonly stickyHead?: boolean; /** A heading's strip folds its group's rows; every group starts open. */ readonly foldable?: boolean; /** A dense table of many narrow columns (a company page's tracks, beside its side list): 8 px at each side of a cell between columns instead of 12; the table's two outer edges keep 12, so a figure or a "?" there keeps its 44 px inside the card. A column's `width` counts its cells' padding: 1 rem between columns, 1.25 at an edge. */ readonly dense?: boolean }) {
   const bannerId = useId();
   const place = usePlace();
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
@@ -349,7 +349,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
                 const detailRow = open
                   ? [
                       <tr key={`${r.key}-detail`} id={detailId} className="row-detail">
-                        <td colSpan={columns.length} className="tbl-start tbl-end">{r.detail!.body}</td>
+                        <td colSpan={columns.length} className="tbl-start tbl-end">{r.detail.body}</td>
                       </tr>,
                     ]
                   : [];
@@ -414,7 +414,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
  * The button that folds a product's details open under its row (`ProductRow.detail`), and on a phone under the row's figures: a chevron,
  * after the row's marks (a note of the company's, a doubt), each an icon with its name for a screen reader and on hover.
  */
-export function RowFoldButton({ open, onToggle, marks, label, controls, className }: { open: boolean; onToggle: () => void; marks?: FoldMark[]; label: string; controls?: string; className?: string }) {
+export function RowFoldButton({ open, onToggle, marks, label, controls, className }: { readonly open: boolean; readonly onToggle: () => void; readonly marks?: readonly FoldMark[]; readonly label: string; readonly controls?: string; readonly className?: string }) {
   const named = marks && marks.length > 0 ? `${label} (${marks.map((m) => m.label).join(", ")})` : label;
   return (
     <button type="button" data-row-fold="" aria-expanded={open} aria-controls={controls} aria-label={named} title={named} onClick={onToggle} className={cx("inline-flex items-center justify-center gap-1 min-h-target min-w-target -my-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer", className)}>
@@ -430,7 +430,7 @@ export function RowFoldButton({ open, onToggle, marks, label, controls, classNam
 
 /** The arrow at the end of a row that opens a page of the site, in the link's colour ("appear like a link to the
  *  site"). An arrow that opens a sheet on the same page is the button's own, not this. */
-export function RowArrow({ className }: { className?: string }) {
+export function RowArrow({ className }: { readonly className?: string }) {
   return <IconDrillIn className={cx("text-link shrink-0", className)} />;
 }
 
@@ -438,7 +438,7 @@ export function RowArrow({ className }: { className?: string }) {
  * One product on a phone: a row of the list card. `stacked` when lines (fees, figures, labels) sit under the name, 4 px apart; `roomy` sets
  * them 8 px apart, for a row whose lines are a block of their own each (a deposit's name, then its rates at each amount).
  */
-export function ProductPhoneRow({ stacked, roomy, className, children, rowOf, lit }: { stacked?: boolean; roomy?: boolean; className?: string; children: ReactNode; /** As `ProductRow.rowOf`. */ rowOf?: string; /** As `ProductRow.lit`. */ lit?: boolean; }) {
+export function ProductPhoneRow({ stacked, roomy, className, children, rowOf, lit }: { readonly stacked?: boolean; readonly roomy?: boolean; readonly className?: string; readonly children: ReactNode; /** As `ProductRow.rowOf`. */ readonly rowOf?: string; /** As `ProductRow.lit`. */ readonly lit?: boolean; }) {
   return <div data-row-of={rowOf} className={cx("track", stacked && "flex-col items-stretch", stacked && (roomy ? "gap-2" : "gap-1"), lit && "row-lit", className)}>{children}</div>;
 }
 
@@ -452,7 +452,7 @@ const FOLD_EASE = "cubic-bezier(0.2, 0, 0, 1)";
  * source). Open, the rest of the row (`children`: every line a `ProductPhoneRow` would show) grows under the line, so what is below it moves
  * gently and nothing above it moves; it folds back the same way. Starts closed. `label` is the button's spoken name (the product's name).
  */
-export function ProductPhoneFold({ name, figure, label, children }: { name: ReactNode; /** At the line's end: a figure and its word. */ figure?: ReactNode; label: string; children: ReactNode }) {
+export function ProductPhoneFold({ name, figure, label, children }: { readonly name: ReactNode; /** At the line's end: a figure and its word. */ readonly figure?: ReactNode; readonly label: string; readonly children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -502,7 +502,7 @@ export function ProductPhoneFold({ name, figure, label, children }: { name: Reac
 const LIFT = "[&_:is(a,button,[role=button]):not([data-fold-line])]:relative [&_:is(a,button,[role=button]):not([data-fold-line])]:z-10";
 
 /** Figures each followed by its word ("0.35% קבועים", "0.62% מהחיסכון"): one under the other in a table cell, in one line on a phone. */
-export function ProductFigures({ items, inline }: { items: { id: string; figure: ReactNode; word: ReactNode }[]; inline?: boolean }) {
+export function ProductFigures({ items, inline }: { readonly items: readonly { readonly id: string; readonly figure: ReactNode; readonly word: ReactNode }[]; readonly inline?: boolean }) {
   return (
     <span className={inline ? "contents" : "flex flex-col gap-1"}>
       {items.map((it) => (
@@ -516,7 +516,7 @@ export function ProductFigures({ items, inline }: { items: { id: string; figure:
 }
 
 /** A fee among a product's figures: its number, "אין" for a fee the product does not have, "עוד לא נאסף" for one whose number was not collected. */
-export function FeeFigure({ value, absent, inline }: { value: SiteValue | null; absent?: boolean; inline?: boolean }) {
+export function FeeFigure({ value, absent, inline }: { readonly value: SiteValue | null; readonly absent?: boolean; readonly inline?: boolean }) {
   if (value) return <Num value={value} size={inline ? "inline" : "cell"} />;
   return <span className="text-sm text-muted-foreground">{absent ? invest.funds.noSuchFee : invest.funds.notCollected}</span>;
 }
@@ -563,7 +563,7 @@ export const FEE_WORDS_HELP = (() => {
 })();
 
 /** What "אין" and "עוד לא נאסף" say, under a list of funds that may hold a foreign fund: the words that state a rule open it (D116). */
-export function FeeWordsNote({ className }: { className?: string }) {
+export function FeeWordsNote({ className }: { readonly className?: string }) {
   const w = invest.funds.feeWordsNote;
   return (
     <p className={cx("text-sm text-muted-foreground", className)}>
@@ -578,7 +578,7 @@ export function FeeWordsNote({ className }: { className?: string }) {
 }
 
 /** A product's identifier as the link to its official page elsewhere (a fund's number to Maya): the number, then the external icon. Without an address, the number alone. `label` is the link's spoken name, saying where it leads. The touch area is 44 px high while the line keeps its own height (it sits inside a line of a phone's row). */
-export function ProductIdLink({ id, href, label }: { id: string; href: string | null; label: string }) {
+export function ProductIdLink({ id, href, label }: { readonly id: string; readonly href: string | null; readonly label: string }) {
   const n = (
     <bdi dir="ltr" className="num-id">
       {id}

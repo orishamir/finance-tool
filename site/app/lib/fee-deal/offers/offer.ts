@@ -18,30 +18,30 @@ import { RULES, type ProductFacts, type RuleRow } from "./rules";
  * whether it is the site's reading of them (`reading`), and whether a distribution fee may still be charged (`distribution`).
  */
 export interface Ban {
-  provider: ProviderKind;
-  values?: readonly string[];
-  cite: readonly string[];
-  reading?: true;
-  distribution?: true;
+  readonly provider: ProviderKind;
+  readonly values?: readonly string[];
+  readonly cite: readonly string[];
+  readonly reading?: true;
+  readonly distribution?: true;
 }
 
 export interface Offer {
   /** The forms a price of the fee is offered in: free, which every price can be, and those that charge. */
-  forms: readonly FormId[];
+  readonly forms: readonly FormId[];
   /** The form a new price of the fee starts in: its kind's usual form where offered, else the first form offered that charges. */
-  usual: ChargedForm | null;
+  readonly usual: ChargedForm | null;
   /** The parts offered, in the registry's order; the toolbox shows those its price can hold now. A form's part follows its form. */
-  parts: readonly PartId[];
+  readonly parts: readonly PartId[];
   /** The things its price may be offered to change by, in their order. */
-  conditions: readonly ByKind[];
+  readonly conditions: readonly ByKind[];
   /** The bans the law sets on the fee here, which the reading says (rules.ts). */
-  bans: readonly Ban[];
+  readonly bans: readonly Ban[];
   /** The cites behind each narrowing, by the part, thing or form it took away: a row's cites, and the product's record where it stands on it. */
-  why: Partial<Record<PartId | ByKind | FormId, readonly string[]>>;
+  readonly why: Partial<Record<PartId | ByKind | FormId, readonly string[]>>;
 }
 
 /** The forms a fee kind's price can take: free, and its capacity's. */
-const formsOf = (fee: FeeKindId): FormId[] => ["free", ...capacity(fee).forms];
+const formsOf = (fee: FeeKindId): readonly FormId[] => ["free", ...capacity(fee).forms];
 
 /**
  * What a fee kind's price can hold at all: the forms it can take, every part some price of it can hold (`PARTS[id].holds` on a price of
@@ -128,8 +128,8 @@ export function kindHas(kind: ProductId, bases: readonly FeeBase[], fee: FeeKind
  * rules it stands on: a fee from deposits where the data says of every track of the product that there is none, by rule (PF-06).
  */
 export interface DataBar {
-  fees: readonly FeeKindId[];
-  cite: readonly string[];
+  readonly fees: readonly FeeKindId[];
+  readonly cite: readonly string[];
 }
 
 /**
@@ -144,7 +144,7 @@ export const feeOffered = (product: ProductFacts | null, fee: FeeKindId, bar?: D
  * (and, for a kind that holds funds, the fund's own fee); `rarer`, the rarer fees and a fee of the person's own, last. A deal with no
  * product yet is suggested a fee of the person's own alone.
  */
-export function feesOffered(product: ProductFacts | null, present: readonly FeeKindId[], bar?: DataBar | null): { usual: FeeKindId[]; rarer: FeeKindId[] } {
+export function feesOffered(product: ProductFacts | null, present: readonly FeeKindId[], bar?: DataBar | null): { readonly usual: readonly FeeKindId[]; readonly rarer: readonly FeeKindId[] } {
   const ok = (k: FeeKindId) => !present.includes(k) && feeOffered(product, k, bar);
   if (!product) return { usual: [], rarer: ok("own") ? ["own"] : [] };
   const funds = holdsFunds(product.id);
@@ -165,7 +165,7 @@ export const productOffered = (product: ProductFacts, bar?: DataBar | null): boo
  * The ban the law sets on a product's fee for a deal (a row's `ban`): one that binds the deal's provider kind and, where it names values,
  * holds for the deal's pick of what is bought or held (F-114). Null where none holds, or the deal names no provider kind.
  */
-export function banFor(product: ProductFacts | null, fee: FeeKindId, provider: ProviderKind | undefined, picks: readonly { by: string; is: string }[]): Ban | null {
+export function banFor(product: ProductFacts | null, fee: FeeKindId, provider: ProviderKind | undefined, picks: readonly { readonly by: string; readonly is: string }[]): Ban | null {
   if (!provider) return null;
   const what = picks.find((p) => p.by === "what")?.is;
   return offerFor(product, fee).bans.find((b) => b.provider === provider && (!b.values || (what !== undefined && b.values.includes(what)))) ?? null;

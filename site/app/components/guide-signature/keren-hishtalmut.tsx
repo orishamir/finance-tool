@@ -47,7 +47,7 @@ const partText = (sign: 1 | -1 | 0, compact: boolean) => (v: number) => {
  * deposit up to TXH-08's. A share left at its default is that limit's own figure, which opens its rule; a share the reader typed is theirs,
  * so the limit is listed beside it, and a figure measured against it still opens its rule.
  */
-export function typedShareLimits(a: { employee: boolean; employerTyped: boolean; ownTyped: boolean; employerPct: SiteValue | undefined; ownPct: SiteValue | undefined }): { employer: Record<string, SiteValue>; own: Record<string, SiteValue> } {
+export function typedShareLimits(a: { readonly employee: boolean; readonly employerTyped: boolean; readonly ownTyped: boolean; readonly employerPct: SiteValue | undefined; readonly ownPct: SiteValue | undefined }): { readonly employer: Record<string, SiteValue>; readonly own: Record<string, SiteValue> } {
   const names = copy.hishtalmut.inputNames;
   return {
     employer: a.employee && a.employerTyped && a.employerPct ? { [names.employerLimit]: a.employerPct } : {},
@@ -55,7 +55,7 @@ export function typedShareLimits(a: { employee: boolean; employerTyped: boolean;
   };
 }
 
-function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) {
+function Inner({ data, today, question, base }: VisualProps & { readonly base: Bundle }) {
   const inputs = useSigInputs(base);
   const { state, setEmployment } = useInputs();
   const catchPlace = useCatchPlace();
@@ -284,14 +284,14 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
   const crossIn: Record<string, SiteValue> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...(isEmployee ? capEntry : limitEntry), ...inflationEntry };
   // F-97 reads the strip's last year, whose runs hold every deposit (studyStanding)
   const standingRules = ofRuns(runsAt(YEARS), ["deposit", "relief"]);
-  const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn, flags: string[] = []) => figure(value, unit, "F-97", inputs, today, about, standingRules, flags);
+  const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn, flags: readonly string[] = []) => figure(value, unit, "F-97", inputs, today, about, standingRules, flags);
   const capWords = cap && <Num value={cap} display={fmt.nisWhole} />;
   const inflationWords = inflationPct && <Num value={inflationPct} />;
   // the figures a standing line shows (F-97): what is above the limit, and of it each one's part where both have one; else the year a
   // deposit first crosses it; else the room left under it. The room and what is above the limit each carry what they rest on: a
   // self-employed person's year grossed up for the tax back at the brackets (G-23, tested on each, `limitStanding`)
   const standingValues = (st: StudyStanding, employee: boolean) => {
-    const whole = (value: number, about: string, flags: string[]) => standingNum(value, about, "nis", standingIn, flags);
+    const whole = (value: number, about: string, flags: readonly string[]) => standingNum(value, about, "nis", standingIn, [...flags]);
     const [own = 0, employer = 0] = st.over.map(Math.round);
     const over = own + employer;
     if (over >= 1) {
@@ -419,7 +419,7 @@ function Inner({ data, today, question, base }: VisualProps & { base: Bundle }) 
       </Sentence>
     );
   };
-  const notes = (n: { employee: boolean; st: StudyStanding | null; e: EarlySettlement | null; taxed: boolean }) => (
+  const notes = (n: { readonly employee: boolean; readonly st: StudyStanding | null; readonly e: EarlySettlement | null; readonly taxed: boolean }) => (
     <div className="flex flex-col gap-5">
       {((n.st && standingLine(n.st, n.taxed, n.employee)) || n.e) && (
         <div className="flex flex-col gap-1.5 text-sm max-w-measure">

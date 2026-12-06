@@ -17,11 +17,11 @@ const words = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g
 /** What a figure's catch sheet says, in words. */
 const sheetOf = (v: SiteValue) =>
   words(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data } as never, createElement(CatchSheet, { value: v, catches: catchesOf(v, place), exact: false, data, headId: "h", descId: "d" })))));
-const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: source(1) }, { today, flags: codes });
+const flagged = (...codes: readonly string[]) => computed(1, "nis", "F-08", { a: source(1) }, { today, flags: codes });
 const times = (text: string, part: string) => text.split(part).length - 1;
 
 /** Each cluster of flags: the card that survives and every flag that raised one of its members. */
-const FLAG_CLUSTERS: Record<string, string[]> = {
+const FLAG_CLUSTERS: Record<string, readonly string[]> = {
   "G-03": ["G-03", "PEN-OQ7"],
   "TXG-OQ17": ["TXG-OQ17", "KGL-OQ15"],
   "TXS-OQ26": ["TXS-OQ26", "TXF-OQ10"],

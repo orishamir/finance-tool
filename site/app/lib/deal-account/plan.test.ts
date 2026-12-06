@@ -329,7 +329,7 @@ describe("F-128 the cases the plan reads, marked in the popup", () => {
   const read = planRead(sized, run, ctx);
   const on = feesOnPlan(sized, run, ctx);
   /** The run's fee index of each read fee of `feeId`, in `planFees`' order, with the months the run reached it. */
-  const reachOf = (r: typeof read, o: typeof on, feeId: string, months: (k: number) => number[]) => planFees(r, o).map((x, i) => (feeOf(x) === feeId ? months(i) : []));
+  const reachOf = (r: typeof read, o: typeof on, feeId: string, months: (k: number) => readonly number[]) => planFees(r, o).map((x, i) => (feeOf(x) === feeId ? months(i) : []));
 
   it("marks the case a fee is read in, plainly, where no step splits it", () => {
     const cases = planCases(read, trade.id, on, null);

@@ -150,23 +150,23 @@ export function inputKey(fees: readonly Pick<Fee, "kind">[], i: number, field?: 
  * and its flat price (`flat`, the price per action) with the sum it holds up to (`upTo`); its sums in the price's currency.
  */
 export interface PriceFigures {
-  rate?: SiteValue;
-  min?: SiteValue;
-  max?: SiteValue;
-  amount?: SiteValue;
-  cap?: SiteValue;
-  flat?: SiteValue;
-  upTo?: SiteValue;
+  readonly rate?: SiteValue;
+  readonly min?: SiteValue;
+  readonly max?: SiteValue;
+  readonly amount?: SiteValue;
+  readonly cap?: SiteValue;
+  readonly flat?: SiteValue;
+  readonly upTo?: SiteValue;
   /** The discount's share off the price (F-116), in percent. */
-  discount?: SiteValue;
+  readonly discount?: SiteValue;
   /** A third party's rate or sum and its bounds (F-117), each in its unit. */
-  third?: SiteValue;
-  thirdMin?: SiteValue;
-  thirdMax?: SiteValue;
+  readonly third?: SiteValue;
+  readonly thirdMin?: SiteValue;
+  readonly thirdMax?: SiteValue;
   /** A refund, in the price's currency (§10.6's stated parts). */
-  refund?: SiteValue;
+  readonly refund?: SiteValue;
   /** A held share's maximum on each security, in shekels: stated (§10.6's stated parts), and charged on the deal's one security (F-14). */
-  perSecurity?: SiteValue;
+  readonly perSecurity?: SiteValue;
 }
 
 /** A third party's figures as value objects (F-117): its rate or sum, and its bounds, in its currency. */

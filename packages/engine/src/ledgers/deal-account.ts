@@ -14,21 +14,21 @@ import { actionCost, buyConversion, chargedOn, dealConversionStretches, dealPeri
  * than the fund's own, which the run converts at the month's rate (F-84); and the fees that are a bank's current account (F-102).
  */
 export interface DealAccount {
-  deal: Deal;
-  start: CalendarMonth;
-  rates: Readonly<Record<string, number>>;
-  currentAccount?: readonly number[];
+  readonly deal: Deal;
+  readonly start: CalendarMonth;
+  readonly rates: Readonly<Record<string, number>>;
+  readonly currentAccount?: readonly number[];
   /**
    * F-128: the steps of what the plan's months set that each fee is charged within, by its index in the deal (none: every charge), read
    * across their steps as F-115 reads a size: a price that changes by the number of orders in a month, by a month's trading, or, on an
    * action, by the size of the portfolio is one fee per step, charged only on a charge of a month (or at a balance) in its step.
    */
-  planWithin?: readonly (readonly PlanWithin[] | undefined)[];
+  readonly planWithin?: readonly (readonly PlanWithin[] | undefined)[];
   /**
    * F-12: the open questions of the rule base the prices the run reads rest on (a line's `open_questions`, data-schema §3.6, carried with
    * the price a deal was filled with), flagged on the run as a house's row flags the lines it reads.
    */
-  flags?: readonly string[];
+  readonly flags?: readonly string[];
 }
 
 /**
@@ -38,16 +38,16 @@ export interface DealAccount {
  * currency).
  */
 export interface PlanWithin {
-  on: "count" | "trading" | "balance";
-  from: number;
-  to: number | null;
-  unit: string;
+  readonly on: "count" | "trading" | "balance";
+  readonly from: number;
+  readonly to: number | null;
+  readonly unit: string;
 }
 
 /** F-128 What the plan does in one month that a charge reads: the orders it places in it, and its trading in shekels at the month's rate. */
 export interface MonthActivity {
-  count: number;
-  trading: number;
+  readonly count: number;
+  readonly trading: number;
 }
 
 /**
@@ -66,8 +66,8 @@ export type NotOnPlan = "shekel-fund" | "transfer-out" | "fund-record" | "cover"
 
 /** What the run is that decides how a fee is charged: whether it converts (a fund not in shekels) and whether the fund pays dividends. */
 export interface PlanFacts {
-  converts: boolean;
-  distributes: boolean;
+  readonly converts: boolean;
+  readonly distributes: boolean;
 }
 
 /**
@@ -79,7 +79,7 @@ export interface PlanFacts {
  * method does not place on a plan yet (a deposit, a withdrawal, the handling of a distribution, which F-63 does not model at a house either,
  * and the fund-side bases) are `not-yet`. A bank's current account (F-102) is a named fee the caller marks (`DealAccount.currentAccount`).
  */
-export function planChargeOf(base: DealBase, facts: PlanFacts, prices: readonly DealPrice[] = []): { charge: PlanCharge } | { not: NotOnPlan } {
+export function planChargeOf(base: DealBase, facts: PlanFacts, prices: readonly DealPrice[] = []): { readonly charge: PlanCharge } | { readonly not: NotOnPlan } {
   if (!("key" in base)) {
     const placed = prices.flatMap((p) => {
       const on = chargedOn(base, p);
@@ -111,55 +111,55 @@ export function planChargeOf(base: DealBase, facts: PlanFacts, prices: readonly 
 
 /** One fee's part of a charge, by its index in the deal. */
 export interface FeePart {
-  fee: number;
-  amount: number;
+  readonly fee: number;
+  readonly amount: number;
 }
 
 /** A charge of the run and each fee's part of it. */
 export interface Charged {
-  total: number;
-  parts: FeePart[];
+  readonly total: number;
+  readonly parts: readonly FeePart[];
 }
 
 /** What a run of a deal account knows that its prices read: the fund's currency and its rate each month, a unit's price, the grid's phase. */
 export interface DealRunFacts {
   /** The fund's currency (ISO), null for shekels. */
-  currency: string | null;
+  readonly currency: string | null;
   /** Shekels per unit of the fund's currency in run month `m` (1 for shekels). */
-  fxRate: (m: number) => number;
+  readonly fxRate: (m: number) => number;
   /**
    * A unit's price in shekels in run month `m`, where the fund has one (F-12's `P × S`): its price in the fund's currency in month `m` at the
    * rate of month `rateMonth` (the month an order is priced in, `m` where it is not given).
    */
-  unitPrice: (m: number, rateMonth?: number) => number | undefined;
+  readonly unitPrice: (m: number, rateMonth?: number) => number | undefined;
   /**
    * F-128: a unit's price in shekels in run month `m` at the month's start, before its orders, where the fund has one: the price a month's
    * trading counted in units is read at, by the charges in the run and by the settling of the runs after it (`activityKey`) alike.
    */
-  unitPriceOfMonth: (m: number) => number | undefined;
+  readonly unitPriceOfMonth: (m: number) => number | undefined;
   /** F-14: months of the charging grid before the run's month 0. */
-  gridOffset: number;
-  distributes: boolean;
+  readonly gridOffset: number;
+  readonly distributes: boolean;
   /** F-128: the orders and the trading the run reads for month `m` (`MonthActivity`). */
-  activity: (m: number) => MonthActivity;
+  readonly activity: (m: number) => MonthActivity;
 }
 
 /** One order as F-08 places it: the conversion of the fresh shekels, the trade and its charges, and what the cash leaves waiting. */
 export interface DealOrder {
-  fx: number;
-  trade: number;
-  commission: number;
-  cost: number;
-  leftNis: number;
-  leftHeld: number;
-  parts: FeePart[];
+  readonly fx: number;
+  readonly trade: number;
+  readonly commission: number;
+  readonly cost: number;
+  readonly leftNis: number;
+  readonly leftHeld: number;
+  readonly parts: readonly FeePart[];
 }
 
 /** What the sums due in a month are reported on (F-63's lines): custody priced as a sum, the account's own sums, a current account. */
 export interface DealSums {
-  custody: Charged;
-  fixed: Charged;
-  account: Charged;
+  readonly custody: Charged;
+  readonly fixed: Charged;
+  readonly account: Charged;
 }
 
 /** What a run asks of a deal account (F-128): each charge, with each fee's part of it. */
@@ -169,43 +169,43 @@ export interface DealCharges {
    * placed when what is held is worth `balance`, at the rate and unit price of month `rateMonth` (the amount now's, month 0, as the
    * house's row reads it; `m` where not given).
    */
-  order(m: number, fresh: number, held: number, ask: number | null, balance: number, rateMonth?: number): DealOrder;
+  readonly order: (m: number, fresh: number, held: number, ask: number | null, balance: number, rateMonth?: number) => DealOrder;
   /** F-14 the shares of what is held due in month `m` on `value`, and the share of a shekel more that they take (F-91). */
-  held(m: number, value: number): Charged & { atRate: number };
+  readonly held: (m: number, value: number) => Charged & { readonly atRate: number };
   /** F-17, F-102 the sums due in month `m` on an account holding `value`, before what the account holds limits them. */
-  sums(m: number, value: number): DealSums;
+  readonly sums: (m: number, value: number) => DealSums;
   /** F-103 the charges on a dividend paid in month `m` on a holding of `value`, before what is held limits them. */
-  event(m: number, value: number): Charged;
+  readonly event: (m: number, value: number) => Charged;
   /**
    * F-09 the sale's charges in month `m` on `gross`, and the conversion of the proceeds `converted`, sold when what is held is worth
    * `balance`: each at most what it is charged on.
    */
-  sale(m: number, gross: number, balance: number): Charged;
-  convertOut(m: number, converted: number, balance: number): Charged;
+  readonly sale: (m: number, gross: number, balance: number) => Charged;
+  readonly convertOut: (m: number, converted: number, balance: number) => Charged;
   /** F-128: whether a fee is charged within a month's orders or trading, which the run then settles (`activityKey`). */
-  readsActivity: boolean;
+  readonly readsActivity: boolean;
   /**
    * F-128: the step of every fee charged within a month's orders or trading that `activity` puts each charge of months 1 to `T` in, as one
    * key: two runs whose keys agree price every such charge in the same steps.
    */
-  activityKey(activity: (m: number) => MonthActivity, T: number): string;
+  readonly activityKey: (activity: (m: number) => MonthActivity, T: number) => string;
   /**
    * F-102 with BANK-35: what the current account is charged for month `m`, a month's worth, for the cap's flag: each of its fees that
    * month's steps charge (a card split by a month's trading, or by the value held at `value`, charges one step's price, never the sum of
    * its steps; it is never split by the month's orders, whose step is the deal's pick), at its sum over the months it covers. Read once
    * the month's orders are placed.
    */
-  accountMonthly(m: number, value: number): number;
+  readonly accountMonthly: (m: number, value: number) => number;
   /**
    * F-128: for each fee with a step (of an action's size, of the value held, of a month's orders or trading, or of the balance), the run
    * months in which a charge of the run fell in all its steps, in order; empty for a fee with none.
    */
-  reach(): number[][];
+  readonly reach: () => readonly (readonly number[])[];
 }
 
 const monthIndex = (c: CalendarMonth): number => c.y * 12 + c.m - 1;
 
-const sum = (parts: FeePart[]): Charged => ({ total: parts.reduce((a, p) => a + p.amount, 0), parts });
+const sum = (parts: readonly FeePart[]): Charged => ({ total: parts.reduce((a, p) => a + p.amount, 0), parts });
 
 /**
  * F-12 on a purchase by amount: the period with each trade fee's flat price for a small order (`flat`) either paid whatever the order's size,
@@ -265,8 +265,8 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
     }
     return p;
   };
-  const rateCache: Record<string, number>[] = [];
-  const ratesAt = (m: number): Record<string, number> => {
+  const rateCache: Readonly<Record<string, number>>[] = [];
+  const ratesAt = (m: number): Readonly<Record<string, number>> => {
     const k = Math.max(0, m);
     let r = rateCache[k];
     if (!r) {
@@ -332,7 +332,7 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
   const dueIn = (m: number, price: DealPrice) => (price.kind === "held" || price.kind === "sum") && (m + run.gridOffset) % price.everyMonths === 0;
   const readsActivity = planWithin.some((ws) => ws?.some((w) => w.on === "count" || w.on === "trading"));
   // the amounts where a trade fee may jump (a step's ends): a trade the cash pays for is found between them
-  const cutsAt = (rateMonth: number): number[] => {
+  const cutsAt = (rateMonth: number): readonly number[] => {
     const out = new Set<number>();
     deal.fees.forEach((f, i) => {
       if (roles[i] !== "trade" || f.within?.on !== "action") return;
@@ -346,7 +346,7 @@ export function dealCharges(account: DealAccount, run: DealRunFacts): DealCharge
    * F-12 on a purchase by amount: the largest trade the cash pays for with its charges. Each trade fee with a flat price for a small order
    * pays the flat price where the trade after it fits under its sum, and its line where it does not, at whatever size the line then buys.
    */
-  const buyByAmount = (m: number, cash: number, balance: number, rateMonth: number): { t: number; c: Charged } => {
+  const buyByAmount = (m: number, cash: number, balance: number, rateMonth: number): { readonly t: number; readonly c: Charged } => {
     const base = periodAt(m);
     const rates = ratesAt(rateMonth);
     const withFlat = deal.fees.flatMap((_, i) => {
@@ -526,7 +526,7 @@ export function tradeForCash(cash: number, cost: (t: number) => number, cuts: re
 }
 
 /** Where `over` turns true between `a` (false) and `b` (true), by halving: the last amount still false and the first true. */
-function halve(over: (x: number) => boolean, a: number, b: number): { lo: number; hi: number } {
+function halve(over: (x: number) => boolean, a: number, b: number): { readonly lo: number; readonly hi: number } {
   let [lo, hi] = [a, b];
   for (let n = 0; n < 200 && hi - lo > 1e-10 * Math.max(1, hi); n++) {
     const mid = (lo + hi) / 2;

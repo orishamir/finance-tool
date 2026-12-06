@@ -56,7 +56,7 @@ type TexVariant = "inline" | "display" | "display-start";
  * TeX in math type, as its `variant` says. Always left to right, isolated from the Hebrew around it. A line on its own wider than its box
  * scrolls inside it, its edge fading where more of it lies (`useScrollEdges`).
  */
-export function Tex({ tex, variant = "inline", className }: { tex: string; variant?: TexVariant; className?: string }) {
+export function Tex({ tex, variant = "inline", className }: { readonly tex: string; readonly variant?: TexVariant; readonly className?: string }) {
   const display = variant !== "inline";
   const [html, setHtml] = useState(() => (katex ? draw(katex, tex, display) : null));
   const box = useRef<HTMLDivElement>(null);
@@ -82,21 +82,21 @@ export function Tex({ tex, variant = "inline", className }: { tex: string; varia
 
 /** A row of the key under a figure's line: the symbol, its words, and the figure's inputs that stand for it, each with its name and value. */
 export interface WorkedKeyRow {
-  tex: string;
-  words: string;
+  readonly tex: string;
+  readonly words: string;
   /**
    * The inputs this symbol stands for, each with its value as a figure that opens its own sheet: one stands at the row's end; several (the
    * terms of a sum, a company's tracks) are listed under the words, each by its name.
    */
-  inputs: readonly { key: string; name: ReactNode; value: ReactNode }[];
+  readonly inputs: readonly { readonly key: string; readonly name: ReactNode; readonly value: ReactNode }[];
 }
 
 /** A line of a difference or a sum: its sign (none on the first line), its name and its value. */
 export interface ReceiptRow {
-  key: string;
-  sign: "minus" | "plus" | null;
-  name: ReactNode;
-  value: ReactNode;
+  readonly key: string;
+  readonly sign: "minus" | "plus" | null;
+  readonly name: ReactNode;
+  readonly value: ReactNode;
 }
 
 const SIGN = { minus: "−", plus: "+" } as const;
@@ -113,9 +113,9 @@ const SIGN = { minus: "−", plus: "+" } as const;
  */
 export function FormulaBlock(
   props:
-    | { variant?: "formula"; lines: readonly { tex: string; label?: string }[]; symbols: readonly (readonly [tex: string, words: string])[]; where: string }
-    | { variant: "worked"; label?: string; tex: string; values: string | null; result: ReactNode | null; rows: readonly WorkedKeyRow[]; where: string; after?: ReactNode }
-    | { variant: "receipt"; label?: string; lines: readonly ReceiptRow[]; result: ReactNode },
+    | { readonly variant?: "formula"; readonly lines: readonly { readonly tex: string; readonly label?: string }[]; readonly symbols: readonly (readonly [tex: string, words: string])[]; readonly where: string }
+    | { readonly variant: "worked"; readonly label?: string; readonly tex: string; readonly values: string | null; readonly result: ReactNode | null; readonly rows: readonly WorkedKeyRow[]; readonly where: string; readonly after?: ReactNode }
+    | { readonly variant: "receipt"; readonly label?: string; readonly lines: readonly ReceiptRow[]; readonly result: ReactNode },
 ) {
   switch (props.variant) {
     case undefined:
@@ -130,7 +130,7 @@ export function FormulaBlock(
   }
 }
 
-function FormulaLines({ lines, symbols, where }: { lines: readonly { tex: string; label?: string }[]; symbols: readonly (readonly [tex: string, words: string])[]; where: string }) {
+function FormulaLines({ lines, symbols, where }: { readonly lines: readonly { readonly tex: string; readonly label?: string }[]; readonly symbols: readonly (readonly [tex: string, words: string])[]; readonly where: string }) {
   return (
     <div className="flex flex-col gap-3">
       {lines.map((l) => (
@@ -158,7 +158,7 @@ function FormulaLines({ lines, symbols, where }: { lines: readonly { tex: string
   );
 }
 
-function Worked({ label, tex, values, result, rows, where, after }: { label?: string; tex: string; values: string | null; result: ReactNode | null; rows: readonly WorkedKeyRow[]; where: string; after?: ReactNode }) {
+function Worked({ label, tex, values, result, rows, where, after }: { readonly label?: string; readonly tex: string; readonly values: string | null; readonly result: ReactNode | null; readonly rows: readonly WorkedKeyRow[]; readonly where: string; readonly after?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
       {label && <span className="text-sm text-muted-foreground">{label}</span>}
@@ -209,7 +209,7 @@ function Worked({ label, tex, values, result, rows, where, after }: { label?: st
   );
 }
 
-function Receipt({ label, lines, result }: { label?: string; lines: readonly ReceiptRow[]; result: ReactNode }) {
+function Receipt({ label, lines, result }: { readonly label?: string; readonly lines: readonly ReceiptRow[]; readonly result: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       {label && <span className="text-sm text-muted-foreground">{label}</span>}

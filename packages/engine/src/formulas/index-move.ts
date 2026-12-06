@@ -18,22 +18,22 @@ export function pointsAsChange(points: number, start: number): number | null {
 
 /** One part of an index: its weight at the start of the period and its own change, both in percent. */
 export interface IndexPart {
-  weightPct: number;
-  changePct: number;
+  readonly weightPct: number;
+  readonly changePct: number;
 }
 
 /** F-134's result over a list of parts and a starting value. */
 export interface IndexMove {
   /** What each part adds to the index's change, in percent, in the parts' order. */
-  contributions: number[];
+  readonly contributions: readonly number[];
   /** The index's change, in percent: the sum of the contributions. */
-  changePct: number;
+  readonly changePct: number;
   /** The change in points from the starting value. */
-  points: number;
+  readonly points: number;
   /** The index's value after the period. */
-  after: number;
+  readonly after: number;
   /** The sum of the weights as given; the parts are taken as shares of it where it is not 100. */
-  weightSum: number;
+  readonly weightSum: number;
 }
 
 /**

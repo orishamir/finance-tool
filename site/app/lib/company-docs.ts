@@ -4,17 +4,17 @@ import { documentTopicWords } from "./search-aliases";
 import { isPdfUrl, sourceHref } from "./sources";
 
 export type DocGroup = "bank" | "fund" | "other";
-export const docGroups: DocGroup[] = ["bank", "fund", "other"];
+export const docGroups: readonly DocGroup[] = ["bank", "fund", "other"];
 
 export interface CompanyDoc {
-  id: string;
-  company: string;
-  title: string;
+  readonly id: string;
+  readonly company: string;
+  readonly title: string;
   /** The edition as the document gives it (a date, a month), or null when it gives none. */
-  version: string | null;
-  url: string;
-  group: DocGroup;
-  topics: { topic: string; page: number }[];
+  readonly version: string | null;
+  readonly url: string;
+  readonly group: DocGroup;
+  readonly topics: readonly { readonly topic: string; readonly page: number }[];
 }
 
 /** Which of the three groups a publisher falls in: the banks by name, a fund's regulations, the rest (brokers, investment houses, fund managers). */
@@ -24,16 +24,16 @@ export function docGroup(publisher: string, docKind: string | undefined): DocGro
 }
 
 const clean = (s: string) => s.replace(/[?!.,:;()]/g, " ");
-const hasWord = (words: string[], word: string) => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(w[0]!) && w.slice(1) === word));
+const hasWord = (words: readonly string[], word: string) => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(w[0]!) && w.slice(1) === word));
 
 /** The document topics a claim names. */
-export function claimTopics(claim: string): string[] {
+export function claimTopics(claim: string): readonly string[] {
   const words = clean(claim).split(/\s+/).filter(Boolean);
   return documentTopicWords.filter((row) => row.all.every((any) => any.some((w) => hasWord(words, w)))).map((row) => row.topic);
 }
 
 /** The documents that hold one of the topics, each with its pages (ascending, once each). */
-export function docsForTopics(docs: CompanyDoc[], topics: string[]): (CompanyDoc & { pages: number[] })[] {
+export function docsForTopics(docs: readonly CompanyDoc[], topics: readonly string[]): readonly (CompanyDoc & { readonly pages: readonly number[] })[] {
   const set = new Set(topics);
   return docs
     .map((d) => ({ ...d, pages: [...new Set(d.topics.filter((t) => set.has(t.topic)).map((t) => t.page))].sort((a, b) => a - b) }))

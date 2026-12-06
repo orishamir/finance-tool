@@ -18,7 +18,7 @@ export const TOOLBOX_STICKY = "@min-[75rem]/deal:sticky @min-[75rem]/deal:top-(-
  * The fees the deal can still take, in the toolbox's column while no fee is open there: it sticks and scrolls inside itself as the open
  * fee's toolbox does (`useStickyColumn`), so its top stays under what the page or the popup keeps at its top however far the fees scroll.
  */
-export function PaletteColumn({ children }: { children: ReactNode }) {
+export function PaletteColumn({ children }: { readonly children: ReactNode }) {
   const column = useRef<HTMLElement>(null);
   useStickyColumn(column, true);
   return (
@@ -29,7 +29,7 @@ export function PaletteColumn({ children }: { children: ReactNode }) {
 }
 
 /** The columns: `setup` (what the deal is about; none where the host shows none), `fees` (none while the deal has no kind), and `toolbox` in its own column (none where it has no room). */
-export function DealColumns({ hostRef, setup, fees, toolbox }: { hostRef?: RefObject<HTMLDivElement | null>; setup: ReactNode | null; fees: ReactNode | null; toolbox: ReactNode | null }) {
+export function DealColumns({ hostRef, setup, fees, toolbox }: { readonly hostRef?: RefObject<HTMLDivElement | null>; readonly setup: ReactNode | null; readonly fees: ReactNode | null; readonly toolbox: ReactNode | null }) {
   // read-only (the kit's `ReadOnly`) there is never a toolbox: the fees take the whole width
   const still = useReadOnly();
   return (

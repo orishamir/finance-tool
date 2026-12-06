@@ -4,13 +4,13 @@ import type { SearchEntry } from "../lib/search-files";
 import { companyPath, documentsPath, guideFolds, guidePath, rulesPath, trackBrowserPath, trackPath } from "../lib/site-paths";
 
 /** Each page's own list of the terms its content ships, by page id. */
-type ShippedTerms = Readonly<Record<string, { termIds: readonly string[] } | undefined>>;
+type ShippedTerms = Readonly<Record<string, { readonly termIds: readonly string[] } | undefined>>;
 
 /**
  * The page a term's search row opens: of the term's own guide pages, given in the guide's order, the first whose content ships the term,
  * then the first of its exposure pages that does; null when none ships it. It stays out of lib/search, whose code ships to the browser.
  */
-function termPage(he: string, guides: readonly string[], exposures: readonly string[], guideContent: ShippedTerms, exposureContent: ShippedTerms): { guide: string; exposure?: undefined } | { guide?: undefined; exposure: string } | null {
+function termPage(he: string, guides: readonly string[], exposures: readonly string[], guideContent: ShippedTerms, exposureContent: ShippedTerms): { readonly guide: string; readonly exposure?: undefined } | { readonly guide?: undefined; readonly exposure: string } | null {
   const guide = guides.find((id) => guideContent[id]?.termIds.includes(he));
   if (guide) return { guide };
   const exposure = exposures.find((id) => exposureContent[id]?.termIds.includes(he));
@@ -54,7 +54,7 @@ export async function loader() {
     const id = href.slice("/guide/".length);
     if (beginnerContent(id) || isIdeaGuideId(id)) continue;
     // one row for one section, with every topic that leads to it ("מי מציע, ובכמה" answers both who offers it and what it costs)
-    const topics = new Map<string, string[]>();
+    const topics = new Map<string, readonly string[]>();
     for (const { topic } of sectionTopicWords) {
       const section = topicSection(id, topic);
       if (section) topics.set(section, [...(topics.get(section) ?? []), topic]);

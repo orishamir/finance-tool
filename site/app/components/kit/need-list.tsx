@@ -14,18 +14,18 @@ import { cx } from "./cx";
 export type NeedState = "done" | "range" | "missing" | "fill" | "left-out" | "stand-in";
 
 export interface NeedItem {
-  id: string;
-  text: ReactNode;
-  state: NeedState;
+  readonly id: string;
+  readonly text: ReactNode;
+  readonly state: NeedState;
   /** What the state leaves, after its word: why it is missing, what is not counted, or what stands in; on a done item, alone, what it follows. */
-  note?: ReactNode;
+  readonly note?: ReactNode;
   /** Under the note, the way to where the person gives what is missing (a quiet `Button`), for an item filled elsewhere than the form it is in. */
-  action?: ReactNode;
+  readonly action?: ReactNode;
   /** An item not done that the form beside the list asks: its words take the person to its question. */
-  go?: () => void;
+  readonly go?: () => void;
 }
 
-const MARK: Record<NeedState, { icon: ReactNode; tone: string }> = {
+const MARK: Record<NeedState, { readonly icon: ReactNode; readonly tone: string }> = {
   done: { icon: <IconCheck size={14} />, tone: "text-primary" },
   range: { icon: <IconCheck size={14} />, tone: "text-caution-foreground" },
   missing: { icon: <IconAlert size={14} />, tone: "text-destructive" },
@@ -42,7 +42,7 @@ const CloseList = createContext<(() => void) | null>(null);
  * what it leaves, so the state is said in words too; under a done item its note alone, in quiet ink, where it has one. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
  * closes the bar's list on the way.
  */
-export function NeedList({ items }: { items: readonly NeedItem[] }) {
+export function NeedList({ items }: { readonly items: readonly NeedItem[] }) {
   const close = useContext(CloseList);
   return (
     <ul className="flex flex-col gap-2.5">
@@ -87,7 +87,7 @@ export function NeedList({ items }: { items: readonly NeedItem[] }) {
  * The foot of a form on a narrow box, kept in sight at the bottom of what scrolls: where the calculation stands (`status`, a few words), the
  * button that opens what it needs (`list`, its label `listLabel`) over the line, and the form's one action under it (`action`).
  */
-export function NeedBar({ status, listLabel, list, action }: { status: ReactNode; listLabel: string; list: ReactNode; action: ReactNode }) {
+export function NeedBar({ status, listLabel, list, action }: { readonly status: ReactNode; readonly listLabel: string; readonly list: ReactNode; readonly action: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="sticky bottom-0 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-popover pt-2 pb-3">

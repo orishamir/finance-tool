@@ -15,8 +15,8 @@ export type ProductFacts = Pick<DealKind, "id" | "bases" | "regulator">;
 
 /** Which products' fees a row is about: the products whose facts it holds of, and the fees among theirs; either left out is every one. */
 export interface Selector {
-  products?: (f: ProductFacts) => boolean;
-  fees?: readonly FeeKindId[];
+  readonly products?: (f: ProductFacts) => boolean;
+  readonly fees?: readonly FeeKindId[];
 }
 
 /**
@@ -27,21 +27,21 @@ export interface Selector {
  * with the distribution fee a bank may still charge on the units where the rules allow one (`distribution`, MF-71).
  */
 export type Verdict =
-  | { kind: "only"; forms?: readonly FormId[]; parts?: readonly RulePart[]; conditions?: readonly ByKind[] }
-  | { kind: "deny"; forms?: readonly FormId[]; parts?: readonly RulePart[]; conditions?: readonly ByKind[] }
-  | { kind: "ban"; provider: ProviderKind; values?: readonly string[]; reading?: true; distribution?: true };
+  | { readonly kind: "only"; readonly forms?: readonly FormId[]; readonly parts?: readonly RulePart[]; readonly conditions?: readonly ByKind[] }
+  | { readonly kind: "deny"; readonly forms?: readonly FormId[]; readonly parts?: readonly RulePart[]; readonly conditions?: readonly ByKind[] }
+  | { readonly kind: "ban"; readonly provider: ProviderKind; readonly values?: readonly string[]; readonly reading?: true; readonly distribution?: true };
 
 export interface RuleRow {
-  id: string;
-  when: Selector;
-  verdict: Verdict;
+  readonly id: string;
+  readonly when: Selector;
+  readonly verdict: Verdict;
   /** The rule ids or line ids the row stands on. */
-  cite: readonly string[];
+  readonly cite: readonly string[];
   /**
    * The row also stands on the records of the products it is about: their fee bases (`fee_bases_allowed`) and the lines collected for
    * them provide nothing it takes away. The offer's reasons name each product's record.
    */
-  records?: true;
+  readonly records?: true;
 }
 
 /** Whether a product is of the provident family: its record names the Capital Market Authority as its regulator (PF-01). */
@@ -50,7 +50,7 @@ export const providentFamily = (f: ProductFacts): boolean => f.regulator === "CM
 export const selfDirected = (f: ProductFacts): boolean => providentFamily(f) && holdsFunds(f.id);
 /** Whether a product is one of these records. */
 const is =
-  (...ids: ProductId[]) =>
+  (...ids: readonly ProductId[]) =>
   (f: ProductFacts): boolean =>
     ids.includes(f.id);
 

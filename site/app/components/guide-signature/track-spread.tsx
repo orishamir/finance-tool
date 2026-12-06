@@ -69,7 +69,7 @@ function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteV
   }
 }
 
-export function TrackSpreadCard({ data, today, figure }: { data: TrackSpreadData; today: string; figure: (ruleId: string, key: string) => SiteValue }) {
+export function TrackSpreadCard({ data, today, figure }: { readonly data: TrackSpreadData; readonly today: string; readonly figure: (ruleId: string, key: string) => SiteValue }) {
   const [productId, setProductId] = useState<SpreadProduct>(SPREAD_PRODUCTS[0]);
   const [chosenName, setChosenName] = useState<SpreadName>(SPREAD_NAMES[0]);
   const [picked, setPicked] = useState<string | null>(null);

@@ -45,9 +45,9 @@ const fundOf = (id: string, buyAt: BuyAt, country: CountryAnswer, more: Partial<
 
 /** Where the page stands: the index, the data before the person's entries, and the accounts the person saved (F-128). */
 interface Page {
-  index: IndexRef;
-  base: IndicesBundle;
-  deals: FeeDeal[];
+  readonly index: IndexRef;
+  readonly base: IndicesBundle;
+  readonly deals: readonly FeeDeal[];
 }
 const SP: Page = { index: sp500, base: bundle, deals: [] };
 const NIKKEI: Page = { index: nikkei, base: bundle, deals: [] };
@@ -85,7 +85,7 @@ function renamed<T>(x: T, from: string, to: string): T {
  * under its own id on the page's data, and puts it in the page's view in place of the fund it edits (`editing`); the save keeps the edited
  * fund's id and place, or adds a new fund after the others.
  */
-function both(page: Page, saved: CustomFund[], next: CustomFund, editing: string | null): { quick: InvestView; full: InvestView } {
+function both(page: Page, saved: readonly CustomFund[], next: CustomFund, editing: string | null): { readonly quick: InvestView; readonly full: InvestView } {
   const before = pageData(page, saved);
   const view = buildInvest({ bundle: before, index: page.index, plan });
   const withDraft = withCustomEntries(before, [{ ...next, id: PREVIEW }], page.index.custom ? [added] : []);

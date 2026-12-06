@@ -10,8 +10,8 @@ import { context, loadRules } from "./golden/harness.ts";
 
 const ctx = context(loadRules());
 const under = (reading: "principal" | "cpi") => ({ ...ctx, readings: { "TXS OQ26": reading } });
-const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
-const ids = (r: { rules: { id: string }[] }) => r.rules.map((u) => u.id);
+const codes = (r: { readonly flags: readonly { readonly code: string }[] }) => r.flags.map((f) => f.code);
+const ids = (r: { readonly rules: readonly { readonly id: string }[] }) => r.rules.map((u) => u.id);
 
 // one sum, no fees, no spread, five years: the gain is the return alone, so the exit tax is 25% of the gain above the index (TXS-09)
 const amount = 100_000;

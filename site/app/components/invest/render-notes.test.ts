@@ -6,10 +6,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Catch } from "../provenance";
 import type { WorkbenchInputs } from "../../lib/providers";
 
-type Mark = { about: string; list: boolean; parts: string[]; /** A flag about the account's cost said in its words for what is left. */ left: boolean };
+type Mark = { readonly about: string; readonly list: boolean; readonly parts: readonly string[]; /** A flag about the account's cost said in its words for what is left. */ readonly left: boolean };
 
 /** The parts of a catch as the test tells them apart: each flag, each rule read and each statement alone, any other catch by its kind and words. */
-function partsOf(c: Catch): string[] {
+function partsOf(c: Catch): readonly string[] {
   if (c.kind === "flags") return c.codes.map((code) => `flag ${code}`);
   if (c.kind === "dated-flag") return [`dated ${c.code} ${c.from}`];
   if (c.kind === "reading") return c.rules.map((r) => `reading ${r}`);
@@ -20,11 +20,11 @@ function partsOf(c: Catch): string[] {
 }
 
 /** A "?" or "!" as drawn: what it explains and the text it opens. */
-type Help = { about: string; text: string; note: boolean };
-type Drawn = { marks: Mark[]; helps: Help[]; html: string };
+type Help = { readonly about: string; readonly text: string; readonly note: boolean };
+type Drawn = { readonly marks: readonly Mark[]; readonly helps: readonly Help[]; readonly html: string };
 const drawn: Record<string, Drawn> = {};
 let words: typeof import("../../copy");
-let range: { lo: number; hi: number } | null = null;
+let range: { readonly lo: number; readonly hi: number } | null = null;
 let feeWordsNone = "";
 
 /** The states the page is read in: an Irish fund bought abroad at Interactive Brokers, a TA-125 fund at Leumi, and an Irish S&P 500 fund in Tel Aviv at Psagot, beside hedged funds Psagot prices. */
@@ -37,7 +37,7 @@ const STATES = {
   voo: ["index-sp500", "interactive-brokers", "us-voo"],
 } as const;
 /** What the run of each state's pair raises on what it leaves (its `left`, F-65), by part, less what the plan's card says. */
-const raised: Record<string, string[]> = {};
+const raised: Record<string, readonly string[]> = {};
 
 beforeAll(async () => {
   const marks: Mark[] = [];
@@ -169,7 +169,7 @@ describe("every catch the run of the chosen pair raises is said once on its rece
 });
 
 /** The rows of a list as drawn, by its anchor: each row's parts, read from the marks its HTML holds, by what each mark is about. */
-function listRows(k: string, anchor: string): string[][] {
+function listRows(k: string, anchor: string): readonly string[][] {
   const html = drawn[k]?.html ?? "";
   const from = html.indexOf(`data-anchor="${anchor}"`);
   if (from < 0) return [];

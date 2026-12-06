@@ -5,7 +5,7 @@ import { kindGroups, paysNoInterest, rangeLinkage, rateRange, saidByStart, share
 
 const v = (value: number | string | null, unit = "ils"): SiteValue => ({ value, unit, source: { url: "https://example.org", title: "t", publisher: "p", strength: "institution" }, checked: "2026-11-09", state: "sourced" }) as unknown as SiteValue;
 
-function rec(id: string, over: Omit<Partial<ProductRowData>, "rate"> & { min?: number; max?: number | null; rate?: number; days?: number; months?: number } = {}): ProductRowData {
+function rec(id: string, over: Omit<Partial<ProductRowData>, "rate"> & { readonly min?: number; readonly max?: number | null; readonly rate?: number; readonly days?: number; readonly months?: number } = {}): ProductRowData {
   const { min = 1000, max = null, rate = 1, days, months, ...rest } = over;
   return {
     id,
@@ -74,7 +74,7 @@ describe("sharedBands", () => {
 });
 
 describe("saidByStart", () => {
-  const bands = (...recs: ProductRowData[]) => sharedBands(tableRows(recs))!;
+  const bands = (...recs: readonly ProductRowData[]) => sharedBands(tableRows(recs))!;
   it("says ranges by where each starts when the next starts a shekel above the top and the last has no top", () => {
     expect(saidByStart(bands(rec("a", { max: 99999 }), rec("b", { min: 100000 })))).toBe(true);
     expect(saidByStart(bands(rec("a", { max: 99999 }), rec("b", { min: 100000, max: 200000 })))).toBe(false);
