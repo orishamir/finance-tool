@@ -11,11 +11,11 @@ export const name = "rule-records";
 const strings = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 /** The rule ids an object names for a sheet to open: a value's rule_ids, closed_to_joiners' rule_ids and context_rule_ids. */
-function openedIds(node: Record<string, unknown>): readonly string[] {
+function openedIds(node: Readonly<Record<string, unknown>>): readonly string[] {
   const joiners = node.closed_to_joiners;
   return [
     ...(isValueObject(node) ? strings(node.rule_ids) : []),
-    ...(joiners && typeof joiners === "object" ? strings((joiners as { rule_ids?: unknown }).rule_ids) : []),
+    ...(joiners && typeof joiners === "object" ? strings((joiners as { readonly rule_ids?: unknown }).rule_ids) : []),
     ...strings(node.context_rule_ids),
   ];
 }

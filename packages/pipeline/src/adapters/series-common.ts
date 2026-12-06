@@ -11,7 +11,7 @@ import { gzipRaw, sha256Hex, type Downloaded } from "./cma.ts";
 export type SourceStatus = "new-period" | "updated" | "unchanged" | "sanity-failed" | "error";
 
 export interface SourceReport {
-  source: string;
+  readonly source: string;
   status: SourceStatus;
   /** What the commit message names: the latest month or day in the file. */
   period: string | null;
@@ -21,41 +21,41 @@ export interface SourceReport {
 }
 
 export interface SeriesRefreshOptions {
-  dataDir: string;
-  runDate: string; // YYYY-MM-DD
-  dryRun: boolean;
+  readonly dataDir: string;
+  readonly runDate: string; // YYYY-MM-DD
+  readonly dryRun: boolean;
   /** Skip the upload; the archive key and sha256 are still recorded. */
-  archive: boolean;
+  readonly archive: boolean;
   /** Write even when the sanity check failed (to prepare the pull request). The schema must still pass. */
-  force: boolean;
-  fetchRaw?: () => Promise<Downloaded>;
-  archiveRaw?: Archive;
-  log?: (line: string) => void;
+  readonly force: boolean;
+  readonly fetchRaw?: () => Promise<Downloaded>;
+  readonly archiveRaw?: Archive;
+  readonly log?: (line: string) => void;
 }
 
-export type Archive = (args: { tag: string; assetName: string; gz: Buffer; title: string; notes: string }) => string;
+export type Archive = (args: { readonly tag: string; readonly assetName: string; readonly gz: Buffer; readonly title: string; readonly notes: string }) => string;
 
 export interface SeriesDiff {
-  isEmpty: boolean;
+  readonly isEmpty: boolean;
   /** The latest date moved (a new month or day), as opposed to values changing within it. */
-  newPeriod: boolean;
-  summary: string;
+  readonly newPeriod: boolean;
+  readonly summary: string;
 }
 
 export interface SeriesSpec {
-  source: string;
-  id: string;
-  fetchRaw: () => Promise<Downloaded>;
+  readonly source: string;
+  readonly id: string;
+  readonly fetchRaw: () => Promise<Downloaded>;
   /** Decode and normalise; `file` is null when the download cannot be used. */
-  build: (dl: Downloaded, previous: SeriesRecord | null, ctx: { runDate: string; sha256: string }) => { file: SeriesRecord | null; problems: string[] };
-  sanity: (next: SeriesRecord, previous: SeriesRecord | null) => string[];
-  diff: (previous: SeriesRecord | null, next: SeriesRecord) => SeriesDiff;
-  archive: { tag: (runDate: string) => string; title: string; notes: string };
+  readonly build: (dl: Downloaded, previous: SeriesRecord | null, ctx: { readonly runDate: string; readonly sha256: string }) => { readonly file: SeriesRecord | null; readonly problems: readonly string[] };
+  readonly sanity: (next: SeriesRecord, previous: SeriesRecord | null) => readonly string[];
+  readonly diff: (previous: SeriesRecord | null, next: SeriesRecord) => SeriesDiff;
+  readonly archive: { readonly tag: (runDate: string) => string; readonly title: string; readonly notes: string };
   /**
    * The source an observation of the series carries, from what the observation itself holds (its key, its date): the one place the
    * adapter writes a source, so `renormaliseSeries` can give the stored observations the source a refresh would write today.
    */
-  sourceOf: (o: SeriesObservation) => SeriesObservation["source"];
+  readonly sourceOf: (o: SeriesObservation) => SeriesObservation["source"];
 }
 
 /**
@@ -142,7 +142,7 @@ export async function refreshSeries(spec: SeriesSpec, opts: SeriesRefreshOptions
     const diff = spec.diff(previous, file);
     if (diff.isEmpty) {
       report.status = "unchanged";
-      log(`${spec.source}: latest ${report.period}, ${file.observations.length} observations, nothing changed`);
+      log(`${spec.source}: latest ${String(report.period)}, ${file.observations.length} observations, nothing changed`);
       return report;
     }
     report.status = diff.newPeriod ? "new-period" : "updated";

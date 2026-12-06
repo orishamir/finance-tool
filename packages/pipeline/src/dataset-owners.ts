@@ -58,9 +58,9 @@ export function dataGovOwner(url: string): DatasetOwner | undefined {
   const u = parsed.value;
   if (u.host.replace(/^www\./, "") !== "data.gov.il") return undefined;
   const org = /^\/(?:he|en|ar)\/datasets\/([^/]+)\//.exec(u.pathname)?.[1];
-  if (org && ORGANIZATIONS[org]) return ORGANIZATIONS[org];
+  if (org !== undefined && org !== "" && ORGANIZATIONS[org]) return ORGANIZATIONS[org];
   // an SQL query names its resource in the FROM clause (`FROM "a30dcbea-…"`)
   const id = u.searchParams.get("resource_id") ?? u.searchParams.get("id") ?? /\bFROM\s+"([^"]+)"/i.exec(u.searchParams.get("sql") ?? "")?.[1];
-  const owner = id ? OWNER_OF_ID[id] : undefined;
-  return owner ? ORGANIZATIONS[owner] : undefined;
+  const owner = id !== undefined && id !== "" ? OWNER_OF_ID[id] : undefined;
+  return owner !== undefined && owner !== "" ? ORGANIZATIONS[owner] : undefined;
 }

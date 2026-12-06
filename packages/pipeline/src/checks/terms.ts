@@ -12,8 +12,8 @@ const FILE = "terms-also-called.json";
 const leftovers = z.strictObject({ "not-a-name": z.array(z.string()) });
 
 /** A name with spaces, hyphens, maqaf and quote marks set aside: two spellings of one name are equal under it. */
-const bare = (s: string) => s.replace(/[\s\-־"'׳״`’“”]/g, "");
-const digitRuns = (s: string) => s.match(/\d+/g) ?? [];
+const bare = (s: string): string => s.replace(/[\s\-־"'׳״`’“”]/g, "");
+const digitRuns = (s: string): readonly string[] => s.match(/\d+/g) ?? [];
 
 /** Why an entry of a term's also_called is not another name of it, or null: given the term's head and every other card's head. */
 export function notAName(head: string, entry: string, otherHeads: ReadonlySet<string>): string | null {
@@ -44,8 +44,8 @@ export function check(data: CheckData): readonly CheckProblem[] {
   for (const { file, record } of terms) {
     const names = Array.isArray(record.also_called) ? record.also_called.filter((x): x is string => typeof x === "string") : [];
     const others = new Set([...heads].filter((h) => h !== record.he));
-    const why = names.map((n) => notAName(record.he, n, others)).find((x) => x);
-    if (!why) continue;
+    const why = names.map((n) => notAName(record.he, n, others)).find((x) => x !== null && x !== "");
+    if (why === undefined || why === null || why === "") continue;
     found.add(record.id);
     if (!listed.includes(record.id)) out.push({ file, message: `${record.id} (not-a-name): ${why}; move it from variants_he to search_he in its glossary row and run npm run gen:terms` });
   }

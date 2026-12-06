@@ -49,7 +49,7 @@ interface Source {
 }
 
 /** The note a value's sheet shows: its Hebrew note, or its note when that is written in Hebrew; null for none. */
-function shownNote(v: Record<string, unknown>): string | null {
+function shownNote(v: Readonly<Record<string, unknown>>): string | null {
   if (typeof v.notes_he === "string" && v.notes_he.trim() !== "") return v.notes_he;
   return typeof v.notes === "string" && mostlyHebrew(v.notes) ? v.notes : null;
 }
@@ -83,7 +83,7 @@ interface ValueContext {
 /** One value check: its name, what it finds wrong in one value (null when nothing), and how to fix it. */
 interface ValueCheck {
   readonly check: string;
-  readonly flaw: (v: Record<string, unknown>, ctx: ValueContext) => string | null;
+  readonly flaw: (v: Readonly<Record<string, unknown>>, ctx: ValueContext) => string | null;
   readonly fix: string;
 }
 
@@ -91,21 +91,21 @@ interface ValueCheck {
 const CHECKS: readonly ValueCheck[] = [
   {
     check: "empty-because",
-    flaw: (v: Record<string, unknown>) => (v.value === null && v.state === "sourced" && v.empty_because === undefined ? "a sourced value is empty and does not say why" : null),
+    flaw: (v: Readonly<Record<string, unknown>>) => (v.value === null && v.state === "sourced" && v.empty_because === undefined ? "a sourced value is empty and does not say why" : null),
     fix: "write empty_because (data-schema §1) where the collector writes the value",
   },
   {
     check: "publisher",
-    flaw: (v: Record<string, unknown>) => {
+    flaw: (v: Readonly<Record<string, unknown>>) => {
       const s = v.source as Source;
       const shared = [hostOf(s.url), hostOf(s.fetched_from)].find((h) => SHARED_PORTAL_HOSTS.has(h));
-      return shared && typeof s.publisher_he !== "string" ? `the source is on ${shared}, which serves many publishers, and names none` : null;
+      return shared !== undefined && shared !== "" && typeof s.publisher_he !== "string" ? `the source is on ${shared}, which serves many publishers, and names none` : null;
     },
     fix: "write source.publisher_he, the body that publishes the data, never the portal",
   },
   {
     check: "machine-url",
-    flaw: (v: Record<string, unknown>) => {
+    flaw: (v: Readonly<Record<string, unknown>>) => {
       const url = (v.source as Source).url;
       return typeof url === "string" && isMachineUrl(url) ? `source.url ${url} is a machine address, not a page a reader opens` : null;
     },
@@ -113,23 +113,23 @@ const CHECKS: readonly ValueCheck[] = [
   },
   {
     check: "notes-he",
-    flaw: (v: Record<string, unknown>) =>
+    flaw: (v: Readonly<Record<string, unknown>>) =>
       typeof v.notes === "string" && v.notes.trim() !== "" && !mostlyHebrew(v.notes) && typeof v.notes_he !== "string" ? "the note is English working text and the value has no notes_he" : null,
     fix: "where the note carries a limit a reader needs, write it in notes_he",
   },
   {
     check: "copies-card",
-    flaw: (v: Record<string, unknown>, ctx: ValueContext) => {
+    flaw: (v: Readonly<Record<string, unknown>>, ctx: ValueContext) => {
       const note = shownNote(v);
       const ids = Array.isArray(v.rule_ids) ? v.rule_ids.filter((x): x is string => typeof x === "string") : [];
       const copied = note === null ? undefined : ids.find((id) => copiesText(note, ctx.cardText.get(id) ?? ""));
-      return copied ? `the note the sheet shows largely repeats the card of ${copied}, which the sheet shows as a chip` : null;
+      return copied !== undefined && copied !== "" ? `the note the sheet shows largely repeats the card of ${copied}, which the sheet shows as a chip` : null;
     },
     fix: "keep in the note only what is true of this value beyond the card, or drop it",
   },
   {
     check: "quote-differs",
-    flaw: (v: Record<string, unknown>) => {
+    flaw: (v: Readonly<Record<string, unknown>>) => {
       const own = v.quote;
       const source = (v.source as Source).quote;
       return typeof own === "string" && typeof source === "string" && own.trim() !== source.trim() ? "the value's quote and its source's quote say different things" : null;

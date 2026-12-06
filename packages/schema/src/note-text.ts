@@ -17,7 +17,7 @@ export function isHebrewTitle(text: string): boolean {
  * note that quotes a long Hebrew line from a report ("Trustee fee (שכר נאמן): p. 1 '0.02% מהשווי הנקי…'") has more Hebrew letters
  * than Latin ones, and showed in a fund's fee sheet; its first word is English.
  */
-export const mostlyHebrew = (text: string | null | undefined): boolean => !!text && /^[^A-Za-z֐-׿]*[֐-׿]/.test(text) && isHebrewTitle(text);
+export const mostlyHebrew = (text: string | null | undefined): boolean => text !== undefined && text !== null && text !== "" && /^[^A-Za-z֐-׿]*[֐-׿]/.test(text) && isHebrewTitle(text);
 
 /** A full stop after letters joined by full stops ("U.S.", "ע.מ."), after any prefix joined by a hyphen ("ה־U.S."), is part of the abbreviation. */
 const ABBREVIATION = /^(?:[A-Za-zא-ת]\.)+[A-Za-zא-ת]$/;
@@ -32,13 +32,10 @@ const SENTENCE_END = /[.?!]+["'״׳”)\]]*(?=\s|$)/g;
 export function sentenceCount(text: string): number {
   const t = text.trim();
   if (!t) return 0;
-  let ends = 0;
-  let last = 0;
-  for (const m of t.matchAll(SENTENCE_END)) {
-    last = m.index + m[0].length;
-    if (m[0].startsWith(".") && ABBREVIATION.test(t.slice(0, m.index).split(/[\s־-]/).pop() ?? "")) continue;
-    ends++;
-  }
+  const found = [...t.matchAll(SENTENCE_END)];
+  const ends = found.filter((m) => !(m[0].startsWith(".") && ABBREVIATION.test(t.slice(0, m.index).split(/[\s־-]/).pop() ?? ""))).length;
+  const lastMatch = found.at(-1);
+  const last = lastMatch === undefined ? 0 : lastMatch.index + lastMatch[0].length;
   return ends + (t.slice(last).trim() ? 1 : 0);
 }
 

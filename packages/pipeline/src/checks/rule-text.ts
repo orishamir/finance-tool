@@ -10,7 +10,7 @@ export const name = "rule-text";
 export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const leftovers = readTextLeftovers();
-  const at = (id: string) => cards.get(id)?.file ?? join(data.dataDir, "rules");
+  const at = (id: string): string => cards.get(id)?.file ?? join(data.dataDir, "rules");
   const out = ruleTextProblems(cards, leftovers).map((p) => ({ file: at(p.id), message: p.message }));
   if (data.whole) for (const message of staleTextLeftovers(cards, leftovers)) out.push({ file: join(data.dataDir, "rules"), message });
   return out;

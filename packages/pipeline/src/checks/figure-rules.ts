@@ -27,7 +27,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
       for (const p of figureRuleProblems(collection, record, cards)) {
         const at = `${key}#${p.pointer}`;
         found.add(`${at} ${p.id}`);
-        if (listed[at]?.includes(p.id)) continue;
+        if (listed[at]?.includes(p.id) === true) continue;
         out.push({
           file,
           message:

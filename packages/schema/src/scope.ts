@@ -77,7 +77,7 @@ export const notRules: Readonly<Record<string, { readonly why: string; readonly 
 };
 
 /** Whether a not-rule may stand in this product-context file (a repo path, "data/instruments/wrappers/x.json"). */
-export const notRuleAllowedIn = (id: string, file: string): boolean => Object.hasOwn(notRules, id) && notRules[id]!.files.includes(file);
+export const notRuleAllowedIn = (id: string, file: string): boolean => Object.hasOwn(notRules, id) && notRules[id]?.files.includes(file) === true;
 
 /**
  * An index page is the index provider's own context (D31; requests.md §5: "ETF-37 to ETF-40 may stay on index-sp500"): the
@@ -148,7 +148,7 @@ export function ownDocumentCompanies(rule: { readonly scope_institutions?: reado
     .map((c) => c.id)
     .filter((id) => {
       const row = registry.get(id);
-      return !!row && (rule.sources ?? []).some((s) => isOwnDocument(s, row));
+      return row !== undefined && (rule.sources ?? []).some((s) => isOwnDocument(s, row));
     });
 }
 

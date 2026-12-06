@@ -61,15 +61,15 @@ const never = (id: string, why: string): FigureAllow => ({ id, when: () => false
 
 const field = (record: Json, key: string): unknown => record[key];
 /** A current account (BANK-09 is its rule), not a deposit or a savings plan. */
-const currentAccount = (r: Json) => field(r, "wrapper_id") === "current-account";
-const variableRate = (r: Json) => field(r, "rate_type") === "variable";
+const currentAccount = (r: Json): boolean => field(r, "wrapper_id") === "current-account";
+const variableRate = (r: Json): boolean => field(r, "rate_type") === "variable";
 /** The record's tax bucket (`tax_bucket.value`): "unlinked_15", "linked_25" or null while open. */
 const bucket = (r: Json): unknown => {
   const t = field(r, "tax_bucket");
   return t && typeof t === "object" ? (t as Json).value : undefined;
 };
 const bankIs = (...banks: readonly string[]) => (r: Json) => banks.includes(String(field(r, "bank")));
-const savingsPlan = (r: Json) => field(r, "wrapper_id") === "savings-plan";
+const savingsPlan = (r: Json): boolean => field(r, "wrapper_id") === "savings-plan";
 
 /** Directive 447 Annex A's eight standard shekel deposit types, by period (BANK-14). */
 const ANNEX_A_TYPES = new Set(["פיקדון יומי", "פיקדון שבועי", "פיקדון חודשי", "פיקדון ל-3 חודשים", "פיקדון ל-6 חודשים", "פיקדון לשנה", "פיקדון לשנתיים", "פיקדון ל-3 שנים"]);
@@ -100,7 +100,7 @@ export function annexAType(type447: unknown): string | null {
   const named = ANNEX_A_PERIODS[t] ?? t;
   return ANNEX_A_TYPES.has(named) ? named : null;
 }
-const annexA = (r: Json) => annexAType(field(r, "type_447")) !== null;
+const annexA = (r: Json): boolean => annexAType(field(r, "type_447")) !== null;
 const ANNEX_A_TERM = "Annex A fixes the period of its eight standard deposit types, and this record is one of them; any other product's term is the bank's own";
 /** The ten banks whose terms BANK-34 read for what each calls the prime. */
 const PRIME_BANKS = ["leumi", "hapoalim", "discount", "mercantile", "mizrahi-tefahot", "fibi", "massad", "yahav", "jerusalem", "one-zero"];
@@ -721,13 +721,13 @@ export const cardsWithSources = (sources: CardSources): Cards => ({ sources, fig
 /** What the table reads of each rule card under the data folder. */
 export function readCards(data: CheckData): Cards {
   const sources = new Map<string, readonly string[]>();
-  const figures = new Map<string, Record<string, unknown>>();
+  const figures = new Map<string, Readonly<Record<string, unknown>>>();
   const institutions = new Map<string, readonly string[]>();
   for (const c of ruleCards(data).values()) {
-    const card = c as { sources?: unknown; scope_institutions?: unknown };
-    sources.set(c.id, Array.isArray(card.sources) ? card.sources.flatMap((s) => (s && typeof (s as { url?: unknown }).url === "string" ? [(s as { url: string }).url] : [])) : []);
+    const card = c as { readonly sources?: unknown; readonly scope_institutions?: unknown };
+    sources.set(c.id, Array.isArray(card.sources) ? card.sources.flatMap((s) => (s && typeof (s as { readonly url?: unknown }).url === "string" ? [(s as { readonly url: string }).url] : [])) : []);
     if (c.figures) figures.set(c.id, c.figures);
-    if (Array.isArray(card.scope_institutions)) institutions.set(c.id, card.scope_institutions.flatMap((i) => (i && typeof (i as { id?: unknown }).id === "string" ? [(i as { id: string }).id] : [])));
+    if (Array.isArray(card.scope_institutions)) institutions.set(c.id, card.scope_institutions.flatMap((i) => (i && typeof (i as { readonly id?: unknown }).id === "string" ? [(i as { readonly id: string }).id] : [])));
   }
   return { sources, figures, institutions };
 }
@@ -740,7 +740,7 @@ export function judgeId(collection: FigureCollection, record: Json, pointer: str
   const row = rowFor(collection, pointer);
   const allow = row?.allow.filter((a) => a.id === id) ?? [];
   if (allow.length > 0) return allow.some((a) => !a.when || a.when(record, value, { pointer, cards })) ? "allowed" : "disallowed";
-  if (row?.closed) return "unknown";
+  if (row?.closed === true) return "unknown";
   // the document the value's source is: the page a reader opens (`url`) or the machine address a collector read (`fetched_from`)
   const source = value.source as Json | undefined;
   const documents = [source?.url, source?.fetched_from].flatMap((u) => (typeof u === "string" ? [documentOf(u)] : []));
@@ -755,7 +755,7 @@ export function ruleHolders(collection: FigureCollection, record: unknown): read
   return objectsIn(record).flatMap(({ pointer, node: o }) => {
     if (!Array.isArray(o.rule_ids)) return [];
     const row = rowFor(collection, pointer);
-    if (row?.outside || (!row && !isValueObject(o))) return [];
+    if ((row?.outside ?? "") !== "" || (!row && !isValueObject(o))) return [];
     return [{ pointer, value: o, ids: o.rule_ids.filter((x): x is string => typeof x === "string") }];
   });
 }
