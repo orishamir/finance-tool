@@ -2,7 +2,7 @@
 // These tests hold its reading of the two tools' reports, the ratchet's verdicts, and its reading of the comments that silence a rule.
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
-import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintCounts, raiseReasons, sorted, unexplainedRaises } from "../../../tools/lint.mjs";
+import { accept, compare, countsOf, directiveProblems, fails, knipCounts, lowered, oxlintCounts, raiseReasons, sorted, unexplainedRaises } from "../../../tools/lint.mjs";
 
 // a silencing comment is spelled in pieces here, so the scan of this file does not read the examples as this file's own
 const c = (words: string) => `${"/"}/ ${words}`;
@@ -143,6 +143,11 @@ describe("tools/lint.mjs", () => {
     expect([...reasons]).toEqual(["a.ts r", "b.ts r"]);
     expect(raised(reasons)).toEqual(["a.ts finance(disable-comment:finance/mutable-field)"]);
     expect(unexplainedRaises(record, base, new Set())).toEqual([]);
+  });
+
+  it("reads a record from JSON as its counts, leaving out what is not a count and keeping a rule with no file", () => {
+    expect(countsOf({ oxlint: { r: { "a.ts": 2, "b.ts": "x" }, empty: {} }, knip: 3 })).toEqual({ oxlint: { r: { "a.ts": 2 }, empty: {} } });
+    expect(countsOf(null)).toEqual({});
   });
 
   it("fails the run while a silencing comment breaks the rule", () => {
