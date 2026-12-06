@@ -4,6 +4,7 @@ import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { IndexError } from "./lib/index-draft";
+import type { IndexProvider } from "./lib/index-provider";
 import type { EntryError } from "./lib/custom-entries";
 import type { FundYearsCurrency, YearsCurrency } from "./lib/index-years";
 import type { FeeKindId } from "./lib/fee-deal/core";
@@ -4631,16 +4632,44 @@ export const invest = {
     known: (name: string) => `האתר מכיר את ״\u2068${name}\u2069״.`,
     knownGo: (name: string) => `לדף של \u2068${name}\u2069`,
     /**
-     * Behind the years' "?": what they are (the gross total return, A-01: every dividend reinvested before any tax withheld on it), what the
-     * site does with them (every fund on the index is set against these years, F-92 (a), F-133 (c)), and where an MSCI factsheet prints them
-     * (its "ANNUAL PERFORMANCE (%)" table, the gross version named at its head).
+     * Behind the years' "?": what they are (the gross total return, A-01: every dividend reinvested before any tax withheld on it) and what
+     * the site does with them (every fund on the index is set against these years, F-92 (a), F-133 (c)).
      */
-    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. איפה מוצאים: בדף המידע של המדד (Factsheet), בטבלה ANNUAL PERFORMANCE (%). בראש הדף צריך להיות כתוב GROSS. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
-    /** The button that searches the web for the index's gross factsheet, in a new tab. */
-    /** The button that searches for the index's gross factsheet, around the name, which is kept on one line. */
-    search: { before: "פתחו את דף המידע של", after: ", גרסת ברוטו ↗" },
-    /** The words the search asks for, after the index's name. */
-    searchWords: "factsheet gross",
+    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
+    /**
+     * Under the years' question, by the provider the typed name belongs to (index-provider.ts `providerOf`): where its factsheet prints the
+     * yearly gross returns, which version to open, and the trap on the way. Any other name gets the general text, which promises no table:
+     * some providers print none.
+     */
+    where: {
+      msci: "בדף המדד באתר של MSCI: \u2068Document downloads\u2069 ← \u2068Fact sheets\u2069 ← השורה שכתוב בה \u2068Gross | USD\u2069 (או \u2068EUR\u2069). בעמוד הראשון, בטבלה \u2068ANNUAL PERFORMANCE (%)\u2069, העמודה הראשונה. ברשימה יש גם גרסאות \u2068Net\u2069 ו־\u2068Price\u2069, בלי סדר קבוע, אז קראו את השורה לפני שפותחים.",
+      sp: "דף המדד באתר של S&P מראה קודם את גרסת המחיר, בלי הדיבידנדים. לחצו קודם על \u2068TOTAL RETURN\u2069, ורק אחר כך על \u2068Factsheet\u2069. בדף המידע: הטבלה \u2068Calendar Year Performance\u2069.",
+      ftse: "בחיפוש דפי המידע של FTSE Russell (\u2068Factsheets\u2069) בחרו את המדד. בעמוד הראשון: הטבלה \u2068Year-on-Year Performance - Total Return\u2069. לכל דף מידע יש מטבע אחד, שכתוב בראש הטבלה (למשל \u2068Index % (USD)\u2069), ויש מדדים שדף המידע שלהם רק בדולר.",
+      nasdaq: "פתחו את גרסת \u2068Total Return\u2069 של המדד (של \u2068Nasdaq-100\u2069 זו \u2068XNDX\u2069) ואת דף המידע שלה: הטבלה \u2068PERFORMANCE (TR Version) / CALENDAR YEAR\u2069, בדולר. דף המידע של הגרסה הרגילה (\u2068NDX\u2069) הוא של המחיר בלבד. השורה העליונה בטבלה היא השנה הנוכחית עד היום, לא שנה מלאה.",
+      solactive: "בחיפוש המדדים של Solactive בחרו בגרסה \u2068TR\u2069: בדף שלה כתוב \u2068Return Type: Gross Total Return\u2069. משם \u2068Factsheet\u2069, הטבלה \u2068ANNUAL PERFORMANCE\u2069. גרסת \u2068NTR\u2069 היא נטו, ובחלק מדפי המידע אין טבלה כזו בכלל.",
+      generic: "בדף המידע של המדד (\u2068Factsheet\u2069) חפשו את התשואה בכל שנה של גרסת הברוטו (\u2068Gross\u2069 או \u2068Total Return\u2069, לא \u2068Net\u2069), במטבע של המדד. יש ספקים שלא מדפיסים את התשואות לפי שנה.",
+    } satisfies Readonly<Record<IndexProvider, string>>,
+    /** The button that searches for the index's factsheet, around the name, which is kept on one line; the version is named the way its provider names it. */
+    search: {
+      before: "פתחו את דף המידע של",
+      after: {
+        msci: ", גרסת ברוטו ↗",
+        sp: ", גרסת Total Return ↗",
+        ftse: ", גרסת Total Return ↗",
+        nasdaq: ", גרסת Total Return ↗",
+        solactive: ", גרסת TR ↗",
+        generic: ", גרסת ברוטו ↗",
+      } satisfies Readonly<Record<IndexProvider, string>>,
+    },
+    /** The words the search asks for, after the index's name, by its provider: each provider's own name for the gross version. */
+    searchWords: {
+      msci: "factsheet gross",
+      sp: "total return factsheet",
+      ftse: "factsheet",
+      nasdaq: "total return factsheet",
+      solactive: "TR factsheet",
+      generic: "factsheet gross",
+    } satisfies Readonly<Record<IndexProvider, string>>,
     currency: "המטבע שבטבלה",
     currencyNames: { EUR: "יורו", USD: "דולר" } satisfies Record<YearsCurrency, string>,
     errors: {
