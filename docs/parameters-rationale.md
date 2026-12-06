@@ -1,6 +1,6 @@
 # Site parameters: the founder's rationale
 
-Each site parameter (`docs/method.md` §2.3, stored in `data/parameters/`) is a judgement, not a rule. This file records the current value of each and why it was chosen, so the page can show it under "site parameter". There are eleven, P-01 to P-11, one file each.
+Each site parameter (`docs/method.md` §2.3, stored in `data/parameters/`) is a judgement, not a rule. This file records the current value of each and why it was chosen, so the page can show it under "site parameter". There are twelve, P-01 to P-12, one file each.
 
 The founder set P-01 and chose P-10 himself. He asked Claude to choose the others ("do whatever you think fits"); each of those files records who chose it in `chosen_by`. Parameters are Claude's to decide and carry no sign-off (guidelines/working-with-the-founder.md). Any value can be changed at any time.
 
@@ -178,3 +178,11 @@ P-11, `data/parameters/deposit-amounts.json`. Chosen by Claude with the drawing 
 **Values:** 250, 1,000, 10,000, 100,000, 250,000 and 500,000 NIS, offered on the deposits page as "מפקידים לפחות", one at a time. The page starts at P-05's amount now, 10,000 NIS, the site's example; the validator fails if that amount is not one of the steps.
 
 **Why:** an amount opens an offer when it is within the offer's printed range (F-108), so the steps that change the page are the minimums the banks print. On the standard tables read on 2026-11-09 the minimums fall mostly at 50 to 250, 1,000, 10,000, 100,000 and 250,000 NIS, with a few at 250,001 and 500,000; 250 opens almost every short deposit, 1,000 most of the longer ones, 10,000 is the example, and 100,000, 250,000 and 500,000 open the large tiers. Amounts between two steps open the same offers as the step below, except for the few ranges that end between them. Not an average and not a recommendation.
+
+## Years far from the index
+
+P-12, `data/parameters/year-gap-warning.json`. No page shows it on the parameters page while it has no value.
+
+**Value:** not set: awaiting a source. Until it is set, the fund panel names no year as far from the index.
+
+**What it is for:** after a fund's justETF page is pasted on an index the person added, the fund panel sets the fund's return in each of the index's years against the index's return that year. A gap above this many percentage points in a year is named, with both returns, and the save asks the person to confirm the fund: a gap that large is more likely another index, or returns in another currency, than the fund's costs, which are a fraction of a point a year.

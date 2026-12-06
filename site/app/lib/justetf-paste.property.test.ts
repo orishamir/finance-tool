@@ -24,17 +24,20 @@ function wellFormed(p: PastedFund): void {
   if (p.returnsCurrency !== null) expect(FUND_YEARS_CURRENCIES).toContain(p.returnsCurrency);
   if (p.quote !== null) expect([/^[A-Z]{3}$/.test(p.quote.currency), Number.isFinite(p.quote.value) && p.quote.value > 0]).toEqual([true, true]);
   if (p.inception !== null) expect(new Date(`${p.inception}T00:00:00Z`).toISOString().slice(0, 10)).toBe(p.inception);
+  if (p.isin !== null) expect(p.isin).toMatch(/^[A-Z]{2}[A-Z0-9]{9}\d$/);
+  if (p.index !== null) expect([p.index.trim() === p.index && p.index !== "", /[\t\r\n]/.test(p.index)]).toEqual([true, false]);
   expect(new Set(p.buyAt).size).toBe(p.buyAt.length);
   for (const a of p.buyAt) expect(BUY_ABROAD).toContain(a);
-  const { draft } = draftWithPaste(draftOf(null, { buyAt: null, country: null }, false, years), p, years);
+  const { draft } = draftWithPaste(draftOf(null, { buyAt: null, country: null }, false, years), p, years, true);
   if (draft.unitPrice !== null) expect(draft.unitPrice.value > 0).toBe(true);
+  if (p.isin !== null) expect(draft.number).toBe(p.isin);
 }
 
 /** A line a page might hold: one of the pages' own lines, a label with a stray value, or anything at all. */
 const line = fc.oneof(
   fc.constantFrom(...PAGES.flatMap((p) => p.split("\n"))),
-  fc.tuple(fc.constantFrom("Quote", "Performance", "TER", "Total expense ratio", "Fund domicile", "Inception/ Listing Date", "2025", "EUR", "USD", "Listing\tTrade Currency"), fc.string()).map(([a, b]) => `${a}\t${b}`),
-  fc.constantFrom("EUR", "USD", "ILS", "GBP", "Performance", "Quote", "EUR 0", "EUR 1,234.5", "USD -3", "EUR 1e9", "2025\t+%", "2025\t+-3%", "9999\t5%", "0000\t1%", "31 February 2020", "ISIN XX0000000000"),
+  fc.tuple(fc.constantFrom("Quote", "Performance", "TER", "Total expense ratio", "Fund domicile", "Inception/ Listing Date", "Index", "ISIN", "2025", "EUR", "USD", "Listing\tTrade Currency"), fc.string()).map(([a, b]) => `${a}\t${b}`),
+  fc.constantFrom("EUR", "USD", "ILS", "GBP", "Performance", "Quote", "EUR 0", "EUR 1,234.5", "USD -3", "EUR 1e9", "2025\t+%", "2025\t+-3%", "9999\t5%", "0000\t1%", "31 February 2020", "ISIN XX0000000000", "ISIN IE00B4K48X8", "Index", "Index\t", "S&P 500", "Investment focus"),
   fc.string(),
   fc.string({ unit: "grapheme", maxLength: 40 }),
 );
@@ -58,7 +61,7 @@ describe("on part of the real page, what is read is what the page says", () => {
         if (p.returnsCurrency !== null) expect(p.returnsCurrency).toBe("USD");
         if (p.quote !== null) expect(p.quote).toEqual(live.quote);
         for (const r of p.returns) expect(live.returns).toContainEqual(r);
-        for (const [k, v] of [["ter", p.ter], ["hedged", p.hedged], ["payout", p.payout], ["country", p.country], ["inception", p.inception]] as const) if (v !== null) expect(v, k).toEqual(live[k]);
+        for (const [k, v] of [["isin", p.isin], ["index", p.index], ["ter", p.ter], ["hedged", p.hedged], ["payout", p.payout], ["country", p.country], ["inception", p.inception]] as const) if (v !== null) expect(v, k).toEqual(live[k]);
         for (const a of p.buyAt) expect(live.buyAt).toContain(a);
       }),
     );
@@ -103,12 +106,15 @@ const ADS = [
   "Also listed\nListing\tTrade Currency\nNYSE Arca\tUSD",
   "Similar ETF\nDistribution policy\tDistributing\nDistribution frequency\tQuarterly\nCurrent dividend yield\t3.10%",
   "Compare with\nAmundi MSCI Europe\nAmundi MSCI Europe\nISIN LU1681042609",
+  "Similar ETF\nIndex\tS&P 500",
+  "Popular index\nIndex\nMSCI World",
+  "Sponsored\nISIN US0000000001",
 ].map((a) => a.split("\n"));
 
 /** Each answer the changed page gives is the page's own, or none. */
 function trueOrUnread(p: PastedFund): void {
   wellFormed(p);
-  for (const k of ["name", "ter", "hedged", "payout", "perYear", "yield", "country", "inception", "returnsCurrency", "quote"] as const) if (p[k] !== null) expect(p[k], k).toEqual(live[k]);
+  for (const k of ["name", "isin", "index", "ter", "hedged", "payout", "perYear", "yield", "country", "inception", "returnsCurrency", "quote"] as const) if (p[k] !== null) expect(p[k], k).toEqual(live[k]);
   for (const r of p.returns) expect(live.returns).toContainEqual(r);
   for (const a of p.buyAt) expect(live.buyAt).toContain(a);
 }

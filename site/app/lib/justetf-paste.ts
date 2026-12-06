@@ -1,5 +1,6 @@
 // A fund's page on justETF, pasted whole into the panel (the text a browser copies of it), read for the answers it prints, each by the
-// words justETF prints beside it: the fund's name over its ISIN; "Total expense ratio" (or "TER"); "Currency hedged"; "Distribution
+// words justETF prints beside it: the fund's ISIN and its name over it; the index it tracks ("Index" in the Basics table, and again under
+// "Similar ETFs via ETF search"); "Total expense ratio" (or "TER"); "Currency hedged"; "Distribution
 // policy"; "Distribution frequency"; "Current dividend yield"; "Fund domicile"; "Inception/ Listing Date"; the "Listing" table's exchanges
 // and trade currencies; the calendar years of its returns table, and the currency of that table, which is the line of the switch just
 // above its heading ("USD" over "Performance"); and the quote at the head of the page ("Quote" over "EUR 107.03"). What is read fills the
@@ -9,11 +10,16 @@
 // ETF performance pitfalls"), in the currency chosen at the top of the page.
 import { BUY_ABROAD, type BuyAt, type CountryAnswer, type FundDraft, type FundPayout, type PerYear } from "./custom-entries";
 import { draftPriceUnit, unitOfCurrency } from "./custom-entries";
+import { isFundNumber, readFundNumber, type Isin } from "./fund-id";
+import { draftWithNumber } from "./fund-number";
 import { calendarYear, FUND_YEARS_CURRENCIES, returnPct, type CalendarYear, type FundYearsCurrency, type IndexYears, type ReturnPct } from "./index-years";
 
 /** What a pasted page says, each null where it is not read. */
 export interface PastedFund {
   name: string | null;
+  isin: Isin | null;
+  /** The index the fund tracks, as the page names it ("MSCI Europe"). */
+  index: string | null;
   /** Percent a year. */
   ter: number | null;
   hedged: boolean | null;
@@ -129,16 +135,45 @@ function lineOf(exchange: string, currency: string): BuyAt | null {
 }
 
 const pick = <T>(table: Readonly<Record<string, T>>, key: string | null): T | null => (key !== null && Object.hasOwn(table, key) ? (table[key] ?? null) : null);
-const ISIN_LINE = /^ISIN ([A-Z]{2}[A-Z0-9]{9}\d)$/;
+
+/** The ISIN of a line "ISIN IE00B4K48X80"; null where the line holds no ISIN after the word (`readFundNumber`). */
+function isinOf(text: string): Isin | null {
+  const read = readFundNumber(text.slice("ISIN ".length));
+  return read.kind === "isin" && text === `ISIN ${read.isin}` ? read.isin : null;
+}
+
+/** The labels of the Basics table: the line after "Index" where its row has no value, which is no index's name. */
+const BASICS_LABELS = new Set(["Data", "Investment approach", "Index", "Investment focus", "Fund size", "Total expense ratio", "Replication", "Legal structure", "Sustainability", "Fund currency", "Currency hedged", "Inception/ Listing Date", "Distribution policy", "Distribution frequency", "Fund domicile", "Fund Provider", "Tax status"]);
+
+/**
+ * An index's name as justETF prints it ("MSCI Europe", "S&P 500", "FTSE All-World", "NASDAQ-100®"): Latin letters, digits, spaces and the
+ * marks names carry, with a letter, up to 100 characters; null for anything else, a label of the Basics table among them.
+ */
+function indexNameOf(text: string): string | null {
+  return /^[A-Za-z0-9][A-Za-z0-9 &.,'()+\-/®™]{0,99}$/.test(text) && /[A-Za-z]/.test(text) && !BASICS_LABELS.has(text) ? text : null;
+}
+
+/**
+ * The index the fund tracks: the Basics table's "Index" row where the page names the same index again under "Similar ETFs via ETF search"
+ * ("Index: MSCI Europe"). A name is free text, so any line pushed between the row's label and its value would read as one: the second place
+ * the page prints it is what tells the two apart. Every place must read and agree; a copy without both leaves the index to the person.
+ */
+function indexOf(lines: readonly string[]): string | null {
+  const row = readAs(lines, ["Index"], indexNameOf);
+  const again = lines.flatMap((l) => (l.startsWith("Index: ") ? [indexNameOf(l.slice("Index: ".length))] : []));
+  return row !== null && again.length > 0 && !again.includes(null) && agreed(again) === row ? row : null;
+}
 
 /** What a pasted page says (`PastedFund`). */
 export function readPastedPage(text: string): PastedFund {
   // each line trimmed at both ends: a browser copies a cell's padding, a no-break space or a tab at a line's end, which change nothing a person reads
   const lines = text.split(/\r?\n/).map((l) => l.trim());
-  // the name is the line over the ISIN, where the page names one fund (a box comparing another prints its own ISIN) and prints that name
-  // twice there, its path to the page over its title: a line over the ISIN without its twin over it is no name (an advertisement put there)
-  const isins = new Set(lines.flatMap((l) => ISIN_LINE.exec(l)?.[1] ?? []));
-  const isinAt = isins.size === 1 ? lines.findIndex((l) => ISIN_LINE.test(l)) : -1;
+  // the ISIN where every line that starts with the word holds one and they agree, the page naming one fund (a box comparing another prints
+  // its own ISIN); the name is the line over it, printed twice there, its path to the page over its title: a line over the ISIN without its
+  // twin over it is no name (an advertisement put there)
+  const isinLines = lines.flatMap((l, i) => (l.startsWith("ISIN ") ? [{ at: i, isin: isinOf(l) }] : []));
+  const isin = isinLines.some((x) => x.isin === null) ? null : agreed(isinLines.map((x) => x.isin));
+  const isinAt = isin === null ? -1 : (isinLines[0]?.at ?? -1);
   const titleAt = isinAt > 0 ? lines.slice(0, isinAt).findLastIndex((l) => l !== "") : -1;
   const over = titleAt >= 0 ? (lines[titleAt] ?? null) : null;
   const name = over !== null && lineBefore(lines, titleAt) === over ? over : "";
@@ -171,6 +206,8 @@ export function readPastedPage(text: string): PastedFund {
   const payout = readAs(lines, ["Distribution policy"], (v) => pick(PAYOUT, v));
   return {
     name: name === "" ? null : name,
+    isin,
+    index: indexOf(lines),
     ter: readAs(lines, ["Total expense ratio", "TER"], percentOf),
     hedged: readAs(lines, ["Currency hedged"], (v) => pick(YES_NO, v)),
     payout,
@@ -187,11 +224,15 @@ export function readPastedPage(text: string): PastedFund {
 }
 
 /**
- * The draft with what a page says filled in, and how many of its answers that is: each answer read, as typed; where the fund is bought
- * where its listings leave one line abroad; its return in each of the index's years the page prints (`index`: the years of the index the
- * person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
+ * The draft with what a page says filled in, and how many of its answers that is: each answer read, as typed; the number from its ISIN where
+ * no fund's number is typed, as typing it would (`draftWithNumber`, `asksCountry` its question's), a Tel Aviv security number typed kept;
+ * where the fund is bought where its listings leave one line abroad; its return in each of the index's years the page prints (`index`: the
+ * years of the index the person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
+ * The panel pastes no page of another fund than the ISIN typed (paste-findings.ts `pasteInto`).
  */
-export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | null): { draft: FundDraft; read: number } {
+export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYears | null, asksCountry: boolean): { draft: FundDraft; read: number } {
+  const d = p.isin !== null && !isFundNumber(readFundNumber(typed.number)) ? draftWithNumber(typed, p.isin, asksCountry) : typed;
+  const numbered = p.isin !== null && d.number === p.isin ? p.isin : null;
   const take = <T>(v: T | null, fallback: T): T => (v === null ? fallback : v);
   const [only] = p.buyAt;
   const buyAt = p.buyAt.length === 1 && only ? only : null;
@@ -206,7 +247,7 @@ export function draftWithPaste(d: FundDraft, p: PastedFund, index: IndexYears | 
   const unit = draftPriceUnit({ buyAt: nextBuyAt });
   const quoted = p.quote !== null && unit !== null && unitOfCurrency(p.quote.currency) === unit ? { value: p.quote.value, unit } : null;
   const currency = yearsRead ? p.returnsCurrency : null;
-  const filled = [p.name, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null, currency, quoted];
+  const filled = [p.name, numbered, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null, currency, quoted];
   const read = filled.filter((x) => x !== null).length;
   const next: FundDraft = {
     ...d,

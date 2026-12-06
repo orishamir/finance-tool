@@ -90,6 +90,7 @@ Values are the site's own judgements, each with its rationale in `docs/parameter
 | P-09 | Pinned rules (the knowledge layer): twelve questions, each with the rules that answer it and a one-line answer (`answer_he`, every figure a slot over those rules), which the rules page names when its filters match a question's rules; the facts of the rules page's "הידעת?" block; and two or three rules worth knowing per wrapper guide; a judgement the founder kept as drafted; never read by a formula | rules page, guide pages |
 | P-10 | Home guide door: the wrapper ids whose guide pages the first page's door "להבין סוג של חיסכון" names as chips, in order; never read by a formula | first page |
 | P-11 | Deposit amounts: the quick picks beside the deposits page's amount field; the reader may type any whole amount, at which F-108 picks each bar and cell | deposits page, F-108 |
+| P-12 | Years far from the index: the gap, in percentage points, between a fund's return and its index's in one of an added index's years above which the index page's fund panel names that year after a justETF page is pasted, and the save asks the person to confirm the fund (it may track another index, or its returns be in another currency); its value awaits a source, and until it is set no year is named | index page, fund panel |
 
 ### 2.4 From a wrapper record and P-05 to a run's inputs
 

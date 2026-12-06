@@ -75,7 +75,7 @@ export function buildIndicesBundle(): IndicesBundle {
   const dollarRange = lo?.ok === true && hi?.ok === true ? { lo: lo.value, hi: hi.value } : undefined;
   const shipment = pointedShipment(rules, allRules);
   const shipped = { pointed: Object.values(shipment.pointed), heads: shipment.heads };
-  const bundle: IndicesBundle = { today: t, snapshots, funds, exposures, fundLists, rules, ...shipped, p01: find("P-01"), p02, p05: find("P-05"), links: workbenchLinks(), providerCompany, wrapperCompanies, ...(fx ? { fx } : {}), ...(fxHistory ? { fxHistory } : {}), ...(dollarRange ? { dollarRange } : {}) };
+  const bundle: IndicesBundle = { today: t, snapshots, funds, exposures, fundLists, rules, ...shipped, p01: find("P-01"), p02, p05: find("P-05"), p12: find("P-12"), links: workbenchLinks(), providerCompany, wrapperCompanies, ...(fx ? { fx } : {}), ...(fxHistory ? { fxHistory } : {}), ...(dollarRange ? { dollarRange } : {}) };
   console.log(`[indices] bundle: ${snapshots.length} snapshots, ${funds.length} funds, ${exposures.length} exposures, ${fundLists.length} fund lists, ${rules.length} rules, ${(JSON.stringify(bundle).length / 1024).toFixed(0)} KB`);
   return bundle;
 }

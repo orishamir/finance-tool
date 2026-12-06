@@ -10,7 +10,7 @@ async function fresh() {
 }
 
 /** The top level of a bundle, with empty lists: what the check reads. */
-const bundle = { today: "2026-12-05", snapshots: [], funds: [], exposures: [], fundLists: [], rules: [], p01: {}, p02: {}, p05: {}, links: { maya: null }, providerCompany: {}, wrapperCompanies: {} };
+const bundle = { today: "2026-12-05", snapshots: [], funds: [], exposures: [], fundLists: [], rules: [], p01: {}, p02: {}, p05: {}, p12: {}, links: { maya: null }, providerCompany: {}, wrapperCompanies: {} };
 const answering = (body: string, status = 200) => vi.fn(async () => new Response(body, { status }));
 
 afterEach(() => {

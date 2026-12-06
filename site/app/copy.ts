@@ -5048,7 +5048,8 @@ export const invest = {
     /** Behind the title's "?": where the fund is kept, how it is worked out, and that every answer moves the result. */
     fundSub: { about: "קרן שאתם מוסיפים", text: "הקרן נשמרת רק במכשיר הזה ומחושבת כמו כל קרן מהסוג שלה. כל תשובה משנה את החישוב. מה שהחישוב צריך מופיע ליד הטופס, ואת מה שלא חובה אפשר להשאיר: האתר יגיד מה זה משנה." },
     /**
-     * The panel's steps: the fund's number; on a fund registered abroad, its justETF page pasted (justetf-paste.ts); and the fund. The
+     * The panel's steps: on an index the person added, the fund's justETF page pasted first (justetf-paste.ts), then the fund, its number
+     * among its fields; on a collected index, the fund's number, then for a fund registered abroad its page pasted, then the fund. The
      * number's step names both kinds of number it takes.
      */
     steps: { number: "מספר הקרן: ISIN, או מספר נייר ערך בישראל", paste: "מה כתוב בדף של הקרן ב־justETF", fund: "הקרן" },
@@ -5064,9 +5065,32 @@ export const invest = {
      * missing days, all distributions reinvested on the ex-dividend date), which makes them total returns, as the index's gross ones are
      * (method F-92 (a), assumption (iii)).
      */
-    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת הדף שהעתקתם״ או על Ctrl+V. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
+    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת דף הקרן מ־justETF״ או על Ctrl+V. האתר ממלא מהטקסט את השם, ה־ISIN, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה, ובודק שהמדד שבדף הוא המדד שהוספתם. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
     /** The step's button: reads what the person copied of the fund's justETF page and fills the form from it; Ctrl+V anywhere in the panel does the same. */
-    pasteButton: "הדבקת הדף שהעתקתם",
+    pasteButton: "הדבקת דף הקרן מ־justETF",
+    /** Under the paste step, on an index the person added: the way to the number's field, for a fund the paste can't fill. */
+    numberWay: { lead: "קרן ישראלית, או קרן שאין לה דף ב־justETF?", open: "להקליד מספר קרן" },
+    /**
+     * What the panel says after a paste (paste-findings.ts `PasteFinding`), each in the page's own words: another fund's page, of which
+     * nothing was filled; a fund with the same ISIN already saved here, or on another index; the page's index against the index's name; the
+     * years far from the index's (P-12); and the question a save asks where the fund may not be the right one.
+     */
+    findings: {
+      otherFund: {
+        title: "זה הדף של קרן אחרת",
+        text: (name: string | null, isin: string, own: string) => `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, ומספר הקרן כאן הוא \u2068${own}\u2069. שום שדה לא מולא. הדביקו את הדף של הקרן הזו מ־justETF.`,
+      },
+      addedHere: { title: "הקרן כבר שמורה על המדד", text: (name: string) => `קרן עם אותו ISIN כבר שמורה על המדד הזה, בשם ״\u2068${name}\u2069״. אי אפשר לשמור אותה פעמיים.`, open: "לפתוח אותה" },
+      addedElsewhere: (name: string, index: string) => `קרן עם אותו ISIN שמורה גם על ״\u2068${index}\u2069״, בשם ״\u2068${name}\u2069״.`,
+      indexSame: (page: string) => `עוקבת אחרי \u2068${page}\u2069 לפי justETF.`,
+      indexDiffers: { title: "בדף כתוב מדד אחר", text: (page: string, own: string) => `לפי justETF הקרן עוקבת אחרי \u2068${page}\u2069, והמדד כאן הוא ״\u2068${own}\u2069״. בדקו שזו הקרן שרציתם להוסיף למדד הזה.` },
+      yearsFar: {
+        title: "שנים רחוקות מהמדד",
+        year: (year: number, fund: string, index: string) => `ב־${year}: הקרן \u2068${fund}\u2069, המדד \u2068${index}\u2069.`,
+        why: "פער כזה יכול להיות סימן שהקרן עוקבת אחרי מדד אחר, או שהתשואות בדף במטבע אחר. בדקו שזו הקרן הנכונה.",
+      },
+      confirm: { question: "זו הקרן הנכונה?", text: "אם בדקתם את מה שכתוב למעלה ואין טעות, אפשר לשמור.", yes: "כן, לשמור" },
+    },
     /** Under the button: how to copy the page. */
     pasteHow: "בדף הקרן ב־justETF: Ctrl+A ואז Ctrl+C, וחזרו ללחוץ כאן. אפשר גם Ctrl+V בכל מקום בחלון.",
     /** Where the browser refused to read the clipboard: the box to paste into by hand. */
@@ -5085,6 +5109,8 @@ export const invest = {
       "currency-differs": (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. הזינו את השנים של הקרן ב${index}, אם הדף שלה מציג אותן כך.`,
       "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו את המספרים שהזנתם.",
     },
+    /** The currency block where the years came from a pasted page: the fix is on justETF, the returns table switched to the index's currency. */
+    currencyDiffersPasted: (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. בדף הקרן ב־justETF, העבירו את טבלת התשואות (Performance) ל${index} והדביקו את הדף שוב.`,
     /** The line at the top of a fund's panel on an index the person added: the index, its years and their currency, or that they are missing, and the way to its form. */
     indexLine: {
       head: "המדד",
