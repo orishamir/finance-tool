@@ -49,58 +49,58 @@ const LIST_MARGIN = 28;
  * (`fixed`, a phone's bin); `depth`, how many places stand around it; `over`, it is laid over the page (a computer's bin).
  */
 interface Frozen {
-  hands: Zone;
-  takes: boolean;
-  box: Box;
-  depth: number;
-  fixed: boolean;
-  over: boolean;
+  readonly hands: Zone;
+  readonly takes: boolean;
+  readonly box: Box;
+  readonly depth: number;
+  readonly fixed: boolean;
+  readonly over: boolean;
 }
 /** A sortable list as it stood when the thing was lifted: its members in reading order, the carried thing's place among them, its area. */
 interface List {
-  axis: Axis;
-  keys: (string | null)[];
-  boxes: Box[];
-  source: number | null;
-  area: Box;
+  readonly axis: Axis;
+  readonly keys: readonly (string | null)[];
+  readonly boxes: readonly Box[];
+  readonly source: number | null;
+  readonly area: Box;
   /** Members that slide by themselves (liftable things side by side): their elements, which take the shifts; none for a declared list, whose page draws the move. */
-  slide?: HTMLElement[];
+  readonly slide?: readonly HTMLElement[];
 }
 /** Where the carried thing would land now: a place by its key (null: back where it was), and the list and its landing, where in one. */
 interface Target {
-  key: string | null;
-  list?: number;
-  at?: number;
+  readonly key: string | null;
+  readonly list?: number;
+  readonly at?: number;
 }
 
 interface Lifting {
-  item: string;
-  name: string | null;
-  from: HTMLElement;
-  ghost: HTMLElement;
-  note: HTMLElement;
+  readonly item: string;
+  readonly name: string | null;
+  readonly from: HTMLElement;
+  readonly ghost: HTMLElement;
+  readonly note: HTMLElement;
   /** Where on the screen the ghost and the note stand at 0,0 in the layer they are drawn in (`fixedOrigin`). */
-  origin: { x: number; y: number };
-  dx: number;
-  dy: number;
+  readonly origin: { x: number; y: number };
+  readonly dx: number;
+  readonly dy: number;
   x: number;
   y: number;
   lastY: number;
   frame: number;
-  zones: Map<string, Frozen>;
-  lists: List[];
+  readonly zones: ReadonlyMap<string, Frozen>;
+  readonly lists: readonly List[];
   target: Target | null;
   copy: boolean;
   /** The edge the pointer has moved toward inside its band, which arms the scroll. */
   armed: "up" | "down" | null;
   /** A thing carried by its head: its place's height as it was, put back when it lands. */
-  collapsed: string | null;
+  readonly collapsed: string | null;
   /** The elements marked as the gap now. */
-  gaps: HTMLElement[];
+  gaps: readonly HTMLElement[];
   /** Lets go of the blocks held at their height (`holdBlocks`). */
-  release: () => void;
+  readonly release: () => void;
   /** What scrolls under the carry (`scrollerOf`). */
-  scroller: Scroller;
+  readonly scroller: Scroller;
 }
 let lifting: Lifting | null = null;
 
@@ -128,7 +128,7 @@ const pointIn = (s: Scroller, x: number, y: number) => {
   return { x: x + d.x, y: y + d.y };
 };
 /** The band of the screen `s` shows, from its top to its foot. */
-function viewOf(s: Scroller): { top: number; bottom: number } {
+function viewOf(s: Scroller): { readonly top: number; readonly bottom: number } {
   if (!(s instanceof HTMLElement)) return { top: 0, bottom: window.innerHeight };
   const r = s.getBoundingClientRect();
   return { top: Math.max(0, r.top), bottom: Math.min(window.innerHeight, r.bottom) };
@@ -359,7 +359,7 @@ function countAround(el: Element): number {
  * Every place on the page as it stands now, and the lists its members make (declared, `sort`, or liftable things side by side). A thing in
  * an open dialog (a sheet) lands only in that dialog: the page under a dialog shown modally is covered and inert.
  */
-function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: Map<string, Frozen>; lists: List[] } {
+function freeze(item: string, from: HTMLElement, scroller: Scroller): { readonly zones: ReadonlyMap<string, Frozen>; readonly lists: readonly List[] } {
   const box = (el: Element) => boxIn(scroller, el);
   const zones = new Map<string, Frozen>();
   const els = new Map<string, HTMLElement>();
@@ -375,7 +375,7 @@ function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: M
     els.set(key, el);
   }
   const lists: List[] = [];
-  const byList = new Map<string, string[]>();
+  const byList = new Map<string, readonly string[]>();
   for (const [key, f] of zones) if (f.hands.sort) byList.set(f.hands.sort.list, [...(byList.get(f.hands.sort.list) ?? []), key]);
   let inList = false;
   for (const keys of byList.values()) {
@@ -430,7 +430,7 @@ function holdBlocks(): () => void {
 }
 
 /** The floors held now, each block with the height it had before, and how many holds keep them (`holdFloors`). */
-let floors: { blocks: { el: HTMLElement; was: string }[]; holds: number } | null = null;
+let floors: { readonly blocks: { readonly el: HTMLElement; readonly was: string }[]; holds: number } | null = null;
 
 /**
  * Keeps every block marked `data-carry-floor` (a price of the open case, where a toolbox card's landing copy stands in for what the card
@@ -459,8 +459,8 @@ export function holdFloors(): () => void {
 
 /** What the page tells `lift` about the thing: its words, for the bin to say what goes; `keep`, it stays where it was (a chip, which adds a copy of itself). */
 export interface LiftAbout {
-  name?: string;
-  keep?: boolean;
+  readonly name?: string;
+  readonly keep?: boolean;
 }
 
 /** Lifts `item` from element `from` at a point (the pointer's, on the screen): its picture follows the pointer until it lands (`endLift`). */
@@ -562,7 +562,7 @@ function bodyPress(e: PointerEvent, item: string, from: HTMLElement, name: strin
 }
 
 /** What a chip that can be carried spreads on its element: nothing where the pointer is coarse or `item` is null (a chip that can't be). */
-export type DragSourceProps = { "data-drag-source"?: ""; onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void };
+export type DragSourceProps = { readonly "data-drag-source"?: ""; readonly onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void };
 
 /**
  * What a chip carriable as `item` spreads on its element: pressed and moved a few pixels, it is carried as itself (`lift`), its words its
@@ -603,12 +603,12 @@ export const useCanDrag = (): boolean => useMedia("(pointer: fine)");
 
 /** What a grip's menu offers: each action's words, and what it does; or, with `then`, the choices it opens in its place. */
 export interface GripAction {
-  label: string;
-  onPick: () => void;
+  readonly label: string;
+  readonly onPick: () => void;
   /** The action takes something away: in the danger colour. */
-  danger?: boolean;
+  readonly danger?: boolean;
   /** Chosen, the menu shows these in its place (the parts a row may take), the focus on the first. */
-  then?: GripAction[];
+  readonly then?: readonly GripAction[];
 }
 
 /**
@@ -625,7 +625,7 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
     if (!from || !lifts) return;
     const body = from.hasAttribute("data-lift-body");
     if (body) from.setAttribute("data-lift-grab", "");
-    let hold: { x: number; y: number; id: number; timer: number } | null = null;
+    let hold: { x: number; y: number; readonly id: number; readonly timer: number } | null = null;
     let press: (() => void) | null = null;
     const stop = (): void => {
       if (hold) clearTimeout(hold.timer);
@@ -683,10 +683,10 @@ export function Grip(props: GripProps): ReactElement | null {
   return useReadOnly() ? null : <LiveGrip {...props} />;
 }
 
-type GripProps = { item: string; name?: string; label: string; actions?: GripAction[]; onRemove?: () => void; fixed?: boolean; place?: "inside" | "outside"; className?: string };
+type GripProps = { readonly item: string; readonly name?: string; readonly label: string; readonly actions?: readonly GripAction[]; readonly onRemove?: () => void; readonly fixed?: boolean; readonly place?: "inside" | "outside"; readonly className?: string };
 
 function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "inside", className }: GripProps): ReactElement {
-  const press = useRef<{ x: number; y: number; id: number; timer: number; touch: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; readonly id: number; readonly timer: number; readonly touch: boolean } | null>(null);
   const lifted = useRef(false);
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
@@ -767,13 +767,13 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
  * Esc, a press outside, the control leaving the screen or an action closes it, the focus back on the control; an action that moves things
  * moves them as a drag does (`flip`); an action with `then` shows its choices in its place.
  */
-export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; onClose: () => void; back: RefObject<HTMLElement | null> }) {
+export function ActionMenu({ actions, onClose, back }: { readonly actions: readonly GripAction[]; readonly onClose: () => void; readonly back: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState(actions);
   // the dialog the control stands in, which the menu is drawn in; none: the page's body
   const [host] = useState<HTMLDialogElement | null>(() => back.current?.closest<HTMLDialogElement>("dialog[open]") ?? null);
   // where it stands, `top` and `left` in its containing box (the screen, or the dialog it is drawn in); hidden until its size is known
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const [at, setAt] = useState<{ readonly top: number; readonly left: number } | null>(null);
   const close = (focus = true): void => {
     onClose();
     if (focus) back.current?.focus({ preventScroll: true });
@@ -861,7 +861,7 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
  * screen has no room under it; its start edge under the control's start edge (the right one on a page read right to left), or, where that
  * runs off the screen, its end edge under the control's end edge; never closer than 8 px to a side of the screen.
  */
-export function menuSpot(g: { top: number; bottom: number; left: number; right: number }, size: { width: number; height: number }, screen: { width: number; height: number }, rtl: boolean): { top: number; left: number } {
+export function menuSpot(g: { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }, size: { readonly width: number; readonly height: number }, screen: { readonly width: number; readonly height: number }, rtl: boolean): { readonly top: number; readonly left: number } {
   const below = g.bottom + 4;
   const top = below + size.height > screen.height - 8 && g.top - 4 - size.height >= 8 ? g.top - 4 - size.height : below;
   const atStart = rtl ? g.right - size.width : g.left;
@@ -879,7 +879,7 @@ export function menuSpot(g: { top: number; bottom: number; left: number; right: 
  * המקרה בסניף", the thing's words from its grip); "גוררים לכאן כדי למחוק" before that. It stands on the card's fill, so it reads
  * over what it is laid on.
  */
-export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) => boolean; onDrop: (item: string) => void; phone?: boolean }): ReactElement | null {
+export function DropBin({ accepts, onDrop, phone }: { readonly accepts: (item: string) => boolean; readonly onDrop: (item: string) => void; readonly phone?: boolean }): ReactElement | null {
   const item = useCarried();
   const name = useCarriedName();
   const still = useReadOnly();
@@ -892,7 +892,7 @@ export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) =>
 }
 
 /** The bin's words: where to drag, or, the thing over it, what goes. */
-function BinWords({ name }: { name: string | null }): ReactElement {
+function BinWords({ name }: { readonly name: string | null }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => setKey(ref.current?.closest<HTMLElement>("[data-drop-key]")?.dataset.dropKey ?? null), []);
@@ -918,11 +918,11 @@ export function SpanKnob(props: SpanKnobProps): ReactElement | null {
   return useReadOnly() ? null : <LiveSpanKnob {...props} />;
 }
 
-type SpanKnobProps = { edge: "before" | "after"; from: number; to: number; min: number; max: number; label: string; valueText: string; onReach: (from: number, to: number, done: boolean) => void; /** Across the columns (`x`), or down the rows of a grid (`y`: its edges above and below the cell, found by the rows' `data-rowpos`). */ axis?: "x" | "y" };
+type SpanKnobProps = { readonly edge: "before" | "after"; readonly from: number; readonly to: number; readonly min: number; readonly max: number; readonly label: string; readonly valueText: string; readonly onReach: (from: number, to: number, done: boolean) => void; /** Across the columns (`x`), or down the rows of a grid (`y`: its edges above and below the cell, found by the rows' `data-rowpos`). */ readonly axis?: "x" | "y" };
 
 function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axis = "x" }: SpanKnobProps): ReactElement {
-  const drag = useRef<{ id: number; reach: [number, number]; frame: HTMLElement; origin: { x: number; y: number }; cell: DOMRect } | null>(null);
-  const reachTo = (col: number): [number, number] => (edge === "after" ? [from, Math.max(from, Math.min(max, col))] : [Math.min(to, Math.max(min, col)), to]);
+  const drag = useRef<{ readonly id: number; reach: readonly [number, number]; frame: HTMLElement; readonly origin: { x: number; y: number }; readonly cell: DOMRect } | null>(null);
+  const reachTo = (col: number): readonly [number, number] => (edge === "after" ? [from, Math.max(from, Math.min(max, col))] : [Math.min(to, Math.max(min, col)), to]);
   const heads = (el: HTMLElement) => [...(el.closest("[data-span-table]")?.querySelectorAll<HTMLElement>(axis === "x" ? "[data-col]" : "[data-rowpos]") ?? [])];
   const index = (h: HTMLElement): number => Number(axis === "x" ? h.dataset.col : h.dataset.rowpos);
   // the column whose head stands over the pointer, across (the knob may be dragged along any row); down, the row whose head stands beside it

@@ -227,10 +227,10 @@ export type PileBarPart = "own" | "extra" | "gain" | "loss" | "fees" | "salary" 
 export function pileBarParts(s: PileSlice): readonly PileBarPart[] {
   const before = s.gain + (s.fees ?? 0);
   const paid = Math.min(s.taxFromSalary ?? 0, s.tax);
-  const sizes: Record<PileBarPart, number> = { own: s.own, extra: s.extra, gain: Math.max(before, 0), loss: Math.max(-before, 0), fees: s.fees ?? 0, salary: paid, tax: s.tax - paid };
-  return (Object.keys(sizes) as PileBarPart[]).filter((part) => sizes[part] > 0.5);
+  const sizes: Readonly<Record<PileBarPart, number>> = { own: s.own, extra: s.extra, gain: Math.max(before, 0), loss: Math.max(-before, 0), fees: s.fees ?? 0, salary: paid, tax: s.tax - paid };
+  return (Object.keys(sizes) as readonly PileBarPart[]).filter((part) => sizes[part] > 0.5);
 }
-const BAR_FILL: Record<PileBarPart, string> = {
+const BAR_FILL: Readonly<Record<PileBarPart, string>> = {
   own: "fill-chart-pile-own",
   extra: "fill-chart-pile-extra",
   gain: "fill-chart-pile-gain",
@@ -239,7 +239,7 @@ const BAR_FILL: Record<PileBarPart, string> = {
   salary: "fill-chart-pile-salary-tax",
   tax: "fill-chart-pile-tax",
 };
-const SWATCH: Record<PileBarPart, string> = {
+const SWATCH: Readonly<Record<PileBarPart, string>> = {
   own: "bg-chart-pile-own",
   extra: "bg-chart-pile-extra",
   gain: "bg-chart-pile-gain",
@@ -249,9 +249,9 @@ const SWATCH: Record<PileBarPart, string> = {
   tax: "bg-chart-pile-tax",
 };
 /** The hatched swatch of a cut draws in its colour as text colour. */
-const HATCH_INK: Record<PileBarPart, string> = { own: "text-chart-pile-own", extra: "text-chart-pile-extra", gain: "text-chart-pile-gain", loss: "text-chart-pile-loss", fees: "text-chart-pile-fee", salary: "text-chart-pile-salary-tax", tax: "text-chart-pile-tax" };
+const HATCH_INK: Readonly<Record<PileBarPart, string>> = { own: "text-chart-pile-own", extra: "text-chart-pile-extra", gain: "text-chart-pile-gain", loss: "text-chart-pile-loss", fees: "text-chart-pile-fee", salary: "text-chart-pile-salary-tax", tax: "text-chart-pile-tax" };
 /** Text on a part: near-black on the light fills, white on the dark ones (charts.md "Stacked bar"). */
-const INK: Record<PileBarPart, string> = { own: "text-background", extra: "text-background", gain: "text-background", loss: "text-foreground", fees: "text-background", salary: "text-foreground", tax: "text-background" };
+const INK: Readonly<Record<PileBarPart, string>> = { own: "text-background", extra: "text-background", gain: "text-background", loss: "text-foreground", fees: "text-background", salary: "text-foreground", tax: "text-background" };
 /** The text a part's figure is measured by: whole shekels with a sign, as the page writes them. */
 const measured = (part: PileBarPart, v: number, compact: boolean): string => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${compact ? fmt.decimals(Math.abs(v), 0, { isolate: false }) : fmt.nisWhole(Math.abs(v))}`;
 
@@ -279,7 +279,7 @@ export function PileBar({
 }: {
   readonly slice: PileSlice | null;
   /** The legend's name of each part. */
-  readonly names: Record<PileBarPart, string>;
+  readonly names: Readonly<Record<PileBarPart, string>>;
   /** A part's figure; `compact` when the chart is phone-wide and has no room for the shekel sign. */
   readonly number: (part: PileBarPart, compact: boolean) => ReactNode;
   /** Whether a part's figure carries a catch's mark after it (a calculated figure with a catch, provenance `catchesOf`): its room is counted where the figures are placed. */
@@ -308,7 +308,7 @@ export function PileBar({
     })
     .filter((p) => p.value > 0.5);
   // hatched over its far end, inward from the end: what a loss, the fees, the salary and the withdrawal took
-  const cuts: { part: PileBarPart; from: number; to: number; value: number }[] = [];
+  const cuts: { readonly part: PileBarPart; readonly from: number; readonly to: number; readonly value: number }[] = [];
   let end = G;
   for (const c of [
     { part: "loss" as const, size: Math.max(-before, 0) },

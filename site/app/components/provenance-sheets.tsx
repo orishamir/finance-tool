@@ -502,7 +502,7 @@ function calendarYearOf(v: SiteValue): string | null {
 const suffixUnits = wordUnits;
 
 function unitWordOf(unit: string): string | null {
-  return (copy.unit as Record<string, string>)[unit] ?? null;
+  return (copy.unit as Readonly<Record<string, string>>)[unit] ?? null;
 }
 
 /**
@@ -540,7 +540,7 @@ function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boo
   // the figure's own place in the document (its PDF page, the words its web page opens at, the words it quotes) and its own Hebrew names
   // (a page abroad: its publisher, its kind, the paragraph of a law); a data file's source object may carry them beside the schema's four
   // fields (a price list's quoted line)
-  const at = value.source as CitedPlace & { quote?: string } & Partial<Pick<RuleSource, "publisher_he" | "title_he" | "kind" | "locator_he">>;
+  const at = value.source as CitedPlace & { readonly quote?: string } & Partial<Pick<RuleSource, "publisher_he" | "title_he" | "kind" | "locator_he">>;
   const quote = value.quote ?? at.quote;
   const loaded = (value.rule_ids ?? []).flatMap((id) => {
     const r = ruleOf(data, id);
@@ -883,7 +883,7 @@ function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { re
 function ObligedSheet({ value, catches, exact, display, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   // each source once, with the first input's figure that cites it: the ECB's two rates come from one file of one day
   const bySource = new Map<string, SiteValue>();
-  for (const input of Object.values((value.computed_from?.inputs ?? {}) as Record<string, SiteValue>)) if (input.state === "sourced" && !bySource.has(input.source.url)) bySource.set(input.source.url, input);
+  for (const input of Object.values((value.computed_from?.inputs ?? {}) as Readonly<Record<string, SiteValue>>)) if (input.state === "sourced" && !bySource.has(input.source.url)) bySource.set(input.source.url, input);
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={{ ...value, state: "sourced" }} text={headText(value, exact, display)} ink headId={headId} descId={descId} />
@@ -1235,7 +1235,7 @@ const unitSuffix = (unit: string, className = "text-sm text-muted-foreground") =
 /** The words of a figure's update rule ("קבוע בחוק", "מוקפא בשנים 2025–2027"), the years of a frozen figure isolated; null for a rule with no words. */
 function updateWord(updateRule: string): ReactNode | null {
   const frozen = /^frozen (\d{4})-(\d{4})$/.exec(updateRule);
-  const word = frozen ? updateRules.frozen : (updateRules as Record<string, string>)[updateRule];
+  const word = frozen ? updateRules.frozen : (updateRules as Readonly<Record<string, string>>)[updateRule];
   if (!(word !== undefined && word !== "")) return null;
   const [before, after] = word.split("{years}");
   return (

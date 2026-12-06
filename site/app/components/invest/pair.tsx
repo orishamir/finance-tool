@@ -26,7 +26,7 @@ import { pickOfHeadline, type Pick } from "../../lib/pair-pick";
 export const whole = (v: SiteValue): SiteValue => ({ ...v, value: Math.round(v.value as number) });
 
 /** A pair's "by phone only": the house's words for the exchange its price rests on, as the value its tag opens; null for any other pair. */
-export function phoneOf(view: InvestView, bundle: IndicesBundle, p: { house: string; fund: string }): SiteValue | null {
+export function phoneOf(view: InvestView, bundle: IndicesBundle, p: { readonly house: string; readonly fund: string }): SiteValue | null {
   const f = allFunds(view).find((x) => x.rec.id === p.fund);
   const at = f?.byHouse[p.house];
   if (!f || !priced(at)) return null;
@@ -48,11 +48,11 @@ export function bestFor(view: InvestView, pick: Pick): Pick | null {
 }
 
 /** Every way a house prices on the index. */
-const waysOf = (view: InvestView, house: string): { fund: FundWay; at: WayPrice }[] =>
+const waysOf = (view: InvestView, house: string): { readonly fund: FundWay; readonly at: WayPrice }[] =>
   allFunds(view).flatMap((f) => { const at = f.byHouse[house]; return priced(at) ? [{ fund: f, at }] : []; });
 
 /** A house's way that leaves the most. Its row names it when the picked fund has no price there. */
-export function otherWay(view: InvestView, house: string): { fund: FundWay; at: WayPrice } | null {
+export function otherWay(view: InvestView, house: string): { readonly fund: FundWay; readonly at: WayPrice } | null {
   return waysOf(view, house).sort((a, b) => b.at.valueN - a.at.valueN)[0] ?? null;
 }
 
@@ -61,7 +61,7 @@ export function otherWay(view: InvestView, house: string): { fund: FundWay; at: 
  * foreign securities; it has two, and the record says the price in Europe is not final): a doubt the record words, a price list not
  * collected, a kind the house does not sell, and only then the engine's reason.
  */
-export function whyNoPrice(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, fund: FundWay): string {
+export function whyNoPrice(bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, fund: FundWay): string {
   return whyOfKind(bundle, houseId, kindAt(fund, houseId));
 }
 
@@ -76,15 +76,15 @@ const kindAt = (fund: FundWay, houseId: string): KindAt => {
  * (`FundWay.byHouse`) or, on an index with no fund, the house's cell for the kind (`BrokerCell`).
  */
 export interface KindAt {
-  option: OptionId;
-  at?: { availability?: Availability | null; reason?: Reason; doubt?: Availability } | undefined;
+  readonly option: OptionId;
+  readonly at?: { readonly availability?: Availability | null; readonly reason?: Reason; readonly doubt?: Availability } | undefined;
 }
 
 /**
  * `whyNoPrice` for one kind at a house: a doubt about this fund (`FundNotPriced.doubt`) or the record's about the kind, a price list not
  * collected, a kind the house does not sell, the engine's reason.
  */
-function whyOfKind(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, { option, at }: KindAt): string {
+function whyOfKind(bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, { option, at }: KindAt): string {
   if (at?.doubt) return at.doubt.reason_he ?? c.reasons.noAgreementFound;
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   const doubt = doubtOf(snap, option);
@@ -96,7 +96,7 @@ function whyOfKind(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: s
 }
 
 /** The record's entry behind `whyOfKind`'s words, in the same order: its doubt, nothing for a price list not collected, the kind it does not sell. */
-const entryOfWhy = (bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, { option, at }: KindAt) => {
+const entryOfWhy = (bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, { option, at }: KindAt) => {
   if (at?.doubt) return at.doubt;
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   if (doubtOf(snap, option)) return doubtAt(snap, option);
@@ -113,7 +113,7 @@ const entryOfWhy = (bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: 
  * by one, each with the document it rests on, shown for a row where some reason has no rule behind it: the row's one "source" link led to the first kind's document only, so a reader
  * looking for Interactive Brokers' FAQ landed on its fund list.
  */
-export function whyNoFundAt(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, funds: readonly FundWay[]) {
+export function whyNoFundAt(bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, funds: readonly FundWay[]) {
   return whyNoKindAt(bundle, houseId, funds.map((f) => kindAt(f, houseId)));
 }
 
@@ -124,7 +124,7 @@ export type WhyNone = ReturnType<typeof whyNoKindAt>;
  * `whyNoFundAt` over kinds of fund rather than funds: an index with no fund (a custom index) has only each kind's cell at the house, and its
  * account rows say why in the same words and open the same card (the funds section had a tag and a separate "source" link).
  */
-export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, ways: readonly KindAt[]) {
+export function whyNoKindAt(bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, ways: readonly KindAt[]) {
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   const named = (f: KindAt): OptionId => f.option;
   const kinds = ways.filter((f, i) => ways.findIndex((g) => named(g) === named(f)) === i);
@@ -144,7 +144,7 @@ export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, h
  * The words that say why an account sells no such fund (`whyNoFundAt`, or the reasons of several rows), which open why: the rules that say
  * so, as words that state a rule (D116), where every reason has one; else the reasons themselves, each with its document.
  */
-export function NoFundWords({ told, name, children }: { told: { parts: readonly SheetPart[]; rules: readonly string[] }; /** What the sheet is about: the title over the reasons, or under the rules' list. */ name: string; children: ReactNode }): ReactElement {
+export function NoFundWords({ told, name, children }: { readonly told: { readonly parts: readonly SheetPart[]; readonly rules: readonly string[] }; /** What the sheet is about: the title over the reasons, or under the rules' list. */ readonly name: string; readonly children: ReactNode }): ReactElement {
   return told.rules.length > 0 ? (
     <Ruled id={told.rules} name={name}>
       {children}
@@ -157,7 +157,7 @@ export function NoFundWords({ told, name, children }: { told: { parts: readonly 
 }
 
 /** The short line in a fund's last cell when the house gives it no price, naming the house, in `whyNoPrice`'s order. */
-export function noPriceLine(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: string, fund: FundWay, house: string): string {
+export function noPriceLine(bundle: { readonly snapshots: IndicesBundle["snapshots"] }, houseId: string, fund: FundWay, house: string): string {
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   const at = fund.byHouse[houseId];
   if ((at && "doubt" in at && at.doubt) || doubtOf(snap, fund.option)) return c.pair.noPriceAt.doubt(house);
@@ -186,14 +186,14 @@ export function repick(view: InvestView, cur: Pick, change: Partial<Pick>): Pick
  * says so, with the way back (the account moved to another house with nothing near the row to say it). */
 export interface Moved {
   /** The pair before the tap, whose house the way back names. */
-  prev: Pick;
+  readonly prev: Pick;
   /** The pair the tap made. */
-  at: Pick;
+  readonly at: Pick;
   /** The half that changed without being tapped. */
-  half: "house" | "fund";
+  readonly half: "house" | "fund";
   /** Set by the page: puts back what was there before the tap, the page's own pair included (the way back made the page's pair the
    *  person's pick). */
-  back?: () => void;
+  readonly back?: () => void;
 }
 export type OnPick = (p: Pick, moved?: Moved) => void;
 /** Pick one half; when the other half has to change with it, say which. */
@@ -213,19 +213,19 @@ export function bestOfKind(view: InvestView, kind: Kind): Pick | null {
 }
 
 /** The pair of each kind the result shows (F-94): the person's pick in its own kind, the best pair in the other. */
-export function kindPairs(view: InvestView, pick: Pick): Record<Kind, Pick> | null {
+export function kindPairs(view: InvestView, pick: Pick): Readonly<Record<Kind, Pick>> | null {
   const rec = allFunds(view).find((f) => f.rec.id === pick.fund)?.rec;
   if (!rec) return null;
   const mine = kindOf(rec);
   const other: Kind = mine === "hedged" ? "unhedged" : "hedged";
   const best = bestOfKind(view, other);
-  return best ? ({ [mine]: pick, [other]: best } as Record<Kind, Pick>) : null;
+  return best ? ({ [mine]: pick, [other]: best } as Readonly<Record<Kind, Pick>>) : null;
 }
 
 // ---------------------------------------------------------------- the result
 
 /** Every ranked pair of the same kind (hedged or not) as `best`, at every house, what it leaves, most first. */
-function pairsOfKind(view: InvestView, best: Pick): { house: string; fund: string; v: number }[] {
+function pairsOfKind(view: InvestView, best: Pick): { readonly house: string; readonly fund: string; readonly v: number }[] {
   const bestRec = allFunds(view).find((f) => f.rec.id === best.fund)?.rec;
   return allFunds(view)
     .filter((f) => !bestRec || opensOn(f.rec) === opensOn(bestRec))
@@ -252,7 +252,7 @@ export function tieCount(view: InvestView, best: Pick | null, theta: number): nu
   return tieSet(view, best, theta).length;
 }
 /** The pairs of the tie set, the best one first. */
-export function tieSet(view: InvestView, best: Pick | null, theta: number): { house: string; fund: string }[] {
+export function tieSet(view: InvestView, best: Pick | null, theta: number): { readonly house: string; readonly fund: string }[] {
   const a = best ? valueOfPair(view, best) : null;
   if (!best || a === null) return [];
   const inSet = pairsOfKind(view, best).filter((x) => !(x.house === best.house && x.fund === best.fund) && (x.v >= a || isTie(a, x.v, theta)));
@@ -269,7 +269,7 @@ export function crowned(view: InvestView, best: Pick | null, theta: number): boo
  * The funds of the tie set, each once, the best one's first: the fund list counts funds, not pairs (the same
  * fund tied at two houses counted twice in "אחת מ־3 השקולות").
  */
-export function tieFunds(view: InvestView, best: Pick | null, theta: number): string[] {
+export function tieFunds(view: InvestView, best: Pick | null, theta: number): readonly string[] {
   return [...new Set(tieSet(view, best, theta).map((x) => x.fund))];
 }
 /** How many funds the tie set holds: a fund listed in Tel Aviv and abroad (one ISIN) is one (count funds, not rows). */
@@ -350,9 +350,9 @@ const asideAmount = (v: NonNullable<AsideLineRecord["min"]>) => (typeof v.value 
  * with the place it is printed (the minimum a sentence of its own where its place is another than the rate's), then the record's reason
  * with the document it rests on. A sentence several prices share is said once, with the first one's document.
  */
-export function asideParts(lines: readonly AsideLineRecord[]): SheetPart[] {
+export function asideParts(lines: readonly AsideLineRecord[]): readonly SheetPart[] {
   const out: SheetPart[] = [];
-  const doc = (s: CitedPlace & { title: string }) => ({ href: sourceHref(s), title: withoutCodes(s.title) });
+  const doc = (s: CitedPlace & { readonly title: string }) => ({ href: sourceHref(s), title: withoutCodes(s.title) });
   const add = (p: SheetPart): void => {
     if (!out.some((q) => q.text === p.text)) out.push(p);
   };
@@ -387,13 +387,13 @@ export const mayaHrefOf = (f: FundWay): string | null => {
 };
 
 /** The chips of the tax inside a fund every fund on the page's list carries alike (`chipsEveryFundCarries`): said once under the list, on no receipt. */
-export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] => chipsEveryFundCarries(allFunds(view).map((f) => labelsOf(view, f, bundle)));
+export const listChipsOf = (view: InvestView, bundle: IndicesBundle): readonly Label[] => chipsEveryFundCarries(allFunds(view).map((f) => labelsOf(view, f, bundle)));
 
 /**
  * The fund's labels: how it trades (the type, from its option; a foreign fund, where it is listed, since the same fund can have a row for
  * each), then what the record says about it, and where it is in a currency other than its index's (F-65), how its run moves it for that.
  */
-export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
+export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): readonly Label[] => [
   f.option === "tase-foreign" ? defined(optionLabels(f.option)[0], "optionLabels(f.option) has a first item") : optionLabels(f.option)[1] ?? defined(optionLabels(f.option)[0], "optionLabels(f.option) has a first item"),
   ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, rulesRate(bundle), bundle.rules),
   ...(f.otherCurrency ? otherCurrencyLabels(f.otherCurrency, f.rec.domicile) : []),
@@ -403,7 +403,7 @@ export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): L
  * F-65: the label of a fund in a currency other than its index's, by how its run moves it (`OtherCurrency`); a hedged class has none here,
  * its hedge's label saying it (`fundLabels`, "hedged-into").
  */
-const otherCurrencyLabels = (o: OtherCurrency, domicile: string): Label[] => {
+const otherCurrencyLabels = (o: OtherCurrency, domicile: string): readonly Label[] => {
   switch (o.kind) {
     case "follows-index":
       return [listingLabel("currency-follows-index", o.currency, o.index, ucitsDomicile(domicile))];
@@ -510,7 +510,7 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
 }
 
 /** F-92 (a) after its words (the fund's part of the receipt): the gap with its sign, then the years it rests on, on one line where it fits; the document that says what the index is opens from its sheet. One-off: the receipt's gap cell, a kit `Num` with its words. */
-export function GapCell({ rec, today }: { rec: FundWay["rec"]; today: string }): ReactElement {
+export function GapCell({ rec, today }: { readonly rec: FundWay["rec"]; readonly today: string }): ReactElement {
   const state = gapStateOf(rec);
   // a word in place of a figure stands where the figure would
   const note = (words: string): ReactElement => <span className="text-muted-foreground">{words}</span>;

@@ -65,7 +65,7 @@ export function dollarSwing(d: DollarCase) {
   return { lo: fmt.signedPct(Math.min(...pcts), 1), hi: fmt.signedPct(Math.max(...pcts), 1), from: d.years[0]?.year ?? 0, to: d.years[d.years.length - 1]?.year ?? 0 };
 }
 
-export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; d: DollarCase }): ReactElement {
+export function DollarSection({ view, bundle, plan, d }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly d: DollarCase }): ReactElement {
   const today = bundle.today;
   const { funds, history, years, reporting, rec, gaps, pairs, money, uMore, houseOf, nameOf } = d;
   const h = Math.round(plan.years);
@@ -194,7 +194,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const feesOf = (f: (typeof gapFunds)[number]) => {
     const w = c.pair.fundInputs;
     const own = (v: unknown) => (v && typeof (v as SiteValue).value === "number" ? ownBy(v as SiteValue, f.rec.manager) : null);
-    const each: [string, SiteValue | null][] = [
+    const each: readonly [string, SiteValue | null][] = [
       [w.fixed, own(f.rec.fees.fixed_management)],
       [w.variable, own(f.rec.fees.variable_management)],
       [w.trustee, own(f.rec.fees.trustee)],
@@ -214,7 +214,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   };
   // the cases: every fund of the index in each of the two places, beside the longest pair in the other, at the longest account name, with
   // both kinds' words; a name's length in letters does not say how it wraps, so each name is laid out, not only the longest
-  const longestOf = (xs: string[]): string => xs.reduce((a, b) => (b.length > a.length ? b : a), "");
+  const longestOf = (xs: readonly string[]): string => xs.reduce((a, b) => (b.length > a.length ? b : a), "");
   const longestHouse = longestOf(view.providers.map((p) => houseOf(p.id)));
   const longestPair = c.dollar.pairName(longestOf(funds.map((f) => f.name)), longestHouse);
   // laid out unseen, for the line's longest case only

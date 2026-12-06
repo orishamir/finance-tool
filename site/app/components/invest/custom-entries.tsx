@@ -268,7 +268,7 @@ type LabelReason = { readonly label: Label; readonly reason: string | null };
  */
 type Because = Exclude<keyof typeof c.labelBecause, "other">;
 type FundLabelId = Exclude<RuleLabelId, DividendTaxLabelId> | "tax-index-currency" | "tax-index-cpi";
-const REASON_OF: Record<FundLabelId, Because | "answer" | null> = {
+const REASON_OF: Readonly<Record<FundLabelId, Because | "answer" | null>> = {
   "held-il": "place", "held-tase-foreign": "place", "held-abroad": "place", "trade-etf": "place", "trade-tracking": "place",
   "follow-physical": "answer", "follow-swap": "answer", "follow-futures": "answer", "follow-mixed": "answer", "index-version-read": null,
   "pays-accumulating": "answer", "pays-distributing": "answer", "tax-distribution": "payout",
@@ -378,7 +378,7 @@ export const withRuledNotes = (needs: readonly Need[]): readonly Need[] => needs
  * The question of the form each checklist item is given in, by the end of its id (`Question`'s, or the fees' box): the tax inside the fund
  * turns on how the fund follows its index.
  */
-const QUESTION_OF: Partial<Record<string, string>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "yield", country: "country", tracking: "tracking", hedge: "hedge", gap: "gap", years: "years", dividendTax: "tracking" };
+const QUESTION_OF: Partial<Readonly<Record<string, string>>> = { place: "buy", fee: "fee", unitPrice: "unit-price", payout: "payout", yield: "yield", country: "country", tracking: "tracking", hedge: "hedge", gap: "gap", years: "years", dividendTax: "tracking" };
 
 /**
  * The day a draft's unit price was entered: the saved fund's, where the draft keeps its price (`fundFromDraft` keeps its date then), else
@@ -443,7 +443,7 @@ function withIndexWay(needs: readonly Need[], onEditIndex: () => void): readonly
 }
 
 /** The checklist's state of the dividend tax inside the fund, by how much of it its label says the run counts (`DIVIDEND_TAX_COUNTS`). */
-const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>;
+const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range", part: "left-out", "not-counted": "left-out" } as const satisfies Readonly<Record<(typeof DIVIDEND_TAX_COUNTS)[DividendTaxLabelId], NeedState>>;
 
 /**
  * A checklist item, with the words the status names it by where a price leaves it out (`without`), in a phone's bar where it is to fill

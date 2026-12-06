@@ -26,24 +26,24 @@ type Part = 0 | 1 | 2 | 3;
 
 /** One stair with the costs it takes, as the stairs show them. */
 interface Level {
-  stair: Stair;
-  fundName: string;
-  house: ProviderInfo;
-  left: SiteValue;
+  readonly stair: Stair;
+  readonly fundName: string;
+  readonly house: ProviderInfo;
+  readonly left: SiteValue;
   /** The account's fees (F-91), as the receipt writes them. */
-  account: SiteValue;
+  readonly account: SiteValue;
   /** In whole units, what the cash waiting for a unit did against the fund (F-109): not a fee, so apart from `account`; null where the house buys by amount, where it is 0. */
-  waiting: SiteValue | null;
+  readonly waiting: SiteValue | null;
   /** The fund's and the state's parts (F-91); null where the way's cost could not be split by who takes it (`pairCosts` gave none): the cell says so, never a 0. */
-  fund: SiteValue | null;
-  tax: SiteValue | null;
+  readonly fund: SiteValue | null;
+  readonly tax: SiteValue | null;
   /** The four parts in whole shekels as the pair's receipt writes them (`receiptAmounts`), adding up to what the index added less what is
    *  left; null where the way's cost could not be split. */
-  whole: [number, number, number, number] | null;
+  readonly whole: readonly [number, number, number, number] | null;
   /** The four parts less the stair before's, each the difference of the two whole figures, so a row adds up from the start's figure to the
    *  result's and a column to minus the difference in what is left (F-91); null for the start, and where this stair or the one before has no
    *  split. */
-  dParts: [number, number, number, number] | null;
+  dParts: readonly [number, number, number, number] | null;
 }
 
 /** A level's own part as the table writes it: its receipt's whole shekels, so the differences beside it add up to it; the figure's own
@@ -51,10 +51,10 @@ interface Level {
 const wholeShown = (l: Level, k: Part): ((n: number) => string) => (n) => fmt.nisWhole(l.whole ? l.whole[k] : n);
 
 /** A pair's four parts in whole shekels, in `PARTS` order, as its receipt writes them. */
-const wholeOf = (r: ReceiptAmounts): [number, number, number, number] => [r.account, r.waiting, r.fund, r.tax];
+const wholeOf = (r: ReceiptAmounts): readonly [number, number, number, number] => [r.account, r.waiting, r.fund, r.tax];
 
 /** The status line's jump to the top pair: one element for the line and its unseen cases, which must wrap as it does. */
-function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => void }): ReactElement {
+function JumpLink({ children, onClick }: { readonly children: ReactNode; readonly onClick?: () => void }): ReactElement {
   return (
     <Button variant="inline" onClick={onClick} tabIndex={onClick ? undefined : -1}>
       {children}
@@ -64,7 +64,7 @@ function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => 
 
 /** The stairs from the start, with what the person did on them: read whether or not their panel is open (its tab's answer is what the steps
  * add up to), and kept while another tab is open. Null where there are no stairs to draw. */
-export function useStairs({ view, bundle, plan, startHouse, startFund, example }: { view: InvestView | null; bundle: IndicesBundle; plan: WorkbenchInputs; startHouse: string | null; startFund: string | null; /** Nothing is picked: the start is the page's example, never called "now". */ example: boolean }) {
+export function useStairs({ view, bundle, plan, startHouse, startFund, example }: { readonly view: InvestView | null; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly startHouse: string | null; readonly startFund: string | null; /** Nothing is picked: the start is the page's example, never called "now". */ readonly example: boolean }) {
   const today = bundle.today;
   const t = c.stairs;
   const g = useMemo(() => (view ? gridOf(view, bundle.snapshots) : null), [view, bundle.snapshots]);
@@ -72,7 +72,7 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
   const base: Pos | null = useMemo(() => (!g ? null : startHouse !== null && startHouse !== "" && startFund !== null && startFund !== "" && g.cell(startHouse, startFund) ? { a: startHouse, f: startFund } : middleStart(g)), [g, startHouse, startFund]);
   const baseKey = base && view ? `${view.index.id}|${base.a}|${base.f}` : "";
   // what the person did on these stairs: it ends when the start (their pick) or the index changes
-  const [done, setDone] = useState<{ key: string; start: Pos | null; taken: Taken[] }>({ key: "", start: null, taken: [] });
+  const [done, setDone] = useState<{ readonly key: string; readonly start: Pos | null; readonly taken: Taken[] }>({ key: "", start: null, taken: [] });
   const current = useMemo(() => (done.key === baseKey ? done : { key: baseKey, start: null, taken: NONE }), [done, baseKey]);
   const start = current.start ?? base;
   // where the person stands is the page's example until they take a step or jump: it is not called "now"
@@ -83,7 +83,7 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
 
   // the stairs on screen are the only pairs priced for their costs
   const chainKey = chain ? chain.chain.map((s) => `${s.pos.a}|${s.pos.f}`).join(",") : "";
-  const levels: Level[] = useMemo(() => {
+  const levels: readonly Level[] = useMemo(() => {
     if (!chain || !view) return [];
     const out: Level[] = [];
     chain.chain.forEach((stair, i) => {
@@ -126,7 +126,7 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
 }
 export type Stairs = NonNullable<ReturnType<typeof useStairs>>;
 
-export const StairsSection = memo(function StairsSection({ view, bundle, s: st }: { view: InvestView; bundle: IndicesBundle; s: Stairs }) {
+export const StairsSection = memo(function StairsSection({ view, bundle, s: st }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly s: Stairs }) {
   const today = bundle.today;
   const t = c.stairs;
   const { g, ways, baseKey, current, setDone, atExample, example, chain, levels, climb } = st;
@@ -152,8 +152,8 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   const ceilingPrice = defined(priceAt(ceiling.pos), "priceAt gives a value for these arguments");
   const nameOfPos = (p: Pos): string => `${nameOfFund(p.f)}, ${house(p.a).short}`;
 
-  const set = (next: Partial<{ start: Pos | null; taken: Taken[] }>): void => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
-  const take = (r: { lane: Lane; to: Pos }): void => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
+  const set = (next: Partial<{ start: Pos | null; readonly taken: Taken[] }>): void => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
+  const take = (r: { readonly lane: Lane; readonly to: Pos }): void => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
   const goTo = (i: number): void => set({ taken: chain.chain.slice(1, i + 1).map((s) => ({ lane: defined(s.lane, "s.lane is set here"), to: s.pos })) });
   const reset = (): void => set({ taken: [] });
   const jump = (p: Pos): void => set({ start: p, taken: [] });
@@ -182,7 +182,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   };
 
   // ---------------------------------------------------------------- the chart and what sits under it
-  const columns: StairColumn[] = visible.map((l, i) => {
+  const columns: readonly StairColumn[] = visible.map((l, i) => {
     const s = l.stair;
     const prevLevel = levels[fold + i - 1];
     const first = i === 0;
@@ -275,7 +275,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   ];
   // the result's column: where the steps end, with the pair's own costs, as the start shows its own
   const own = (v: SiteValue | null, k: Part) => (v ? <Num value={v} display={wholeShown(end, k)} /> : <span className="text-muted-foreground">{t.table.notSplit}</span>);
-  const resultCells: Record<string, ReactNode> = {
+  const resultCells: Readonly<Record<string, ReactNode>> = {
     what: <span className="inline-flex min-h-7 items-center justify-center font-semibold">{t.result(levels.length - 1)}</span>,
     fund: <span className="block min-h-[3lh] text-muted-foreground"><MixedName>{end.fundName}</MixedName></span>,
     account: <span className="block min-h-[3lh] text-muted-foreground"><ProviderLink short p={end.house} muted /></span>,
@@ -287,7 +287,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   };
   for (const row of rowsTable) row.cells = [...row.cells, ...Array(slots - 1 - row.cells.length).fill(null), <span key="r">{resultCells[row.id]}</span>];
 
-  const steps: StairStep[] = levels.map((l, i) => {
+  const steps: readonly StairStep[] = levels.map((l, i) => {
     const s = l.stair;
     const prev = levels[i - 1];
     const parts = prev && l.dParts ? ([0, 1, 2, 3] as const).filter((k) => defined(l.dParts, "l.dParts is set here")[k] !== 0).map((k, n) => <span key={k}>{n > 0 && " · "}{partName(k)} <Num value={partOf(l, prev, k)} display={fmt.signedNisWhole} /></span>) : null;
@@ -315,7 +315,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   const titleOf = (r: Row) => (r.lane === "account" ? house(r.to.a).short : r.lane === "kind" ? t.kinds[defined(r.kind, "r.kind is set here")] ?? defined(r.kind, "r.kind is set here") : nameOfFund(r.to.f));
   // why each step on a grey line has no price, in the words of the pair page's rows (D105): its words open the rules the records name for
   // all of them, or each one's reason under its name with the document it rests on; names with the same reason and document share it
-  const whyOfRows = (these: readonly Row[]): { parts: SheetPart[]; rules: string[] } => {
+  const whyOfRows = (these: readonly Row[]): { readonly parts: readonly SheetPart[]; readonly rules: readonly string[] } => {
     const each = these.map((r) => {
       const w = ways.get(r.to.f);
       return { name: titleOf(r), told: whyNoFundAt(bundle, r.to.a, w ? [w] : []) };

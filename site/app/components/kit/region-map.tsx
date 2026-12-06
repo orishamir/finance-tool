@@ -39,7 +39,7 @@ export type RegionPoint = readonly [x: number, y: number];
 /** An area's colour, in the order the areas are given out; `other` is the grey for what is past the fourth. */
 export type RegionTone = "region-1" | "region-2" | "region-3" | "region-4" | "other";
 
-const SWATCH: Record<RegionTone, string> = {
+const SWATCH: Readonly<Record<RegionTone, string>> = {
   "region-1": "bg-chart-region-1",
   "region-2": "bg-chart-region-2",
   "region-3": "bg-chart-region-3",
@@ -47,7 +47,7 @@ const SWATCH: Record<RegionTone, string> = {
   other: "bg-chart-region-other",
 };
 /** The colour as text, read back from the page to paint the canvas, which takes no CSS variable. */
-const INK: Record<RegionTone, string> = {
+const INK: Readonly<Record<RegionTone, string>> = {
   "region-1": "text-chart-region-1",
   "region-2": "text-chart-region-2",
   "region-3": "text-chart-region-3",
@@ -55,7 +55,7 @@ const INK: Record<RegionTone, string> = {
   other: "text-chart-region-other",
 };
 /** A reading's row set apart in its area's colour: a light wash of it behind the row. */
-const WASH: Record<RegionTone, string> = {
+const WASH: Readonly<Record<RegionTone, string>> = {
   "region-1": "bg-chart-region-1/20",
   "region-2": "bg-chart-region-2/20",
   "region-3": "bg-chart-region-3/20",
@@ -64,9 +64,9 @@ const WASH: Record<RegionTone, string> = {
 };
 
 export interface RegionArea {
-  id: string;
-  name: string;
-  tone: RegionTone;
+  readonly id: string;
+  readonly name: string;
+  readonly tone: RegionTone;
 }
 
 /**
@@ -74,31 +74,31 @@ export interface RegionArea {
  * and of the next (`second`, -1 where it does not show), and how far ahead the first is, from 0 (equal) to 1 (clearly ahead).
  */
 export interface RegionGrid {
-  cols: number;
-  rows: number;
-  first: readonly number[];
-  second: readonly number[];
-  ahead: readonly number[];
+  readonly cols: number;
+  readonly rows: number;
+  readonly first: readonly number[];
+  readonly second: readonly number[];
+  readonly ahead: readonly number[];
 }
 
 /** Words drawn on the map over the drawing, in HTML so a figure among them keeps its order on every browser and opens its source:
  *  `text` is what they say, for their measure, and `node` how they are written (the text itself where none is given). */
 interface RegionWords {
-  text: string;
-  node?: ReactNode;
+  readonly text: string;
+  readonly node?: ReactNode;
 }
 
 /** What a point holds, in its box: a head line, then a row for each option read there, the one the reading is about set apart (`wash`). */
 export interface RegionReading {
-  head: ReactNode;
-  rows: ReadoutRow[];
+  readonly head: ReactNode;
+  readonly rows: ReadoutRow[];
 }
 
 /** A guide from the marked point along one axis to `at`, ending in a dot with its words; with no words, it runs on with no dot. */
 export interface RegionGuide {
-  axis: "x" | "y";
-  at: number;
-  label?: RegionWords;
+  readonly axis: "x" | "y";
+  readonly at: number;
+  readonly label?: RegionWords;
 }
 
 const TOP = 12;
@@ -118,7 +118,7 @@ const CLEAR = 1;
 const NO_GUIDES: readonly RegionGuide[] = [];
 
 /** Legend items with `help` after the last of them: the band's last item where the band shows, else the last account's. */
-function withHelp(items: LegendItem[], help: ReactNode): LegendItem[] {
+function withHelp(items: readonly LegendItem[], help: ReactNode): readonly LegendItem[] {
   if (!help) return items;
   return items.map((it, k) => (k === items.length - 1 ? { ...it, after: help } : it));
 }
@@ -147,7 +147,7 @@ export const ease = (q: number): number => 0.5 + (Math.sign(q - 0.5) * Math.abs(
  * where fract((x + y) / period) is under `q`. With `pixel` (a screen pixel's size in CSS px) the stripe counts by how much of the pixel it
  * covers, so a stripe thinner than a pixel fades out with its share instead of stopping at a pixel's edge.
  */
-export function bandWeight(q: number, x: number, y: number, look: { period: number; texture: number }, pixel = 0): number {
+export function bandWeight(q: number, x: number, y: number, look: { readonly period: number; readonly texture: number }, pixel = 0): number {
   const u = ((((x + y) % look.period) + look.period) % look.period);
   const wide = q * look.period;
   let hard: number;
@@ -166,14 +166,14 @@ export function bandWeight(q: number, x: number, y: number, look: { period: numb
 const LINE = 20;
 
 /** A box of words over the map, in px from the map's left and top. */
-type Box = { x: number; y: number; w: number; h: number };
-type Rgb = [number, number, number];
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Rgb = readonly [number, number, number];
 
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /** Each class's text colour on this page, as the canvas paints it: read from an element, then through a pixel of a canvas, which takes any
  *  CSS colour the browser knows (oklch among them) and gives it back in sRGB. */
-function coloursOf(host: HTMLElement, classes: readonly string[]): Rgb[] {
+function coloursOf(host: HTMLElement, classes: readonly string[]): readonly Rgb[] {
   const px = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   return classes.map((cls) => {
     const el = document.createElement("span");
@@ -220,7 +220,7 @@ function paint(canvas: HTMLCanvasElement, grid: RegionGrid, colour: (area: numbe
  * of the nearest node that has one (a node of P alone counts as none of Q, of Q alone as all of it), and the colour from it and the
  * pattern (`bandWeight`); clear where one area is clearly ahead, the grid's own colour showing there.
  */
-export function bandLayer(grid: RegionGrid, w: number, h: number, look: { period: number; texture: number; scale: number }, colour: (area: number) => Rgb): Uint8ClampedArray {
+export function bandLayer(grid: RegionGrid, w: number, h: number, look: { readonly period: number; readonly texture: number; readonly scale: number }, colour: (area: number) => Rgb): Uint8ClampedArray {
   const out = new Uint8ClampedArray(w * h * 4);
   const { cols, rows, first, second, ahead } = grid;
   // Q's share at a node for the pair (p, q): from its lead where its pair is that one, none or all where p or q leads it clearly; null
@@ -308,7 +308,7 @@ export function stripedPairs(grid: RegionGrid): [number, number][] {
  * band shows (`stripedPairs`). An account that leads only a sliver, or is only a close second somewhere, has no item: the legend would name
  * a colour the eye cannot find on the map.
  */
-export function seenAreas(field: RegionGrid, edge: RegionGrid | null, striped: readonly (readonly [number, number])[]): Set<number> {
+export function seenAreas(field: RegionGrid, edge: RegionGrid | null, striped: readonly (readonly [number, number])[]): ReadonlySet<number> {
   const seen = new Set(striped.flat());
   for (const g of edge ? [field, edge] : [field]) {
     const count = new Map<number, number>();
@@ -326,15 +326,15 @@ const EDGE_NAMED = 0.1;
  * The bottom edge's stretches that carry a name: for each area, its longest run of nodes where it leads clearly (by θ or more), where that
  * run covers at least EDGE_NAMED of the edge; longest first, each as its first and last node.
  */
-export function edgeStretches(edge: RegionGrid): { area: number; from: number; to: number }[] {
-  const runs: { area: number; from: number; to: number }[] = [];
+export function edgeStretches(edge: RegionGrid): { readonly area: number; readonly from: number; to: number }[] {
+  const runs: { readonly area: number; readonly from: number; to: number }[] = [];
   edge.first.forEach((f, i) => {
     if (f < 0 || (edge.ahead[i] ?? 0) < CLEAR) return;
     const last = runs.at(-1);
     if (last && last.area === f && last.to === i - 1) last.to = i;
     else runs.push({ area: f, from: i, to: i });
   });
-  const long = (r: { from: number; to: number }): number => r.to - r.from + 1;
+  const long = (r: { readonly from: number; to: number }): number => r.to - r.from + 1;
   return runs
     .filter((r) => long(r) >= EDGE_NAMED * edge.cols)
     .toSorted((a, b) => long(b) - long(a))
@@ -342,7 +342,7 @@ export function edgeStretches(edge: RegionGrid): { area: number; from: number; t
 }
 
 /** Whether a line from (x0, y0) to (x1, y1) passes through a box, grown by `pad` px on each side (Liang and Barsky's clipping). */
-export function lineMeetsBox(seg: readonly [number, number, number, number], b: { x: number; y: number; w: number; h: number }, pad = 2): boolean {
+export function lineMeetsBox(seg: readonly [number, number, number, number], b: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, pad = 2): boolean {
   const [x0, y0, x1, y1] = seg;
   const [dx, dy] = [x1 - x0, y1 - y0];
   let [t0, t1] = [0, 1];
@@ -370,7 +370,7 @@ type Seg = readonly [x0: number, y0: number, x1: number, y1: number];
  * cancel, linearly between them (each node's lead taken as how far its leader is ahead, the other's as behind); in each cell, its two such
  * points joined, or, where more meet (three areas, or a saddle), each joined to their middle.
  */
-export function equalLines(grid: RegionGrid): Seg[] {
+export function equalLines(grid: RegionGrid): readonly Seg[] {
   const { cols, rows, ahead } = grid;
   // a leader's island of fewer than ISLAND nodes takes the leader around it: two accounts a few shekels apart flip on rounding, and the
   // line would draw each flip as a coast of its own
@@ -437,41 +437,41 @@ export function equalLines(grid: RegionGrid): Seg[] {
 /** How the reader moves the map: how far it may go, what the caller hears when a move comes to rest, and the words of the button that
  *  returns to the starting view. */
 interface RegionMove {
-  limits: PlaneLimits;
+  readonly limits: PlaneLimits;
   /** The view where a move or a zoom comes to rest (a drag let go, the fingers lifted, the wheel still, a button's move done): the caller
    *  works out the areas over it and hands them in as `field` when they come; till then the field it has is drawn where it lies. */
-  onView: (v: PlaneView) => void;
+  readonly onView: (v: PlaneView) => void;
   /** The button that returns to the starting view. */
-  homeLabel: string;
+  readonly homeLabel: string;
 }
 
 interface RegionMapProps {
   /** The starting view: what the map shows first, and what its button returns to. */
-  home: PlaneView;
+  readonly home: PlaneView;
   /** Every area, in the legend's order; the legend names those the map shows (`seenAreas`). */
-  areas: RegionArea[];
+  readonly areas: readonly RegionArea[];
   /** Who leads over a window of the plane (`window`): its columns across the window's x, its rows from `from` to its top (under `from`,
    *  where the window starts at 0, is the bottom edge's). Drawn where it lies in the view, so a move shows at once, before the next comes. */
-  field: RegionGrid & { window: PlaneView; from: number };
+  readonly field: RegionGrid & { readonly window: PlaneView; readonly from: number };
   /** The bottom edge's value at 0, one row across the field's x: the words over its longest clear stretch, and each other area's name over
    *  its own (`edgeStretches`); null where the field's window starts above 0. */
-  edge: RegionGrid | null;
+  readonly edge: RegionGrid | null;
   /** The bottom edge's words, by the area over its longest clear stretch (null: about the same all along); with none, the edge carries no
    *  words, its colours alone saying which area leads along it. */
-  edgeLabel?: (id: string | null) => RegionWords;
+  readonly edgeLabel?: (id: string | null) => RegionWords;
   /** The band's words in the legend, the pair's for its hint, and a "?" after the last such item (none where no band's item shows). */
-  bandLabel: { text: string; pair: (a: string, b: string) => string; help?: ReactNode };
+  readonly bandLabel: { readonly text: string; readonly pair: (a: string, b: string) => string; readonly help?: ReactNode };
   /** The reader's own point, and its words under it; neither is drawn where the point is out of view. */
-  mark: { at: RegionPoint; label: RegionWords };
-  guides?: readonly RegionGuide[];
-  xTitle: string;
-  yTitle: string;
-  xTick: (v: number) => string;
-  yTick: (v: number) => string;
+  readonly mark: { readonly at: RegionPoint; readonly label: RegionWords };
+  readonly guides?: readonly RegionGuide[];
+  readonly xTitle: string;
+  readonly yTitle: string;
+  readonly xTick: (v: number) => string;
+  readonly yTick: (v: number) => string;
   /** What a point holds, in the box that follows the pointer and the one that stays at a kept point; `null` reads the marked point. */
-  reading: (p: RegionPoint | null) => RegionReading;
+  readonly reading: (p: RegionPoint | null) => RegionReading;
   /** How the reader moves and zooms the map; with none, it stays on its starting view. */
-  move?: RegionMove;
+  readonly move?: RegionMove;
 }
 
 /** A button's move of the view, played over this many ms (design.md: a one-off change), at once under reduced motion. */
@@ -491,8 +491,8 @@ function frameOf(view: PlaneView, w: number, narrow: boolean, xTick: (v: number)
   const yTicks = scaleLinear().domain(view.y).ticks(narrow ? 4 : 6);
   const left = 10 + Math.ceil(Math.max(...yTicks.map((t) => textRoom(yTick(t))), textRoom(xTick(view.x[0])) / 2));
   // the x axis's ticks: as many clean values as fit with room between their words, measured
-  const widest = (ts: number[]): number => Math.max(0, ...ts.map((t) => textRoom(xTick(t))));
-  const roomFor = (ts: number[]): boolean => ts.length < 2 || (w - left - RIGHT) / (ts.length - 1) > widest(ts) + 16;
+  const widest = (ts: readonly number[]): number => Math.max(0, ...ts.map((t) => textRoom(xTick(t))));
+  const roomFor = (ts: readonly number[]): boolean => ts.length < 2 || (w - left - RIGHT) / (ts.length - 1) > widest(ts) + 16;
   const xTicks = [6, 5, 4, 3, 2].map((n) => scaleLinear().domain(view.x).ticks(n)).find(roomFor) ?? [...view.x];
   const lastHalf = textRoom(xTick(xTicks.at(-1) ?? view.x[1])) / 2;
   return { left, right: w - Math.max(RIGHT, Math.ceil(lastHalf) + 4), xTicks, yTicks };
@@ -560,18 +560,18 @@ export function RegionMap(props: RegionMapProps): ReactElement {
 
 /** The view and the kept point the map on the page and the one in full screen share, and how they move. */
 interface Hand {
-  view: PlaneView;
-  viewNow: { current: PlaneView };
-  put: (v: PlaneView) => void;
-  go: (to: PlaneView) => void;
-  stop: () => void;
-  pinned: RegionPoint | null;
-  setPinned: (p: RegionPoint | null) => void;
+  readonly view: PlaneView;
+  readonly viewNow: { readonly current: PlaneView };
+  readonly put: (v: PlaneView) => void;
+  readonly go: (to: PlaneView) => void;
+  readonly stop: () => void;
+  readonly pinned: RegionPoint | null;
+  readonly setPinned: (p: RegionPoint | null) => void;
 }
 
 /** The map in full screen: a modal dialog over the whole window, where every gesture is the map's (no touch or wheel reaches the page). Its
  *  close button, Escape and the phone's Back close it, and the focus goes back to the button that opened it. */
-function FullScreen({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }): ReactElement {
+function FullScreen({ open, onClose, children }: { readonly open: boolean; readonly onClose: () => void; readonly children: ReactNode }): ReactElement {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -606,9 +606,9 @@ function FullScreen({ open, onClose, children }: { open: boolean; onClose: () =>
 }
 
 /** A finger's or the mouse's press on the plot: where it started, on which view, and whether it has moved enough to be a drag. */
-type Press = { x: number; y: number; type: string; view: PlaneView; dragging: boolean };
+type Press = { readonly x: number; readonly y: number; readonly type: string; readonly view: PlaneView; dragging: boolean };
 /** Two fingers on the plot: the view they started on, the point between them as a share of the plot, and how far apart they were. */
-type Pinch = { view: PlaneView; at: Share; apart: number };
+type Pinch = { readonly view: PlaneView; readonly at: Share; readonly apart: number };
 
 function Plot({
   home,
@@ -628,7 +628,7 @@ function Plot({
   hand,
   variant,
   onFull,
-}: RegionMapProps & { hand: Hand; variant: "page" | "full"; onFull: () => void }): ReactElement {
+}: RegionMapProps & { readonly hand: Hand; readonly variant: "page" | "full"; readonly onFull: () => void }): ReactElement {
   const { view, viewNow, put, go, stop, pinned, setPinned } = hand;
   const [ref, box] = useBox(240, 180, 600);
   const w = box.width;
@@ -638,7 +638,7 @@ function Plot({
   const svgRef = useRef<SVGSVGElement>(null);
   const clip = useId();
   const pick = useChartPick();
-  const [hover, setHover] = useState<{ p: RegionPoint; onMark: boolean } | null>(null);
+  const [hover, setHover] = useState<{ readonly p: RegionPoint; readonly onMark: boolean } | null>(null);
   const [hint, setHint] = useState(0);
   const pressed = useRef<Press | null>(null);
   // a drag or a pinch since the last press: the click that follows reads no point
@@ -841,8 +841,8 @@ function Plot({
     const dots: [number, number][] = [...(markIn ? [[mxL, myL] as [number, number]] : []), ...guideDraw.flatMap(({ g, gx, gy }) => (g.label ? [[gx, gy] as [number, number]] : []))];
     const taken: Box[] = [...placed];
     // the box with the most room
-    const find = (tw: number, h: number, ok: (k: number) => boolean): { b: Box; room: number } | null => {
-      let best: { b: Box; room: number } | null = null;
+    const find = (tw: number, h: number, ok: (k: number) => boolean): { readonly b: Box; readonly room: number } | null => {
+      let best: { readonly b: Box; readonly room: number } | null = null;
       for (let cy = TOP + h / 2 + 4; cy <= foot - h / 2 - 4; cy += 8)
         for (let cx0 = fl + tw / 2 + 8; cx0 <= fr - tw / 2 - 8; cx0 += 8) {
           const b = { x: cx0 - tw / 2 - 4, y: cy - h / 2, w: tw + 8, h };
@@ -857,7 +857,7 @@ function Plot({
         }
       return best;
     };
-    const take = (got: { b: Box } | null | undefined): Box | null => {
+    const take = (got: { readonly b: Box } | null | undefined): Box | null => {
       if (got) taken.push(got.b);
       return got?.b ?? null;
     };
@@ -928,7 +928,7 @@ function Plot({
     }, WHEEL_REST_MS);
   });
   const pinch = useRef<Pinch | null>(null);
-  const fingers = useRef<{ x: number; y: number; at: Share; view: PlaneView } | null>(null);
+  const fingers = useRef<{ readonly x: number; readonly y: number; readonly at: Share; readonly view: PlaneView } | null>(null);
   const onTouch = useEffectEvent((e: TouchEvent) => {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box || !limits) return;
@@ -1008,7 +1008,7 @@ function Plot({
 
   // the box: the kept point's while a point is kept, so the mouse can reach its figures; else the pointer's point (the marked one's words on
   // the mark) while it is over the map
-  const tip: { at: RegionPoint; reads: RegionPoint | null; kept: boolean } | null = pinned && pinShown ? { at: pinned, reads: pinned, kept: true } : hover && !pinned ? { at: hover.onMark ? mark.at : hover.p, reads: hover.onMark ? null : hover.p, kept: false } : null;
+  const tip: { readonly at: RegionPoint; readonly reads: RegionPoint | null; readonly kept: boolean } | null = pinned && pinShown ? { at: pinned, reads: pinned, kept: true } : hover && !pinned ? { at: hover.onMark ? mark.at : hover.p, reads: hover.onMark ? null : hover.p, kept: false } : null;
   const pinX = pinned ? sx(pinned[0]) : 0;
   const pinY = pinned ? sy(pinned[1]) : 0;
   // the field where it lies in the view: the canvases reach half a node past it on each side, so each node's colour sits on its own point
@@ -1218,13 +1218,13 @@ export const regionSwatch = (t: RegionTone): string => SWATCH[t];
 export const regionWash = (t: RegionTone): string => WASH[t];
 
 /** The tones in the order they are given out: the first four areas each their own, the rest grey. */
-export const regionTones = (n: number): RegionTone[] => Array.from({ length: n }, (_, k) => (k < 4 ? (`region-${k + 1}` as RegionTone) : "other"));
+export const regionTones = (n: number): readonly RegionTone[] => Array.from({ length: n }, (_, k) => (k < 4 ? (`region-${k + 1}` as RegionTone) : "other"));
 
 /** The start of the legend items' ids for the stripes, apart from every area's. */
 const STRIPED_ID = "region-map:about-the-same";
 
 /** An area's colour as a CSS variable, for the band's swatch. */
-const VAR: Record<RegionTone, string> = {
+const VAR: Readonly<Record<RegionTone, string>> = {
   "region-1": "var(--chart-region-1)",
   "region-2": "var(--chart-region-2)",
   "region-3": "var(--chart-region-3)",
@@ -1235,7 +1235,7 @@ const VAR: Record<RegionTone, string> = {
 /** The band's swatch: the pair where the two are equal, Q's share a half, in the map's own mix (`bandWeight`): its smooth half under the
  *  pattern's 45° stripes, at the theme's weight and period. Wider than an area's swatch (24 by 12 px against 10), so several stripes show
  *  and it never reads as a dot. */
-function BandSwatch({ p, q }: { p: RegionTone; q: RegionTone }): ReactElement {
+function BandSwatch({ p, q }: { readonly p: RegionTone; readonly q: RegionTone }): ReactElement {
   const mix = (weight: string): string => `color-mix(in srgb, ${VAR[q]} calc(${weight} * 100%), ${VAR[p]})`;
   const soft = "(1 - var(--chart-region-texture)) * 0.5";
   const background = `repeating-linear-gradient(135deg, ${mix(`(${soft} + var(--chart-region-texture))`)} 0 calc(var(--chart-region-period) * 0.3536px), ${mix(`(${soft})`)} 0 calc(var(--chart-region-period) * 0.7071px))`;
@@ -1259,7 +1259,7 @@ function ReadingRows({ head, rows }: RegionReading): ReactElement {
 }
 
 /** Words over the map in their box, in the dark ink the light areas take. */
-function Words({ box, words }: { box: Box; words: RegionWords }): ReactElement {
+function Words({ box, words }: { readonly box: Box; readonly words: RegionWords }): ReactElement {
   return (
     <span dir="rtl" className="absolute whitespace-nowrap text-xs leading-5 font-semibold text-chart-region-ink" style={{ left: box.x, top: box.y }} data-chart-words>
       {words.node ?? words.text}

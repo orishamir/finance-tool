@@ -14,7 +14,7 @@ import { defined } from "@finance-tool/schema";
 export type StretchSpot = number | readonly [number, number];
 /** A spot's colour: a fund's, or a fund hedged against the dollar's, as the site colours each kind. */
 export type StretchTone = "fund" | "hedged";
-const TONE: Record<StretchTone, { readonly fill: string; readonly stroke: string; readonly ring: string; readonly faint: string }> = {
+const TONE: Readonly<Record<StretchTone, { readonly fill: string; readonly stroke: string; readonly ring: string; readonly faint: string }>> = {
   fund: { fill: "fill-chart-by-fund", stroke: "stroke-chart-by-fund", ring: "bg-chart-by-fund", faint: "color-mix(in oklab, var(--chart-by-fund) 55%, var(--card))" },
   hedged: { fill: "fill-chart-kind-hedged", stroke: "stroke-chart-kind-hedged", ring: "bg-chart-kind-hedged", faint: "color-mix(in oklab, var(--chart-kind-hedged) 55%, var(--card))" },
 };
@@ -72,14 +72,14 @@ interface Geo {
   readonly ruler: { readonly l: number; readonly r: number; readonly t: number; readonly b: number };
   /** The start list stands at the ruler's right (a right-to-left page). */
   readonly startRight: boolean;
-  readonly start: Record<string, RowBox>;
-  readonly end: Record<string, RowBox>;
+  readonly start: Readonly<Record<string, RowBox>>;
+  readonly end: Readonly<Record<string, RowBox>>;
   /** The foot of what stands above, from the box's top (negative: above it). */
   readonly above: number | null;
 }
 
 /** The rows of one list, by key, as they stand now (a row sliding to its place included). */
-function rowsOf(root: HTMLElement, list: string, box: DOMRect, ruler: DOMRect): Record<string, RowBox> {
+function rowsOf(root: HTMLElement, list: string, box: DOMRect, ruler: DOMRect): Readonly<Record<string, RowBox>> {
   const out: Record<string, RowBox> = {};
   const mid = ruler.left + ruler.width / 2;
   for (const el of root.querySelectorAll<HTMLElement>(`[data-anchor="${list}"] > [data-pick-key]`)) {
@@ -169,7 +169,7 @@ export interface StretchChartProps extends TwoListsSides {
   /** The chosen pair's value: the point on the band. */
   readonly point: number;
   /** Each end row's spot, by its key; a row with none has no line. */
-  readonly spots: Record<string, StretchSpot>;
+  readonly spots: Readonly<Record<string, StretchSpot>>;
   /** Each end row's tone, by its key; a row with none is a fund's. */
   readonly tones?: Readonly<Record<string, StretchTone>>;
   readonly chosenStart: string;

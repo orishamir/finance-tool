@@ -164,7 +164,7 @@ function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListCo
 function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
   const bank = ctx.banks.find((b) => b.id === row.bank);
   const first = defined(row.offers[0], "row.offers has a first item");
-  const main: ReactNode[] = [
+  const main: readonly ReactNode[] = [
     <span className="flex flex-col items-start gap-0.5">
       <BankName bank={bank} />
       <OfferName row={row} />
@@ -257,7 +257,7 @@ export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { reado
   const state = (id: SortId) => (sort?.id === id ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
   const head = (id: SortId, label: string) => (onSort ? <SortHead label={label} state={state(id)} onPress={() => onSort(id)} /> : <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>);
   const plain = (label: ReactNode): ReactElement => <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>;
-  const columns: ProductColumn[] = [
+  const columns: readonly ProductColumn[] = [
     { id: "name", head: plain(t.columns.bank) },
     {
       id: "rate",

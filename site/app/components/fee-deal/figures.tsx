@@ -63,7 +63,7 @@ export function figureFrom(value: SiteValue | null): ReactNode {
  * …, עמ׳ 3 · בסניף: הזנתם."), for the note the figure's box opens.
  */
 export function FromEach({ froms, named }: { readonly froms: FigureFroms; readonly named: (caseId: string) => string }): ReactElement {
-  const groups: { key: string; cases: string[]; value: SiteValue }[] = [];
+  const groups: { readonly key: string; readonly cases: string[]; readonly value: SiteValue }[] = [];
   for (const f of froms) {
     const key = fromKey(f.value);
     const g = groups.find((x) => x.key === key);

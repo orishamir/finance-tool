@@ -37,10 +37,10 @@ const savingText = (v: SiteValue | undefined): string | undefined => (v && typeo
 
 /** The words of a template list: its box's label and clear, what it says where no template matches, and the head of the houses' price lists. */
 export interface TemplateListWords {
-  search: string;
-  clear: string;
-  none: string;
-  houses: string;
+  readonly search: string;
+  readonly clear: string;
+  readonly none: string;
+  readonly houses: string;
 }
 
 /**
@@ -50,13 +50,13 @@ export interface TemplateListWords {
  * page's popup to start a new deal.
  */
 export function TemplateList({ options, left, focus, words, onPick }: {
-  options: readonly TemplateOption[];
+  readonly options: readonly TemplateOption[];
   /** What each price list leaves out of the deal, by its id (none for a track: the new deal says it). */
-  left: ReadonlyMap<string, readonly LeftOut[]>;
+  readonly left: ReadonlyMap<string, readonly LeftOut[]>;
   /** Whether the list is on screen: the focus goes to its box then. */
-  focus: boolean;
-  words: TemplateListWords;
-  onPick: (id: string) => void;
+  readonly focus: boolean;
+  readonly words: TemplateListWords;
+  readonly onPick: (id: string) => void;
 }): ReactElement {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -80,7 +80,7 @@ export function TemplateList({ options, left, focus, words, onPick }: {
   const tracks = options.some((o) => o.source === "track");
   const groups = useMemo(() => {
     const shown = matching(options, query);
-    const by = new Map<string, TemplateOption[]>();
+    const by = new Map<string, readonly TemplateOption[]>();
     for (const o of shown) {
       const g = o.source === "track" ? o.company : words.houses;
       by.set(g, [...(by.get(g) ?? []), o]);
@@ -111,18 +111,18 @@ export function TemplateList({ options, left, focus, words, onPick }: {
 }
 
 export function TemplatePicker({ open, onClose, anchor, options, left, newDeal, product, onPick }: {
-  open: boolean;
-  onClose: () => void;
+  readonly open: boolean;
+  readonly onClose: () => void;
   /** The button the sheet opened from; the focus goes back to it. */
-  anchor: HTMLElement | null;
-  options: readonly TemplateOption[];
+  readonly anchor: HTMLElement | null;
+  readonly options: readonly TemplateOption[];
   /** What each price list leaves out of the deal, by its id (none for a track: the new deal says it). */
-  left: ReadonlyMap<string, readonly LeftOut[]>;
+  readonly left: ReadonlyMap<string, readonly LeftOut[]>;
   /** Whether a pick opens a new deal (the bar's picker), which the lede then says. */
-  newDeal: boolean;
+  readonly newDeal: boolean;
   /** The deal's product, as the site names it: the tracks' head says them. */
-  product: string | null;
-  onPick: (id: string) => void;
+  readonly product: string | null;
+  readonly onPick: (id: string) => void;
 }): ReactElement | null {
   const headId = useId();
   const tracks = options.some((o) => o.source === "track");
@@ -154,13 +154,13 @@ const PICKER_WORDS: TemplateListWords = { search: w.search, clear: w.clear, none
  * house of its list where that is not the template's (a fee copied from another house's list), so lines of the same name from two houses
  * stand apart.
  */
-const lineText = (l: { line: string; name?: string; channel?: string; house?: string }): string => {
+const lineText = (l: { readonly line: string; readonly name?: string; readonly channel?: string; readonly house?: string }): string => {
   const channel = l.channel !== undefined && l.channel !== "" ? copy.cases.values.channel[l.channel] : undefined;
   return `${gershayim(l.name ?? l.line)}${channel !== undefined && channel !== "" ? `${copy.cases.sep}${channel}` : ""}${l.house !== undefined && l.house !== "" ? `${dealCases.copyFee.houseSep}${gershayim(l.house)}` : ""}`;
 };
 
 /** The sheet of what a template left out: a track's fee with why, then a price list's lines, each by its name under why (a group). */
-export function leftParts(left: readonly LeftOut[]): SheetPart[] {
+export function leftParts(left: readonly LeftOut[]): readonly SheetPart[] {
   const parts: SheetPart[] = [];
   const lines = new Map<string, Set<string>>();
   for (const l of left) {
@@ -178,7 +178,7 @@ export function leftParts(left: readonly LeftOut[]): SheetPart[] {
  * not charge by rule or the regulator's data has no figure for; then the words that open what the house charged on average (F-122). The
  * template's name is the strip's step, not said here.
  */
-export function TemplateNote({ template, left, leftOut = null, averages }: { template: { id: string; name: string }; left: readonly LeftOut[]; leftOut?: LeftOutView | null; /** What the house charged on average (F-122), for reference only. */ averages?: HouseAverages }): ReactElement | null {
+export function TemplateNote({ template, left, leftOut = null, averages }: { readonly template: { readonly id: string; readonly name: string }; readonly left: readonly LeftOut[]; readonly leftOut?: LeftOutView | null; /** What the house charged on average (F-122), for reference only. */ readonly averages?: HouseAverages }): ReactElement | null {
   const source = templateSource(template.id);
   const parts = leftParts(left);
   const name = gershayim(template.name);

@@ -25,8 +25,8 @@ import { accountSectionIds, feeKindName, feeKindOf, feeKinds } from "./sections"
 import { defined } from "@finance-tool/schema";
 
 /** What a kind of fee is charged on, in the guides' words ("מכל המרה של שקלים למטבע זר או חזרה"). */
-const baseDesc = (b: string): string | null => (guideBlocks.fees as Record<string, { base?: string }>)[b]?.base ?? null;
-const classWord = (c: string): string | null => (copy.instrumentClasses as Record<string, string>)[c] ?? null;
+const baseDesc = (b: string): string | null => (guideBlocks.fees as Record<string, { readonly base?: string }>)[b]?.base ?? null;
+const classWord = (c: string): string | null => (copy.instrumentClasses as Readonly<Record<string, string>>)[c] ?? null;
 const classWords = (classes: readonly string[]): string => classes.map(classWord).filter((x): x is string => Boolean(x)).join(", ");
 
 /** What a custody maximum applies to, in words, linked to the document that says it where that is not the one the maximum quotes. */
@@ -165,7 +165,7 @@ export function PhoneBound({ l, side }: { readonly l: TariffLineRow; readonly si
 }
 
 /** A fee on the account itself (a monthly fee, a transfer out) is charged on no kind of security: these words say on what. */
-const onAccount = copy.card.onAccount as Record<string, string>;
+const onAccount = copy.card.onAccount as Readonly<Record<string, string>>;
 
 /** What the line is charged on: the kinds of securities, a conversion between two foreign currencies, or the account itself. */
 function coversText(l: TariffLineRow): string {
@@ -225,10 +225,10 @@ const samePrice = (a: TariffLineRow, b: TariffLineRow): boolean => sameValue(a.r
  * where the line of the channel chosen shows (its numbers change in place; the other rows stay); one priced alike in both is one row with
  * no channel's name. Every other line is a row of its own, in the price list's order.
  */
-function channelRows(lines: readonly TariffLineRow[]): readonly { readonly key: string; readonly line: TariffLineRow; readonly pair: Record<Channel, TariffLineRow> | null; readonly same: boolean }[] {
+function channelRows(lines: readonly TariffLineRow[]): readonly { readonly key: string; readonly line: TariffLineRow; readonly pair: Readonly<Record<Channel, TariffLineRow>> | null; readonly same: boolean }[] {
   const by = new Map<string, readonly TariffLineRow[]>();
   for (const l of lines) if (l.channel) by.set(channelKey(l), [...(by.get(channelKey(l)) ?? []), l]);
-  const out: { key: string; line: TariffLineRow; pair: Record<Channel, TariffLineRow> | null; same: boolean }[] = [];
+  const out: { readonly key: string; readonly line: TariffLineRow; readonly pair: Readonly<Record<Channel, TariffLineRow>> | null; readonly same: boolean }[] = [];
   const done = new Set<string>();
   for (const l of lines) {
     const group = l.channel ? defined(by.get(channelKey(l)), "by has an entry for channelKey(l)") : null;
@@ -253,7 +253,7 @@ export const pricedByChannel = (lines: readonly TariffLineRow[]): boolean => cha
  * Where each line stands is its own short column ("עמוד 30 ↗"). On a phone the strips stay, each line is one row, and the link ends the price's line.
  */
 function FeeTable({ lines, channel, kind, average }: { readonly lines: readonly TariffLineRow[]; /** Where the order is given: a fee the price list prices by channel shows that channel's line. */ readonly channel: Channel; readonly kind: InstitutionKind; /** The line's average charged, with the house's name and the period (F-122). */ readonly average: (l: TariffLineRow) => ReactNode }): ReactElement {
-  const columns: ProductColumn[] = [
+  const columns: readonly ProductColumn[] = [
     { id: "covers", head: copy.card.cols.covers },
     { id: "price", head: copy.card.cols.price, width: 8.5 },
     { id: "min", head: copy.card.bounds.min, width: 9.5 },
@@ -412,7 +412,7 @@ function FigureScope({ children }: { readonly children: ReactNode }): ReactEleme
 /** The minimum to open an account and who supervises the house, as two cards side by side; then what protects the money, as a list. */
 function Facts({ tariff }: { readonly tariff: TariffHead }): ReactElement {
   const regulator = tariff.regulator === "foreign" ? (tariff.foreignRegulator ?? "") : copy.regulators[tariff.regulator];
-  const items: KeyValueItem[] = [
+  const items: readonly KeyValueItem[] = [
     {
       id: "minimum",
       label: copy.card.minimum,

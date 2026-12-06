@@ -77,7 +77,7 @@ export interface KeyFact {
 }
 
 /** Where the box is a computer's width (56 rem, a page at 1024 px), every fact of the list side by side, up to four. */
-const FACTS_WIDE: Record<number, string> = { 1: "", 2: "@4xl:grid-cols-2", 3: "@4xl:grid-cols-3", 4: "@4xl:grid-cols-4" };
+const FACTS_WIDE: Readonly<Record<number, string>> = { 1: "", 2: "@4xl:grid-cols-2", 3: "@4xl:grid-cols-3", 4: "@4xl:grid-cols-4" };
 
 /**
  * The few facts that matter most about a guide's subject (D122), each its bold first sentence and the plain ones after it, between

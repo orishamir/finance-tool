@@ -40,9 +40,9 @@ export const STAIRS_MARGIN = { left: 0.095, right: 0.175, rightBare: 0.02 };
 /** The columns of a chart of these stairs: each on screen, then the result. */
 export const stairsSlots = (stairs: number): number => Math.min(STAIRS_SLOTS, stairs) + 1;
 
-const FILL: Record<StairHue | "loss", string> = { start: "fill-chart-stairs-start", account: "fill-chart-stairs-account", kind: "fill-chart-stairs-kind", fund: "fill-chart-stairs-fund", loss: "fill-loss" };
-const STROKE: Record<StairHue | "loss", string> = { start: "stroke-chart-stairs-start", account: "stroke-chart-stairs-account", kind: "stroke-chart-stairs-kind", fund: "stroke-chart-stairs-fund", loss: "stroke-loss" };
-export const STAIR_SWATCH: Record<StairHue | "loss", string> = { start: "bg-chart-stairs-start", account: "bg-chart-stairs-account", kind: "bg-chart-stairs-kind", fund: "bg-chart-stairs-fund", loss: "bg-loss" };
+const FILL: Readonly<Record<StairHue | "loss", string>> = { start: "fill-chart-stairs-start", account: "fill-chart-stairs-account", kind: "fill-chart-stairs-kind", fund: "fill-chart-stairs-fund", loss: "fill-loss" };
+const STROKE: Readonly<Record<StairHue | "loss", string>> = { start: "stroke-chart-stairs-start", account: "stroke-chart-stairs-account", kind: "stroke-chart-stairs-kind", fund: "stroke-chart-stairs-fund", loss: "stroke-loss" };
+export const STAIR_SWATCH: Readonly<Record<StairHue | "loss", string>> = { start: "bg-chart-stairs-start", account: "bg-chart-stairs-account", kind: "bg-chart-stairs-kind", fund: "bg-chart-stairs-fund", loss: "bg-loss" };
 
 /**
  * Isolates every number that stands among Hebrew words, so it keeps its sign and order there ("+2,345 ₪"). A number inside a Latin
@@ -116,8 +116,8 @@ export function StairsChart({
   // narrower than their figures, and "+4,875 ₪" ran into "−2,148 ₪")
   const topPx = compact ? CHART_TEXT_PX : 15;
   const place = () => {
-    const marks: { x: number; base: number; y1: number }[] = [];
-    let prev: { x1: number; x2: number; y1: number; y2: number } | null = null;
+    const marks: { readonly x: number; readonly base: number; readonly y1: number }[] = [];
+    let prev: { readonly x1: number; readonly x2: number; readonly y1: number; readonly y2: number } | null = null;
     for (const [i, c] of columns.entries()) {
       const top = i === 0 ? y(c.level) : y(Math.max(c.level, c.from));
       const w = Math.max(chartTextWidth(c.top, topPx), c.current ? chartTextWidth(now, CHART_TEXT_PX) : 0);

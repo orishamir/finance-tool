@@ -75,7 +75,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   // map's card stands in its place before its map comes
   if (!pick || !pc || !verdict || changes === "waiting") return null;
 
-  const tabs: (TabCard & { key: Key; panel: () => ReactNode })[] = [];
+  const tabs: (TabCard & { readonly key: Key; readonly panel: () => ReactNode })[] = [];
   const map = mapTab(mapRun, view, pick);
   if (map) tabs.push(map);
   if (changes) {

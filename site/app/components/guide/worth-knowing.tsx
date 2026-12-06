@@ -47,7 +47,7 @@ export const isCapName = (name: string): boolean => /(^|_)cap(_|$)/.test(name) &
 /** A figure name that is the amount written in the law before indexation (`base_ceiling`, KGL-02): never the amount in force, so a row does not show it. */
 export const isBaseName = (name: string): boolean => name.startsWith("base_");
 
-export function worthRows(ids: readonly string[] | undefined, rules: Record<string, RuleRecord>, today: string): readonly WorthRow[] {
+export function worthRows(ids: readonly string[] | undefined, rules: Readonly<Record<string, RuleRecord>>, today: string): readonly WorthRow[] {
   const rows: WorthRow[] = [];
   for (const id of ids ?? []) {
     const r = rules[id];
@@ -82,7 +82,7 @@ export function WorthKnowing({ rows, facts = [], abroad }: { readonly rows: read
                 <span className="text-2xl font-semibold whitespace-nowrap">
                   {r.upTo === true && <span className="text-base font-normal text-muted-foreground">{copy.upTo} </span>}
                   <Num value={r.figure} />
-                  {wordUnits.has(r.figure.unit) && (provCopy.unit as Record<string, string>)[r.figure.unit] && <span className="text-base font-normal text-muted-foreground"> {(provCopy.unit as Record<string, string>)[r.figure.unit]}</span>}
+                  {wordUnits.has(r.figure.unit) && (provCopy.unit as Readonly<Record<string, string>>)[r.figure.unit] && <span className="text-base font-normal text-muted-foreground"> {(provCopy.unit as Readonly<Record<string, string>>)[r.figure.unit]}</span>}
                 </span>
               )}
               {r.figure && r.name && (

@@ -57,7 +57,7 @@ export interface TimelineProps {
 }
 
 /** What only a phone's width shows in the `wide` card (the chips, the sheet, the hint under the headline); the `narrow` card shows it always. */
-const PHONE_ONLY: Record<NonNullable<TimelineProps["variant"]>, string> = { wide: "lg:hidden", narrow: "" };
+const PHONE_ONLY: Readonly<Record<NonNullable<TimelineProps["variant"]>, string>> = { wide: "lg:hidden", narrow: "" };
 
 /**
  * The timeline, inside its own error boundary: a run that throws on what was typed leaves the rest of the guide page standing. What was
@@ -130,7 +130,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
 
   const values = useMemo(() => {
     if (timeline.kind !== "ok") return null;
-    const inputs: Record<string, SiteValue> = {
+    const inputs: Readonly<Record<string, SiteValue>> = {
       [ci.amountNow]: inputValue("amount_now"),
       ...(lumpSum ? {} : { [ci.monthly]: inputValue("monthly_deposit") }),
       [ci.years]: inputValue("horizon_years"),
@@ -160,7 +160,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // what was paid in, in today's money: each deposit deflated at its own month (F-06), which gives back the deposit as entered, so that
       // figure reads no inflation: F-106's sum in each year the run took every deposit as entered, else (a ceiling took part of one, and the
       // ceiling is in shekels of its year) the run's own sum, F-06, which rests on the inflation too
-      const paid: Record<string, SiteValue> = { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: enteredValue(p.year, "years", today) };
+      const paid: Readonly<Record<string, SiteValue>> = { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: enteredValue(p.year, "years", today) };
       const asEntered = paidInAsEntered(Number(defined(paid[ci.amountNow], "ci.amountNow is inside paid").value), lumpSum ? 0 : Number(defined(paid[ci.monthly], "ci.monthly is inside paid").value), p.year);
       const whole = Math.abs(p.paidInReal - asEntered) < 0.5;
       // F-106's line, worked out with these values, where there is a monthly deposit to put in it
@@ -169,9 +169,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // the fees by type over the years are a series of the run (F-67): a balance fee is a share of a balance the whole plan grows
       // each year is its own run of that many years (`runTimeline`), so its figures list that year, not the horizon
       const yearIn = p.year === horizonYears ? inputValue("horizon_years") : enteredValue(p.year, "years", today);
-      const yearInputs: Record<string, SiteValue> = { ...inputs, [ci.years]: yearIn };
+      const yearInputs: Readonly<Record<string, SiteValue>> = { ...inputs, [ci.years]: yearIn };
       // the age and the income the year's tax rested on (the age-60 brackets, F-42; the surtax, F-43): listed only where they changed it
-      const profile: Record<string, SiteValue> = {
+      const profile: Readonly<Record<string, SiteValue>> = {
         ...(p.profileUsed.includes("age") && state.age !== null ? { [investCopy.pair.ageInput]: enteredValue(state.age, "years", today, ci.age) } : {}),
         ...(p.profileUsed.includes("income") ? { [investCopy.pair.incomeInput]: inputValue("annual_income") } : {}),
       };
@@ -181,7 +181,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       const fees = computed(p.feesReal, "nis", "F-67", { ...yearInputs, ...feeInputs }, { today, rules: rulesOfRun(p.rules, ["fees"]), flags: timeline.flags.filter((f) => f === "G-14" || f === "PF-13"), about: `${bundle.terms.tariff ? ci.about.feesTariff : ci.about.fees} ${p.year}` });
       // the real gain is the run's own, deposit by deposit (F-44: after each deposit's fee, at a falling CPI at its amount; F-09: lot by lot,
       // after the spread and the fees the units sold paid): no two figures shown subtract to it, so its sheet lists what the run reads
-      const realGainInputs: Record<string, SiteValue> = { ...yearInputs, ...feeInputs };
+      const realGainInputs: Readonly<Record<string, SiteValue>> = { ...yearInputs, ...feeInputs };
       // the real gain by the record's own exit formula (F-44 the provident fund for investing, F-46 the study fund, F-50 child savings);
       // a security's is F-09's per-lot rule, which F-40 taxes
       const realGainFormula = bundle.record.tax_at_exit.formula === "F-40" ? "F-09" : bundle.record.tax_at_exit.formula;
@@ -355,14 +355,14 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         {timeline.kind === "ok" ? (
           <>
             <div className={cx(PHONE_ONLY[variant], "-mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none")}>
-              {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as P05Input[]).map((key) => {
+              {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as readonly P05Input[]).map((key) => {
                 const own = enteredOf(key);
                 const n = own ?? p05Number(bundle.p05, key);
                 const text = key === "horizon_years" ? fmt.years(n) : key.startsWith("A-") || key === "cash_rate" ? fmt.pct(n) : nisShown(n, own !== undefined ? "entered" : undefined, own === undefined);
                 return (
                   // what the reader typed looks the same as the default
                   <button key={key} type="button" onClick={() => openSheet(key)} className="a-chip">
-                    <span className="text-muted-foreground">{(copy.chips as Record<string, string>)[key]}</span>
+                    <span className="text-muted-foreground">{(copy.chips as Readonly<Record<string, string>>)[key]}</span>
                     <bdi dir="ltr" className="font-medium">{text}</bdi>
                   </button>
                 );
@@ -417,7 +417,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           </Callout>
         ) : (
           <div className="flex flex-col gap-1">
-            <Callout tone="caution">{(timeline as { messageHe?: string }).messageHe || system.calcFailed}</Callout>
+            <Callout tone="caution">{(timeline as { readonly messageHe?: string }).messageHe || system.calcFailed}</Callout>
             <Button variant="quiet" className="self-start -ms-2 text-sm" onClick={resetAll}>
               <IconReset size={16} /> {buttons.resetEntered}
             </Button>
@@ -476,7 +476,7 @@ function termLabel(bundle: Bundle, key: string, label: string): string {
 }
 
 function labelOf(key: P05Input): string {
-  return (valuesCopy.fields as Record<string, string>)[key] ?? key;
+  return (valuesCopy.fields as Readonly<Record<string, string>>)[key] ?? key;
 }
 
 /** The product terms the run read (flows 6.5): each a provenance number, in the order of the label table; not editable. */
@@ -501,7 +501,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }): ReactElement | null
   // years and months print their own word through fmt ("12 חודשים"), so no unit word follows them; a custody rate, and a bound
   // charged per period, take their period's word (F-14: the ledger charges per period, "0.03% ברבעון")
   const unitWord = (key: string, v: SiteValue): string =>
-    v.unit === "years" || v.unit === "months" ? "" : (custodyPeriodWord(bundle, key, v) ?? (provCopy.unit as Record<string, string>)[v.unit] ?? "");
+    v.unit === "years" || v.unit === "months" ? "" : (custodyPeriodWord(bundle, key, v) ?? (provCopy.unit as Readonly<Record<string, string>>)[v.unit] ?? "");
   // folded: open, the provident fund's terms made the PC aside about 1,770 px beside a 970 px chart card,
   // and the page about 1,000 px longer; a block that replaces nothing starts folded (former ground rule 1)
   return (
@@ -572,7 +572,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }): ReactElement | null
             <div className="readout-row">
               <dt>{valuesCopy.fields.employment}</dt>
               <dd>
-                <Num value={employment} display={(valuesCopy.employment as Record<string, string>)[String(employment.value)]} />
+                <Num value={employment} display={(valuesCopy.employment as Readonly<Record<string, string>>)[String(employment.value)]} />
               </dd>
             </div>
           )}

@@ -100,7 +100,7 @@ export interface LegendItem {
 export function ChartLegend({ items, pick }: { readonly items: readonly LegendItem[]; readonly pick?: ChartPick<string> }): ReactElement {
   // a group's name ("הקרן:") goes on one line with its first item: in a narrow legend, left at a line's end apart from its items, it would
   // read as the last item of the group before it
-  const rows: { head?: LegendItem; it: LegendItem }[] = [];
+  const rows: { readonly head?: LegendItem; readonly it: LegendItem }[] = [];
   for (let i = 0; i < items.length; i++) {
     const it = defined(items[i], "i is inside items");
     const next = items[i + 1];

@@ -341,7 +341,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   // yield's figure ("33.05%", 4.9 each, the head over both with its "?" fitting over that), the money ("110.79 מיליארד ₪", 9.6, at the table's end). The
   // name keeps the least width where the longest name of the companies with the most tracks still takes two lines ("אשראי ואג״ח עם מניות (עד
   // 25% מניות)", 10.95); a longer name elsewhere may take three.
-  const compactColumns: ProductColumn[] = [
+  const compactColumns: readonly ProductColumn[] = [
     { id: "name", head: head("name", t.columns.track), sort: state("name"), least: 10.95 },
     { id: "fund", head: t.columns.fund, width: 5.35 },
     { id: "fee", head: feeHead("fee", short.fee, "savings"), width: 10.3, sort: state("fee"), ...(caps?.balance ? { band: "cap-savings", bandHead: capHead(caps.balance) } : {}) },
@@ -358,7 +358,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   const [savingsAverage, ...savingsCard] = feeMarkTerms("savings", view.id, wrappers);
   const [depositAverage, ...depositCard] = feeMarkTerms("deposit", view.id, wrappers);
   const fullFeeTerms = [defined(savingsAverage, "savingsAverage is set here"), defined(depositAverage, "depositAverage is set here"), ...savingsCard, ...depositCard];
-  const columns: ProductColumn[] = compact ? compactColumns : [
+  const columns: readonly ProductColumn[] = compact ? compactColumns : [
     { id: "name", head: head("name", by === "company" ? t.columns.track : t.columns.company, [t.columns.track, t.columns.company]), sort: state("name") },
     { id: "fund", head: t.columns.fund, width: 5.5 },
     {

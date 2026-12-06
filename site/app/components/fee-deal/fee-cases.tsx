@@ -625,7 +625,7 @@ export function FeeCases({
     const to = from + span - 1;
     const { lo, hi } = reachOf(cases, from, span);
     const edges = knobEdges(cases, from, span);
-    const own = (cases[from] as { own: string }).own;
+    const own = (cases[from] as { readonly own: string }).own;
     const onReach = (a: number, b: number, done: boolean): void => {
       if (!done) return setReach({ row: rowKey, base: from, from: a, to: b, fill: content });
       setReach(null);
@@ -688,14 +688,14 @@ export function FeeCases({
    * The values of a new case at a place whose row or column no case names: the place's for the things the layout draws (`at`, by thing),
    * the value of a thing it does not draw as the switch shows it, or any value.
    */
-  const placeWhen = (at: Record<number, When>, switchOn?: When): readonly When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
+  const placeWhen = (at: Readonly<Record<number, When>>, switchOn?: When): readonly When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
   /**
    * A grid's place no case holds, in row `row` and column `col`: its spoken name, its add, and the place a case dropped there takes. In a
    * row with a case, the add copies the row's case (`addCaseAt`); in a row no case names, it adds a case whose price is not given yet
    * (`addBlankCase`), on the switch's value where the grid has a third thing.
    */
   const emptyPlace = (row: GridRow, col: Head): { readonly spoken: string; readonly onAdd: () => void; readonly target: LiftTarget } => {
-    const g = layout as Extract<FeeLayout, { shape: "grid" }>;
+    const g = layout as Extract<FeeLayout, { readonly shape: "grid" }>;
     const from = row.cells.find((x) => x.case)?.case ?? row.cases[0];
     const spoken = `${c.emptyPlace}${headName(row, 0)}${sep}${headName(col, 1)}`;
     if (from !== undefined && from !== "") return { spoken, onAdd: () => addAndOpen(addCaseAt(fee, from, 1, col.when)), target: { k: "place", fee: fee.id, row: from, t: 1, when: col.when } };

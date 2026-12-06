@@ -100,7 +100,7 @@ export function ChangeChart({
   const minGoal = Math.min(0, ...all);
   // no price is NaN on the way: the line has a gap there, at once
   const drawn = useGlidingSeries(Object.fromEntries(lines.map((l) => [l.id, shares.map((year, i) => ({ year, v: l.ys[i] ?? Number.NaN }))])));
-  const [yMax, yMin] = useGlidingNumbers([maxGoal, minGoal]) as [number, number];
+  const [yMax, yMin] = useGlidingNumbers([maxGoal, minGoal]) as readonly [number, number];
   // round amounts on the axis: a step of 1, 2 or 5 times a power of ten
   const raw = (maxGoal - minGoal) / 4;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -136,7 +136,7 @@ export function ChangeChart({
   // the shares written under the plot, each measured (chart-text.ts): the two ends, then the plan, then the halves where they fit. The plan
   // that would meet an end goes to a second line under them (at 13 px on a phone, "התוכנית שלכם" ran into both ends)
   const tickText = (s: number) => (s === 0 ? planWord : shareWord(s));
-  const ticks: { s: number; row: number }[] = [];
+  const ticks: { readonly s: number; readonly row: number }[] = [];
   for (const s of [lo, hi, 0, lo / 2, hi / 2]) {
     if (ticks.some((t) => t.s === s)) continue;
     const half = chartTextWidth(tickText(s), CHART_TEXT_PX) / 2;

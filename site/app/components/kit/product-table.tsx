@@ -101,7 +101,7 @@ const DIM = "transition-opacity duration-(--duration-base)";
 /** The head's caption row: each run of neighbouring columns with one `band` under one cell, the others under empty cells. The first column
  *  stands alone, so its cell can stay in place while the table scrolls sideways. */
 function bandRuns(columns: readonly ProductColumn[]): readonly { readonly key: string; readonly band: string | null; readonly head: ReactNode; readonly span: number }[] {
-  const out: { key: string; band: string | null; head: ReactNode; span: number }[] = [];
+  const out: { readonly key: string; readonly band: string | null; readonly head: ReactNode; span: number }[] = [];
   columns.forEach((c, i) => {
     const band = c.band ?? null;
     const last = out.at(-1);
@@ -113,7 +113,7 @@ function bandRuns(columns: readonly ProductColumn[]): readonly { readonly key: s
 
 /** The heads' first row: a column alone, or a run of neighbouring columns under one `over` head. */
 function overRuns(columns: readonly ProductColumn[]): readonly { readonly key: string; readonly first: number; readonly span: number; readonly over: ProductColumn["over"] }[] {
-  const out: { key: string; first: number; span: number; over: ProductColumn["over"] }[] = [];
+  const out: { readonly key: string; readonly first: number; span: number; readonly over: ProductColumn["over"] }[] = [];
   columns.forEach((c, i) => {
     const last = out.at(-1);
     if (c.over && last?.over?.key === c.over.key) last.span += 1;

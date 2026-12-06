@@ -17,44 +17,44 @@ const WHEEL_STEP = 40;
 
 export interface YearZoom {
   /** On the chart's `<svg>`. */
-  svgRef: (el: SVGSVGElement | null) => void;
-  handlers: {
-    onPointerDown: (e: PointerEvent<SVGSVGElement>) => void;
-    onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
-    onPointerUp: (e: PointerEvent<SVGSVGElement>) => void;
-    onPointerLeave: () => void;
-    onPointerCancel: () => void;
-    onDoubleClick: () => void;
+  readonly svgRef: (el: SVGSVGElement | null) => void;
+  readonly handlers: {
+    readonly onPointerDown: (e: PointerEvent<SVGSVGElement>) => void;
+    readonly onPointerMove: (e: PointerEvent<SVGSVGElement>) => void;
+    readonly onPointerUp: (e: PointerEvent<SVGSVGElement>) => void;
+    readonly onPointerLeave: () => void;
+    readonly onPointerCancel: () => void;
+    readonly onDoubleClick: () => void;
   };
   /** The domain to draw with: it glides between views. */
-  domain: Domain;
+  readonly domain: Domain;
   /** The domain the glide ends on: the axis's year labels use it, so they do not flicker on the way. */
-  settled: Domain;
-  view: YearView | null;
-  canZoom: boolean;
+  readonly settled: Domain;
+  readonly view: YearView | null;
+  readonly canZoom: boolean;
   /** Whether a year is in the part of the axis drawn right now, on the way to a new view. */
-  has: (year: number) => boolean;
+  readonly has: (year: number) => boolean;
   /** Whether a year is in the view the glide ends on: what a chart's value axis fits, so the axis does not hunt on the way. */
-  seen: (year: number) => boolean;
+  readonly seen: (year: number) => boolean;
   /** The drag in progress, in px from the plot's left edge. */
-  brush: { from: number; to: number } | null;
-  reset: () => void;
+  readonly brush: { readonly from: number; readonly to: number } | null;
+  readonly reset: () => void;
 }
 
 /**
  * A year chart's pointer and zoom. `first` and `last` are the chart's whole range in years; `plotLeft` and `plotWidth` are the plot in px
  * inside the `<svg>`; `band` is a chart with a bar per year. `onHover` gets the year to read, or null for the chart's own default.
  */
-export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = false, onHover }: { first?: number; last: number; plotLeft?: number; plotWidth: number; band?: boolean; onHover: (year: number | null) => void }): YearZoom {
+export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = false, onHover }: { readonly first?: number; readonly last: number; readonly plotLeft?: number; readonly plotWidth: number; readonly band?: boolean; readonly onHover: (year: number | null) => void }): YearZoom {
   const [view, setView] = useState<YearView | null>(null);
-  const [brush, setBrush] = useState<{ from: number; to: number } | null>(null);
+  const [brush, setBrush] = useState<{ readonly from: number; readonly to: number } | null>(null);
   const settled = domainOf(view, first, last, band);
   const glide = useGlidingNumbers(settled);
   const domain: Domain = [defined(glide[0], "glide has a first item"), defined(glide[1], "1 is inside glide")];
   const canZoom = canZoomYears(first, last);
 
   const pin = useRef<number | null>(null);
-  const press = useRef<{ x: number; mouse: boolean; year: number; slid: boolean } | null>(null);
+  const press = useRef<{ readonly x: number; readonly mouse: boolean; year: number; slid: boolean } | null>(null);
   const live = useRef({ settled, view, first, last, plotLeft, plotWidth, canZoom, onHover });
   live.current = { settled, view, first, last, plotLeft, plotWidth, canZoom, onHover };
 
@@ -169,7 +169,7 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
 }
 
 /** The drag in progress, in the chart's `<svg>`. `left` is the plot's left edge in px. */
-export function ZoomBrush({ brush, top, bottom, left = 0 }: { brush: YearZoom["brush"]; top: number; bottom: number; left?: number }): ReactElement | null {
+export function ZoomBrush({ brush, top, bottom, left = 0 }: { readonly brush: YearZoom["brush"]; readonly top: number; readonly bottom: number; readonly left?: number }): ReactElement | null {
   if (!brush) return null;
   return <rect x={left + brush.from} y={top} width={brush.to - brush.from} height={bottom - top} className="fill-foreground stroke-chart-crosshair" fillOpacity="0.12" strokeWidth="1" />;
 }
@@ -178,7 +178,7 @@ export function ZoomBrush({ brush, top, bottom, left = 0 }: { brush: YearZoom["b
  * The line under a year chart, one height in every state: on a computer, what the pointer can do, or the years in view with the way back
  * to all of them. A phone has no zoom and needs no line. `yearWord` writes a year ("היום" for 0).
  */
-export function ZoomBar({ zoom, yearWord = String }: { zoom: YearZoom; yearWord?: (year: number) => string }): ReactElement {
+export function ZoomBar({ zoom, yearWord = String }: { readonly zoom: YearZoom; readonly yearWord?: (year: number) => string }): ReactElement {
   const { view } = zoom;
   return (
     <div className={cx("min-h-7 items-center gap-2 text-xs text-muted-foreground", view ? "flex" : "hidden [@media(pointer:fine)]:flex")}>
@@ -200,17 +200,17 @@ export function ZoomBar({ zoom, yearWord = String }: { zoom: YearZoom; yearWord?
 
 export interface ChartPick<T> {
   /** What the chart shows set apart: the previewed item, else the kept one. */
-  active: T | null;
+  readonly active: T | null;
   /** The item a click or a tap kept. */
-  pinned: T | null;
+  readonly pinned: T | null;
   /**
    * On the item's element. `tap: false` leaves clicks to what the item sits in. `"touch"`: a finger's tap keeps the item and a mouse's click
    * does not, and neither stops the click, so what the item sits in still gets it (a bar inside a row that picks the row: a phone has no
    * hover, and a tap there showed nothing of the part; a mouse already shows it by pointing).
    */
-  bind: (id: T, tap?: boolean | "touch") => { onPointerEnter: (e: PointerEvent) => void; onPointerLeave: (e: PointerEvent) => void; onPointerDown?: (e: PointerEvent) => void; onClick?: () => void };
+  readonly bind: (id: T, tap?: boolean | "touch") => { readonly onPointerEnter: (e: PointerEvent) => void; readonly onPointerLeave: (e: PointerEvent) => void; readonly onPointerDown?: (e: PointerEvent) => void; readonly onClick?: () => void };
   /** Lets go of the kept item (a tap outside the chart). */
-  clear: () => void;
+  readonly clear: () => void;
 }
 
 /** One series, bar or row set apart: a mouse previews it, a click or a tap keeps it, and the same click or tap lets it go. */
@@ -260,7 +260,7 @@ export const pickDim = (active: string | null | undefined, id: string): string =
  * over the point, or under the point where there is no room above it. `variant`: a box that follows the pointer lets it through; one kept at
  * a point the reader chose (`kept`) takes taps, so a figure in it opens its source.
  */
-export function ChartTip({ x, top = 0, width, near, variant = "follow", children }: { x: number; top?: number; width: number; near?: { y: number; bottom: number }; variant?: "follow" | "kept"; children: ReactNode }): ReactElement {
+export function ChartTip({ x, top = 0, width, near, variant = "follow", children }: { readonly x: number; readonly top?: number; readonly width: number; readonly near?: { readonly y: number; readonly bottom: number }; readonly variant?: "follow" | "kept"; readonly children: ReactNode }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;

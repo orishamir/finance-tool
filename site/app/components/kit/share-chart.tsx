@@ -22,9 +22,9 @@ export const SHARE_PLOT = { left: 44, right: 14 } as const;
 
 /** A sample of the curve: its total share at an amount (a percent, 0.77 for 0.77%), and on a layered chart each layer's share, bottom up. */
 export interface SharePoint {
-  at: number;
-  share: number;
-  layers?: number[];
+  readonly at: number;
+  readonly share: number;
+  readonly layers?: readonly number[];
 }
 
 /**
@@ -33,11 +33,11 @@ export interface SharePoint {
  * `of` are set apart together, and the pointer over any of them hands up the `of`.
  */
 export interface ShareLayer {
-  id: string;
-  fill: string;
-  edge?: string;
-  group: string;
-  of?: string;
+  readonly id: string;
+  readonly fill: string;
+  readonly edge?: string;
+  readonly group: string;
+  readonly of?: string;
 }
 
 /** What setting a layer apart names: its `of`, else its own id. */
@@ -45,24 +45,24 @@ const setOf = (l: ShareLayer): string => l.of ?? l.id;
 
 /** A group of layers, named on its band where the band holds the name (`groupNameAt`). */
 export interface ShareGroup {
-  id: string;
-  label: string;
+  readonly id: string;
+  readonly label: string;
 }
 
 /** A point on the curve where it changes behaviour: its words over it (`label`, a line above it `sub`), and a sentence beside it (`note`). */
 export interface ShareMark {
-  id: string;
-  at: number;
-  label: string;
-  sub?: string;
-  note?: string[];
+  readonly id: string;
+  readonly at: number;
+  readonly label: string;
+  readonly sub?: string;
+  readonly note?: readonly string[];
 }
 
 /** A stretch of amounts named above the plot (which part decides there), drawn a shade apart from its neighbours. */
 export interface ShareZone {
-  from: number;
-  to: number;
-  label: string;
+  readonly from: number;
+  readonly to: number;
+  readonly label: string;
 }
 
 const TEXT_UP = 11;
@@ -96,11 +96,11 @@ const X_LABEL_GAP = 10;
 /** The pixels a mouse must travel before a press is a drag. */
 const DRAG = 4;
 
-type Box = { left: number; right: number; top: number; bottom: number };
+type Box = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 const meet = (a: Box, b: Box, gap: number): boolean => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 
 /** A line a label must not stand on: the curve's line (its height at a place, `y`), or a vertical one (`x`, from `top` down to `bottom`): a mark's dashed drop, the reader's line. */
-export type LabelLine = { y: (x: number) => number } | { x: number; top: number; bottom: number };
+export type LabelLine = { readonly y: (x: number) => number } | { readonly x: number; readonly top: number; readonly bottom: number };
 
 /** Whether a line runs through a label's box (or within 2 px of it), the box sampled every 3 px along a curve. */
 function crosses(b: Box, l: LabelLine): boolean {
@@ -133,9 +133,9 @@ export type LabelSide = "over" | "right" | "left";
  * reader's point and its tag). `lx`, `by`: the label's middle and its last line's baseline; `side`, where it stands against its point, so
  * a label beside it lines its words up on the edge nearest the point. A label with no free place gives way (null); its point stays.
  */
-export function markLabels(points: readonly { cx: number; cy: number; half: number; up?: number; kind?: LabelKind }[], axisWords: readonly { right: number; top: number; bottom: number }[], plotR: number, lines: readonly LabelLine[] = [], plotL = 0, keepOut: readonly Box[] = []): ({ lx: number; by: number; side: LabelSide } | null)[] {
-  const axis: Box[] = axisWords.map((a) => ({ left: 0, right: a.right, top: a.top, bottom: a.bottom }));
-  const dots: Box[] = points.filter((p) => p.kind !== "note").map((p) => ({ left: p.cx - POINT_CLEAR, right: p.cx + POINT_CLEAR, top: p.cy - POINT_CLEAR, bottom: p.cy + POINT_CLEAR }));
+export function markLabels(points: readonly { readonly cx: number; readonly cy: number; readonly half: number; readonly up?: number; readonly kind?: LabelKind }[], axisWords: readonly { readonly right: number; readonly top: number; readonly bottom: number }[], plotR: number, lines: readonly LabelLine[] = [], plotL = 0, keepOut: readonly Box[] = []): ({ readonly lx: number; readonly by: number; readonly side: LabelSide } | null)[] {
+  const axis: readonly Box[] = axisWords.map((a) => ({ left: 0, right: a.right, top: a.top, bottom: a.bottom }));
+  const dots: readonly Box[] = points.filter((p) => p.kind !== "note").map((p) => ({ left: p.cx - POINT_CLEAR, right: p.cx + POINT_CLEAR, top: p.cy - POINT_CLEAR, bottom: p.cy + POINT_CLEAR }));
   const taken: Box[] = [];
   return points.map(({ cx, cy, half, up = 0, kind = "mark" }) => {
     const box = (lx: number, by: number): Box => ({ left: lx - half, right: lx + half, top: by - TEXT_UP - up, bottom: by + TEXT_DOWN });
@@ -159,7 +159,7 @@ export function markLabels(points: readonly { cx: number; cy: number; half: numb
       const centre = cx;
       const right = cx + (kind === "sub" ? SUB_RIGHT : AT_DOT) + half;
       const left = cx - AT_DOT - half;
-      const sides: [number, LabelSide][] = kind === "sub" ? [[right, "right"], [centre, "over"], [left, "left"]] : [[centre, "over"], [right, "right"], [left, "left"]];
+      const sides: readonly [number, LabelSide][] = kind === "sub" ? [[right, "right"], [centre, "over"], [left, "left"]] : [[centre, "over"], [right, "right"], [left, "left"]];
       for (const [x0, side] of sides) {
         // held inside the plot and past the axis's words, it still stands at its point: over it or touching its side
         let lx = Math.max(plotL + half, Math.min(plotR - half, x0));
@@ -172,7 +172,7 @@ export function markLabels(points: readonly { cx: number; cy: number; half: numb
     }
     // a drop's sentence: beside its drop, after it and then before it, sliding along the axis past the labels in its way
     const tucked = (b: Box): boolean => taken.some((t) => Math.min(t.right, b.right) - Math.max(t.left, b.left) > TUCK_OVER * Math.min(t.right - t.left, b.right - b.left) && t.bottom <= b.top + 1 && b.top - t.bottom < TUCK);
-    const rows = (each: (by: number) => { lx: number; by: number; side: LabelSide } | null) => {
+    const rows = (each: (by: number) => { readonly lx: number; readonly by: number; readonly side: LabelSide } | null) => {
       for (let row = 0; ; row++) {
         const by = cy - MARK_LABEL - row * MARK_ROW;
         if (cy - (by - TEXT_UP - up) > NOTE_REACH) return null;
@@ -246,11 +246,11 @@ const TIP_CLEAR = 40;
  * never where it would meet a box in `avoid` (the marks' words). `cuts`: those amounts in px, in order; `layers(px)`: each of the group's
  * layers' top and bottom in px there. Null where no stretch holds it.
  */
-export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: number) => readonly { top: number; bottom: number }[], avoid: readonly Box[] = []): { px: number; mid: number } | null {
+export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: number) => readonly { readonly top: number; readonly bottom: number }[], avoid: readonly Box[] = []): { readonly px: number; readonly mid: number } | null {
   if (cuts.length < 2) return null;
   const middle = (defined(cuts[0], "cuts has a first item") + defined(cuts.at(-1), "cuts has a last item")) / 2;
   const stretches = cuts.slice(1).map((r, k) => ({ l: defined(cuts[k], "k is inside cuts"), r }));
-  const far = (s: { l: number; r: number }) => (middle >= s.l && middle <= s.r ? 0 : Math.min(Math.abs(middle - s.l), Math.abs(middle - s.r)));
+  const far = (s: { readonly l: number; readonly r: number }) => (middle >= s.l && middle <= s.r ? 0 : Math.min(Math.abs(middle - s.l), Math.abs(middle - s.r)));
   for (const s of [...stretches].toSorted((a, b) => far(a) - far(b))) {
     const from = s.l + (s.l > defined(cuts[0], "cuts has a first item") ? NAME_CLEAR : 2) + wide / 2;
     const to = s.r - (s.r < defined(cuts.at(-1), "cuts has a last item") ? NAME_CLEAR : 2) - wide / 2;
@@ -262,7 +262,7 @@ export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: 
     const n = bands[0]?.length ?? 0;
     const span = Math.ceil(wide / 2);
     const mid = (s.l + s.r) / 2;
-    const fits: { px: number; mid: number; room: number }[] = [];
+    const fits: { readonly px: number; readonly mid: number; readonly room: number }[] = [];
     for (let i = 0; i + span < xs.length; i++) {
       const c = defined(xs[i], "i is inside xs") + wide / 2;
       if (c > to + 0.5) break;
@@ -297,9 +297,9 @@ const StackCtx = createContext(false);
  * line from the top of the chart's plot down through the lanes to the last one, a part's bar or a quiet line, in the entered colour where the reader set
  * it (`entered`, the chart's point) and the pointer's colour where the pointer reads it.
  */
-export function ShareStack({ range, at, entered = false, children, className }: { range: LogRange; at: number | null; entered?: boolean; children: ReactNode; className?: string }): ReactElement {
+export function ShareStack({ range, at, entered = false, children, className }: { readonly range: LogRange; readonly at: number | null; readonly entered?: boolean; readonly children: ReactNode; readonly className?: string }): ReactElement {
   const [ref, w] = useWidth(560);
-  const [span, setSpan] = useState<{ top: number; bottom: number } | null>(null);
+  const [span, setSpan] = useState<{ readonly top: number; readonly bottom: number } | null>(null);
   // the line's ends, read off what the stack holds: the chart's plot (`data-plot`) and the lanes' last bar (`data-lane-bar`)
   useLayoutEffect(() => {
     const el = ref.current;
@@ -368,38 +368,38 @@ export function ShareChart({
   narrowHeight = 200,
   className,
 }: {
-  range: LogRange;
-  points: SharePoint[];
-  top: number;
-  over?: string;
-  layers?: ShareLayer[];
-  groups?: ShareGroup[];
-  strong?: string | null;
-  onStrong?: (id: string | null) => void;
-  marks?: ShareMark[];
-  zones?: ShareZone[];
-  point?: { at: number; tag: string };
-  onPoint?: (at: number) => void;
-  spoken?: string;
-  onRead?: (at: number | null, boxed: boolean) => void;
-  readAt?: number | null;
-  onBoxed?: (boxed: boolean) => void;
-  tip?: (at: number) => ReactNode;
-  onRange?: (lo: number, hi: number) => void;
-  xTitle: string;
-  xShort?: string;
-  snap?: (a: number) => number;
-  height?: number;
-  narrowHeight?: number;
-  className?: string;
+  readonly range: LogRange;
+  readonly points: readonly SharePoint[];
+  readonly top: number;
+  readonly over?: string;
+  readonly layers?: readonly ShareLayer[];
+  readonly groups?: readonly ShareGroup[];
+  readonly strong?: string | null;
+  readonly onStrong?: (id: string | null) => void;
+  readonly marks?: readonly ShareMark[];
+  readonly zones?: readonly ShareZone[];
+  readonly point?: { readonly at: number; readonly tag: string };
+  readonly onPoint?: (at: number) => void;
+  readonly spoken?: string;
+  readonly onRead?: (at: number | null, boxed: boolean) => void;
+  readonly readAt?: number | null;
+  readonly onBoxed?: (boxed: boolean) => void;
+  readonly tip?: (at: number) => ReactNode;
+  readonly onRange?: (lo: number, hi: number) => void;
+  readonly xTitle: string;
+  readonly xShort?: string;
+  readonly snap?: (a: number) => number;
+  readonly height?: number;
+  readonly narrowHeight?: number;
+  readonly className?: string;
 }): ReactElement {
   const stacked = useInStack();
   const uid = useId();
   const [ref, w] = useWidth(560);
   const [own, setAt] = useState<number | null>(null);
   const at = readAt !== undefined ? readAt : own;
-  const [brush, setBrush] = useState<{ a: number; b: number } | null>(null);
-  const press = useRef<{ x: number; dragging: boolean; id: number } | null>(null);
+  const [brush, setBrush] = useState<{ readonly a: number; readonly b: number } | null>(null);
+  const press = useRef<{ readonly x: number; dragging: boolean; readonly id: number } | null>(null);
 
   const narrow = w < NARROW;
   const plotH = narrow ? narrowHeight : height;
@@ -444,7 +444,7 @@ export function ShareChart({
 
   // the amounts under the plot: each one where its words clear the one written before it and the plot's ends
   const amounts = logTicks(range, narrow);
-  const xSpan = (v: number): [number, number] => {
+  const xSpan = (v: number): readonly [number, number] => {
     const wide = chartTextWidth(amountTick(v), CHART_TEXT_PX);
     const c = x(v);
     const l = Math.max(plotL - 20, Math.min(c - wide / 2, plotR + 10 - wide));
@@ -465,7 +465,7 @@ export function ShareChart({
   const tagWide = point ? chartTextWidth(point.tag, CHART_TEXT_PX) + 20 : 0;
   const tagX = point ? Math.max(plotL, Math.min(plotR - tagWide, x(point.at) - tagWide / 2)) : 0;
   const tagY = Math.max(2, pointY - 38);
-  const pointBoxes: Box[] = point
+  const pointBoxes: readonly Box[] = point
     ? [
         ...(tagged ? [{ left: tagX, right: tagX + tagWide, top: tagY, bottom: tagY + 22 }] : []),
         { left: x(point.at) - 8, right: x(point.at) + 8, top: pointY - 8, bottom: pointY + 8 },
@@ -480,7 +480,7 @@ export function ShareChart({
   // the reader's line: the point's, or the amount the pointer reads
   const line = point ? point.at : reading;
   const lineX = line !== null ? x(line) : null;
-  const readLine: LabelLine[] = lineX !== null ? [{ x: lineX, top: plotT, bottom: base }] : [];
+  const readLine: readonly LabelLine[] = lineX !== null ? [{ x: lineX, top: plotT, bottom: base }] : [];
 
   // the marks' words at their points, clear of the axis's words, the curve, each other, the reader's point and line; on a phone a chart
   // with a point writes none (its point and its reading say the amount), and no mark carries a line over its label. While the pointer
@@ -500,7 +500,7 @@ export function ShareChart({
     return [own, { m, note: true, kind: noteKind, cx: own.cx, cy: own.cy, half: nHalf, up: (m.note.length - 1) * LINE }];
   });
   const worded = (e: (typeof entries)[number]): boolean => !(point && narrow) && !(e.note && narrow) && !(reading !== null && (e.note || Math.abs(e.cx - x(reading)) < TIP_CLEAR));
-  const drops: LabelLine[] = entries.filter((e) => !e.note).map((e) => ({ x: e.cx, top: e.cy, bottom: base }));
+  const drops: readonly LabelLine[] = entries.filter((e) => !e.note).map((e) => ({ x: e.cx, top: e.cy, bottom: base }));
   const labelled = entries.filter(worded);
   const placedList = markLabels(
     labelled.map((e) => ({ cx: e.cx, cy: e.cy, half: e.half, up: e.up, kind: e.kind })),
@@ -512,7 +512,7 @@ export function ShareChart({
   );
   const placedOf = new Map(placedList.map((l, k) => [defined(labelled[k], "k is inside labelled"), l] as const));
   const placed = entries.map((e) => placedOf.get(e) ?? null);
-  const labelBoxes: Box[] = labelled.flatMap((e, k) => {
+  const labelBoxes: readonly Box[] = labelled.flatMap((e, k) => {
     const l = placedList[k];
     return l ? [{ left: l.lx - e.half, right: l.lx + e.half, top: l.by - TEXT_UP - e.up, bottom: l.by + TEXT_DOWN }] : [];
   });
@@ -675,7 +675,7 @@ export function ShareChart({
             if (!l) return null;
             const lines = e.note ? defined(e.m.note, "e.m.note is set here") : wordsOf(e.m);
             // a label beside its point lines its words up on its edge nearest the point (right to left: "end" is the left edge)
-            const [tx, anchor]: [number, "start" | "middle" | "end"] = l.side === "right" ? [l.lx - e.half + 2, "end"] : l.side === "left" ? [l.lx + e.half - 2, "start"] : [l.lx, "middle"];
+            const [tx, anchor]: readonly [number, "start" | "middle" | "end"] = l.side === "right" ? [l.lx - e.half + 2, "end"] : l.side === "left" ? [l.lx + e.half - 2, "start"] : [l.lx, "middle"];
             return lines.map((s, j) => (
               <text
                 key={`${e.m.id}:${e.note ? "note" : "label"}:${j}`}

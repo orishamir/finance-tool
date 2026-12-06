@@ -71,31 +71,31 @@ const w = root.dealAccount;
  * What the popup opens on: a saved deal (at one of its fees, where its row's "להשלים" or the abroad line's "להוסיף לעסקה" opened it), a
  * new deal from a house's list or from the start list (`house` null), or a house's terms, read-only (`terms`, its id).
  */
-export type DealTarget = { dealId: string; fee?: string } | { house: string | null } | { terms: string };
+export type DealTarget = { readonly dealId: string; readonly fee?: string } | { readonly house: string | null } | { readonly terms: string };
 
 /** A deal just deleted from the popup: its name, and its row's place in the account list (null: after the ranked rows). */
 export interface DeletedDeal {
-  name: string;
-  at: number | null;
+  readonly name: string;
+  readonly at: number | null;
 }
 
 interface DealAccountsApi {
-  open: (t: DealTarget) => void;
+  readonly open: (t: DealTarget) => void;
   /** The saved deals of the page, by their account id on the page. */
-  dealOf: (providerId: string) => FeeDeal | undefined;
+  readonly dealOf: (providerId: string) => FeeDeal | undefined;
   /** The deal just deleted from the popup, said at its row's place in the list; null after any other step. */
-  deleted: DeletedDeal | null;
+  readonly deleted: DeletedDeal | null;
   /** The id of the line that says it (`DeletedLine`), which takes the focus as the popup closes: the pencil that opened the popup went with the row. */
-  deletedLineId: string;
+  readonly deletedLineId: string;
   /**
    * The deal's fee that lacks a case for a fund bought abroad on this page (E), where that case is what keeps the deal account `providerId`
    * from a price there, as the page priced it; null otherwise (a fund the house it was filled from does not sell keeps the house's words).
    */
-  abroadLacks: (providerId: string) => Missing | null;
+  readonly abroadLacks: (providerId: string) => Missing | null;
   /** A deal fee as the ticket writes it under its line, read for the plan on fund `fundId` (A, F): its price as the deal has it, and its pick. */
-  feeWords: (providerId: string, fundId: string, feeId: string) => ReactNode;
+  readonly feeWords: (providerId: string, fundId: string, feeId: string) => ReactNode;
   /** The typed accounts the move left in the saved state, with why (lib/deal-account/move-run.ts): the account list says each. */
-  left: readonly MoveLeft[];
+  readonly left: readonly MoveLeft[];
 }
 const DealAccountsCtx = createContext<DealAccountsApi | null>(null);
 export const useDealAccounts = () => useContext(DealAccountsCtx);
@@ -105,35 +105,35 @@ export const useDealAccounts = () => useContext(DealAccountsCtx);
  * account list ranks by the pair's kind of fund (hedged or not, `listFunds`).
  */
 export interface DealWorld {
-  bundle: IndicesBundle;
-  index: IndexRef;
-  plan: WorkbenchInputs;
-  view: InvestView;
-  pick: Pick | null;
-  kinds: boolean;
+  readonly bundle: IndicesBundle;
+  readonly index: IndexRef;
+  readonly plan: WorkbenchInputs;
+  readonly view: InvestView;
+  readonly pick: Pick | null;
+  readonly kinds: boolean;
 }
 
 export function DealAccountsHost({ data, onWant, failed, saved, writable, today, world, opening, onOpened, onOpenChange, onDeleted, left, children }: {
   /** The fee page's data, which the editor reads; null until loaded (`onWant` asks for it, and asks again after a failure). */
-  data: FeesData | null;
-  onWant: () => void;
+  readonly data: FeesData | null;
+  readonly onWant: () => void;
   /** The fee page's data did not load: the popup says so, with its retry. */
-  failed: boolean;
+  readonly failed: boolean;
   /** The device's saved deals, all of them. */
-  saved: readonly FeeDeal[];
-  writable: boolean;
-  today: string;
-  world: DealWorld | null;
+  readonly saved: readonly FeeDeal[];
+  readonly writable: boolean;
+  readonly today: string;
+  readonly world: DealWorld | null;
   /** A house a page sent through the address: the popup opens on a new deal from its list, once. */
-  opening: string | null;
-  onOpened: () => void;
+  readonly opening: string | null;
+  readonly onOpened: () => void;
   /** The popup opened or closed: the page holds its deals as they were while it is open. */
-  onOpenChange: (open: boolean) => void;
+  readonly onOpenChange: (open: boolean) => void;
   /** A deal was deleted from the popup: its account id on the page, which the page's address may still name. */
-  onDeleted: (providerId: string) => void;
-  left: readonly MoveLeft[];
+  readonly onDeleted: (providerId: string) => void;
+  readonly left: readonly MoveLeft[];
   /** The page the popup's openers stand on. */
-  children?: ReactNode;
+  readonly children?: ReactNode;
 }): ReactElement {
   const [target, setTarget] = useState<DealTarget | null>(null);
   // the saved deal the popup opened on, held while it is open: one deleted in another tab stays on screen, and the popup says so
@@ -266,7 +266,7 @@ const orFresh = (d: FeeDeal | null): FeeDeal => d ?? newDeal(ACCOUNT_KIND);
  * The new deal's start: every house's latest price list, with what it leaves out of the deal (the template picker's list, `TemplateList`),
  * and an empty deal. Not a kit piece: the picker's list and the kit's `Button` arranged for this one choice.
  */
-function DealStart({ data, today, headId, onStart }: { data: FeesData; today: string; headId: string; onStart: (id: string | null) => void }): ReactElement {
+function DealStart({ data, today, headId, onStart }: { readonly data: FeesData; readonly today: string; readonly headId: string; readonly onStart: (id: string | null) => void }): ReactElement {
   const options = useMemo(() => templateOptions(ACCOUNT_KIND, data, today).filter((o) => o.source === "house"), [data, today]);
   const left = useMemo(() => new Map(options.map((o) => [o.id, templateOf(newDeal(ACCOUNT_KIND), o.id, data, today)?.left ?? []])), [options, data, today]);
   return (
@@ -295,7 +295,7 @@ const START_WORDS: TemplateListWords = { search: w.start.search, clear: w.start.
  * house whose terms it shows (`terms`), else the deal's own row, that of the deal on screen. `onAddCase` adds a case a fund bought abroad
  * needs to a fee (E); with none, the line under the fee says what is missing alone.
  */
-function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; deal: FeeDeal; world: DealWorld; terms?: string; onAddCase?: (fee: Fee, gap: AbroadGap) => void }) {
+function usePlanOn({ data, deal, world, terms, onAddCase }: { readonly data: FeesData; readonly deal: FeeDeal; readonly world: DealWorld; readonly terms?: string; readonly onAddCase?: (fee: Fee, gap: AbroadGap) => void }) {
   // the deal as it is counted, without the fees switched off in their corners: what every figure of the popup prices
   const off = feesOff.use();
   const counted = useMemo(() => countedDeal(deal, off), [deal, off]);
@@ -399,7 +399,7 @@ export function termsLeftOut(snap: FeesSnapshot | undefined, at: ShownPrice): Le
  * house. On a phone, one column: the tiles on one line, the fold, the fees, the button. Not a kit piece: the page's own popup, built of kit
  * pieces and the house's terms.
  */
-export function TermsPopup({ data, today, first, world, house, headId, onOwn }: { data: FeesData; today: string; first: FeeDeal; world: DealWorld; house: string; headId: string; onOwn: () => void }): ReactElement {
+export function TermsPopup({ data, today, first, world, house, headId, onOwn }: { readonly data: FeesData; readonly today: string; readonly first: FeeDeal; readonly world: DealWorld; readonly house: string; readonly headId: string; readonly onOwn: () => void }): ReactElement {
   const { head, average, tiles, fund, leftNum, placeNum, planLine } = usePlanOn({ data, deal: first, world, terms: house });
   const wide = useMedia(MQ.md);
   const p = world.plan;
@@ -452,7 +452,7 @@ export function TermsPopup({ data, today, first, world, house, headId, onOwn }: 
  * Beside a house's name in the account list, where it has a price list: the file icon that opens its terms (`TermsPopup`). Not a kit piece:
  * the kit's `Button`, wired to this page's popup.
  */
-export function TermsMark({ id, house }: { id: string; house: string }): ReactElement | null {
+export function TermsMark({ id, house }: { readonly id: string; readonly house: string }): ReactElement | null {
   const api = useDealAccounts();
   if (!api) return null;
   return (
@@ -466,7 +466,7 @@ export function TermsMark({ id, house }: { id: string; house: string }): ReactEl
  * The popup on one deal: its head, the tiles and the plan line (sticky as the fees scroll; on a phone the head, the strip and the pick bar
  * stay together), the pick bar, and the editor. Not a kit piece: the page's own popup, built of kit pieces and /deal's editor.
  */
-export function DealPopup({ data, today, saved, writable, first, openFee, world, headId, onDeleted }: { data: FeesData; today: string; saved: readonly FeeDeal[]; writable: boolean; first: FeeDeal; /** The fee it opens on, where its opener names one. */ openFee?: string | undefined; world: DealWorld; headId: string; onDeleted: (name: string, at: number | null) => void }): ReactElement {
+export function DealPopup({ data, today, saved, writable, first, openFee, world, headId, onDeleted }: { readonly data: FeesData; readonly today: string; readonly saved: readonly FeeDeal[]; readonly writable: boolean; readonly first: FeeDeal; /** The fee it opens on, where its opener names one. */ readonly openFee?: string | undefined; readonly world: DealWorld; readonly headId: string; readonly onDeleted: (name: string, at: number | null) => void }): ReactElement {
   // what each fee's head says is read with the deal as it is now, which the editor holds: the editor draws it after this render
   const headRef = useRef<(fee: Fee) => FeeSlot | undefined>(() => undefined);
   // /deal reopens the deal last on screen there: only the popup's own links to it name this one (`rememberOpen`)
@@ -634,7 +634,7 @@ const costText = (n: number): string => (Math.abs(n) < 10 ? fmt.nis(n) : fmt.nis
  * line of that kind (lib/house-averages.ts). A trade in Tel Aviv on shares, bonds or a fund traded like them, on makam, or abroad; custody in
  * Israel or abroad. A fund bought from its manager has no trade column of its own on the sheet, and none is shown.
  */
-function planColumn(kind: string, run: { instrumentClass: DealRun["instrumentClass"] }): AverageColumn | null {
+function planColumn(kind: string, run: { readonly instrumentClass: DealRun["instrumentClass"] }): AverageColumn | null {
   const c = run.instrumentClass;
   if (kind === "trade") {
     if (c === "foreign_securities") return { fee: "trade", securities: "foreign" };
@@ -646,13 +646,13 @@ function planColumn(kind: string, run: { instrumentClass: DealRun["instrumentCla
 }
 
 /** The page's funds bought abroad (E). */
-const abroadOf = (view: InvestView): FundWay[] => allFunds(view).filter((f) => f.option === "abroad");
+const abroadOf = (view: InvestView): readonly FundWay[] => allFunds(view).filter((f) => f.option === "abroad");
 
 /** A fee of the deal lacking a case for funds bought abroad (E): what is missing, the thing its case is added on, the values, and their words. */
 interface AbroadGap {
-  missing: Missing;
-  by: "what" | "currency";
-  values: string[];
+  readonly missing: Missing;
+  readonly by: "what" | "currency";
+  readonly values: string[];
   words: string;
 }
 
@@ -663,7 +663,7 @@ interface AbroadGap {
  * as (a trade's) or the currency it is bought in (a conversion's), from the fund's run on the exchange of the reading whose reason the row
  * gives (`listing`), for a fund whose exchange is not known.
  */
-function abroadGaps(funds: readonly FundWay[], at: (f: FundWay) => FundWay["byHouse"][string] | DealOnPlan | undefined, runOf: (f: FundWay, at: { listing?: DealRun["listing"]; currency?: string } | undefined) => DealRun | null): AbroadGap[] {
+function abroadGaps(funds: readonly FundWay[], at: (f: FundWay) => FundWay["byHouse"][string] | DealOnPlan | undefined, runOf: (f: FundWay, at: { readonly listing?: DealRun["listing"]; readonly currency?: string } | undefined) => DealRun | null): readonly AbroadGap[] {
   const out: AbroadGap[] = [];
   for (const f of funds) {
     const got = at(f);
@@ -699,7 +699,7 @@ function addAbroadCase(ed: DealEditor, fee: Fee, gap: AbroadGap): void {
  * Under a fee's cases, where the deal has no case for a fund bought abroad: what is missing and its add (E); read-only (the kit's
  * `ReadOnly`, a house's terms), what is missing alone. Not a kit piece: one sentence and the kit's inline button, said only here.
  */
-function AbroadCaseLine({ words, onAdd }: { words: string; onAdd?: () => void }): ReactElement {
+function AbroadCaseLine({ words, onAdd }: { words: string; readonly onAdd?: () => void }): ReactElement {
   const still = useReadOnly();
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -719,7 +719,7 @@ function AbroadCaseLine({ words, onAdd }: { words: string; onAdd?: () => void })
  * J) the name and the bin share the top bar and the link stands under them. Not a kit piece: the kit's `TextField` and `RemoveButton`
  * arranged for this popup alone.
  */
-function DealHead({ deal, headId, isSaved, writable, onName, onDelete }: { deal: FeeDeal; headId: string; isSaved: boolean; writable: boolean; onName: (name: string) => void; onDelete: () => void }): ReactElement {
+function DealHead({ deal, headId, isSaved, writable, onName, onDelete }: { readonly deal: FeeDeal; readonly headId: string; readonly isSaved: boolean; readonly writable: boolean; readonly onName: (name: string) => void; readonly onDelete: () => void }): ReactElement {
   const wide = useMedia(MQ.md);
   const nameField = (
     <span className="flex min-w-0 flex-[1_1_22rem] items-center">
@@ -762,7 +762,7 @@ function DealHead({ deal, headId, isSaved, writable, onName, onDelete }: { deal:
  * waits for where it waits for one (`missing`, D1). With the name's entered ink it says the row is the person's own. `complete`: on a row
  * the plan cannot price, the button's words say it completes the deal. Not a kit piece: the kit's `Button`, wired to this page's popup.
  */
-export function DealEditMark({ id, complete = false, missing = null }: { id: string; complete?: boolean; missing?: Missing | null }): ReactElement | null {
+export function DealEditMark({ id, complete = false, missing = null }: { readonly id: string; readonly complete?: boolean; readonly missing?: Missing | null }): ReactElement | null {
   const api = useDealAccounts();
   const deal = api?.dealOf(id);
   if (!api || !deal) return null;
@@ -777,7 +777,7 @@ export function DealEditMark({ id, complete = false, missing = null }: { id: str
  * Under the row of a deal the plan cannot price yet (D1): the fee it waits for, said without a tap, and the way to complete it. Not a kit
  * piece: the kit's `Button`, wired to this page's popup.
  */
-export function DealMissing({ id, missing }: { id: string; missing: Missing }): ReactElement | null {
+export function DealMissing({ id, missing }: { readonly id: string; readonly missing: Missing }): ReactElement | null {
   const api = useDealAccounts();
   const deal = api?.dealOf(id);
   if (!api || !deal) return null;
@@ -838,7 +838,7 @@ function PartSaid({ words: p }: { words: PartWords }): ReactElement {
  * it starts ("0% עד 11.2027, אחר כך 0.03% לרבעון"), and the pick of what only the person knows that chose its case ("· לפי: עם משכורת בבנק").
  * Not a kit piece: words built from the deal's reading, which the ticket's kit line (`ReceiptLine`) holds.
  */
-function DealFeeWords({ read, feeId }: { read: DealRead; feeId: string }): ReactElement | null {
+function DealFeeWords({ read, feeId }: { readonly read: DealRead; readonly feeId: string }): ReactElement | null {
   const fee = read.fees.find((f) => feeOf(f) === feeId);
   if (!fee) return null;
   const stages = fee.stages.map((stage) => slimParts(fee, { stages: [{ price: stage.price }] }, read).filter((x) => x.id !== "until" && x.words));
@@ -875,7 +875,7 @@ const monthDots = (until: string): string => {
 };
 
 /** Where a deal just deleted from the popup stood in the account list (G): its name, in /deal's words, on the kit's card. Not a kit piece: one line said only here. */
-export function DeletedLine({ name }: { name: string }): ReactElement {
+export function DeletedLine({ name }: { readonly name: string }): ReactElement {
   const api = useDealAccounts();
   const ref = useRef<HTMLDivElement>(null);
   // it takes the focus as the popup closes (`focusAfter`), never by Tab; drawn again at another row's place (the address let go of the

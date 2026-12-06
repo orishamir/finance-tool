@@ -22,7 +22,7 @@ import { defined } from "@finance-tool/schema";
  * top and its unit. What adding does to the cases is said under it. It stands in place, in the fee's block where the thing's band will
  * stand: the focus goes into it as it opens, and Escape closes it as "ביטול" does.
  */
-export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: ByKind; /** The case it splits alone (`splitCase`); none: the whole fee. */ split?: string; onFee: (f: Fee) => void; /** The question closed: with the thing added, or not. */ onDone: (added: boolean) => void }): ReactElement {
+export function AskThing({ fee, kind, split, onFee, onDone }: { readonly fee: Fee; readonly kind: ByKind; /** The case it splits alone (`splitCase`); none: the whole fee. */ readonly split?: string; readonly onFee: (f: Fee) => void; /** The question closed: with the thing added, or not. */ readonly onDone: (added: boolean) => void }): ReactElement {
   const q = byQuestion(fee, kind);
   // the question takes the focus where it opens, in its first field or value, and is brought into view (above a phone's folded sheet)
   const root = useRef<HTMLDivElement>(null);
@@ -123,7 +123,7 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
  * to the toolbox's part it was asked from. `drop` closes it without a word, as another fee or the toolbox closing does.
  */
 export function useAskThing(chosen: string | null, phone: boolean, fold: (folded: boolean) => void) {
-  const [asking, setAsking] = useState<{ fee: string; kind: ByKind; split?: string } | null>(null);
+  const [asking, setAsking] = useState<{ readonly fee: string; readonly kind: ByKind; readonly split?: string } | null>(null);
   /** The question of thing `kind`, for the open fee, or for its case `split` alone. */
   const onAsk = (kind: ByKind, split?: string): void => {
     if (!(chosen !== null && chosen !== "")) return;
@@ -183,7 +183,7 @@ const escapeCloses = (onDone: (added: boolean) => void) => (e: KeyboardEvent) =>
  * price (`addStep`); a boundary the range has already is refused. Asked between two steps (`within`), the boundary falls between the
  * first one's bottom and the second one's top, so one of the two splits.
  */
-export function AskStep({ fee, t, within, onFee, onDone }: { fee: CasesFee; t: number; within?: { low: number; high: number | null }; onFee: (f: Fee) => void; onDone: (added: boolean) => void }): ReactElement | null {
+export function AskStep({ fee, t, within, onFee, onDone }: { readonly fee: CasesFee; readonly t: number; readonly within?: { readonly low: number; readonly high: number | null }; readonly onFee: (f: Fee) => void; readonly onDone: (added: boolean) => void }): ReactElement | null {
   const root = useAskFocus();
   const c = copy.cases;
   const b = defined(fee.by[t], "t is inside fee.by");

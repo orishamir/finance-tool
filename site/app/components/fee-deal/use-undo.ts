@@ -32,7 +32,7 @@ export function useUndo() {
   };
   const [holding, setHolding] = useState(false);
   // the line's time left: it runs while the line is not held, and stops, keeping what is left, while it is
-  const clock = useRef<{ u: AnyUndo | null; left: number }>({ u: null, left: UNDO_MS });
+  const clock = useRef<{ readonly u: AnyUndo | null; left: number }>({ u: null, left: UNDO_MS });
   useEffect(() => {
     if (!undoing || holding) return;
     if (clock.current.u !== undoing) clock.current = { u: undoing, left: UNDO_MS };
@@ -49,19 +49,19 @@ export function useUndo() {
 /** Where the undo line stands, by what its change did: each place's line, or null where it stands elsewhere or none stands. */
 export interface UndoLines {
   /** A fee taken away: in its place among the fees. */
-  fee: FeeUndoLine | null;
+  readonly fee: FeeUndoLine | null;
   /** Another kind that took fees away: under the kind. */
-  kind: KindUndoLine | null;
+  readonly kind: KindUndoLine | null;
   /** A fee filled from a price list: in the toolbox's foot, while the toolbox shows that fee. */
-  fill: FillUndoLine | null;
+  readonly fill: FillUndoLine | null;
   /** A price, a form, a case or a thing taken away: under its fee's block (a form's in its open case). */
-  case: CaseUndoLine | null;
+  readonly case: CaseUndoLine | null;
   /** A saved deal deleted: its words, under the bar. */
-  deal: string | null;
+  readonly deal: string | null;
 }
 
 /** The undo line `shown` (with its `words`) in the place its change puts it; `chosen` is the fee the toolbox shows. */
-export function undoLines(shown: AnyUndo | null, words: string | null, chosen: string | null, line: { onUndo: () => void; onHold: (held: boolean) => void; take: (u: AnyUndo) => () => boolean }): UndoLines {
+export function undoLines(shown: AnyUndo | null, words: string | null, chosen: string | null, line: { readonly onUndo: () => void; readonly onHold: (held: boolean) => void; readonly take: (u: AnyUndo) => () => boolean }): UndoLines {
   const none: UndoLines = { fee: null, kind: null, fill: null, case: null, deal: null };
   if (!shown || !(words !== null && words !== "")) return none;
   if (!("dealId" in shown)) return { ...none, deal: words };
