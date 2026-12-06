@@ -156,6 +156,7 @@ The parameters:
 - `sensitivity-bounds` (P-02): one entry per assumption ID (`A-01` ...) with `lo` and `hi` value objects.
 - `illustrative-scenario` (P-05): `inputs` (`amount_now`, `monthly_deposit`, `horizon_years`, `A-01`, `A-02`, `cash_rate`, and the optional `annual_income`, `nis`, read only by runs that need an income), `sliders` (`min` and `max` for the monthly deposit, the years, the amount today, A-01 and A-02, and `change_share` with its `start` for the indices page's change chart, F-90), and `instruments`, below. A linear slider (the years, A-01, A-02, `change_share`) has a `step`; a money slider (the amount today, the monthly deposit) has `segments` instead, each taking an equal part of the track, so its steps grow with the amount (`guidelines/design.md`, "Fields"). The schema (`sliderRange`) holds the steps and segments to a range they fit.
 - `golden-tolerance` (P-06): `abs_nis` and `rel_pct`.
+- `year-gap-warning` (P-12): `value`, in percentage points.
 - The other files: `pinned-rules` (P-09, checked by §4 item 12) and `home-guide-door` (P-10).
 
 **P-05 `instruments`**: a map from product id to the data records of the representative instrument the guide page's illustrative run takes its terms from, each key naming a record by id:

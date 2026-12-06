@@ -1,6 +1,6 @@
 # Site parameters: the founder's rationale
 
-Each site parameter (`docs/method.md` §2.3, stored in `data/parameters/`) is a judgement, not a rule. This file records the current value of each and why it was chosen, so the page can show it under "site parameter". There are eleven, P-01 to P-11, one file each.
+Each site parameter (`docs/method.md` §2.3, stored in `data/parameters/`) is a judgement, not a rule. This file records the current value of each and why it was chosen, so the page can show it under "site parameter". There are twelve, P-01 to P-12, one file each.
 
 The founder set P-01 and chose P-10 himself. He asked Claude to choose the others ("do whatever you think fits"); each of those files records who chose it in `chosen_by`. Parameters are Claude's to decide and carry no sign-off (guidelines/working-with-the-founder.md). Any value can be changed at any time.
 
@@ -178,3 +178,20 @@ P-11, `data/parameters/deposit-amounts.json`. Chosen by Claude with the drawing 
 **Values:** 250, 1,000, 10,000, 100,000, 250,000 and 500,000 NIS, offered on the deposits page as "מפקידים לפחות", one at a time. The page starts at P-05's amount now, 10,000 NIS, the site's example; the validator fails if that amount is not one of the steps.
 
 **Why:** an amount opens an offer when it is within the offer's printed range (F-108), so the steps that change the page are the minimums the banks print. On the standard tables read on 2026-11-09 the minimums fall mostly at 50 to 250, 1,000, 10,000, 100,000 and 250,000 NIS, with a few at 250,001 and 500,000; 250 opens almost every short deposit, 1,000 most of the longer ones, 10,000 is the example, and 100,000, 250,000 and 500,000 open the large tiers. Amounts between two steps open the same offers as the step below, except for the few ranges that end between them. Not an average and not a recommendation.
+
+## Years far from the index
+
+P-12, `data/parameters/year-gap-warning.json`. Set by the founder on 2026-12-06; revisable. The check it sets is in `docs/method.md` §2.3.
+
+**Value:** 4 percentage points. After a fund's justETF page is pasted on an index the person added, a year where `|fund − index| > 4` is named with both returns, and the save asks the person to confirm the fund; the warning says the gap may be another index or another currency, never that it is.
+
+**Why 4:**
+
+- **A real tracker stays well inside it.** In the calendar-year tables of four iShares umbrellas' annual reports, every equity index fund against its own benchmark (106 funds, 299 fund-years, 2022 to 2025) differed by a median of 0.24 points and at most 1.75, none above 2: iShares plc, FY to 28 February 2026, pp. 839-840 (https://www.ishares.com/uk/individual/en/literature/annual-report/ishares-plc-annual-report-en-28-feb-26.pdf); iShares III plc, FY to 30 June 2026, pp. 1763-1764 (https://www.ishares.com/uk/individual/en/literature/annual-report/ishares-iii-plc-annual-report-en-30-jun-26.pdf); iShares V plc, FY to 30 November 2025, p. 719 (https://www.ishares.com/uk/individual/en/literature/annual-report/ishares-v-plc-annual-report-en-30-nov-25.pdf); iShares VII plc, FY to 31 July 2025, p. 384 (https://www.ishares.com/uk/individual/en/literature/annual-report/ishares-vii-plc-en-annual-report-2025.pdf). The Israeli unhedged index funds in `data/funds/`, from their annual reports on Maya, stayed between −1.37 and +1.48 against their own benchmarks (for example IBI MSCI AC World, https://mayafiles.tase.co.il/rpdf/1727001-1728000/P1727830-00.pdf p. 7; Harel S&P 500, https://mayafiles.tase.co.il/rpdf/1723001-1724000/P1723932-00.pdf p. 8).
+- **Against the gross index a fund sits lower still**, by the withholding the net version takes: 0.2 to 0.8 points a year for MSCI World, ACWI, EM, the S&P 500 and the Nasdaq-100 in 2022 to 2025 (the owners' gross figures set against the net benchmarks the fund documents above print). So the worst real case read is about −2 points.
+- **A currency mix-up is far larger.** The same index's year in euros and in dollars, or in shekels and in dollars, differs by 4 to 15 points a year in 2022 to 2025, by the year-end ECB reference rates (https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A) and Bank of Israel representative rates (https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/RER_USD_ILS); since 2013 every four-year window held a year at least 8 points apart for euros against dollars and shekels against dollars. The check asks only that one of the four years is far.
+- **4 leaves about 2 points for noise** the documents don't measure: justETF converts at the ECB rate of 14:15 CET while the index's owners use their own rate and time, and justETF falls back to an exchange price where a NAV is missing (justETF, "Avoiding ETF performance pitfalls", 13 July 2021, https://www.justetf.com/uk/news/etf/avoiding-etf-performance-pitfalls.html).
+
+**What it can't tell apart:** close indices (MSCI ACWI and MSCI World, TA-35 and TA-125, an index's net and gross versions, an ESG version), and euros against shekels in a calm window. It may name a real tracker of a hard market (China A shares, Vietnam, Pakistan, frontier markets) or a broad emerging-markets fund in a crisis year; the person confirms and saves. A hedged fund is never measured on an added index, so it is never checked.
+
+**Strength:** a count over the documents collected, over recent years, not over the whole market; it is no proof that no real tracker will ever pass 4.

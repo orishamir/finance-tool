@@ -1,19 +1,22 @@
 // The person's own fund on the index page (D44): the quiet button under the lists, the panel it opens, and what a fund's row says. Typing
 // stays in the panel: nothing on the page changes until the person saves (guidelines/design.md, "little movement"). The panel asks the
 // fund's number, which opens its page and limits the answers drawn; for a fund registered abroad, its justETF page pasted, which fills the
-// answers; then the fund. On an index the person added, a line at its top names the index's years and opens the index's form over the
-// panel, and the fund is measured by its own years against them. Beside the questions, the fund's row as the fund list will
+// answers; then the fund. On an index the person added, the person is most often on the fund's justETF page already: the panel opens on
+// pasting it, which fills the number too, with a way to type the number for a fund without one; what the paste found that may be a mistake
+// is said above the fields (paste-findings.ts). A line at its top names the index's years and opens the index's form over the panel, and
+// the fund is measured by its own years against them. Beside the questions, the fund's row as the fund list will
 // draw it once saved (fund-row.tsx), and what the calculation still needs, with what the site reads of the fund that the panel doesn't
 // already say as labels under it, since the row carries none.
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
+import { IconCheck } from "../icons";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
 import { addedIndexCurrency, missingOf, waitingFunds, yearsLack, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
-import { addedIndexAs, optionOfFund, optionsOf, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
+import { addedIndexAs, optionOfFund, optionsOf, refOfExposure, rulesRate, viewWithFund, type CustomIndex, type IndexRef, allFunds } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
 import { isoToday } from "../../lib/state";
 import { readClipboard } from "../../lib/edge";
@@ -27,16 +30,19 @@ import { IndexPanel, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, AddLine, Button, Callout, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
 import { boxText, buyChoices, collectedOf, countryChoices, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
 import { justEtfUrl, readFundNumber, taseUrl } from "../../lib/fund-id";
-import { draftWithPaste, readPastedPage } from "../../lib/justetf-paste";
+import { readPastedPage } from "../../lib/justetf-paste";
+import { confirmKeyOf, NO_PASTE, pasteFindings, pasteOnto, replaceWithRefused, saveGateOf, yearGapCutoffOf, yearsFromPage, type PasteContext, type PasteFinding, type PasteState, type SaveGate } from "../../lib/paste-findings";
+import { keysReach } from "../sheet-stack";
+import { fmt } from "../../lib/format";
 import { fundOnIndexPath } from "../../lib/site-paths";
 
 const c = root.customEntries;
 
 /** What the panels read of the data: the index form's (`IndexFormData`), the funds collected, beside which F-92 (d) compares a fund's gap, and the rules a fund's labels read their rates from. */
-type PanelData = IndexFormData & Pick<IndicesBundle, "funds" | "rules" | "today">;
+type PanelData = IndexFormData & Pick<IndicesBundle, "funds" | "rules" | "today" | "p12">;
 
 /** Holds what is being edited and the one panel; the rows and buttons below it reach it through the context. */
 export function CustomEntriesHost({ index, funds, customs, data, writable, onSaveFund, onSaveIndex, onRemoveFund, world, children }: {
@@ -101,6 +107,8 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
             fund={funds.find((f) => f.id === editing.id) ?? null}
             start={editing.start}
             others={funds.filter((f) => f.indexId === index.id)}
+            saved={funds}
+            customs={customs}
             writable={writable}
             onCancel={close}
             onEditIndex={() => setIndexOpen(true)}
@@ -622,14 +630,15 @@ export const FundPreview = memo(function FundPreview({ draft, index, world, edit
 });
 
 /** The typed-fund panel: its questions, checklist and labels beside each other. One-off: the only form that types a fund, built from kit pieces. */
-function FundPanel({ headId, indexEditId, data, index, fund, start, others, writable, onSave, onCancel, onRemove, onEditIndex }: { readonly headId: string; readonly indexEditId: string; readonly data: PanelData; readonly index: IndexRef; readonly fund: SavedFund | null; readonly start: Editing["start"]; readonly others: readonly SavedFund[]; readonly writable: boolean; readonly onSave: (f: CustomFund, again: { readonly buyAt: BuyAt; readonly country: CountryAnswer } | null) => void; readonly onCancel: () => void; readonly onRemove: (id: string) => void; readonly onEditIndex: () => void }) {
+function FundPanel({ headId, indexEditId, data, index, fund, start, others, saved, customs, writable, onSave, onCancel, onRemove, onEditIndex }: { readonly headId: string; readonly indexEditId: string; readonly data: PanelData; readonly index: IndexRef; readonly fund: SavedFund | null; readonly start: Editing["start"]; readonly others: readonly SavedFund[]; /** Every fund saved, on any index, and the indices the person added: a paste's findings name a fund saved with the same ISIN, and its index. */ readonly saved: readonly SavedFund[]; readonly customs: readonly CustomIndex[]; readonly writable: boolean; readonly onSave: (f: CustomFund, again: { readonly buyAt: BuyAt; readonly country: CountryAnswer } | null) => void; readonly onCancel: () => void; readonly onRemove: (id: string) => void; readonly onEditIndex: () => void }) {
   const [today] = useState(isoToday);
   const { draft, now, set, setMany } = useDraft<FundDraft>(() => fundDraftOf(fund, { start: start ?? { buyAt: null, country: index.israeli ? "IL" : null }, israeliIndex: index.israeli, years: yearsOn(index) }));
   const [errors, setErrors] = useState<readonly EntryError[]>([]);
   // the last held save, a new one each time, so the focus goes to what holds it once its messages are drawn
   const [heldSave, setHeldSave] = useState<{ readonly missing: readonly EntryError[] } | null>(null);
   const form = useRef<HTMLDivElement>(null);
-  const world = useEditors()?.world ?? null;
+  const editors = useEditors();
+  const world = editors?.world ?? null;
   const previewDraft = useDeferredValue(draft);
   const state = panelStateOf(draft, index, today, data);
   const { labels, status, without } = state;
@@ -639,14 +648,93 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
     if (heldSave !== null && !goToFirstMissing(form.current) && heldSave.missing.includes("gap")) goToQuestion(`${ids}-gap`);
   }, [heldSave, ids]);
   const needs = withQuestionWay(withIndexWay(withRuledNotes(state.needs), onEditIndex), ids);
-  const words = statusWords(status, without, needs);
   const on = measureOn(index);
   const block = blockOf(draft, on, today);
   const ctxOf = (id: string): FundContext => ({ others, id, indexId: fund?.indexId ?? index.id, on, asksHedge: asksHedge(index), today: isoToday(), before: fund });
+  // the justETF page pasted: on an index the person added the panel opens on it; on a collected one it follows a number of a fund registered
+  // abroad, which justETF lists
+  const read = readFundNumber(draft.number);
+  const pasteFirst = index.custom !== null;
+  const pasteAsked = pasteFirst || (read.kind === "isin" && read.country !== "IL");
+  const [pasted, setPasted] = useState<PasteState>(NO_PASTE);
+  const [pasteText, setPasteText] = useState("");
+  // the browser refused to read the clipboard: the box to paste into by hand shows
+  const [refused, setRefused] = useState(false);
+  // on an index the person added, the number's field shows once a paste fills it, the fund saved has one, or the person asks for it, and
+  // stays: emptying it to type another keeps it
+  const [numberOpen, setNumberOpen] = useState(() => draft.number !== "");
+  const numberShown = !pasteFirst || numberOpen;
+  const pasteCtx: PasteContext = {
+    index: index.custom ? { name: index.custom.name, years: index.custom.years } : null,
+    indexId: fund?.indexId ?? index.id,
+    id: fund?.id ?? null,
+    funds: saved,
+    indexNames: Object.fromEntries([...data.exposures.map((e): readonly [string, string] => [e.id, refOfExposure(e).name]), ...customs.map((x): readonly [string, string] => [x.id, x.name])]),
+    cutoff: yearGapCutoffOf(data.p12),
+  };
+  const findings = pasteFindings(draft, pasted, pasteCtx);
+  // the person's word that the fund is the right one, given on the page, the index and the years as they stand: another of any asks again
+  const confirmOn = { name: index.name, years: index.custom?.years ?? null };
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const gate = saveGateOf(findings, confirmed === confirmKeyOf(draft, pasted, confirmOn));
+  // the save that waits for that word, and which of the two saves it was
+  const [asking, setAsking] = useState<{ readonly again: boolean } | null>(null);
+  const confirmId = useId();
+  const numberId = useId();
+  useEffect(() => {
+    if (asking === null) return;
+    const yes = document.getElementById(confirmId);
+    yes?.focus({ preventScroll: true });
+    yes?.scrollIntoView({ block: "center" });
+  }, [asking, confirmId]);
+  const paste = (text: string): void => {
+    setPasteText(text);
+    setAsking(null);
+    // an emptied box takes nothing back: what the page filled stays, and so do its findings
+    if (text.trim() === "") return;
+    const d = now.current;
+    const r = pasteOnto(d, pasted, readPastedPage(text), yearsOn(index), !index.israeli && asksCountry(d.buyAt));
+    setMany(r.draft);
+    setPasted(r.state);
+    if (r.draft.number !== "") setNumberOpen(true);
+  };
+  // the person switches to the fund of the page refused
+  const replaceWithPage = (): void => {
+    const d = now.current;
+    const r = replaceWithRefused(d, pasted, yearsOn(index), !index.israeli && asksCountry(d.buyAt));
+    setMany(r.draft);
+    setPasted(r.state);
+    setNumberOpen(true);
+  };
+  // the listener below reads the latest `paste`, which closes over the panel as it is now
+  const pasteNow = useRef(paste);
+  useEffect(() => {
+    pasteNow.current = paste;
+  });
+  // Ctrl+V anywhere in the panel pastes the page, with no permission asked; a paste into a field (the name, a fee) stays that field's
+  useEffect(() => {
+    if (!pasteAsked) return undefined;
+    const onPaste = (e: ClipboardEvent): void => {
+      // only where the panel is the top layer: not under the index's form or a rule's sheet opened over it
+      if (!keysReach(form.current)) return;
+      const into = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select") !== null);
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (into || text.trim() === "") return;
+      e.preventDefault();
+      pasteNow.current(text);
+    };
+    document.addEventListener("paste", onPaste);
+    return (): void => document.removeEventListener("paste", onPaste);
+  }, [pasteAsked]);
+  const openNumber = (): void => {
+    setNumberOpen(true);
+    requestAnimationFrame(() => document.getElementById(numberId)?.querySelector("input")?.focus());
+  };
   // what the last held save asked for, while the draft still lacks it: an answer given since says nothing more
   const stillMissing = missingOf(draft, ctxOf(fund?.id ?? ""));
   const shownErrors = errors.filter((e) => stillMissing.includes(e));
-  const save = (again: boolean) => {
+  /** A save, `again` the one that starts another fund; `confirmedNow`, the person just confirmed the fund (`gate`). */
+  const save = (again: boolean, confirmedNow: boolean) => {
     const d = now.current;
     const parsed = parseFund(d, ctxOf(fund?.id ?? newFundId()));
     switch (parsed.kind) {
@@ -655,19 +743,55 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       case "missing":
         setErrors(parsed.missing);
         setHeldSave({ missing: parsed.missing });
+        // the number's message is under its field, which shows for it
+        if (parsed.missing.includes("number-none")) setNumberOpen(true);
         return;
-      case "complete":
+      case "complete": {
         setErrors([]);
         if (isInvalid(form.current)) {
           setHeldSave({ missing: [] });
           return;
         }
-        return onSave(parsed.fund, again && d.buyAt !== null && d.country !== null ? { buyAt: d.buyAt, country: d.country } : null);
+        const g = saveGateOf(pasteFindings(d, pasted, pasteCtx), confirmedNow || confirmed === confirmKeyOf(d, pasted, confirmOn));
+        switch (g.kind) {
+          case "held":
+            return;
+          case "confirm":
+            setAsking({ again });
+            return;
+          case "go":
+            return onSave(parsed.fund, again && d.buyAt !== null && d.country !== null ? { buyAt: d.buyAt, country: d.country } : null);
+          default:
+            return assertNever(g);
+        }
+      }
       default:
         return assertNever(parsed);
     }
   };
-  const actions = (saveIn: "here" | "bar") => <Actions entry={!!fund} name={fund?.name ?? ""} writable={writable} saveIn={saveIn} held={block !== null} onSave={() => save(false)} again={{ label: c.saveAnother, onClick: () => save(true) }} onCancel={onCancel} onRemove={() => fund && onRemove(fund.id)} />;
+  const confirmSave = (): void => {
+    if (asking === null) return;
+    setConfirmed(confirmKeyOf(now.current, pasted, confirmOn));
+    setAsking(null);
+    save(asking.again, true);
+  };
+  // a fund already on the index holds the save as a block does, said in the findings with the way to it
+  const held = block !== null || gateHolds(gate);
+  const words = statusWords(gateHolds(gate) ? "blocked" : status, without, needs);
+  const actions = (saveIn: "here" | "bar") => <Actions entry={!!fund} name={fund?.name ?? ""} writable={writable} saveIn={saveIn} held={held} onSave={() => save(false, false)} again={{ label: c.saveAnother, onClick: () => save(true, false) }} onCancel={onCancel} onRemove={() => fund && onRemove(fund.id)} />;
+  const pasteStep = pasteAsked ? (
+    <PasteStep
+      n={pasteFirst ? 1 : 2}
+      pasted={pasted}
+      refused={refused}
+      text={pasteText}
+      onButton={() => void readClipboard().then((r) => (r.ok ? paste(r.value) : setRefused(true)))}
+      onText={paste}
+      findings={<PasteFindings findings={findings} onOpen={(id) => editors?.edit({ kind: "fund", id })} onReplace={replaceWithPage} asking={asking !== null && gateAsks(gate)} confirmId={confirmId} onConfirm={confirmSave} />}
+      numberWay={numberShown ? null : <NumberWay onOpen={openNumber} />}
+      first={pasteFirst}
+    />
+  ) : null;
   const side = (
     <>
       <div className="flex flex-col gap-2">
@@ -690,7 +814,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} paste={{ step: pasteStep, first: pasteFirst, yearsFromPage: yearsFromPage(draft, pasted) }} number={{ shown: numberShown, id: numberId }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -700,7 +824,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, writ
       </div>
       {/* `contents`: the bar's box is the panel's, so it sticks to the foot of what scrolls */}
       <div className="contents @4xl/fund:hidden">
-        <NeedBar status={words.short} listLabel={c.needs.title} list={<div className="flex flex-col gap-4">{side}</div>} action={<Button variant="primary" disabled={block !== null} onClick={() => save(false)}>{c.save}</Button>} />
+        <NeedBar status={words.short} listLabel={c.needs.title} list={<div className="flex flex-col gap-4">{side}</div>} action={<Button variant="primary" disabled={held} onClick={() => save(false, false)}>{c.save}</Button>} />
       </div>
     </div>
   );
@@ -724,6 +848,182 @@ function IndexLine({ index, editId, onEdit }: { readonly index: CustomIndex; rea
       </Button>
     </div>
   );
+}
+
+// ---------------------------------------------------------------- the page pasted
+
+/** Whether the paste's findings hold the save: a fund with the same ISIN is on the index (`SaveGate`). */
+function gateHolds(g: SaveGate): boolean {
+  switch (g.kind) {
+    case "held":
+      return true;
+    case "go":
+    case "confirm":
+      return false;
+    default:
+      return assertNever(g);
+  }
+}
+
+/** Whether the paste's findings wait for the person to confirm the fund before a save (`SaveGate`). */
+function gateAsks(g: SaveGate): boolean {
+  switch (g.kind) {
+    case "confirm":
+      return true;
+    case "go":
+    case "held":
+      return false;
+    default:
+      return assertNever(g);
+  }
+}
+
+/**
+ * The step that pastes the fund's justETF page: the button that reads what the person copied, how to copy it, the box to paste into where
+ * the browser refuses the clipboard, how many answers it filled, and what it found (`PasteFindings`), above the fund's fields; on an index
+ * the person added, `first`, with the way to type the fund's number under it (`numberWay`) until the number shows. One-off: only this panel
+ * reads a fund's page.
+ */
+function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings, numberWay }: { readonly n: number; readonly first: boolean; readonly pasted: PasteState; readonly refused: boolean; readonly text: string; readonly onButton: () => void; readonly onText: (text: string) => void; readonly findings: ReactNode; readonly numberWay: ReactNode }): ReactElement {
+  const read = pastedRead(pasted.last);
+  return (
+    <Step n={n} done={read !== null && read > 0} title={asked(c.steps.paste, c.pasteWhere)}>
+      <div className="flex flex-col gap-2 max-w-md">
+        <Button variant="framed" onClick={onButton} {...(first ? { "data-autofocus": "" } : {})}>
+          {c.pasteButton}
+        </Button>
+        <p className="text-sm text-muted-foreground">{c.pasteHow}</p>
+      </div>
+      {refused && <PasteField label={c.steps.paste} value={text} onChange={onText} hint={c.pasteRefused} />}
+      {read !== null && <p className={read > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{read > 0 ? c.pasteRead(read) : c.pasteNone}</p>}
+      {findings}
+      {numberWay}
+    </Step>
+  );
+}
+
+/** How many answers the last page filled; none where none was pasted, or it was refused. */
+function pastedRead(p: PasteState["last"]): number | null {
+  if (p === null) return null;
+  switch (p.kind) {
+    case "filled":
+      return p.read;
+    case "refused":
+      return null;
+    default:
+      return assertNever(p);
+  }
+}
+
+/** Under the paste step on an index the person added: a fund with no page on justETF is typed by its number, whose field this opens. */
+function NumberWay({ onOpen }: { readonly onOpen: () => void }): ReactElement {
+  return (
+    <p className="text-sm text-muted-foreground">
+      {c.numberWay.lead}{" "}
+      <Button variant="inline" onClick={onOpen}>
+        {c.numberWay.open}
+      </Button>
+    </p>
+  );
+}
+
+/**
+ * What a paste found (`PasteFinding`), in the order found, each in the page's words: a stop or a doubt in a callout of its tone, a match or
+ * a fact in a quiet line; then, while a save waits for it (`asking`), the question whose yes saves. One-off: only a paste finds these.
+ */
+function PasteFindings({ findings, onOpen, onReplace, asking, confirmId, onConfirm }: { readonly findings: readonly PasteFinding[]; /** Opens a saved fund's panel. */ readonly onOpen: (id: string) => void; /** Switches the form to the refused page's fund. */ readonly onReplace: () => void; readonly asking: boolean; readonly confirmId: string; readonly onConfirm: () => void }): ReactElement | null {
+  const w = c.findings;
+  const askId = useId();
+  if (findings.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2 min-w-0">
+      {/* the findings come in a fixed order and never move: a place among them is a stable key */}
+      {findings.map((f, i) => (
+        <div key={`${f.kind}-${i}`} className="contents">
+          {findingView(f, onOpen, onReplace)}
+        </div>
+      ))}
+      {asking && (
+        // the focus comes to the question, not its yes: an Enter held on the save never confirms what the person has not read
+        <Card id={confirmId} pad="tight" tabIndex={-1} role="group" aria-labelledby={`${askId}-q`} aria-describedby={`${askId}-t`} className="flex flex-col gap-2">
+          <p id={`${askId}-q`} className="font-medium">
+            {w.confirm.question}
+          </p>
+          <p id={`${askId}-t`} className="text-sm text-muted-foreground">
+            {w.confirm.text}
+          </p>
+          <Button variant="primary" className="self-start" aria-describedby={`${askId}-q ${askId}-t`} onClick={onConfirm}>
+            {w.confirm.yes}
+          </Button>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/** One finding as the panel draws it. */
+function findingView(f: PasteFinding, onOpen: (id: string) => void, onReplace: () => void): ReactElement {
+  const w = c.findings;
+  const replace = (
+    <Button variant="inline" onClick={onReplace}>
+      {w.replace}
+    </Button>
+  );
+  switch (f.kind) {
+    case "other-fund":
+      return (
+        <Callout tone="caution" title={w.otherFund.title}>
+          <span className="wrap-anywhere">{w.otherFund.text(f.name, f.isin, f.own, f.ownName)}</span> {replace}
+        </Callout>
+      );
+    case "israeli-number":
+      return (
+        <Callout tone="caution" title={w.otherFund.title}>
+          <span className="wrap-anywhere">{w.israeliNumber(f.name, f.isin, c.countryPlain[f.country] ?? f.country, f.own)}</span> {replace}
+        </Callout>
+      );
+    case "added-here-elsewhere":
+      return <p className="text-sm text-muted-foreground">{w.addedHereElsewhere(f.fund.name)}</p>;
+    case "index-unread":
+      return <p className="text-sm text-muted-foreground">{w.indexUnread(f.own)}</p>;
+    case "added-here":
+      return (
+        <Callout tone="blocked" title={w.addedHere.title}>
+          {w.addedHere.text(f.fund.name)}{" "}
+          <Button variant="inline" onClick={() => onOpen(f.fund.id)}>
+            {w.addedHere.open}
+          </Button>
+        </Callout>
+      );
+    case "index-same":
+      return (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <IconCheck size={16} className="shrink-0 text-positive" />
+          <span className="min-w-0">{w.indexSame(f.page)}</span>
+        </p>
+      );
+    case "index-differs":
+      return (
+        <Callout tone="caution" title={w.indexDiffers.title}>
+          {w.indexDiffers.text(f.page, f.own)}
+        </Callout>
+      );
+    case "years-far":
+      return (
+        <Callout tone="caution" title={w.yearsFar.title}>
+          <span className="flex flex-col gap-1">
+            {f.years.map((y) => (
+              <span key={y.year}>{w.yearsFar.year(y.year, fmt.pctPrinted(y.fund), fmt.pctPrinted(y.index))}</span>
+            ))}
+            <span>{w.yearsFar.why}</span>
+          </span>
+        </Callout>
+      );
+    case "added-elsewhere":
+      return <p className="text-sm text-muted-foreground">{w.addedElsewhere(f.fund.name, f.index)}</p>;
+    default:
+      return assertNever(f);
+  }
 }
 
 // ---------------------------------------------------------------- the questions
@@ -795,20 +1095,23 @@ function Question({ id, text, aside, children, after }: { readonly id: string; r
   );
 }
 
-/** Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is for doubt). */
-function BlockLine({ block, kind }: { readonly block: FundBlock | null; readonly kind: FundBlock["kind"] }): ReactElement | null {
+/**
+ * Why a fund can't be added (`FundBlock`), in words, under the question it follows from: the blocked tone, a stop and not a doubt (caution is
+ * for doubt). `pasted`: the years came from a justETF page, whose currency is fixed on the page and pasted again.
+ */
+function BlockLine({ block, kind, pasted }: { readonly block: FundBlock | null; readonly kind: FundBlock["kind"]; readonly pasted: boolean }): ReactElement | null {
   if (block?.kind !== kind) return null;
-  return <Callout tone="blocked">{blockText(block)}</Callout>;
+  return <Callout tone="blocked">{blockText(block, pasted)}</Callout>;
 }
 
-/** A block's words: the launch year of a young fund, the two currencies of years typed in another one. */
-function blockText(block: FundBlock): string {
+/** A block's words: the launch year of a young fund, the two currencies of years typed in another one, and how to fix them where pasted. */
+function blockText(block: FundBlock, pasted: boolean): string {
   const w = c.blocked;
   switch (block.kind) {
     case "young":
       return w.young(block.launched);
     case "currency-differs":
-      return w["currency-differs"](c.yearsCurrency[block.fund], c.yearsCurrency[block.index]);
+      return (pasted ? c.currencyDiffersPasted : w["currency-differs"])(c.yearsCurrency[block.fund], c.yearsCurrency[block.index]);
     case "hedged":
     case "other-payout":
     case "years-beyond":
@@ -820,11 +1123,17 @@ function blockText(block: FundBlock): string {
 
 /**
  * The typed fund's questions in order, each with its "?": its number, which opens its page and limits the answers drawn (`buyChoices`,
- * `countryChoices`); for a fund registered abroad, its justETF page pasted (`readPastedPage`), which fills the answers it prints; then the
- * fund. On a collected index, how it follows the index and its gap; on an index the person added, its return in each of the index's years.
- * One-off: the questions are this form's own; each field is a kit field.
+ * `countryChoices`); for a fund registered abroad, its justETF page pasted (`PasteStep`), which fills the answers it prints; then the
+ * fund. On an index the person added the page pasted comes first, and the number is the fund's first field, shown once it is filled or
+ * asked for (`number.shown`). On a collected index, how it follows the index and its gap; on an index the person added, its return in each
+ * of the index's years. One-off: the questions are this form's own; each field is a kit field.
  */
-function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ readonly ids: string; readonly draft: FundDraft; readonly set: SetDraft; readonly setMany: (p: Partial<FundDraft>) => void; readonly index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ readonly block: FundBlock | null; readonly errors: readonly EntryError[]; readonly today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ readonly priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ readonly site: NumberSite }): ReactElement {
+function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site, paste, number }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ readonly ids: string; readonly draft: FundDraft; readonly set: SetDraft; readonly setMany: (p: Partial<FundDraft>) => void; readonly index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ readonly block: FundBlock | null; readonly errors: readonly EntryError[]; readonly today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ readonly priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ readonly site: NumberSite;
+  /** The paste's step, none where it is not offered; whether it comes first (an index the person added); whether a page filled the years (`yearsFromPage`). */
+  readonly paste: { readonly step: ReactNode; readonly first: boolean; readonly yearsFromPage: boolean };
+  /** Whether the number's field shows, and the id of its box, which the way to it focuses. */
+  readonly number: { readonly shown: boolean; readonly id: string };
+}): ReactElement {
   const w = c.fields;
   const read = readFundNumber(draft.number);
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
@@ -845,76 +1154,44 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
   const buyIds = buyChoices(read);
   const israelBuy = BUY_IN_ISRAEL.filter((a) => buyIds.includes(a));
   const abroadBuy = optionsOf(index.israeli).includes("abroad") ? BUY_ABROAD.filter((a) => buyIds.includes(a)) : [];
-  // a fund that can be bought only abroad has no index in shekels to answer
-  // justETF lists funds registered abroad: a fund with an ISIN of another country than Israel
-  const pasteAsked = read.kind === "isin" && read.country !== "IL";
-  const [pasted, setPasted] = useState("");
-  const [readCount, setReadCount] = useState<number | null>(null);
-  // the browser refused to read the clipboard: the box to paste into by hand shows
-  const [refused, setRefused] = useState(false);
-  const paste = (text: string) => {
-    setPasted(text);
-    if (text.trim() === "") return setReadCount(null);
-    const r = draftWithPaste(draft, readPastedPage(text), yearsOn(index));
-    setMany(r.draft);
-    setReadCount(r.read);
-  };
-  // the listener below reads the latest `paste`, which closes over the draft as it is now
-  const pasteNow = useRef(paste);
-  useEffect(() => {
-    pasteNow.current = paste;
-  });
-  // Ctrl+V anywhere in the panel pastes the page, with no permission asked; a paste into a field (the name, a fee) stays that field's
-  useEffect(() => {
-    if (!pasteAsked) return undefined;
-    const onPaste = (e: ClipboardEvent): void => {
-      const into = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select") !== null);
-      const text = e.clipboardData?.getData("text/plain") ?? "";
-      if (into || text.trim() === "") return;
-      e.preventDefault();
-      pasteNow.current(text);
-    };
-    document.addEventListener("paste", onPaste);
-    return (): void => document.removeEventListener("paste", onPaste);
-  }, [pasteAsked]);
   const on = measureOn(index);
   const fee = feeWhere(draft.country);
   const numberDone = read.kind === "isin" || read.kind === "tase";
   const fundDone = draft.name.trim() !== "" && feesTyped(draft) && draft.payout !== null && draft.buyAt !== null && draft.country !== null && (!asksHedge(index) || draft.hedged !== null);
+  // the number's box, its message, what it says of the fund and the pages it opens; on a collected index the first step, typed first
+  const numberField = (labelHidden: boolean) => (
+    <div id={number.id} className="flex flex-col gap-3 max-w-md">
+      <TextField
+        label={labelHidden ? w.number : asked(w.number, c.numberWhere, ["ETF-133", "ETF-134"])}
+        labelHidden={labelHidden}
+        value={boxText(draft.number, prefix)}
+        onChange={(v) => setMany(draftWithNumber(draft, numberFromBox(v, prefix), !onlyIsrael))}
+        maxLength={20}
+        dir="ltr"
+        prefix={prefix}
+        autoFocus={!paste.first}
+        error={errors.includes("number-none") && !numberDone ? c.errors["number-none"] : null}
+        hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} site={site} />}
+      />
+      {read.kind === "isin" && <OutLinkButton href={justEtfUrl(read.isin)}>{c.openJustEtf}</OutLinkButton>}
+      {read.kind === "tase" && <OutLinkButton href={taseUrl(read.number, draft.country)}>{c.openTase}</OutLinkButton>}
+    </div>
+  );
   return (
     <div className="flex flex-col gap-4">
-      <Step n={1} done={numberDone} title={asked(c.steps.number, c.numberWhere, ["ETF-133", "ETF-134"])}>
-        <div className="flex flex-col gap-3 max-w-md">
-          <TextField
-            label={w.number}
-            labelHidden
-            value={boxText(draft.number, prefix)}
-            onChange={(v) => setMany(draftWithNumber(draft, numberFromBox(v, prefix), !onlyIsrael))}
-            maxLength={20}
-            dir="ltr"
-            prefix={prefix}
-            autoFocus
-            error={errors.includes("number-none") && !numberDone ? c.errors["number-none"] : null}
-            hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} site={site} />}
-          />
-          {read.kind === "isin" && <OutLinkButton href={justEtfUrl(read.isin)}>{c.openJustEtf}</OutLinkButton>}
-          {read.kind === "tase" && <OutLinkButton href={taseUrl(read.number, draft.country)}>{c.openTase}</OutLinkButton>}
-        </div>
-      </Step>
-      {pasteAsked && (
-        <Step n={2} done={readCount !== null && readCount > 0} title={asked(c.steps.paste, c.pasteWhere)}>
-          <div className="flex flex-col gap-2 max-w-md">
-            <Button variant="framed" onClick={() => void readClipboard().then((r) => (r.ok ? paste(r.value) : setRefused(true)))}>
-              {c.pasteButton}
-            </Button>
-            <p className="text-sm text-muted-foreground">{c.pasteHow}</p>
-          </div>
-          {refused && <PasteField label={c.steps.paste} value={pasted} onChange={paste} hint={c.pasteRefused} />}
-          {readCount !== null && <p className={readCount > 0 ? "text-sm text-primary" : "text-sm text-caution-foreground"}>{readCount > 0 ? c.pasteRead(readCount) : c.pasteNone}</p>}
-        </Step>
+      {paste.first ? (
+        paste.step
+      ) : (
+        <>
+          <Step n={1} done={numberDone} title={asked(c.steps.number, c.numberWhere, ["ETF-133", "ETF-134"])}>
+            {numberField(true)}
+          </Step>
+          {paste.step}
+        </>
       )}
-      <Step n={pasteAsked ? 3 : 2} done={fundDone} title={c.steps.fund}>
+      <Step n={paste.step === null ? 2 : paste.first ? 2 : 3} done={fundDone} title={c.steps.fund}>
         <div className="flex flex-col gap-4 max-w-xl">
+          {paste.first && number.shown && numberField(false)}
           <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
           <div id={`${ids}-fee`} className="contents">
             {registered === "abroad" ? (
@@ -930,7 +1207,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             )}
           </div>
           {asksHedge(index) && (
-            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" /></>}>
+            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" pasted={false} /></>}>
               <ChoiceChips ids={HEDGE} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : "no"} onChange={(v) => set("hedged", v === "yes")} ariaLabel={c.ask.hedged} wrap />
             </Question>
           )}
@@ -967,7 +1244,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
                 <>
                   {filled(draft.fromNumber.country, c.numberFilled.country)}
                   {held("country-none", `${ids}-country`)}
-                  <BlockLine block={block} kind="other-payout" />
+                  <BlockLine block={block} kind="other-payout" pasted={false} />
                 </>
               }
             >
@@ -1006,7 +1283,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
               <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
             </>
           ) : (
-            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} />
+            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} pasted={paste.yearsFromPage} />
           )}
         </div>
       </Step>
@@ -1022,16 +1299,16 @@ const PER_YEAR_IDS = PER_YEAR.map(String);
  * prints them; a return may be below zero. Under them, where the years work out to no gap (`years-beyond`), and, once a save was held for
  * them, that each is needed. One-off: only this question types a fund's years against an index's, in kit number fields.
  */
-function YearsQuestion({ id, draft, set, index, block, errors }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; readonly index: IndexYears | null; readonly block: FundBlock | null; readonly errors: readonly EntryError[] }): ReactElement {
+function YearsQuestion({ id, draft, set, index, block, errors, pasted }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; readonly index: IndexYears | null; readonly block: FundBlock | null; readonly errors: readonly EntryError[]; /** A justETF page filled the form. */ readonly pasted: boolean }): ReactElement {
   const w = c.fields;
   const valueIn = (year: number) => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { readonly year: FundDraft["years"][number]["year"] }, fund: number | null) => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
-    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" /><BlockLine block={block} kind="years-beyond" /></>}>
+    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /></>}>
       {index && (
         <div className="flex flex-col gap-1.5">
           <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
-          <BlockLine block={block} kind="young" />
+          <BlockLine block={block} kind="young" pasted={false} />
         </div>
       )}
       {index && (

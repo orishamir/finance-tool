@@ -180,6 +180,8 @@ export interface IndicesBundle {
   p01: ParameterRecord;
   p02: ParameterRecord;
   p05: ParameterRecord;
+  /** P-12: the gap between a fund's and its index's return in a year above which the fund panel calls the year far (paste-findings.ts). */
+  readonly p12: ParameterRecord;
   links: { maya: RefLink | null };
   /** A provider's snapshot id to the regulator's company id (the legal id the company page is addressed by); absent when the data names no such company. */
   providerCompany: Record<string, string>;
@@ -205,7 +207,7 @@ export const HOUSE_CHANNELS = ["direct", "branch"] as const;
 /** The keys an `IndicesBundle` must have. */
 type RequiredKey = { [K in keyof IndicesBundle]-?: object extends Pick<IndicesBundle, K> ? never : K }[keyof IndicesBundle];
 /** What each key the bundle must have holds; a key added to `IndicesBundle` without an entry here does not compile. */
-const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Record<RequiredKey, "string" | "array" | "object">;
+const BUNDLE_TOP = { today: "string", snapshots: "array", funds: "array", exposures: "array", fundLists: "array", rules: "array", p01: "object", p02: "object", p05: "object", p12: "object", links: "object", providerCompany: "object", wrapperCompanies: "object" } as const satisfies Record<RequiredKey, "string" | "array" | "object">;
 
 /**
  * The fetched bundle, checked at its top level: every key it must have, holding the kind of value it must. A full parse of its 4 MB would

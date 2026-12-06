@@ -337,6 +337,9 @@ function buyAtOf(f: Pick<CustomFund, "kind" | "exchange" | "tradesIn">): BuyAt {
   return at;
 }
 
+/** Where a saved fund is bought: a complete one's answer read back (`buyAtOf`), an incomplete one's as given; null where not given. */
+export const savedBuyAt = (f: SavedFund): BuyAt | null => (isIncomplete(f) ? f.buyAt : buyAtOf(f));
+
 /** The unit price unit that is a whole amount of a currency (`unitPriceUnits`, scale one); null where none is. */
 export function unitOfCurrency(code: string): UnitPriceUnit | null {
   for (const [u, read] of Object.entries(unitPriceUnits)) if (read.code === code && read.scale === 1 && isUnitPriceUnit(u)) return u;

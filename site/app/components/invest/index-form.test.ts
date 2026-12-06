@@ -1,6 +1,6 @@
 // The form of an index the person adds (D44): a name and its gross total return in each of the last four calendar years, in the currency of
 // the factsheet's table (method F-133 (c)). One parse makes the index or says what it lacks (`parseIndex`); the save is held until it makes
-// one, the list beside the form saying what is missing.
+// one, the list beside the form saying what is missing. Under the years' question, where the index's provider prints them.
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -79,5 +79,32 @@ describe("the form as drawn", () => {
     // the button is a flex box: each child is a box of its own, its edge spaces dropped, so the words are one child
     expect(inner).toMatch(/^<span>[^<]*<span[^>]*>.*<\/span>[^<]*<\/span>$/);
     expect(inner).toContain(`${c.search.before} <span`);
+  });
+  const named = (name: string): string => draw({ id: "custom-x", name, added: t, years: null }).replaceAll("<!-- -->", "");
+  // the words as the markup holds them ("S&P" is "S&amp;P" there)
+  const marked = (words: string): string => words.replaceAll("&", "&amp;");
+  it.each([
+    ["MSCI Europe", "msci", "factsheet gross"],
+    ["S&P 500 Equal Weight", "sp", "total return factsheet"],
+    ["FTSE All-World", "ftse", "factsheet"],
+    ["Russell 2000", "ftse", "factsheet"],
+    ["Nasdaq-100", "nasdaq", "total return factsheet"],
+    ["Solactive US Large Cap", "solactive", "TR factsheet"],
+    ["EURO STOXX 50", "generic", "factsheet gross"],
+    ["תל אביב 35", "generic", "factsheet gross"],
+  ] as const)("%s: under the years' question its provider's way to the yearly table (%s), and the search in its words", (name, provider, words) => {
+    const html = named(name);
+    expect(html).toContain(marked(c.where[provider]));
+    for (const other of Object.values(c.where)) if (other !== c.where[provider]) expect(html).not.toContain(marked(other));
+    expect(html).toContain(marked(c.search.after[provider]));
+    expect(html).toContain(encodeURIComponent(`"${name}" ${words}`));
+  });
+  it("a new index, no name yet: the general way, and no search", () => {
+    const html = draw(null);
+    expect(html).toContain(c.where.generic);
+    expect(html).not.toContain('target="_blank"');
+  });
+  it("the general way promises no yearly table: it says some providers print none", () => {
+    expect(c.where.generic).toContain("יש ספקים שלא מדפיסים");
   });
 });

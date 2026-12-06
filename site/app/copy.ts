@@ -4,6 +4,7 @@ import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
 import type { IndexError } from "./lib/index-draft";
+import type { IndexProvider } from "./lib/index-provider";
 import type { EntryError } from "./lib/custom-entries";
 import type { FundYearsCurrency, YearsCurrency } from "./lib/index-years";
 import type { FeeKindId } from "./lib/fee-deal/core";
@@ -859,6 +860,7 @@ export const parametersPage = {
     "P-09": "העובדות שהאתר מבליט",
     "P-10": "סוגי החיסכון שבעמוד הראשון",
     "P-11": "הסכומים שאפשר לבחור בעמוד הפיקדונות",
+    "P-12": "שנה רחוקה מהמדד",
   } as Record<string, string>,
   /** The pages a parameter is used on, each a link (lib/parameter-pages.ts). */
   pages: {
@@ -874,6 +876,7 @@ export const parametersPage = {
   /** Hebrew label of every parameter field, keyed by method id and field path ({name} is the assumption a bound moves). copy.md 3.15 */
   fields: {
     "P-01.value": "הפרש יחסי שמתחתיו שתי אפשרויות שקולות",
+    "P-12.value": "פער בשנה אחת בין הקרן למדד שמעליו האתר שואל אם זו הקרן הנכונה",
     "P-02.bounds.lo": "{name}: הגבול התחתון",
     "P-02.bounds.hi": "{name}: הגבול העליון",
     "P-05.inputs.amount_now": "סכום התחלתי",
@@ -4629,16 +4632,44 @@ export const invest = {
     known: (name: string) => `האתר מכיר את ״\u2068${name}\u2069״.`,
     knownGo: (name: string) => `לדף של \u2068${name}\u2069`,
     /**
-     * Behind the years' "?": what they are (the gross total return, A-01: every dividend reinvested before any tax withheld on it), what the
-     * site does with them (every fund on the index is set against these years, F-92 (a), F-133 (c)), and where an MSCI factsheet prints them
-     * (its "ANNUAL PERFORMANCE (%)" table, the gross version named at its head).
+     * Behind the years' "?": what they are (the gross total return, A-01: every dividend reinvested before any tax withheld on it) and what
+     * the site does with them (every fund on the index is set against these years, F-92 (a), F-133 (c)).
      */
-    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. איפה מוצאים: בדף המידע של המדד (Factsheet), בטבלה ANNUAL PERFORMANCE (%). בראש הדף צריך להיות כתוב GROSS. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
-    /** The button that searches the web for the index's gross factsheet, in a new tab. */
-    /** The button that searches for the index's gross factsheet, around the name, which is kept on one line. */
-    search: { before: "פתחו את דף המידע של", after: ", גרסת ברוטו ↗" },
-    /** The words the search asks for, after the index's name. */
-    searchWords: "factsheet gross",
+    yearsWhere: { about: "כמה המדד עלה או ירד בכל שנה", text: "התשואה של המדד בכל שנה, כשהדיבידנדים מושקעים בו מחדש לפני ניכוי מס במקור (גרסת ברוטו, Gross). כל קרן שתוסיפו על המדד תושווה לשנים האלה: מה שהיא פיגרה אחריהן הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס במקור על הדיבידנדים בתוכה. מזינים את המספרים כמו שהם, עם מינוס בשנה שהמדד ירד." },
+    /**
+     * Under the years' question, by the provider the typed name belongs to (index-provider.ts `providerOf`): where its factsheet prints the
+     * yearly gross returns, which version to open, and the trap on the way. Any other name gets the general text, which promises no table:
+     * some providers print none.
+     */
+    where: {
+      msci: "בדף המדד באתר של MSCI: \u2068Document downloads\u2069 ← \u2068Fact sheets\u2069 ← השורה שכתוב בה \u2068Gross | USD\u2069 (או \u2068EUR\u2069). בעמוד הראשון, בטבלה \u2068ANNUAL PERFORMANCE (%)\u2069, העמודה הראשונה. ברשימה יש גם גרסאות \u2068Net\u2069 ו־\u2068Price\u2069, בלי סדר קבוע, אז קראו את השורה לפני שפותחים.",
+      sp: "דף המדד באתר של S&P מראה קודם את גרסת המחיר, בלי הדיבידנדים. לחצו קודם על \u2068TOTAL RETURN\u2069, ורק אחר כך על \u2068Factsheet\u2069. בדף המידע: הטבלה \u2068Calendar Year Performance\u2069.",
+      ftse: "בחיפוש דפי המידע של FTSE Russell (\u2068Factsheets\u2069) בחרו את המדד. בעמוד הראשון: הטבלה \u2068Year-on-Year Performance - Total Return\u2069. לכל דף מידע יש מטבע אחד, שכתוב בראש הטבלה (למשל \u2068Index % (USD)\u2069), ויש מדדים שדף המידע שלהם רק בדולר.",
+      nasdaq: "פתחו את גרסת \u2068Total Return\u2069 של המדד (של \u2068Nasdaq-100\u2069 זו \u2068XNDX\u2069) ואת דף המידע שלה: הטבלה \u2068PERFORMANCE (TR Version) / CALENDAR YEAR\u2069, בדולר. דף המידע של הגרסה הרגילה (\u2068NDX\u2069) הוא של המחיר בלבד. השורה העליונה בטבלה היא השנה הנוכחית עד היום, לא שנה מלאה.",
+      solactive: "בחיפוש המדדים של Solactive בחרו בגרסה \u2068TR\u2069: בדף שלה כתוב \u2068Return Type: Gross Total Return\u2069. משם \u2068Factsheet\u2069, הטבלה \u2068ANNUAL PERFORMANCE\u2069. גרסת \u2068NTR\u2069 היא נטו, ובחלק מדפי המידע אין טבלה כזו בכלל.",
+      generic: "בדף המידע של המדד (\u2068Factsheet\u2069) חפשו את התשואה בכל שנה של גרסת הברוטו (\u2068Gross\u2069 או \u2068Total Return\u2069, לא \u2068Net\u2069), במטבע של המדד. יש ספקים שלא מדפיסים את התשואות לפי שנה.",
+    } satisfies Readonly<Record<IndexProvider, string>>,
+    /** The button that searches for the index's factsheet, around the name, which is kept on one line; the version is named the way its provider names it. */
+    search: {
+      before: "פתחו את דף המידע של",
+      after: {
+        msci: ", גרסת ברוטו ↗",
+        sp: ", גרסת Total Return ↗",
+        ftse: ", גרסת Total Return ↗",
+        nasdaq: ", גרסת Total Return ↗",
+        solactive: ", גרסת TR ↗",
+        generic: ", גרסת ברוטו ↗",
+      } satisfies Readonly<Record<IndexProvider, string>>,
+    },
+    /** The words the search asks for, after the index's name, by its provider: each provider's own name for the gross version. */
+    searchWords: {
+      msci: "factsheet gross",
+      sp: "total return factsheet",
+      ftse: "factsheet",
+      nasdaq: "total return factsheet",
+      solactive: "TR factsheet",
+      generic: "factsheet gross",
+    } satisfies Readonly<Record<IndexProvider, string>>,
     currency: "המטבע שבטבלה",
     currencyNames: { EUR: "יורו", USD: "דולר" } satisfies Record<YearsCurrency, string>,
     errors: {
@@ -5048,7 +5079,8 @@ export const invest = {
     /** Behind the title's "?": where the fund is kept, how it is worked out, and that every answer moves the result. */
     fundSub: { about: "קרן שאתם מוסיפים", text: "הקרן נשמרת רק במכשיר הזה ומחושבת כמו כל קרן מהסוג שלה. כל תשובה משנה את החישוב. מה שהחישוב צריך מופיע ליד הטופס, ואת מה שלא חובה אפשר להשאיר: האתר יגיד מה זה משנה." },
     /**
-     * The panel's steps: the fund's number; on a fund registered abroad, its justETF page pasted (justetf-paste.ts); and the fund. The
+     * The panel's steps: on an index the person added, the fund's justETF page pasted first (justetf-paste.ts), then the fund, its number
+     * among its fields; on a collected index, the fund's number, then for a fund registered abroad its page pasted, then the fund. The
      * number's step names both kinds of number it takes.
      */
     steps: { number: "מספר הקרן: ISIN, או מספר נייר ערך בישראל", paste: "מה כתוב בדף של הקרן ב־justETF", fund: "הקרן" },
@@ -5064,9 +5096,42 @@ export const invest = {
      * missing days, all distributions reinvested on the ex-dividend date), which makes them total returns, as the index's gross ones are
      * (method F-92 (a), assumption (iii)).
      */
-    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת הדף שהעתקתם״ או על Ctrl+V. האתר ממלא מהטקסט את השם, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
+    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת דף הקרן מ־justETF״ או על Ctrl+V. האתר ממלא מהטקסט את השם, ה־ISIN, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה, ובודק שהמדד שבדף הוא המדד שהוספתם. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
     /** The step's button: reads what the person copied of the fund's justETF page and fills the form from it; Ctrl+V anywhere in the panel does the same. */
-    pasteButton: "הדבקת הדף שהעתקתם",
+    pasteButton: "הדבקת דף הקרן מ־justETF",
+    /** Under the paste step, on an index the person added: the way to the number's field, for a fund the paste can't fill. */
+    numberWay: { lead: "קרן ישראלית, או קרן שאין לה דף ב־justETF?", open: "להקליד מספר קרן" },
+    /**
+     * What the panel says after a paste (paste-findings.ts `PasteFinding`), each in the page's own words: another fund's page, of which
+     * nothing was filled; a fund with the same ISIN already saved here, or on another index; the page's index against the index's name; the
+     * years far from the index's (P-12); and the question a save asks where the fund may not be the right one.
+     */
+    findings: {
+      otherFund: {
+        title: "זה הדף של קרן אחרת",
+        text: (name: string | null, isin: string, own: string, ownName: string | null) =>
+          `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, ומספר הקרן כאן הוא \u2068${own}\u2069. שום שדה לא מולא. כדי להשאיר את ${ownName === null ? `הקרן שמספרה \u2068${own}\u2069` : `״\u2068${ownName}\u2069״`}, הדביקו את הדף שלה מ־justETF.`,
+      },
+      /** A Tel Aviv number of a fund the person said is Israeli, and a page of a fund registered abroad. */
+      israeliNumber: (name: string | null, isin: string, country: string, own: string) =>
+        `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, הרשומה ב${country}, והקרן שמספר נייר הערך שלה \u2068${own}\u2069 רשומה בישראל. שום שדה לא מולא.`,
+      /** In those two: the way to the page's fund instead. */
+      replace: "להחליף לקרן שבדף",
+      addedHere: { title: "הקרן כבר שמורה על המדד", text: (name: string) => `קרן עם אותו ISIN כבר שמורה על המדד הזה, בשם ״\u2068${name}\u2069״. אי אפשר לשמור אותה פעמיים.`, open: "לפתוח אותה" },
+      /** The same ISIN on this index, bought in another place or currency: two ways of buying one fund may be compared. */
+      addedHereElsewhere: (name: string) => `קרן עם אותו ISIN כבר שמורה על המדד הזה, בשם ״\u2068${name}\u2069״, ונקנית במקום אחר או במטבע אחר. אפשר לשמור את שתיהן כדי להשוות ביניהן.`,
+      addedElsewhere: (name: string, index: string) => `קרן עם אותו ISIN שמורה גם על ״\u2068${index}\u2069״, בשם ״\u2068${name}\u2069״.`,
+      indexSame: (page: string) => `הקרן עוקבת אחרי \u2068${page}\u2069 לפי justETF.`,
+      /** The page named its fund but the site did not read its index. */
+      indexUnread: (own: string) => `האתר לא קרא מהדף אחרי איזה מדד הקרן עוקבת. בדקו ב־justETF שזה ״\u2068${own}\u2069״.`,
+      indexDiffers: { title: "בדף כתוב מדד אחר", text: (page: string, own: string) => `לפי justETF הקרן עוקבת אחרי \u2068${page}\u2069, והמדד כאן הוא ״\u2068${own}\u2069״. בדקו שזו הקרן שרציתם להוסיף למדד הזה.` },
+      yearsFar: {
+        title: "שנים רחוקות מהמדד",
+        year: (year: number, fund: string, index: string) => `ב־${year}: הקרן \u2068${fund}\u2069, המדד \u2068${index}\u2069.`,
+        why: "פער כזה יכול להיות סימן שהקרן עוקבת אחרי מדד אחר, או שהתשואות בדף במטבע אחר. בדקו שזו הקרן הנכונה.",
+      },
+      confirm: { question: "זו הקרן הנכונה?", text: "אם בדקתם את מה שכתוב למעלה ואין טעות, אפשר לשמור.", yes: "כן, לשמור" },
+    },
     /** Under the button: how to copy the page. */
     pasteHow: "בדף הקרן ב־justETF: Ctrl+A ואז Ctrl+C, וחזרו ללחוץ כאן. אפשר גם Ctrl+V בכל מקום בחלון.",
     /** Where the browser refused to read the clipboard: the box to paste into by hand. */
@@ -5085,6 +5150,8 @@ export const invest = {
       "currency-differs": (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. הזינו את השנים של הקרן ב${index}, אם הדף שלה מציג אותן כך.`,
       "years-beyond": "מהשנים האלה יוצא שהקרן רחוקה מהמדד ביותר מ־100% בשנה, וזה לא פער שיש לקרן. בדקו את המספרים שהזנתם.",
     },
+    /** The currency block where the years came from a pasted page: the fix is on justETF, the returns table switched to the index's currency. */
+    currencyDiffersPasted: (fund: string, index: string) => `השנים של הקרן ב${fund} והשנים של המדד ב${index}. כשהמטבעות שונים, שינוי בשער ביניהם נכנס לפער כאילו הוא עלות או רווח של הקרן, ולכן אי אפשר להשוות כאן. בדף הקרן ב־justETF, העבירו את טבלת התשואות (Performance) ל${index} והדביקו את הדף שוב.`,
     /** The line at the top of a fund's panel on an index the person added: the index, its years and their currency, or that they are missing, and the way to its form. */
     indexLine: {
       head: "המדד",

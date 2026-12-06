@@ -35,7 +35,7 @@ describe("the currency of the fund's years is an answer, and only years in the i
     expect(parseFund({ ...whole, yearsCurrency: "ILS" }, onAdded)).toMatchObject({ kind: "blocked", why: { kind: "currency-differs", fund: "ILS", index: "EUR" } });
   });
   it("a pasted justETF page does not say which currency its returns are in, so the years it fills leave the currency to the person", () => {
-    const { draft } = draftWithPaste(whole, readPastedPage(xtrackersEurope), years);
+    const { draft } = draftWithPaste(whole, readPastedPage(xtrackersEurope), years, true);
     expect(draft.years.map((y) => y.fund)).toEqual([20.05, 8.52, 16, -9.59]);
     expect(draft.yearsCurrency).toBeNull();
     // the checklist then says it is the currency the years lack, not the years, which the person sees filled in
@@ -114,7 +114,7 @@ describe("the year the fund was launched is an answer for every fund on an index
     expect(copy.customEntries.errors["launched-none"]).toContain("עד השנה הנוכחית");
   });
   it("the paste fills it from the page's launch date", () => {
-    const { draft } = draftWithPaste({ ...whole, launched: "" }, readPastedPage(xtrackersEurope), years);
+    const { draft } = draftWithPaste({ ...whole, launched: "" }, readPastedPage(xtrackersEurope), years, true);
     expect(draft.launched).toBe("2007");
   });
   it("a saved fund keeps it, and one read in launched within its index's years reads back as a fund to check", () => {

@@ -7,6 +7,7 @@ import { assertNever } from "@finance-tool/schema";
 import { invest as root } from "../../copy";
 import { NAME_MAX } from "../../lib/custom-entries";
 import { indexDraftOf, parseIndex, type IndexDraft, type IndexError } from "../../lib/index-draft";
+import { providerOf, type IndexProvider } from "../../lib/index-provider";
 import { YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type YearsCurrency } from "../../lib/index-years";
 import { matchKnownIndex, type CustomIndex } from "../../lib/invest";
 import type { IndicesBundle } from "../../lib/providers";
@@ -28,8 +29,8 @@ function knownOf(name: string, saved: CustomIndex | null, data: IndexFormData | 
   return matchKnownIndex(data, typed) ?? matchKnownIndex(data, `${root.title.indexWord} ${typed}`);
 }
 
-/** A web search for the index's gross factsheet, which the step's button opens in a new tab. */
-const searchUrl = (name: string): string => `https://www.google.com/search?q=${encodeURIComponent(`"${name.trim()}" ${c.searchWords}`)}`;
+/** A web search for the index's gross factsheet, in its provider's words, which the step's button opens in a new tab. */
+const searchUrl = (name: string, provider: IndexProvider): string => `https://www.google.com/search?q=${encodeURIComponent(`"${name.trim()}" ${c.searchWords[provider]}`)}`;
 
 /** A heading with its "?" held to its last word. */
 const helped = (words: string, help: { readonly about: string; readonly text: string }): ReactElement => <HeldMark words={words} mark={<HelpMark about={help.about} text={help.text} />} />;
@@ -64,6 +65,8 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   const parsed = parseIndex(draft, { saved: index, customs, today });
   const missing = parsed.kind === "missing" ? parsed.missing : [];
   const known = knownOf(draft.name, index, data);
+  // whose factsheet the name is, for where the years step says to look
+  const provider = providerOf(draft.name);
 
   const save = (addFund: boolean) => {
     if (known) return onKnown?.(known.id);
@@ -133,11 +136,12 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
             )}
           </Step>
           <Step n={2} done={!missing.includes("years-none") && !missing.includes("currency-none")} title={helped(c.steps.years, c.yearsWhere)}>
-            {draft.name.trim() !== "" && <OutLinkButton href={searchUrl(draft.name)}>
+            <p className="text-sm text-muted-foreground">{c.where[provider]}</p>
+            {draft.name.trim() !== "" && <OutLinkButton href={searchUrl(draft.name, provider)}>
                 {/* one run of words: the button lays each child out as its own box, which would drop the space before the name */}
                 <span>
                   {c.search.before} <span className="whitespace-nowrap"><MixedName>{draft.name.trim()}</MixedName></span>
-                  {c.search.after}
+                  {c.search.after[provider]}
                 </span>
               </OutLinkButton>}
             <div className="flex flex-col gap-1.5">
