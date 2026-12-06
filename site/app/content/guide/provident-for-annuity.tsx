@@ -2,6 +2,7 @@
 // Same shape and register as kupat-gemel-lehashkaa.tsx; checked against the rule base (PEN, TXP, PF); the words
 // that state a rule open it (Ruled, D116), and a figure from a rule opens it from its sheet. NEW copy for the
 // founder to review.
+import type { ReactElement } from "react";
 import type { GuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { IdRef, Num, Ruled, Term } from "../../components/provenance";
@@ -9,7 +10,7 @@ import { Callout } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { disabilityRetirement, EmployerUntaxed, ExemptShare, LumpSums } from "./pension-parts";
 
-const N = ({ v }: { readonly v: SiteValue | null }) => (v ? <Num value={v} /> : null);
+const N = ({ v }: { readonly v: SiteValue | null }): ReactElement | null => (v ? <Num value={v} /> : null);
 
 export const content: GuideContent = {
   what: () => (

@@ -5,6 +5,8 @@
 // its own below 1280 px, with a way back to where the list was. The address holds the state (?product=&shelf=&changing=1&q=, and the
 // open rule as #ID), so a link presets it. The page ships a light list of every rule (what a row shows); the full records and their uses
 // come per shelf from /rules-data/<shelf>.json, fetched for the rule that is open and the search's top match.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { rulesFront as copy, scopeWords, sourceBlock, system, topicName } from "../copy";
@@ -116,7 +118,7 @@ export async function loader() {
   };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
@@ -150,7 +152,7 @@ function fetchShelf(shelf: BundleId): Promise<ShelfBundle> {
 // ---------------------------------------------------------------- small parts
 
 /** A text with "{n}" slots: each number isolated. */
-function WithNumber({ text, n }: { readonly text: string; readonly n: number }) {
+function WithNumber({ text, n }: { readonly text: string; readonly n: number }): ReactElement {
   return (
     <>
       {text.split(/(\{n\})/).map((part, i) =>
@@ -169,7 +171,7 @@ function WithNumber({ text, n }: { readonly text: string; readonly n: number }) 
 const countWords = (n: number) => (n === 1 ? copy.nav.countOne : <WithNumber text={copy.nav.count} n={n} />);
 
 /** While a record file is on its way, or if it failed. */
-const RecordsStatus = ({ broken }: { readonly broken: boolean }) => (
+const RecordsStatus = ({ broken }: { readonly broken: boolean }): ReactElement => (
   <p className="text-sm text-muted-foreground py-2" role="status">
     {broken ? system.wentWrong.title : system.loading}
   </p>
@@ -183,16 +185,16 @@ const companyFirst = 6;
  * Writes the filters into the address, the open rule's fragment kept. Not a router navigation: one here would scroll to the open rule's
  * fragment and reload the page's data on every search.
  */
-const writeFilters = (f: Filters) => moveAddress(`${window.location.pathname}${filtersToSearch(f)}${window.location.hash}`, "replace");
+const writeFilters = (f: Filters): void => moveAddress(`${window.location.pathname}${filtersToSearch(f)}${window.location.hash}`, "replace");
 
 /** The field's text reaches the search when the hand rests this long. */
 const claimRest = 150;
 const DETAIL = "rule-detail";
 const DETAIL_HEAD = "rule-detail-head";
-const rowId = (id: string) => `row-${id}`;
+const rowId = (id: string): string => `row-${id}`;
 
 /** One rule as a row: its title, its first sentence, its own numbers, its first source and how many, when it will be checked again, its id. */
-export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readonly selected: boolean; readonly onOpen: (id: string) => void }) {
+export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readonly selected: boolean; readonly onOpen: (id: string) => void }): ReactElement {
   const pills = r.pills.slice(0, 2);
   const more = r.pills.length - pills.length;
   const chips =
@@ -245,7 +247,7 @@ export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readon
 }
 
 /** A question's rules, by the rule-base file they come from: each group's name and count, then its rows in one box. */
-function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly rules: readonly LightRule[]; readonly shelf: ShelfId; readonly lightById: ReadonlyMap<string, LightRule>; readonly selected: string; readonly onOpen: (id: string) => void }) {
+function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly rules: readonly LightRule[]; readonly shelf: ShelfId; readonly lightById: ReadonlyMap<string, LightRule>; readonly selected: string; readonly onOpen: (id: string) => void }): ReactElement {
   const groups = shelfGroups(rules, shelf);
   return (
     <div className="flex flex-col gap-6">
@@ -267,11 +269,11 @@ function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly ru
 }
 
 /** The products by group: "כל המוצרים" first, marked apart by an icon, each line with how many rules it holds; the chosen one filled and bold with a bar at its start. */
-function ProductList({ names, counts, total, current, onPick }: { readonly names: ReadonlyMap<string, string>; readonly counts: ReadonlyMap<string, number>; readonly total: number; readonly current: string | null; readonly onPick: (id: string | null) => void }) {
+function ProductList({ names, counts, total, current, onPick }: { readonly names: ReadonlyMap<string, string>; readonly counts: ReadonlyMap<string, number>; readonly total: number; readonly current: string | null; readonly onPick: (id: string | null) => void }): ReactElement {
   // the list stands twice on the page (beside the rules from xl, in the phone's sheet below it): its group heads' ids are its own
   const uid = useId();
   const groups = groupProducts([...names.keys()]);
-  const line = (id: string | null, name: string, n: number, all = false) => (
+  const line = (id: string | null, name: string, n: number, all = false): ReactElement => (
     <button
       key={id ?? "all"}
       type="button"
@@ -310,7 +312,7 @@ function ProductList({ names, counts, total, current, onPick }: { readonly names
 
 // ---------------------------------------------------------------- page
 
-export default function Rules() {
+export default function Rules(): ReactElement {
   const data = useLoaderData<typeof loader>();
   // a router navigation to this page (a link with a query or a fragment) fires no event: reading the location renders the page again on
   // one, and the address hooks below read the new address then
@@ -375,7 +377,7 @@ export default function Rules() {
       setDraft({ value, over: parseFilters(window.location.search).q });
       setLawAll(false);
       clearTimeout(typing.current);
-      const commit = () => {
+      const commit = (): void => {
         const cur = parseFilters(window.location.search);
         const was = cur.q;
         setClaimTab("law");
@@ -469,7 +471,7 @@ export default function Rules() {
   const pd = { rules, heads, terms: {}, dimensions: data.dimensions, today: data.today, ruleUses };
 
   // ---- opening and closing a rule
-  const url = (hash: string) => `${window.location.pathname}${window.location.search}${hash ? `#${encodeURIComponent(hash)}` : ""}`;
+  const url = (hash: string): string => `${window.location.pathname}${window.location.search}${hash ? `#${encodeURIComponent(hash)}` : ""}`;
   const openRule = useCallback((id: string) => {
     landing.current = "";
     // pressing the rule already open leaves the address as it is, so nothing would clear the mark: a later landing on it read as a press
@@ -538,7 +540,7 @@ export default function Rules() {
   }, [target, lightById, claim, filters.product, filters.changing, tab, setFilters, wide]);
 
   // Escape inside the rule: on a narrow screen it closes; on a computer focus goes back to its row
-  const onDetailKey = (e: KeyboardEvent) => {
+  const onDetailKey = (e: KeyboardEvent): void => {
     if (e.key !== "Escape" || !selected) return;
     if (wide) document.getElementById(rowId(selected))?.focus();
     else if (target) closeRule();
@@ -546,7 +548,7 @@ export default function Rules() {
 
   // ---- the facts
   const facts = useMemo(() => {
-    const fits = (id: string) => {
+    const fits = (id: string): boolean => {
       const r = lightById.get(id);
       return !!r && passesFilters(r, browseFilters);
     };
@@ -797,10 +799,10 @@ export default function Rules() {
 type PageData = Parameters<typeof RuleCard>[0]["data"];
 
 /** What each company wrote: the documents where the subject appears, by kind of company, then each company's own terms the site read (D30). */
-function CompanyResults({ company, names, docs, pd, failed }: { readonly company: readonly string[]; readonly names: ReadonlyMap<string, string>; readonly docs: ReturnType<typeof docsForTopics>; readonly pd: PageData; readonly failed: ReadonlySet<BundleId> }) {
+function CompanyResults({ company, names, docs, pd, failed }: { readonly company: readonly string[]; readonly names: ReadonlyMap<string, string>; readonly docs: ReturnType<typeof docsForTopics>; readonly pd: PageData; readonly failed: ReadonlySet<BundleId> }): ReactElement {
   const words = copy.claim;
   const [picked, setPicked] = useState<DocGroup>("bank");
-  const countOf = (g: DocGroup) => docs.filter((d) => d.group === g).length;
+  const countOf = (g: DocGroup): number => docs.filter((d) => d.group === g).length;
   const group = countOf(picked) > 0 ? picked : (docGroups.find((g) => countOf(g) > 0) ?? picked);
   const shown: ReactNode = docs.length === 0 ? (
     <p className="text-sm text-muted-foreground">{words.companiesNone}</p>

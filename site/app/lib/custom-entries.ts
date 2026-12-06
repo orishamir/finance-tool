@@ -361,13 +361,13 @@ const FUND_ID = /^custom-fund-[a-z0-9-]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const NAME_MAX = 60;
-export const isCustomFund = (rec: Pick<FundRecord, "id">) => rec.id.startsWith("custom-fund-");
+export const isCustomFund = (rec: Pick<FundRecord, "id">): boolean => rec.id.startsWith("custom-fund-");
 /** An Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge. */
-const threeFees = (k: OptionId) => REGISTERED[k] === "israel";
+const threeFees = (k: OptionId): boolean => REGISTERED[k] === "israel";
 /** The one yearly charge's word: a foreign fund's, else an Israeli fund's fixed fee. */
 const feeWord = (k: OptionId) => (REGISTERED[k] === "abroad" ? c.fields.yearly : c.fields.fixed);
 
-export const newFundId = () => newId("custom-fund-");
+export const newFundId = (): string => newId("custom-fund-");
 
 /**
  * The currency of a typed fund's record (F-65): an Israeli one the shekel; one bought abroad the currency of the line the person named
@@ -749,7 +749,7 @@ interface DraftUnitPrice {
   readonly unit: UnitPriceUnit;
 }
 
-const norm = (s: string) => s.trim().replace(/\s+/g, " ");
+const norm = (s: string): string => s.trim().replace(/\s+/g, " ");
 
 /**
  * A saved fund's draft, or a new one: `start` the first question's two answers it opens with (the panel's "save and add another" keeps
@@ -872,7 +872,7 @@ export function draftGapBeyond(d: FundDraft, today: string): boolean {
 export type GapProblem = "partial" | "twice" | "beyond";
 export function gapProblemOf(d: FundDraft, today: string): GapProblem | null {
   const form = gapFormOf(d);
-  const some = (xs: readonly (number | null)[]) => xs.some((x) => x !== null) && xs.some((x) => x === null);
+  const some = (xs: readonly (number | null)[]): boolean => xs.some((x) => x !== null) && xs.some((x) => x === null);
   if (form === "returns" && some([d.gapReturns.fund, d.gapReturns.index, d.gapReturns.years])) return "partial";
   if (form === "years") {
     if (d.gapRows.some((r) => some([r.year, r.fund, r.index]))) return "partial";
@@ -1302,7 +1302,7 @@ export function withCustomEntries(bundle: IndicesBundle, saved: readonly SavedFu
   const funds = answeredFunds(saved, indices);
   if (funds.length === 0) return bundle;
   const exposures = customExposures(indices);
-  const currencyOf = (f: CustomFund) => indexCurrencyOf(bundle, exposures, f);
+  const currencyOf = (f: CustomFund): string | null => indexCurrencyOf(bundle, exposures, f);
   const held = bundle.entered;
   return {
     ...bundle,

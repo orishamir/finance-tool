@@ -1,4 +1,6 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { Fragment, type ReactNode } from "react";
 import type { ProductRecord, RuleRecord } from "@finance-tool/schema";
 import { companiesPath, dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
@@ -31,7 +33,7 @@ import { productOffered } from "../lib/fee-deal/offers/offer";
 import { keepDataOnSamePath } from "../lib/revalidate";
 
 const providentIds = ["kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
-const isProvidentFamily = (id: string) => providentIds.includes(id);
+const isProvidentFamily = (id: string): boolean => providentIds.includes(id);
 
 export const shouldRevalidate = keepDataOnSamePath;
 
@@ -91,7 +93,7 @@ function payoutOnlyAt(record: ProductRecord, all: Readonly<Record<string, RuleRe
   return dayRule.sources?.find((s) => s.url === days.source.url)?.publisher_he ?? null;
 }
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const name = data?.name ? gershayim(data.name) : guideIndex.title;
   return pageMeta({ title: name, description: data?.lede ?? pagePreview.guide(name), location });
 }
@@ -99,7 +101,7 @@ export function meta({ loaderData: data, location }: Route.MetaArgs) {
 type LoaderData = Awaited<ReturnType<typeof loader>>;
 
 /** The page by the kind of content its guide has: a beginner guide (D122), or the product guide's sections. */
-export default function GuidePage() {
+export default function GuidePage(): ReactElement {
   const data = useLoaderData<typeof loader>();
   if (data.kind === "beginner") {
     const content = beginnerContent(data.id);
@@ -110,20 +112,20 @@ export default function GuidePage() {
   return <ProductGuide data={data} />;
 }
 
-function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly kind: "product" }> }) {
+function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly kind: "product" }> }): ReactElement {
   const { record, heads, figures, today } = data;
   const content = productContent(record.id);
   const current = useCurrentSection(copy.sections.map((s) => s.id));
   const { state: inputsState } = useInputs();
-  const title = (id: string) => sectionTitle(record.id, id);
-  const omitted = (id: string) => omitsSection(record.id, id);
+  const title = (id: string): string => sectionTitle(record.id, id);
+  const omitted = (id: string): boolean => omitsSection(record.id, id);
   const figure = (ruleId: string, name: string): SiteValue | null => (figures[ruleId] ? ruleFigure(figures[ruleId], name, today) : null);
   // a guide is a product context (D30): every list of rules on it holds general rules only; a company's own term is on its page
-  const gen = (ids: readonly string[]) => generalOnly(ids, heads);
+  const gen = (ids: readonly string[]): readonly string[] => generalOnly(ids, heads);
   // words of a row, a cell or a step that state the general rules behind them open those rules (D116); a figure opens its own from its sheet
-  const stated = (words: ReactNode, ids: readonly string[]) => <Ruled id={gen(ids)}>{words}</Ruled>;
-  const strengthOfRules = (ids: readonly string[]) => (ids.map((id) => heads[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => heads[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
-  const weakTag = (ids: readonly string[]) => {
+  const stated = (words: ReactNode, ids: readonly string[]): ReactElement => <Ruled id={gen(ids)}>{words}</Ruled>;
+  const strengthOfRules = (ids: readonly string[]): "institution" | "secondary" | null => (ids.map((id) => heads[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => heads[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
+  const weakTag = (ids: readonly string[]): ReactElement | undefined => {
     const s = strengthOfRules(ids);
     return s ? <StrengthLabel strength={s} /> : undefined;
   };
@@ -216,7 +218,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
 
   // where each company sets a fee, the record's company_terms name the companies' own terms under the checklist dimension of that fee
   const feeDimension: Readonly<Record<string, string>> = { balance: "fee-management-balance", deposit: "fee-deposit", trade: "fee-trade", custody: "fee-custody", fx: "fee-fx", fixed_period: "fee-account", exit: "fee-exit" };
-  const feeVaries = (base: string) => {
+  const feeVaries = (base: string): ReactElement | undefined => {
     const ids = record.company_terms?.[feeDimension[base] ?? ""] ?? [];
     return ids.length > 0 ? <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> : undefined;
   };

@@ -2,6 +2,7 @@
 // pages that go deeper. Every sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows
 // the data, and a figure the records do not hold fails the build (the beginner guide's `figure`). The chart is the comprehensive fund's
 // signature card.
+import type { ReactElement } from "react";
 import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
@@ -10,7 +11,7 @@ import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { StateGuarantee } from "./guarantee-parts";
 
-const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} />;
 
 /** The tax year a figure is for, which its sentence names: a figure with none fails the build rather than print a sentence with a gap. */
 const yearOf = (v: SiteValue, what: string): number => {

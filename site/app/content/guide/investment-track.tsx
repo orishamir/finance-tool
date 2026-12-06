@@ -2,6 +2,7 @@
 // between tracks and the track a fund puts the money in when none is chosen; then its facts and the pages that go deeper. Every sentence
 // that states a rule carries it (Ruled, D116), each rule once in a paragraph or a list item; every figure is a Num from its rule record (a
 // figure the records do not hold fails the build).
+import type { ReactElement } from "react";
 import type { IdeaGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { IdRef, Num, Ruled, Term, VariesByCompany } from "../../components/provenance";
@@ -10,7 +11,7 @@ import { GuidePart } from "../../components/guide/sections";
 import { StateGuarantee } from "./guarantee-parts";
 import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 
-const N = ({ v, display }: { readonly v: SiteValue; readonly display?: string }) => <Num value={v} {...(display ? { display } : {})} />;
+const N = ({ v, display }: { readonly v: SiteValue; readonly display?: string }): ReactElement => <Num value={v} {...(display ? { display } : {})} />;
 
 /** How many indices, in the words the sentence uses. A count the words do not hold would print a number no Num carries, so it fails the build. */
 const countWords: Readonly<Record<number, string>> = { 3: "שלושה" };

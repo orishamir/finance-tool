@@ -1,5 +1,7 @@
 // The parameters page (flows 6.15): the site's own judgement calls that a page on the site reads (lib/parameter-pages.ts), each
 // value a Num with its rationale, and links to the pages that use it. No code is shown: the card's id is the anchor links land on.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { parametersPage as copy, provenance as provCopy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -22,7 +24,7 @@ function isValueObject(x: unknown): x is SiteValue {
   return !!x && typeof x === "object" && "value" in x && "unit" in x && "source" in x && "state" in x;
 }
 
-function walk(node: unknown, path: string[], out: Entry[]) {
+function walk(node: unknown, path: string[], out: Entry[]): void {
   if (isValueObject(node)) {
     out.push({ path: path.join("."), value: node });
     return;
@@ -53,11 +55,11 @@ export async function loader() {
   return { parameters, today: today() };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
-export default function Parameters() {
+export default function Parameters(): ReactElement {
   const data = useLoaderData<typeof loader>();
   return (
     <PageShell current="parameters" data={{ rules: {}, terms: {}, dimensions: {}, today: data.today }}>

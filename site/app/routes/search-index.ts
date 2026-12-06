@@ -17,7 +17,7 @@ function termPage(he: string, guides: readonly string[], exposures: readonly str
   return exposure ? { exposure } : null;
 }
 
-export async function loader() {
+export async function loader(): Promise<Response> {
   const { loadCma, loadProducts, loadRules, loadParameters, readDirFiles, today } = await import("../lib/data.server");
   const { termRecord } = await import("@finance-tool/schema");
   const { exposureHref, loadCatalog, loadExposures } = await import("../lib/instruments.server");
@@ -74,7 +74,7 @@ export async function loader() {
   }
   entries.push({ kind: "compare", name: depositBrowser.search.names[0], line: depositBrowser.search.line, href: "/deposits", norm: normalize(depositBrowser.search.names[0]), of: "/guide/bank-deposit" });
   // the fund and track numbers are searchable, and the row says which number it is
-  const idLine = (n: number | string) => `${search.fundWord} ${n}`;
+  const idLine = (n: number | string): string => `${search.fundWord} ${n}`;
   const cma = loadCma();
   for (const t of cma.tracks) entries.push({ kind: "track", name: t.name, line: `${t.companyName} · ${t.classification} · ${idLine(t.fundId)}`, href: trackPath(t.companyId, t.fundId), norm: normalize(t.name), ids: [String(t.fundId)] });
   // the managing companies are results, by name and by company number

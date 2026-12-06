@@ -2,6 +2,8 @@
 // runs, grouped by the regulator's product type, same-name tracks grouped, the fee-pending note, the paste card.
 // What the company offers is the tracks page's list over
 // this company alone (components/tracks/company-browser.tsx): its products, funds and securities account are chips, "כל המוצרים" first.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useHash } from "../lib/address";
 import { hashId } from "../lib/address-hash";
@@ -107,7 +109,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   // every track the company runs: the tracks page's data over this company, its products in the founder's order
   const tracks = cma.tracks.filter((x) => x.companyId === company?.id);
   // a self-directed (IRA) product stands after its regulator type's product (the sort keeps the browser's order between the two)
-  const rank = (id: string) => classificationOrder.indexOf(tracks.find((x) => x.selfDirected === id || (x.wrapperId === id && !x.selfDirected) || (!x.wrapperId && x.classification === id))?.classification ?? "") + 1 || 99;
+  const rank = (id: string): number => classificationOrder.indexOf(tracks.find((x) => x.selfDirected === id || (x.wrapperId === id && !x.selfDirected) || (!x.wrapperId && x.classification === id))?.classification ?? "") + 1 || 99;
   const tb = company ? buildTrackBrowser(company.id) : null;
   // a brand with no managing company (funds and an account only) has no tracks: its list holds those alone
   const browser: TbData = tb ? { ...tb, products: [...tb.products].sort((a, b) => rank(a.id) - rank(b.id)) } : { today: t, reportPeriod: String(cma.periodValue.value), feeYear: null, period: cma.periodValue, companies: [], products: [] };
@@ -169,13 +171,13 @@ export async function loader({ params }: Route.LoaderArgs) {
 /** The product, the kind and the order are in the query: changing them keeps the page's data (it is all loaded). */
 export const shouldRevalidate = keepDataOnSamePath;
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const name = data?.kind === "institution" ? data.institution.name : data?.name;
   if (!name) return pageMeta({ title: companiesCopy.title, description: pagePreview.companies, location });
   return pageMeta({ title: gershayim(name), description: pagePreview.company(w.whatsIn(name)), location });
 }
 
-export default function Company() {
+export default function Company(): ReactElement {
   const data = useLoaderData<typeof loader>();
   useMovedEntry(data.kind === "institution" ? null : data.pageId);
   // a page about one company: its own figures carry no "לפי החברה"
@@ -196,7 +198,7 @@ function useMovedEntry(pageId: string | null): void {
 
 type CompanyData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { readonly kind: "company" }>;
 
-function ManagerCompany({ data }: { readonly data: CompanyData }) {
+function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement {
   const company = data.company;
   const browser = data.browser;
   const views = useMemo(() => browser.products.map((p) => buildProductView(browser, p.id)!), [browser]);
@@ -262,13 +264,13 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     .sort((a, c) => a.rank - c.rank || a.i - c.i)
     .map((x) => x.e);
   // grouped, the list stands in its groups' order, and the overview in the list's
-  const groupRank = (p: CompanyPart) => ["savings", "funds", "trade"].indexOf(p.group ?? "savings");
+  const groupRank = (p: CompanyPart): number => ["savings", "funds", "trade"].indexOf(p.group ?? "savings");
   const parts = [...views.map(tracksPart), ...extraParts].map((p, i) => ({ p, i })).sort((a, c) => groupRank(a.p) - groupRank(c.p) || a.i - c.i).map((x) => x.p);
 
   // the overview's table: a provident product's tracks, managed money and its fee range; a group of funds' count; the securities account's
   // price list; under the list's groups when it has them
-  const assetsOf = (v: ProductView) => v.companies[0]?.assets ?? null;
-  const to = (id: string) => companyPath(data.pageId, { product: id });
+  const assetsOf = (v: ProductView): SiteValue | null => v.companies[0]?.assets ?? null;
+  const to = (id: string): string => companyPath(data.pageId, { product: id });
   const tableRow = (p: CompanyPart): OverviewTableRow => {
     const v = views.find((x) => addressId(x.id) === p.id);
     const base = { id: p.id, title: p.label, to: to(p.id) };
@@ -383,7 +385,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
 }
 
 /** The names a company uses that are not yet matched to a track, folded; open when the address names them. */
-function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }) {
+function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }): ReactElement {
   // a router navigation fires no event: reading the location renders this again on one, and `useHash` reads the new address then
   useLocation();
   const hash = useHash();
@@ -421,7 +423,7 @@ function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }) {
 /** Under each track table on a phone, whose rows have no heads (D36): the product's legal caps. From md they are the captions over the fee
  *  heads; that the direct expenses come on top (PF-10) is the phone's "?" over the list and the savings fee's "?" from md; a deposit fee's
  *  cap with no column under it is the line over the list's, at every width, and not repeated here. */
-function FeeFoot({ caps: all, depositCapAbove }: { readonly caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ readonly depositCapAbove: boolean }) {
+function FeeFoot({ caps: all, depositCapAbove }: { readonly caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ readonly depositCapAbove: boolean }): ReactElement {
   const caps = all && depositCapAbove ? { ...all, deposit: null } : all;
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground">

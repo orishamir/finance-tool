@@ -26,7 +26,7 @@ const FX_TO_FX = /מט["״]ח ל?מט["״]ח|בין שני מטבעות זרים
  * it, and a house's template on the fee page lists it with why (fee-deal/templates.ts). A stand-in while the records hold no field for what
  * a conversion is from: one notion for every page.
  */
-export const isFxToFx = (l: Pick<FeesSnapshot["lines"][number], "base" | "names">) => l.base === "fx" && FX_TO_FX.test(l.names.tariff.join(" "));
+export const isFxToFx = (l: Pick<FeesSnapshot["lines"][number], "base" | "names">): boolean => l.base === "fx" && FX_TO_FX.test(l.names.tariff.join(" "));
 
 /** The kinds of provider a securities account is opened at: the snapshots the indices page and the brokerage pages price. */
 export const HOUSE_CLASSES: readonly string[] = ["bank", "broker", "foreign_broker"];
@@ -153,7 +153,7 @@ export function shippedSnapshot(s: FeesSnapshot, siteFunds: ReadonlySet<string>,
 function keepLines<S extends FeesSnapshot>(s: S, fundByFund: readonly string[]): S {
   if (!HOUSE_CLASSES.includes(s.provider.class) || s.missing) return s;
   const can = new Set<string>([...(s.availability ?? []).filter((a) => a.available === true).flatMap((a) => a.applies_to), ...fundByFund]);
-  const blocked = (c: string) => PRICED_ON_PREMISE.includes(c) && !can.has(c);
+  const blocked = (c: string): boolean => PRICED_ON_PREMISE.includes(c) && !can.has(c);
   const lines = s.lines.flatMap((l) => {
     if (!l.applies_to.some(blocked)) return [l];
     const applies_to = l.applies_to.filter((c) => !blocked(c));

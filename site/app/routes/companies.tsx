@@ -2,6 +2,8 @@
 // product, then one product of it) dim the companies that don't match, in place: nothing moves, reorders, leaves or re-wraps. The company in
 // focus and the filter are the address (`?company=&type=&product=&q=`, written with `history.replaceState`, never a navigation), and the last
 // company focused is kept on the device for the next visit. Below lg the list is the page and the company opens as a sheet over it.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLoaderData } from "react-router";
 import { companies as copy, companyFocus as w, pagePreview, search as searchWords } from "../copy";
@@ -53,7 +55,7 @@ export async function loader() {
   return { focus: data, today: t, childAge: child?.age ?? null, ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: pagePreview.companies, location });
 }
 
@@ -73,7 +75,7 @@ function fetchFigures(): Promise<FocusFigures> {
   return figuresPromise;
 }
 
-export default function Companies() {
+export default function Companies(): ReactElement {
   const { focus: data, today, heads, figures: ruleFigures, dimensions, childAge } = useLoaderData<typeof loader>();
   // on a first visit the first company of the first group is in focus
   const first = useMemo(() => data.companies.find((c) => c.group === companyGroups[0])!.id, [data]);
@@ -118,7 +120,7 @@ export default function Companies() {
     }
   }, [wide]);
 
-  const setQ = (q: string) =>
+  const setQ = (q: string): void =>
     setS((x) => {
       const next = { ...x, q };
       const hit = searchFocus(data.kinds, data.companies, next);
@@ -130,8 +132,8 @@ export default function Companies() {
   const typeIds: readonly TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
   const typeKinds = s.type === "all" ? [] : data.kinds.filter((k) => k.type === s.type);
   const focused = data.companies.find((c) => c.id === s.focus) ?? data.companies[0]!;
-  const choose = (id: string) => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
-  const pane = (id?: string) => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
+  const choose = (id: string): void => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
+  const pane = (id?: string): ReactElement => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
   // what the phone's folded filters say is chosen
   const summary = [s.product ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
 

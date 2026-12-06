@@ -2,6 +2,7 @@
 // measure one and how to invest in one; then its facts and the pages that go deeper. Every sentence that states a rule carries it (Ruled,
 // D116), each rule once in a paragraph or a list item; every figure is a Num, from its rule record (a figure the records do not hold fails
 // the build) or, for the worked examples, from method F-134, whose examples they are.
+import type { ReactElement } from "react";
 import type { IdeaGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { indexContribution, pointsAsChange } from "@finance-tool/engine";
@@ -11,7 +12,7 @@ import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { guideListPath, guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
-const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
+const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
 
 /**
  * How many times a year, in the words the sentence uses ("ארבע פעמים", "פעמיים"). A count the words do not hold would print a number no

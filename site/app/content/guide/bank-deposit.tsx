@@ -1,6 +1,7 @@
 // Guide prose for פיקדון (architecture 3.5: prose lives in content files; every figure is a Num).
 // Written from the il-finance rules (BANK, TXI, REG, MF); the words that state a rule open it (Ruled, D116), and a figure from a
 // rule opens it from its sheet. Same shape and register as kupat-gemel-lehashkaa.tsx. NEW copy for the founder to review.
+import type { ReactElement } from "react";
 import type { ReactNode } from "react";
 import type { GuideContent } from "./types";
 import { YearOf } from "./year";
@@ -189,7 +190,7 @@ const ownTerms: Readonly<Record<string, ReactNode>> = {
 };
 
 /** One bank's break terms; `first`: the first bank with a penalty, where the penalty's term is marked (a term is marked at its first use on a page). */
-function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][number]; readonly first: boolean }) {
+function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][number]; readonly first: boolean }): ReactElement {
   const penaltyWord = first ? <Term id="קנס שבירה">קנס</Term> : "קנס";
   const n = Number(b.deposits.value);
   const pen = Number(b.withPenalty.value);
@@ -215,7 +216,7 @@ function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][numbe
   );
 }
 
-function BreakLine({ b }: { readonly b: BreakTerms }) {
+function BreakLine({ b }: { readonly b: BreakTerms }): ReactElement {
   const locked = Number(b.lockedBanks.value);
   const all = locked === Number(b.banks.value);
   const penalty = b.breakable.filter((x) => Number(x.withPenalty.value) > 0);

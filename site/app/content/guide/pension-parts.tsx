@@ -1,6 +1,7 @@
 // Prose the guides for the comprehensive and the general pension fund and the provident fund for annuity share: the age-60
 // annuity exemption (TXP-14), its share as it stands this tax year and the shares the law already sets for the years after,
 // who counts as having reached retirement age for it, and which lump sums the law allows and how each is taxed.
+import type { ReactElement } from "react";
 import { Fragment } from "react";
 import type { ContentProps } from "./types";
 import { Num, Ruled, Term } from "../../components/provenance";
@@ -9,7 +10,7 @@ import { Num, Ruled, Term } from "../../components/provenance";
  * "The exemption is an amount": TXP-14's exempt share of the qualifying-annuity ceiling this tax year, then each later year's share the
  * law already sets (the figure by tax year), each with its own source.
  */
-export function ExemptShare({ figure }: ContentProps) {
+export function ExemptShare({ figure }: ContentProps): ReactElement {
   const share = figure("TXP-14", "exempt_share");
   const ceiling = figure("TXP-14", "annuity_ceiling");
   const later = share?.tax_year
@@ -47,7 +48,7 @@ export const disabilityRetirement = "מי שפרש בגלל נכות קבועה 
  * "משיכה שלא כדין" (TXP-18). The words that state each rule open it (Ruled); every guide that imports this part
  * ships the rules it names (scanRuleIds follows a guide's imports).
  */
-export function LumpSums({ figure }: ContentProps) {
+export function LumpSums({ figure }: ContentProps): ReactElement {
   const perYear = figure("TXP-19", "exempt_grant_per_year_of_work");
   const rate = figure("TXP-18", "minimum_rate");
   return (
@@ -68,7 +69,7 @@ export function LumpSums({ figure }: ContentProps) {
  * severance rate and a twelfth of the yearly figure (TXP-11's record says it so, with the yearly figure). Every guide that imports
  * this part ships both rules (scanRuleIds follows a guide's imports).
  */
-export function EmployerUntaxed({ figure }: ContentProps) {
+export function EmployerUntaxed({ figure }: ContentProps): ReactElement {
   const pct = figure("TXP-10", "employer_exempt_pct");
   const ceiling = figure("TXP-10", "employer_ceiling");
   const severance = figure("TXP-11", "severance_ceiling");

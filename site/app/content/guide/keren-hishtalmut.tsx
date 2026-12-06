@@ -1,6 +1,7 @@
 // The study fund's beginner guide (D122): its explanation, its facts, the pages that go deeper and the note on other countries. Every
 // sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows the data, and a figure
 // the records do not hold fails the build (the beginner guide's `figure`).
+import type { ReactElement } from "react";
 import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
@@ -9,8 +10,8 @@ import { fmt } from "../../lib/format";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadCount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
 
-const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
-const Whole = ({ v }: { readonly v: SiteValue }) => <Num value={v} display={fmt.nisWhole} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const Whole = ({ v }: { readonly v: SiteValue }): ReactElement => <Num value={v} display={fmt.nisWhole} />;
 
 /**
  * How many shekels the employer adds for each of the reader's, from the two deposit rates the sentence shows, in words. A ratio the words

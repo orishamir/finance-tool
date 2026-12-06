@@ -1,5 +1,6 @@
 // The component gallery (/kit): every component of the kit in its states. For builders and for reviewing the look; not in the menu, the
 // search or the sitemap, and marked noindex.
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { kit as copy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -23,7 +24,7 @@ export function meta({ location }: MetaPlace) {
   return [...pageMeta({ title: copy.gallery.title, description: copy.gallery.lede, location }), { name: "robots", content: "noindex" }];
 }
 
-export default function Kit() {
+export default function Kit(): ReactElement {
   const { today, statements, heads } = useLoaderData<typeof loader>();
   return (
     <PageShell current="other" data={{ rules: {}, heads, terms: {}, dimensions: {}, today }}>

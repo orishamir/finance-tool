@@ -1,5 +1,7 @@
 // "פיקדונות בכל הבנקים" (D92): every bank's standard shekel deposits side by side, by term, amount and kind of rate, with a chart of the
 // highest rate in each term over the list and a grid of the banks by the eight terms (F-108). Its place on the site (the menu item, the tab beside the companies and the tracks) is `DEPOSITS_PLACE`.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { depositBrowser as copy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -27,11 +29,11 @@ export async function loader() {
   return { data, ...namedShipment({ named: wanted, figured: [] }, all), terms };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: `${copy.lead.before} ${copy.lead.stated}${copy.lead.after}`, location });
 }
 
-export default function Deposits() {
+export default function Deposits(): ReactElement {
   const { data, heads, figures, terms } = useLoaderData<typeof loader>();
   return (
     <PageShell current={DEPOSITS_PLACE.menu} data={{ rules: {}, heads, figures, terms, dimensions: {}, today: data.today }}>

@@ -2,6 +2,7 @@
 // stays out of the comparison until the founder decides otherwise. Every figure, year and date is a Num over a rule figure (a fund's id is not a
 // figure); the words that state a rule open it (Ruled, D116), and a figure from a rule opens it from its sheet (il-finance MF-59 to MF-66, MF-75 to MF-78,
 // TXS-33 to TXS-37). A company's term appears under that company's name.
+import type { ReactElement } from "react";
 import { Fragment, type ReactNode } from "react";
 import { Num, ProofsChip, Ruled, Term } from "../../components/provenance";
 import { ownBy } from "../../lib/value";
@@ -9,7 +10,7 @@ import { Callout, FixedTable, Sentence, SortNote } from "../../components/kit";
 import type { ContentProps } from "./types";
 import { GuideFold, GuidePart } from "../../components/guide/sections";
 
-const NoBreak = ({ v }: { readonly v: ReactNode }) => <bdi className="whitespace-nowrap">{v}</bdi>;
+const NoBreak = ({ v }: { readonly v: ReactNode }): ReactElement => <bdi className="whitespace-nowrap">{v}</bdi>;
 
 // a company's figure about its own funds, under its own name, is plain sourced (D31)
 const ownFigure = (figure: ContentProps["figure"], company: string) => (id: string, name: string) => {
@@ -17,7 +18,7 @@ const ownFigure = (figure: ContentProps["figure"], company: string) => (id: stri
   return v ? <Num value={ownBy(v, company)} /> : null;
 };
 
-export function What() {
+export function What(): ReactElement {
   return (
     <>
       <p className="max-w-measure">
@@ -46,7 +47,7 @@ export function What() {
   );
 }
 
-export function Compare() {
+export function Compare(): ReactElement {
   return (
     <>
       <FixedTable
@@ -124,13 +125,13 @@ export function Compare() {
   );
 }
 
-export function Who({ figure }: ContentProps) {
+export function Who({ figure }: ContentProps): ReactElement {
   const kesem = ownFigure(figure, "קסם");
   const yalin = ownFigure(figure, "ילין לפידות");
   const meitav = ownFigure(figure, "מיטב");
   const migdal = ownFigure(figure, "מגדל");
   // wraps at the "עד" on a phone, so the column never pushes the table past the screen
-  const range = (of: (id: string, name: string) => ReactNode, id: string, low: string, high: string) => (
+  const range = (of: (id: string, name: string) => ReactNode, id: string, low: string, high: string): ReactElement => (
     <>
       <NoBreak v={of(id, low)} /> עד <NoBreak v={of(id, high)} />
     </>
@@ -164,7 +165,7 @@ export function Who({ figure }: ContentProps) {
   );
 }
 
-export function End({ figure }: ContentProps) {
+export function End({ figure }: ContentProps): ReactElement {
   const max = figure("MF-60", "notice_days_max");
   const min = figure("MF-60", "notice_days_min");
   const yalin = ownFigure(figure, "ילין לפידות");
@@ -185,7 +186,7 @@ export function End({ figure }: ContentProps) {
   );
 }
 
-export function Tax({ figure }: ContentProps) {
+export function Tax({ figure }: ContentProps): ReactElement {
   const rate = figure("TXS-09", "rate");
   return (
     <>
@@ -197,7 +198,7 @@ export function Tax({ figure }: ContentProps) {
   );
 }
 
-export function Risks({ figure }: ContentProps) {
+export function Risks({ figure }: ContentProps): ReactElement {
   const kesem = ownFigure(figure, "קסם");
   const yalin = ownFigure(figure, "ילין לפידות");
   return (

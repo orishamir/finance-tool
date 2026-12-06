@@ -2,6 +2,7 @@
 // borrowing, how a holder gains and what a holder can lose; then its facts and the pages that go deeper. Every sentence that states a rule
 // carries it (Ruled, D116); every figure is a Num from its rule record (a figure the records do not hold fails the build). The example of
 // 100 shares out of 10,000 is arithmetic of shares, plain.
+import type { ReactElement } from "react";
 import type { IdeaGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { guideIndex } from "../../copy";
@@ -11,7 +12,7 @@ import { HeldMark, HelpMark, PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
-const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: (n: number) => string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
+const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: (n: number) => string }): ReactElement => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
 
 export const content: IdeaGuideContent = {
   explain: ({ figure }) => (

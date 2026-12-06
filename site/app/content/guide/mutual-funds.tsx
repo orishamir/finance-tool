@@ -4,6 +4,7 @@
 // TXS, BANK, BRK); only general rules, and one
 // record seen only in two companies' fund names (ETF-61), stated as those companies' names. Kept short
 // (8dd1f013:research/specs/2026-11-03-funds-guide/review.md): no risks or documents section, no creation route, no distribution fee, no ETN history.
+import type { ReactElement } from "react";
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Num, Ruled, Term } from "../../components/provenance";
@@ -17,7 +18,7 @@ import type { ContentProps } from "./types";
 const n = (v: SiteValue | null): ReactNode => (v ? <Num value={v} /> : null);
 const linkClass = "text-link hover:underline";
 
-export function What() {
+export function What(): ReactElement {
   return (
     <>
       <p className="max-w-measure">
@@ -45,7 +46,7 @@ export function What() {
   );
 }
 
-export function Kinds({ figure }: ContentProps) {
+export function Kinds({ figure }: ContentProps): ReactElement {
   const asOf = figure("ETF-18", "counts_as_of");
   return (
     <>
@@ -82,7 +83,7 @@ export function Kinds({ figure }: ContentProps) {
   );
 }
 
-export function Trade({ figure }: ContentProps) {
+export function Trade({ figure }: ContentProps): ReactElement {
   const foreign = figure("MF-74", "foreign_securities_line");
   const minOrder = figure("ETF-67", "min_order_equity_market");
   return (
@@ -123,8 +124,8 @@ export function Trade({ figure }: ContentProps) {
   );
 }
 
-export function Cost({ figure }: ContentProps) {
-  const cap = (name: string) => n(figure("ETF-14", name));
+export function Cost({ figure }: ContentProps): ReactElement {
+  const cap = (name: string): ReactNode => n(figure("ETF-14", name));
   return (
     <>
       <Sentence measure>העלות של קרן באה בשלוש שכבות:</Sentence>
@@ -158,7 +159,7 @@ export function Cost({ figure }: ContentProps) {
   );
 }
 
-export function Safety({ figure }: ContentProps) {
+export function Safety({ figure }: ContentProps): ReactElement {
   return (
     <>
       <Sentence measure>
@@ -174,7 +175,7 @@ export function Safety({ figure }: ContentProps) {
   );
 }
 
-export function Tax({ figure }: ContentProps) {
+export function Tax({ figure }: ContentProps): ReactElement {
   return (
     <>
       <Sentence measure>

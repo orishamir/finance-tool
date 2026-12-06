@@ -2,6 +2,8 @@
 // yet, one row each (`notCoveredCards`, never every row of the glossary's section 3). A row says what the kind is, with its
 // source a tap away, and the open question that keeps it from a guide; one fold holds the rest of what is known. Built from the
 // rule base and the open questions, never typed. Each row's id is the anchor the search and other pages link to.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { notCovered as copy, provenance } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -30,12 +32,12 @@ export async function loader() {
   return { cards, titles, ...namedShipment({ named: cited, figured: [] }, rules), today: today() };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
 /** Why the row has no guide yet: the one open question in its words, how many when there are several, or what is left. */
-function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly titles: Readonly<Record<string, string>> }) {
+function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly titles: Readonly<Record<string, string>> }): ReactElement {
   const text =
     s.open.length === 1 ? (
       <Tpl t={copy.openOne} vars={{ question: titles[s.open[0]!.code] ?? "" }} />
@@ -48,7 +50,7 @@ function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly ti
 }
 
 /** A list whose rows are the rules themselves, each by its title (D101). */
-function RuleList({ ids }: { readonly ids: readonly string[] }) {
+function RuleList({ ids }: { readonly ids: readonly string[] }): ReactElement {
   return (
     <ul className="flex flex-col">
       {ids.map((id) => (
@@ -62,7 +64,7 @@ function RuleList({ ids }: { readonly ids: readonly string[] }) {
 
 /** The fold: the questions still open when there are several, what part of a question is answered, the questions already answered, the
  * sentence's source in full and the rules collected. No date of when an answer was found: that is the work's record, not the reader's. */
-function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r: NotCoveredRow; readonly titles: Readonly<Record<string, string>> }) {
+function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r: NotCoveredRow; readonly titles: Readonly<Record<string, string>> }): ReactElement {
   const narrowed = s.open.filter((o) => o.narrowedBy);
   const institution = s.open.filter((o) => o.institutionAnswer);
   return (
@@ -125,7 +127,7 @@ function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r:
   );
 }
 
-export default function NotCovered() {
+export default function NotCovered(): ReactElement {
   const data = useLoaderData<typeof loader>();
   return (
     <PageShell current="other" data={{ rules: {}, heads: data.heads, figures: data.figures, terms: {}, dimensions: {}, today: data.today }}>

@@ -1,5 +1,7 @@
 // Screen 12 by link: the export and import panel as a page (design-spec 15, flow 26): `/transfer` is the link the founder
 // sends to a friend.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { r3transfer as copy, site } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -18,11 +20,11 @@ export async function loader() {
   return { site: exportSiteInfo(), today: today(), bounds: p05Bounds(p05) };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
-export default function TransferPage() {
+export default function TransferPage(): ReactElement {
   const data = useLoaderData<typeof loader>();
   return (
     <PageShell current="other" data={{ rules: {}, terms: {}, dimensions: {}, today: data.today }}>

@@ -4513,17 +4513,17 @@ export const knowledgeEntry = {
  * The labels are defined in lib/labels.ts (id, icon, tone, rules); their words are here.
  */
 /** A span of years in a sentence (copy.md §1): "שנה", "שנתיים", "10 שנים"; never "1 שנים". */
-const yearsSpan = (n: number) => countPhrase(n, numbers.yearWords);
+const yearsSpan = (n: number): string => countPhrase(n, numbers.yearWords);
 /** "ל" before a Hebrew name, "ל־" before a Latin one: "לפסגות", "ל־IBI". */
-const toName = (name: string) => `${/^[A-Za-z]/.test(name) ? "ל־" : "ל"}${name}`;
+const toName = (name: string): string => `${/^[A-Za-z]/.test(name) ? "ל־" : "ל"}${name}`;
 /** "ב" before a Hebrew name, "ב־" before a Latin one: "בפסגות", "ב־IBI". */
-const inName = (name: string) => `${/^[A-Za-z]/.test(name) ? "ב־" : "ב"}${name}`;
+const inName = (name: string): string => `${/^[A-Za-z]/.test(name) ? "ב־" : "ב"}${name}`;
 /** "מ" joined to a Hebrew name, "מ־" before a Latin one or a number (copy.md 10.4): "מהראל", "מ־MTF". The prefix only: the name follows. */
 const fromPrefix = (name: string) => (/^[A-Za-z0-9]/.test(name.replace(/^[\u2066-\u2069\u200e\u200f]+/, "")) ? "מ־" : "מ");
 /** The words after a fund's gap, in its row and in its sheet's head alike (copy 10.4): the year when it rests on one, else the yearly mean. */
-const gapUnit = (n: number, year?: number) => (n === 1 && year ? `ב־${year}` : "בשנה");
+const gapUnit = (n: number, year?: number): string => (n === 1 && year ? `ב־${year}` : "בשנה");
 /** "בשנה אחת", "בשנתיים", "ב־10 שנים". */
-const inYears = (n: number) => countPhrase(n, { one: "בשנה אחת", two: "בשנתיים", many: "ב־{n} שנים" });
+const inYears = (n: number): string => countPhrase(n, { one: "בשנה אחת", two: "בשנתיים", many: "ב־{n} שנים" });
 
 /**
  * The pair the receipt shows, named by whether the person picked it. Picked, it is the chosen pair. Before any pick it is the page's own:

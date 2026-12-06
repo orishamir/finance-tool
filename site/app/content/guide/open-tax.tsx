@@ -1,4 +1,5 @@
 // Open tax questions several guides share: until the guides' checklist left, it alone told them.
+import type { ReactElement } from "react";
 import { IdRef, Ruled } from "../../components/provenance";
 import { Callout, Sentence } from "../../components/kit";
 
@@ -10,7 +11,7 @@ import { Callout, Sentence } from "../../components/kit";
  * investing's rule, so no other guide shows this. Its words open TXK-30 (Ruled); every guide that imports this part ships the
  * rules it names (scanRuleIds follows a guide's imports).
  */
-export const OpenLossOffset = () => (
+export const OpenLossOffset = (): ReactElement => (
   <>
     <Sentence measure>
       כשהיתרה בקופה לא עולה על מה שהופקד בה, <Ruled id="TXK-30">אין</Ruled> על המשיכה מס הכנסה, והחברה המנהלת לא מנכה ממנה דבר במקור. זו קריאה של האתר בפקודת מס הכנסה, לא משפט מפורש בה.

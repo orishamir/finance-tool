@@ -1,6 +1,8 @@
 // "כל המסלולים בכל החברות" (D54): every company's tracks of one product, grouped by company or by what the money
 // is invested in, with the regulator's fee averages, the stock and currency exposure, the past yield and the assets beside them.
 // Every product is one route (`tracks/:product?`): choosing another keeps the page and fetches nothing, as the index page does.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/tracks";
 import type { SiteValue } from "../lib/value";
@@ -13,7 +15,7 @@ import { PageShell } from "../components/shell";
 import { Callout, HeldMark, PageHead, When } from "../components/kit";
 
 /** The data covers the six products, so moving between them keeps it (the address is read from the params). */
-export function shouldRevalidate() {
+export function shouldRevalidate(): boolean {
   return false;
 }
 
@@ -37,11 +39,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { data, ...namedShipment({ named: wanted, figured: [] }, all), terms, childAge };
 }
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location }: Route.MetaArgs): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: pagePreview.tracks, location });
 }
 
-export default function Tracks() {
+export default function Tracks(): ReactElement {
   const { data, heads, figures, terms, childAge } = useLoaderData<typeof loader>();
   return (
     <PageShell current="decoder" data={{ rules: {}, heads, figures, terms, dimensions: {}, today: data.today }}>
