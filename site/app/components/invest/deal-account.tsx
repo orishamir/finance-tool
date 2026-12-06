@@ -632,7 +632,7 @@ const shownCost = (c: number): number => -c || 0;
  * What fee `fee` took on the plan as its head shows it (F-128): what was paid on it carried to the horizon in today's money (F-91), in the
  * shekels of the horizon (`atHorizon`, F-129), written as the receipt writes the same fee (`whole`, where the receipt prices the pair).
  */
-function feeCostOf(at: Extract<DealOnPlan, { kind: "ok" }>, fee: Fee, whole: number | undefined, today: string): SiteValue {
+function feeCostOf(at: Extract<DealOnPlan, { readonly kind: "ok" }>, fee: Fee, whole: number | undefined, today: string): SiteValue {
   const name = feeNameOf(fee.kind, fee.name);
   const n = atHorizon(at.figure(shownCost(at.byFee[fee.id] ?? 0), w.feeCostAbout(name), fee.id), at.index, w.feeCost(name), today);
   return whole === undefined ? n : asWritten(n, -whole || 0);

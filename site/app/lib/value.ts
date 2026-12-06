@@ -377,11 +377,6 @@ function cardKey(key: string): string {
   return engineFlagKey({ code: flagCard(code), ...(form ? { form } : {}) });
 }
 
-/** The sentences a figure's step-by-step explanation says for the flags it carries that are said there (`FlagPlace` "steps"), each once. */
-export function stepSentences(v: Pick<SiteValue, "flags">): string[] {
-  return [...new Set((v.flags ?? []).map((key) => flagCard(flagOfKey(key).code)).flatMap((code) => (flags[code]?.said === "steps" && flags[code]?.step ? [flags[code].step] : [])))];
-}
-
 /**
  * The rules a computed figure rests on, for the step-by-step explanation of a page's main result: those its runs read, with the strength they recorded, then each rule it carries the site's own
  * `reading` of and did not read (no strength): an open rule whose open tax index the site reads for the fund (TXF-04, D119), which gives
