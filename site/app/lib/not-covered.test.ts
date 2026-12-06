@@ -39,12 +39,12 @@ describe("the not-covered page lists only what the site lacks", () => {
   });
 
   it("lists no card whose name or other name is a term a covered page explains", () => {
-    const clash = cards.flatMap((c) => [c.row.he, ...c.row.variants].filter((n) => coveredNames.has(n)).map((n) => `${c.status.id}: ${n} (${coveredNames.get(n)})`));
+    const clash = cards.flatMap((c) => [c.row.he, ...c.row.variants].filter((n) => coveredNames.has(n)).map((n) => `${c.status.id}: ${n} (${String(coveredNames.get(n))})`));
     expect(clash).toEqual([]);
   });
 
   it("keeps no glossary row of the tier-2 section under a name a covered row has (the exchange fee was both)", () => {
-    const clash = loadNotCovered().flatMap((r) => [r.he, ...r.variants].filter((n) => coveredNames.has(n)).map((n) => `${r.he}: ${n} (${coveredNames.get(n)})`));
+    const clash = loadNotCovered().flatMap((r) => [r.he, ...r.variants].filter((n) => coveredNames.has(n)).map((n) => `${r.he}: ${n} (${String(coveredNames.get(n))})`));
     expect(clash).toEqual([]);
   });
 

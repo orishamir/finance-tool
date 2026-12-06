@@ -43,7 +43,7 @@ export function loadBrands(): readonly Brand[] {
   const cmaIds = new Set(loadCma().companies.map((c) => c.id));
   const brokers = brokerSnapshotIds();
   cache = readParsedCached(path, brandsTable).map((b) => {
-    const members = b.members.map((m) => registry.get(m)).filter((r): r is InstitutionRegistryRow => !!r);
+    const members = b.members.map((m) => registry.get(m)).filter((r): r is InstitutionRegistryRow => Boolean(r));
     const cmaId = members.map((m) => m.cma_legal_id).find((id): id is string => !!id && cmaIds.has(id)) ?? null;
     const brokerId = members.map((m) => m.fees_id).find((id): id is string => !!id && brokers.has(id)) ?? null;
     const page = cmaId ?? brokerId ?? b.id;

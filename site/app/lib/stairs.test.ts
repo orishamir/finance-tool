@@ -89,7 +89,7 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
   // same state, so no start draws a lane taller than its hold
   it("every lane from every priced start is covered by one of the lane's cases", () => {
     const cases = laneCases(grid);
-    const sig = (r: { readonly key: string; readonly d: number | null; readonly why: string | null; readonly hedged: boolean; readonly to: { readonly f: string }; readonly lane: string }) => `${r.key}:${r.d == null ? r.why : "p"}:${r.hedged}:${r.lane === "kind" ? r.to.f : ""}`;
+    const sig = (r: { readonly key: string; readonly d: number | null; readonly why: string | null; readonly hedged: boolean; readonly to: { readonly f: string }; readonly lane: string }) => `${r.key}:${String(r.d == null ? r.why : "p")}:${r.hedged}:${r.lane === "kind" ? r.to.f : ""}`;
     for (const a of grid.accounts)
       for (const f of grid.funds) {
         if (!grid.cell(a, f.id)) continue;

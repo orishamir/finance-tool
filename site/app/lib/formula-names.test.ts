@@ -64,7 +64,7 @@ describe("names across the formula table, the glossary and the rules", async () 
   const kind = (who: string) => who.split(" ")[0];
   const shared = [...owners].filter(([, who]) => new Set(who.map(kind)).size > 1 || who.filter((w) => kind(w) === "formula").length > 1).map(([name]) => name);
   it("give each formula, term and rule a name no thing of another kind has, and each formula its own", () => {
-    expect(shared.filter((name) => !NAME_LEFTOVERS.includes(name)).map((name) => `${name}: ${owners.get(name)?.join(", ")}`)).toEqual([]);
+    expect(shared.filter((name) => !NAME_LEFTOVERS.includes(name)).map((name) => `${name}: ${String(owners.get(name)?.join(", "))}`)).toEqual([]);
   });
   it("leave no listed name that is no longer shared (the list only shrinks)", () => {
     expect(NAME_LEFTOVERS.filter((name) => !shared.includes(name))).toEqual([]);

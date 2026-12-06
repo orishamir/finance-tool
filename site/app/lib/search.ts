@@ -939,7 +939,7 @@ export function claimHits(index: SearchEntry[], texts: SearchTexts | null | unde
   if (concepts.length === 0) return [];
   const docs = texts ? textDocs(texts) : null;
   const inTitle = (e: SearchEntry, c: Concept) => c.some((m) => memberInTitle(e.norm, entryTokens(e).forms, m));
-  const inAlt = (e: SearchEntry, c: Concept) => !!e.alt && c.some((m) => memberIn(wordsOf(e.alt!), altForms(e), m));
+  const inAlt = (e: SearchEntry, c: Concept) => Boolean(e.alt) && c.some((m) => memberIn(wordsOf(e.alt!), altForms(e), m));
   const inText = (e: SearchEntry, c: Concept) => {
     const d = docs?.get(e.key ?? "");
     return !!d && c.some((m) => memberIn(d.tokens, d.forms, m));

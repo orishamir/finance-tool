@@ -18,5 +18,5 @@ export function allPricedPairs(bundle: IndicesBundle, indexId: string, p: { read
   const plan = planOf(bundle.today, p);
   const index = indexById(bundle, indexId)!;
   const view = buildInvest({ bundle, index, plan });
-  return view.options.filter((o) => o.exists).flatMap((o) => o.funds).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => ("valueN" in at ? [pairCosts({ bundle, index, plan, fundId: f.rec.id, providerId: house })].filter((x): x is PairCosts => !!x) : [])));
+  return view.options.filter((o) => o.exists).flatMap((o) => o.funds).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => ("valueN" in at ? [pairCosts({ bundle, index, plan, fundId: f.rec.id, providerId: house })].filter((x): x is PairCosts => Boolean(x)) : [])));
 }

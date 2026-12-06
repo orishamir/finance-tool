@@ -32,7 +32,7 @@ const key = (url: string, words: string) => `${url}\u0000${words}`;
 
 function rowsFor(dataFile: string): ReadonlyMap<string, TextFragment> | null {
   const path = table?.path ?? findFile(dataFile);
-  if (!path) return null;
+  if ((path === null || path === "")) return null;
   const mtime = statSync(path).mtimeMs;
   if (!table || table.path !== path || table.mtime !== mtime) {
     const rows = JSON.parse(readFileSync(path, "utf8")) as readonly Row[];
@@ -45,7 +45,7 @@ function rowsFor(dataFile: string): ReadonlyMap<string, TextFragment> | null {
 export function fragmentsMtime(dataFile: string): number {
   if (!dataFile.includes(`${sep}data${sep}`)) return 0;
   const path = table?.path ?? findFile(dataFile);
-  return path ? statSync(path).mtimeMs : 0;
+  return path !== null && path !== "" ? statSync(path).mtimeMs : 0;
 }
 
 /** Attaches `fragment` in place to every cited place of a record read from `dataFile` (a file under data/); returns the record. */

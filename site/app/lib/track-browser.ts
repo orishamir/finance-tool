@@ -375,7 +375,7 @@ export function buildGroups(view: ProductView, sorted: readonly TbTrack[], by: G
 }
 
 /** Whether a row under a company's heading shows its kind as a chip: its short name does not say it already. */
-export const showsKindChip = (x: TbTrack): boolean => !!x.sub && !nameSaysKind(x.short, x.sub);
+export const showsKindChip = (x: TbTrack): boolean => Boolean(x.sub) && !nameSaysKind(x.short, x.sub);
 
 /** Whether a row in the one list of a kind shows its short name under the company: only to tell apart two tracks of one company in
  *  that kind (a name that only says the kind again, "עוקב S&P 500" under the S&P 500 kind, is not wanted). */

@@ -118,7 +118,7 @@ function closuresOf(lines: string[]): readonly GraduationClosed[] {
 /** "TXA open question 1 ... narrowed ... (TXA-28)": a blocking question the status text says was narrowed, with the date and the rule. */
 function narrowing(code: string, lines: string[]): { readonly on?: string; readonly by?: string } {
   const [pre, oq] = code.split(" OQ");
-  const re = new RegExp(`${pre} (?:open question|OQ) ?${oq}\\b`, "i");
+  const re = new RegExp(`${String(pre)} (?:open question|OQ) ?${String(oq)}\\b`, "i");
   const text = lines.join("\n");
   for (const para of text.split(/\n(?=\s*[-*]|\*\d{4})/)) {
     if (!re.test(para) || !/narrowed/i.test(para)) continue;
@@ -151,7 +151,7 @@ export function graduationStatuses(): readonly GraduationStatusView[] {
 
 /** Every rule id the status cards cite, so the page can open their rule cards. */
 export function graduationRuleIds(list: readonly GraduationStatusView[]): string[] {
-  return [...new Set(list.flatMap((s) => [...s.closed.flatMap((c) => c.ruleIds), ...s.open.flatMap((o) => [o.narrowedBy, o.institutionAnswer?.ruleId].filter((x): x is string => !!x))]))];
+  return [...new Set(list.flatMap((s) => [...s.closed.flatMap((c) => c.ruleIds), ...s.open.flatMap((o) => [o.narrowedBy, o.institutionAnswer?.ruleId].filter((x): x is string => Boolean(x)))]))];
 }
 
 /**

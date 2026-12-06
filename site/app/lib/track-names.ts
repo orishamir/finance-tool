@@ -74,7 +74,7 @@ export function shortTrackNames<T extends { readonly key: string | number; reado
 }
 
 /** Whether the row's short name already says the kind (spaces, dashes, quotes and case ignored): then the kind is not repeated beside it. */
-export const nameSaysKind = (short: string, kind: string): boolean => !!normName(kind) && normName(short).includes(normName(kind));
+export const nameSaysKind = (short: string, kind: string): boolean => Boolean(normName(kind)) && normName(short).includes(normName(kind));
 
 /** Whether the short name says more than the group's kind: under a kind's heading the name is shown only then. */
 export const nameAddsToKind = (short: string, kind: string): boolean => normName(short) !== normName(kind);

@@ -191,7 +191,7 @@ export function shownTitle(title: string, url: string, kind?: string): { readonl
   if (isHebrewTitle(title)) return { text: hebrewCitation(withoutCodes(title)), host: false };
   const word = kind ? documentsCopy.kinds[kind] : undefined;
   if (word) return { text: word, host: false };
-  return { text: hostOf(url) ?? title, host: !!hostOf(url) };
+  return { text: hostOf(url) ?? title, host: Boolean(hostOf(url)) };
 }
 
 /**
@@ -268,7 +268,7 @@ function documentNames(group: readonly [RuleSource, ...RuleSource[]], publishers
   const head = group.find((s) => isHebrewTitle(s.title_he ?? s.title)) ?? group[0];
   const title = shownTitle(head.title_he ?? head.title, head.url, head.kind ?? group.find((s) => s.kind)?.kind);
   // the head's own publisher first: a Hebrew name written beside the Hebrew title
-  const publisher = [head, ...group].map((s) => publisherName(s, publishersHe)).find((p) => !!p) ?? null;
+  const publisher = [head, ...group].map((s) => publisherName(s, publishersHe)).find((p) => Boolean(p)) ?? null;
   const hebrew = !shownTitleLtr(title);
   if (!publisher) return { publisher: null, title, hebrew };
   if (title.host && publisher.includes(title.text)) return { publisher, title: null, hebrew: false };
@@ -319,7 +319,7 @@ export function sourceView(sources: readonly RuleSource[], publishersHe?: Readon
  * second document in the same file). `place` is the source the card shows; by default the document's first.
  */
 export function citationFor(rule: Pick<SourcedRule, "title" | "title_he" | "text_he">, view: SourceView, slots: SlotSource, place: SourcePlace = view.places[0]): string {
-  const parts = [view.publisher, view.title?.text, place.title].filter((x): x is string => !!x);
+  const parts = [view.publisher, view.title?.text, place.title].filter((x): x is string => Boolean(x));
   if (place.locator) parts.push(place.locator);
   const claim = ruleTitle(rule, slots).text;
   return `${claim} — ${parts.join(", ")}. ${place.href} (${sourceBlock.citation.checked} ${fmt.date(place.checked)})`;
@@ -339,7 +339,7 @@ export function sourceChange(rules: readonly Pick<SourcedRule, "recheck_date">[]
   if (rules.length === 0) return "unknown";
   const soonest = rules
     .map((r) => r.recheck_date)
-    .filter((d): d is string => !!d)
+    .filter((d): d is string => Boolean(d))
     .toSorted()[0];
   return soonest && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
 }

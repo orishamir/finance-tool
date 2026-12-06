@@ -271,7 +271,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   // ---- rules the page cites: the record's, the run's, the content's
   const cited = collectRuleIds(record);
   // the rules the exit sentence names: their Hebrew texts stand in for its English wording
-  const exitTextRules = [...new Set(record.lawful_exit.text?.match(/\b[A-Z0-9]{2,6}-[A-Z0-9]{1,5}\b/g) ?? [])].filter((r) => !!allRules[r]?.text_he);
+  const exitTextRules = [...new Set(record.lawful_exit.text?.match(/\b[A-Z0-9]{2,6}-[A-Z0-9]{1,5}\b/g) ?? [])].filter((r) => Boolean(allRules[r]?.text_he));
   exitTextRules.forEach((r) => cited.add(r));
   // the companies' own terms the record names where a property is each company's (D30): their records give the guide's "תלוי בחברה" links
   for (const refs of Object.values(record.company_terms ?? {})) refs.forEach((r) => cited.add(companyTermRule(r)));
@@ -320,7 +320,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
     // section (guideFoldSections), so the page is compared without it
     .filter((r, i, a) => pageOf(r.href) !== pageOf(guidePath(id)) && a.findIndex((x) => pageOf(x.href) === pageOf(r.href)) === i);
   // the record's rules for where it is held speak of every wrapper it names, so the sentence that opens them names them all
-  const accounts = isSecurity(record) ? record.held_in.wrapper_ids.map((wid) => wrappers.find((w) => w.id === wid)).filter((w): w is ProductRecord => !!w).map((w) => ({ id: w.id, name: w.names.he[0]! })) : [];
+  const accounts = isSecurity(record) ? record.held_in.wrapper_ids.map((wid) => wrappers.find((w) => w.id === wid)).filter((w): w is ProductRecord => Boolean(w)).map((w) => ({ id: w.id, name: w.names.he[0]! })) : [];
   const heldIn = accounts.length > 0 ? { accounts, ruleIds: isSecurity(record) ? record.held_in.rule_ids : [] } : null;
   const securities = wrappers.filter((w) => isSecurity(w) && w.held_in.wrapper_ids.includes(record.id as never)).map((w) => ({ href: guidePath(w.id), label: w.names.he[0]! }));
   // an exposure that is this page, or a security the row above already links, is not linked twice
@@ -391,7 +391,7 @@ export function buildExposurePage(id: string, extraTermIds: readonly string[] = 
   wordRuleIds.forEach((r) => cited.add(r));
   const holders = (record.wrapper_ids ?? [])
     .map((wid) => wrappers.find((w) => w.id === wid))
-    .filter((w): w is ProductRecord => !!w)
+    .filter((w): w is ProductRecord => Boolean(w))
     .map((w) => {
       const blockedBy = [...new Set(w.tax_at_exit.blocked_by)];
       const openQuestions = (record.open_questions ?? []).filter((q) => w.open_questions.includes(q) && !blockedBy.includes(q));

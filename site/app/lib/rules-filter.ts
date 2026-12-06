@@ -61,7 +61,7 @@ export function filtersToSearch(f: Filters): string {
 
 /** Whether a rule passes the filters, the search text apart; `skip` leaves one filter out (a choice counts what choosing it would show). */
 export function passesFilters(r: LightRule, f: Filters, skip?: "shelf" | "product" | "changing"): boolean {
-  return (skip === "shelf" || !f.shelf || r.shelf === f.shelf) && (skip === "product" || !f.product || r.products.includes(f.product)) && (skip === "changing" || !f.changing || !!r.recheck_date);
+  return (skip === "shelf" || !f.shelf || r.shelf === f.shelf) && (skip === "product" || !f.product || r.products.includes(f.product)) && (skip === "changing" || !f.changing || Boolean(r.recheck_date));
 }
 
 export interface FacetCounts {

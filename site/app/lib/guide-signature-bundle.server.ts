@@ -110,7 +110,7 @@ export function accountBanks(records: readonly DepositTerms[]): readonly Account
       balanceConditions: (r.balance_conditions ?? []).map((c) => ({ measure: c.measure, bound: c.bound, inclusive: c.inclusive, value: ownBy({ ...c.value }, name) })),
       until: r.rate_offered.effective_to,
       // the bank prints that it offers no interest (BANK-09), in the record's `no_interest`
-      noOffer: !!r.no_interest,
+      noOffer: Boolean(r.no_interest),
     });
   }
   return banks;

@@ -140,7 +140,7 @@ export function sharedFacts(products: readonly ProductRowData[]): Shared {
     linkage: one((p) => p.linkage),
     tax: one((p) => p.taxBucket.value),
     term: one((p) => [p.term.value, p.term.unit]),
-    conditions: one((p) => p.conditions) && !!products[0]?.conditions,
+    conditions: one((p) => p.conditions) && Boolean(products[0]?.conditions),
     breakQuotes: one((p) => p.breakTerms.quotes),
     taxByLinkage: !one((p) => p.taxBucket.value) && products.length > 0 && taxPerLinkage(products) !== null,
   };

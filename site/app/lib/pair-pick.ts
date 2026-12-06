@@ -62,7 +62,7 @@ export function pickAt(view: InvestView, a: PickAddress): Pick | null {
 // ---------------------------------------------------------------- the two kinds in the fund list (F-94)
 
 /** Whether the list shows the two kinds apart: an index with a priced fund of each (`hasKinds`) and the dollar's range to set them against. */
-export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && !!bundle.dollarRange;
+export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && Boolean(bundle.dollarRange);
 
 /** A fund's kind's place in the list: where it shows the two kinds, the unhedged first. */
 export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);

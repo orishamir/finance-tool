@@ -66,7 +66,7 @@ function expectFieldTrue(map: AccountMap, accounts: Record<string, (a: number, m
       if (around.some((w) => w.first !== want.first || Math.abs(w.ahead - want.ahead) > 0.15)) continue;
       checked++;
       const got = nodeAt(map, i, j);
-      if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${x}, ${y}): ${got.first} ${got.ahead} against ${want.first} ${want.ahead}`);
+      if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${x}, ${y}): ${String(got.first)} ${got.ahead} against ${String(want.first)} ${want.ahead}`);
     }
   expect(wrong.slice(0, 5), `${wrong.length} nodes read otherwise`).toEqual([]);
   // most of the field lies away from any change
@@ -551,7 +551,7 @@ function expectWindowTrue(w: WindowMap, accounts: Record<string, (a: number, m: 
         checked++;
         const k = j * f.cols + i;
         const got = { first: w.accounts[f.first[k] ?? -1], ahead: f.ahead[k] ?? Number.NaN };
-        if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${x}, ${y}): ${got.first} ${got.ahead} against ${want.first} ${want.ahead}`);
+        if ((want.ahead > 0.33 && got.first !== want.first) || Math.abs(got.ahead - want.ahead) > 0.15) wrong.push(`(${x}, ${y}): ${String(got.first)} ${got.ahead} against ${String(want.first)} ${want.ahead}`);
       }
   };
   nodes(w.field, (j) => w.bottom + ((y1 - w.bottom) * j) / (w.field.rows - 1));

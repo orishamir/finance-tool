@@ -196,13 +196,13 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     // "Tax Authority, מדריך…" an English working title that quotes one (a count of letters alone showed it)
     const titleHe = doc?.title_he ?? mostCommon(entries.filter((e) => hebrewDocTitle(e.title_he ?? e.title)).map((e) => e.title_he ?? e.title));
     const url0 = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
-    const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x));
+    const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x)));
     // never an English working title: the kind's word stands in
     const title = titleHe ?? (kind0 ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
     // the record's own Hebrew name before the host table's, and never a shared portal's name or host (`publisherName`): there the
     // title names who published the document
-    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => !!x)) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
-    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x)) ?? pub(entries[0]!)?.kind ?? "other";
+    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => Boolean(x))) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
+    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x))) ?? pub(entries[0]!)?.kind ?? "other";
     // an official url is the card's link; without one the most common url
     const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
     const strength = entries.map((e) => e.strength ?? "secondary").toSorted((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
@@ -210,7 +210,7 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     const ids = [...new Set(entries.map((e) => e.ruleId))].toSorted();
     const cardRules = ids.map((id) => ({ id, title: ruleTitle(rules[id]!, { rules, today: dataServer.today() }).text, href: hrefOf(id) }));
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
-    const featured = !!doc || ids.length >= 3;
+    const featured = Boolean(doc) || ids.length >= 3;
     const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(entries[0]!)?.kind);
     cards.push({ key, title, titleEnglish: !titleHe && !(kind0 && documentsCopy.kinds[kind0]), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
   }

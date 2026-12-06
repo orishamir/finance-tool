@@ -44,7 +44,7 @@ export function findElements(src: string, tags: readonly string[]): readonly Ele
       continue;
     }
     // the matching close, counting nested elements of the same tag
-    const tagRe = new RegExp(`<(/?)${m[1]}(?=[\\s>/])`, "g");
+    const tagRe = new RegExp(`<(/?)${String(m[1])}(?=[\\s>/])`, "g");
     tagRe.lastIndex = end + 1;
     let depth = 1;
     let t: RegExpExecArray | null;
@@ -158,7 +158,7 @@ export function directChildren(inner: string): DirectChildren {
       if (end < 0) break;
       let stop = end;
       if (inner[end - 1] !== "/") {
-        const tagRe = new RegExp(`<(/?)${m[1]}(?=[\\s>/])`, "g");
+        const tagRe = new RegExp(`<(/?)${String(m[1])}(?=[\\s>/])`, "g");
         tagRe.lastIndex = end + 1;
         let depth = 1;
         let t: RegExpExecArray | null;

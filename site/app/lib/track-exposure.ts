@@ -37,7 +37,7 @@ export interface ExposureShares {
  * rule of the CMA data and the amount's head line for its sheet. Null when no track has them.
  */
 export function holdingsTemplate(list: readonly (Holdings | undefined)[], period: string, today: string): HoldingsTemplate | null {
-  const held = list.filter((h): h is Holdings => !!h);
+  const held = list.filter((h): h is Holdings => Boolean(h));
   if (held.length === 0) return null;
   const stale = staleCma(period, today);
   const month = fmt.period(period);

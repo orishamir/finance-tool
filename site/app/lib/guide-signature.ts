@@ -152,7 +152,7 @@ export function accountFact(d: SignatureData): AccountFact | null {
   if (!paying || !of || !top) return null;
   const payers = payingBanks(d);
   const ceiling = payers.every((b) => b.ceiling && typeof b.ceiling.value === "number") ? largestCeiling(d) : null;
-  return { paying, of, ceiling, top, allConditional: payers.every((b) => !!b.conditions) };
+  return { paying, of, ceiling, top, allConditional: payers.every((b) => Boolean(b.conditions)) };
 }
 
 /** The account bundle run at a bank's printed rate and ceiling (its conditions assumed met); the bundle itself runs at the rate most banks pay (F-85). */

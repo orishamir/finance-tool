@@ -68,7 +68,7 @@ export function buildTrackBrowser(companyId?: string): TbData {
     const stale = staleCma(period, t);
     const month = fmt.period(period);
     const yieldTemplate = (pick: (y: NonNullable<ReturnType<typeof yieldsOf.get>>) => SiteValue, about: (period: string) => string): SiteValue | null => {
-      const all = list.map((x) => yieldsOf.get(x.fundId)).filter((y): y is NonNullable<typeof y> => !!y);
+      const all = list.map((x) => yieldsOf.get(x.fundId)).filter((y): y is NonNullable<typeof y> => Boolean(y));
       const first = all.find((y) => pick(y).value !== null) ?? all[0];
       return first ? { ...pick(first), stale, about: about(month) } : null;
     };
@@ -77,7 +77,7 @@ export function buildTrackBrowser(companyId?: string): TbData {
     const rows: TbRow[] = list.map((x, i) => {
       if (!companyIds.includes(x.companyId)) companyIds.push(x.companyId);
       // a self-managed (IRA) fund: each member directs its money (IRA-01), and the file reports 0 in its yields
-      const ira = !!x.selfDirected;
+      const ira = Boolean(x.selfDirected);
       const y = ira ? undefined : yieldsOf.get(x.fundId);
       return {
         f: x.fundId,

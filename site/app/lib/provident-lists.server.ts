@@ -134,7 +134,7 @@ export function providentTerms(
       ...(pick ? { pick } : {}),
     };
   }
-  const reg = regulatorAverageFees(id, spec, loadCmaFees(), allRules, today, { balance: !!balance, deposit: !!deposit });
+  const reg = regulatorAverageFees(id, spec, loadCmaFees(), allRules, today, { balance: Boolean(balance), deposit: Boolean(deposit) });
   if (!reg) return { feeValues: {}, missing: [snap ? `${id}: ${snap.id} has no list ${balance ? "deposit" : "balance"} line for it and P-05 names no track` : `${id}: no list-fee snapshot in data/fees/ covers it and P-05 names no track`] };
   if ("missing" in reg) return { feeValues: {}, missing: reg.missing };
   const feeValues: Record<string, SiteValue> = { ...reg.feeValues };

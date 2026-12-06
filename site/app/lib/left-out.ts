@@ -51,7 +51,7 @@ const nameOf = (e: Entry): string => gershayim(e.name_he ?? e.what);
 export function leftOutOf(snap: Record_ | undefined | null): LeftOutView | null {
   const list = snap?.left_out ?? [];
   if (!snap || list.length === 0) return null;
-  const shown = list.filter((e) => e.could_change_price === true && !!e.why_he);
+  const shown = list.filter((e) => e.could_change_price === true && Boolean(e.why_he));
   const rest = list.filter((e) => !shown.includes(e));
   const tariff = snap.tariff;
   // the entry's own document where it quotes one, else the price list

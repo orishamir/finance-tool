@@ -345,7 +345,7 @@ export function formatValue(value: number | string | boolean | null, unit: strin
     if (/^\d{4}-\d{2}$/.test(value)) return fmt.period(value);
     if (numbers.enums[value]) return numbers.enums[value];
     const dm = /^(\d{1,2}) ([A-Z][a-z]+)$/.exec(value);
-    if (dm && numbers.monthsHe[dm[2]!]) return `${dm[1]} ${numbers.monthsHe[dm[2]!]}`;
+    if (dm && numbers.monthsHe[dm[2]!]) return `${String(dm[1])} ${String(numbers.monthsHe[dm[2]!])}`;
     return value;
   }
   if (SHEKEL_SUMS.has(unit)) return state ? nisShown(value, state, parameter) : fmt.nis(value);

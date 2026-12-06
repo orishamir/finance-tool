@@ -35,7 +35,7 @@ export function columnOf(line: Pick<FeeLine, "base" | "applies_to" | "band" | "l
   if (line.level !== "list" || line.band !== null) return null;
   const has = (c: string) => line.applies_to.includes(c);
   if (line.base === "trade") {
-    const cols = [TASE_CLASSES.some(has) && "il_shares_bonds", has("makam") && "il_makam", has("foreign_securities") && "foreign"].filter((x): x is "il_shares_bonds" | "il_makam" | "foreign" => !!x);
+    const cols = [TASE_CLASSES.some(has) && "il_shares_bonds", has("makam") && "il_makam", has("foreign_securities") && "foreign"].filter((x): x is "il_shares_bonds" | "il_makam" | "foreign" => Boolean(x));
     return cols.length === 1 ? { fee: "trade", securities: cols[0]! } : null;
   }
   if (line.base === "custody") {

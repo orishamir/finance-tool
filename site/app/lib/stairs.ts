@@ -121,7 +121,7 @@ export function laneCases(g: Grid): Record<Lane, Row[][]> {
   const seen: Record<Lane, Map<string, Row[]>> = { account: new Map(), kind: new Map(), fund: new Map() };
   const add = (lane: Lane, rows: Row[]) => {
     if (!rows.length) return;
-    const sig = rows.map((r) => `${r.key}:${r.d == null ? r.why : "p"}:${r.hedged ? 1 : 0}:${r.lane === "kind" ? r.to.f : ""}`).join(",");
+    const sig = rows.map((r) => `${r.key}:${String(r.d == null ? r.why : "p")}:${r.hedged ? 1 : 0}:${r.lane === "kind" ? r.to.f : ""}`).join(",");
     if (!seen[lane].has(sig)) seen[lane].set(sig, rows);
   };
   const anyAt = (pick: (a: string) => number | null) => {

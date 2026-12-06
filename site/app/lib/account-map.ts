@@ -719,7 +719,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { rea
   const size = (id: string) => area.get(id) ?? 0;
   const accounts = [...shows].toSorted((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));
   const index = new Map(accounts.map((id, k) => [id, k]));
-  const asked = order.filter((id) => houses.includes(id) || !!edge?.houses.includes(id));
+  const asked = order.filter((id) => houses.includes(id) || Boolean(edge?.houses.includes(id)));
   const bit = new Map(asked.slice(0, 31).map((id, k) => [id, 1 << k]));
   const fieldOf = (ls: readonly (ReturnType<typeof leadOf>)[], gaps: readonly string[][], cols: number, rows: number): MapField => ({
     cols,
