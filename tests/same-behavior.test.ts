@@ -181,6 +181,10 @@ describe("same-behavior passes a cleanup that keeps what the code does", () => {
     );
     expect(classes(s).toSorted()).toEqual(["copying sort", "equivalent"]);
   });
+  it("a test on a choice between a name and a constant (`(x ?? \"\") === \"\"`) is equivalent: a choice builds no new value", async () => {
+    const s = await spots('export const f = (x: string | undefined): boolean => !x;\n', 'export const f = (x: string | undefined): boolean => (x ?? "") === "";\n');
+    expect(classes(s)).toEqual(["equivalent"]);
+  });
 });
 
 describe("same-behavior refuses the mistakes a model makes", () => {
@@ -329,5 +333,67 @@ describe("same-behavior refuses the mistakes a model makes", () => {
     const s = await spots("export const f = (arr: string[]): boolean => (arr[0] ? true : false);\n", 'export const f = (arr: string[]): boolean => (arr[0] !== "" ? true : false);\n');
     expect(classes(s)).toEqual(["unproven"]);
     expect(s[0]?.why).toContain("undefined");
+  });
+
+  it("a changed fixed text of a template compared with a name (the template can never equal the values tried)", async () => {
+    const s = await spots(
+      "export const f = (fileName: string, file: { list: string; snapshot: string }): number => {\n  if (fileName !== `${file.list}@${file.snapshot}.json`) return 1;\n  return 0;\n};\n",
+      "export const f = (fileName: string, file: { list: string; snapshot: string }): number => {\n  if (fileName !== `${file.list}@${file.snapshot}.jreadonly son`) return 1;\n  return 0;\n};\n",
+    );
+    expect(classes(s)).toEqual(["unproven"]);
+  });
+
+  it("a string built with `+` compared with a name", async () => {
+    const s = await spots(
+      'export const f = (s: string, a: string): boolean => (s !== a + "@" + ".json" ? true : false);\n',
+      'export const f = (s: string, a: string): boolean => (s !== a + "@" + ".jsn" ? true : false);\n',
+    );
+    expect(classes(s)).toEqual(["unproven"]);
+  });
+
+  it("a changed string in a template with no slot", async () => {
+    const s = await spots("export const f = (s: string): boolean => (s === `abc` ? true : false);\n", "export const f = (s: string): boolean => (s === `abd` ? true : false);\n");
+    expect(classes(s)).toEqual(["unproven"]);
+    const alone = await spots("export const f = (): string => `abc`;\n", "export const f = (): string => `abd`;\n");
+    expect(classes(alone)).toEqual(["unproven"]);
+  });
+
+  it("an equality of two names that may be objects, which the values tried never make the same object", async () => {
+    const s = await spots(
+      "export const f = (a: { x: number }, b: { x: number }): number => (a === b ? 1 : 2);\n",
+      "export const f = (a: { x: number }, b: { x: number }): number => (a === b ? 3 : 2);\n",
+    );
+    expect(classes(s)).toEqual(["unproven"]);
+    const is = await spots(
+      "export const f = (a: object, b: object): number => (Object.is(a, b) ? 1 : 2);\n",
+      "export const f = (a: object, b: object): number => (Object.is(a, b) ? 3 : 2);\n",
+    );
+    expect(classes(is)).toEqual(["unproven"]);
+  });
+
+  it("a test on a sum that is 0 only at a constant's negative (`a + 3`)", async () => {
+    const s = await spots(
+      "export const f = (a: number): number => (a + 3 ? 1 : 0);\n",
+      "export const f = (a: number): number => (a + 3 ? 1 : Number.isNaN(a) ? 0 : 2);\n",
+    );
+    expect(classes(s)).toEqual(["unproven"]);
+  });
+
+  it("an order on a value built from several parts (`a - 3 > 5` as `a - 3 >= 5`)", async () => {
+    const s = await spots("export const f = (a: number): boolean => (a - 3 > 5 ? true : false);\n", "export const f = (a: number): boolean => (a - 3 >= 5 ? true : false);\n");
+    expect(classes(s)).toEqual(["unproven"]);
+  });
+
+  it("a test on a negated name compared with a constant (`-a === 3`)", async () => {
+    const s = await spots("export const f = (a: number): number => (-a === 3 ? 1 : 2);\n", "export const f = (a: number): number => (-a === 3 ? 4 : 2);\n");
+    expect(classes(s)).toEqual(["unproven"]);
+  });
+
+  it("an equality of a choice between objects with another object", async () => {
+    const s = await spots(
+      "export const f = (a: object | null, b: object, c: object): number => ((a ?? b) === c ? 1 : 2);\n",
+      "export const f = (a: object | null, b: object, c: object): number => ((a ?? b) === c ? 3 : 2);\n",
+    );
+    expect(classes(s)).toEqual(["unproven"]);
   });
 });
