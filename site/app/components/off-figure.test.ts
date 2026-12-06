@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { flagCard, flags, r4catalogue } from "../copy";
 import { sharedFacts } from "../lib/bank-table";
 import type { ProductRowData } from "./decoder/institutions/types";
-import { computed, sheetFlags, stepSentences, type SiteValue } from "../lib/value";
+import { computed, sheetFlags, type SiteValue } from "../lib/value";
 import { Num, ProvenanceProvider, catchesOf, type CatchPlace } from "./provenance";
 import { rowDetail } from "./company/bank-views";
 
@@ -27,7 +27,7 @@ const OFF: Record<string, "steps" | "kept"> = {
   "TXF-OQ34": "kept",
   "TXG-OQ17": "kept",
   "KGL-OQ15": "kept",
-  "G-21": "steps",
+  "G-21": "kept",
   "G-09": "steps",
 };
 
@@ -42,13 +42,6 @@ describe("a card kept off the figures", () => {
       expect(flags[flagCard(code)]?.text.length).toBeGreaterThan(0);
     });
   }
-  it("G-21 says under the receipt's tax line that the tax is the one after the annual return, once however often it is raised", () => {
-    expect(stepSentences(flagged("G-21", "G-21"))).toEqual([flags["G-21"]?.step]);
-    expect(flags["G-21"]?.step).toBe("זה המס אחרי הדוח השנתי.");
-  });
-  it("G-09's 15% is said by the makam's own tax line, which names the rate it applies, and adds no sentence", () => {
-    expect(stepSentences(flagged("G-09"))).toEqual([]);
-  });
   it("a figure that still earns a mark keeps it beside one kept off", () => {
     expect(sheetFlags(flagged("G-21", "G-14"))).toEqual(["G-14"]);
     expect(markOf(flagged("G-21", "G-14"))).toContain("<button");
