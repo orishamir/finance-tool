@@ -205,7 +205,7 @@ function build(): Scan {
     const cols = Object.fromEntries(collections.get(r.id) ?? []);
     const colRefs = Object.values(cols).reduce((a, b) => a + b, 0);
     uses[r.id] = {
-      pages: [...(pages.get(r.id)?.values() ?? [])].map((pg) => (pg.href === table.deal!.href ? feePage(r.id) : pg)).sort((a, b) => a.href.localeCompare(b.href)),
+      pages: [...(pages.get(r.id)?.values() ?? [])].map((pg) => (pg.href === table.deal!.href ? feePage(r.id) : pg)).toSorted((a, b) => a.href.localeCompare(b.href)),
       engine: (engineFiles.get(r.id) ?? 0) > 0,
       collections: cols,
       score: scoreOf(r, engineFiles.get(r.id) ?? 0, siteFiles.get(r.id) ?? 0, colRefs),

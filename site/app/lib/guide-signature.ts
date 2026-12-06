@@ -121,9 +121,9 @@ const rateOf = (b: AccountBank) => Number(b.rate.value);
 export const brokenCondition = (bank: AccountBank, balance: number): AccountCondition | null => brokenBalanceCondition(balance, bank.balanceConditions);
 
 /** The banks that print a rate above 0, the highest first. */
-export const payingBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => rateOf(b) > 0).sort((a, b) => rateOf(b) - rateOf(a) || heCollator.compare(a.name, b.name));
+export const payingBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => rateOf(b) > 0).toSorted((a, b) => rateOf(b) - rateOf(a) || heCollator.compare(a.name, b.name));
 /** The banks that print no interest (rate 0), by name. */
-export const silentBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => !(rateOf(b) > 0)).sort((a, b) => heCollator.compare(a.name, b.name));
+export const silentBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => !(rateOf(b) > 0)).toSorted((a, b) => heCollator.compare(a.name, b.name));
 /** The bank with the highest printed rate (the first of equals, in the order of `payingBanks`), or null when none pays. */
 export const topPayer = (d: SignatureData): AccountBank | null => payingBanks(d)[0] ?? null;
 /** The largest ceiling among the paying banks: that bank's own sourced figure, or null when none prints one. */

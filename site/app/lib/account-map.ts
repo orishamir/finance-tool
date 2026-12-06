@@ -272,7 +272,7 @@ function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: r
   const houses = order.filter((id) => tied.includes(id) || all.some((s) => nearTop(s.left, order, theta).includes(id)));
   const price = (v: number) => leftAt(...at(v), houses);
   let dense: readonly LineSample[] | null = null;
-  const samples = () => (dense ??= [...all, ...ks.filter((k) => k % LINE_EVERY !== 0).map((k) => ({ v: point(k), left: price(point(k)) }))].sort((x, y) => (dir === "up" ? x.v - y.v : y.v - x.v)));
+  const samples = () => (dense ??= [...all, ...ks.filter((k) => k % LINE_EVERY !== 0).map((k) => ({ v: point(k), left: price(point(k)) }))].toSorted((x, y) => (dir === "up" ? x.v - y.v : y.v - x.v)));
   return { own, end, dir, all, samples, price };
 }
 
@@ -717,7 +717,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { rea
     if (l.second && l.ahead < 1) shows.add(l.second);
   }
   const size = (id: string) => area.get(id) ?? 0;
-  const accounts = [...shows].sort((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));
+  const accounts = [...shows].toSorted((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));
   const index = new Map(accounts.map((id, k) => [id, k]));
   const asked = order.filter((id) => houses.includes(id) || !!edge?.houses.includes(id));
   const bit = new Map(asked.slice(0, 31).map((id, k) => [id, 1 << k]));

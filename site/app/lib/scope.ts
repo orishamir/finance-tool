@@ -147,7 +147,7 @@ export function sourcesForPage<S extends { readonly url: string; readonly title:
     const c = sourceCompany(rule, s, companies);
     return !c ? 1 : page.includes(c.id) ? 0 : 2;
   };
-  return sources.map((s, i) => ({ s, i, r: rank(s) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.s);
+  return sources.map((s, i) => ({ s, i, r: rank(s) })).toSorted((a, b) => a.r - b.r || a.i - b.i).map((x) => x.s);
 }
 
 /**

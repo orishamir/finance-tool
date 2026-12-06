@@ -70,7 +70,7 @@ export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && ki
 /** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
 export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): readonly FundWay[] {
   const rank = kindRank(kinds);
-  return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+  return funds.filter((f) => priced(f.byHouse[house])).toSorted((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
 }
 
 /**

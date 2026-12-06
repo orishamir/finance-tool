@@ -158,7 +158,7 @@ export function entriesOf(rules: Record<string, RuleRecord>): readonly Entry[] {
 const mostCommon = <T,>(xs: readonly T[]): T | undefined => {
   const n = new Map<T, number>();
   for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return [...n.entries()].toSorted((a, b) => b[1] - a[1])[0]?.[0];
 };
 
 function sectionOf(kind: string, strength: Strength, host: string, publisherKind: string | undefined): SectionId {
@@ -205,9 +205,9 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x)) ?? pub(entries[0]!)?.kind ?? "other";
     // an official url is the card's link; without one the most common url
     const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
-    const strength = entries.map((e) => e.strength ?? "secondary").sort((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
-    const checked = entries.map((e) => e.checked ?? "").sort().at(-1) ?? "";
-    const ids = [...new Set(entries.map((e) => e.ruleId))].sort();
+    const strength = entries.map((e) => e.strength ?? "secondary").toSorted((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
+    const checked = entries.map((e) => e.checked ?? "").toSorted().at(-1) ?? "";
+    const ids = [...new Set(entries.map((e) => e.ruleId))].toSorted();
     const cardRules = ids.map((id) => ({ id, title: ruleTitle(rules[id]!, { rules, today: dataServer.today() }).text, href: hrefOf(id) }));
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
     const featured = !!doc || ids.length >= 3;
@@ -295,10 +295,10 @@ export async function loadDocumentData(): Promise<DocumentData> {
       // banks and brokers have their own page; a manager has its company page when the regulator's data names it; else no link
       href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] ? companyPath(providerCompany[s.id]!) : null,
     }))
-    .sort((a, b) => heCollator.compare(a.title, b.title));
+    .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const funds = loadFunds()
     .map((f) => ({ key: f.id, title: f.names.he[0] ?? f.names.en[0] ?? f.id, line: f.manager, href: fundHref(f.exposure_id) }))
-    .sort((a, b) => heCollator.compare(a.title, b.title));
+    .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const deposits = loadDepositTerms().map((d) => ({ key: d.id, title: depositName(d), line: d.bank, href: companyPath(d.bank), bank: d.bank }));
   const { institutionRows } = await import("./institutions.server");
   const bankName = new Map(institutionRows().map((r) => [r.id, r.name]));
@@ -308,7 +308,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
     const p = join(root, "data/series", id + ".json");
     if (!existsSync(p)) continue;
     const rec = readJsonCached(p) as { readonly observations?: readonly (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
-    const newest = [...(rec.observations ?? [])].sort((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
+    const newest = [...(rec.observations ?? [])].toSorted((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
     const single = newest && !newest.key;
     series.push({
       key: id,

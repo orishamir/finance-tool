@@ -63,7 +63,7 @@ export interface StartingPoint {
 
 /** The distinct `for_months` of a group's prices, in order: the ends the record prints. A price that states none has no end of its own. */
 export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): readonly number[] {
-  return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].sort((a, b) => a - b);
+  return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].toSorted((a, b) => a - b);
 }
 
 export const copyOfGroup = (s: Pick<FeesSnapshot, "snapshot">, e: GroupEntry): GroupCopy => ({ name: e.name_he, kind: e.kind, snapshot: s.snapshot, prices: e.prices.map((p) => structuredClone(p)), ...(e.current_account ? { currentAccount: { exemptMonths: e.current_account.for_months, source: { url: e.current_account.source.url, title: e.current_account.source.title, ...(e.current_account.source.page !== undefined ? { page: e.current_account.source.page } : {}) } } } : {}) });
@@ -385,7 +385,7 @@ export const untilMonthsOf = (b: Pick<CustomBroker, "untilYears">): number | nul
 export function layeredTariff(b: Pick<CustomBroker, "base" | "untilYears" | "tradePct" | "tradeMin" | "custodyPct" | "custodyMin" | "fxPct" | "monthlyFee">, list: SecuritiesTariff, run: LayeredRun): EnteredTariff | LayeredUnusable {
   try {
     const parts = partsOf(b.base?.group ?? null, list, run, untilMonthsOf(b));
-    const ends = [...new Set(parts.map((p) => p.end).filter(Number.isFinite))].sort((a, c) => a - c);
+    const ends = [...new Set(parts.map((p) => p.end).filter(Number.isFinite))].toSorted((a, c) => a - c);
     // the stretch that ends at `ends[k]` holds the prices that have not ended by then; the last stretch, the ones that never end
     const at = (k: number): EnteredTariff => {
       const held = parts.filter((p) => p.end >= (ends[k] ?? Infinity));

@@ -36,7 +36,7 @@ export function claimTopics(claim: string): readonly string[] {
 export function docsForTopics(docs: readonly CompanyDoc[], topics: readonly string[]): readonly (CompanyDoc & { readonly pages: readonly number[] })[] {
   const set = new Set(topics);
   return docs
-    .map((d) => ({ ...d, pages: [...new Set(d.topics.filter((t) => set.has(t.topic)).map((t) => t.page))].sort((a, b) => a - b) }))
+    .map((d) => ({ ...d, pages: [...new Set(d.topics.filter((t) => set.has(t.topic)).map((t) => t.page))].toSorted((a, b) => a - b) }))
     .filter((d) => d.pages.length > 0);
 }
 

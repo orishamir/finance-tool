@@ -47,7 +47,7 @@ const isLetter = (c: string | undefined) => !!c && /[A-Za-z]/.test(c);
  * not found inside `C_0`, `E` not inside `E_c`, `c` not as the script of `E_c`, and `r` not inside `\frac`.
  */
 export function symbolsIn(tex: string, symbols: readonly string[]): readonly { readonly at: number; readonly symbol: string }[] {
-  const longest = [...new Set(symbols)].sort((a, b) => b.length - a.length);
+  const longest = [...new Set(symbols)].toSorted((a, b) => b.length - a.length);
   const out: { readonly at: number; readonly symbol: string }[] = [];
   for (let i = 0; i < tex.length; ) {
     const before = tex[i - 1];

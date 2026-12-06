@@ -48,7 +48,7 @@ function cmaFiles() {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
-    .sort()
+    .toSorted()
     .map((f) => openTracksOf(readParsedCached(join(dir, f), cmaPeriodFile)));
 }
 
@@ -133,7 +133,7 @@ export function buildFeesData(): FeesData {
 function citedRules(parts: Pick<FeesData, "kinds" | "templates" | "houses" | "fx" | "terms">): Pick<FeesData, "rules" | "pointed" | "heads"> {
   const allRules = loadRules();
   const stated = [...Object.values(STATED_RULES).flatMap((ids) => ids ?? []), ...BAN_RULES, ...ACCOUNT_CAP_RULES, ...IDLE_AT_BANK];
-  const rules: readonly RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].sort().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
+  const rules: readonly RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].toSorted().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
   const { pointed, heads } = pointedShipment(rules, allRules);
   return { rules, pointed: Object.values(pointed), heads };
 }
@@ -159,7 +159,7 @@ export function houseTermsData(id: string, today: string, held: { readonly rules
   const house = termsHouse(template);
   const allRules = loadRules();
   const asks = house.distribution ? distributionRuleIds(house.provider === "bank" ? "bank" : "broker") : [];
-  const rules = [...ruleIdsIn({ deal, house }, new Set(asks))].filter((r) => !held.rules.has(r)).sort().flatMap((r) => (allRules[r] ? [allRules[r]] : []));
+  const rules = [...ruleIdsIn({ deal, house }, new Set(asks))].filter((r) => !held.rules.has(r)).toSorted().flatMap((r) => (allRules[r] ? [allRules[r]] : []));
   const shipment = pointedShipment(rules, allRules);
   const unheld = (id: string) => !held.rules.has(id) && !held.pointed.has(id);
   const pointed = Object.values(shipment.pointed).filter((r) => unheld(r.id));

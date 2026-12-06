@@ -245,7 +245,7 @@ export function sheetNames(data: DbData): ReadonlyMap<string, string> {
   const bankName = (id: string) => data.banks.find((b) => b.id === id)?.name ?? id;
   const out = new Map<string, string>();
   const taken = new Map<string, number>();
-  for (const o of [...data.offers].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+  for (const o of [...data.offers].toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     const twins = data.offers.filter((x) => x.bank === o.bank && x.name === o.name);
     const differ = (f: (x: DbOffer) => unknown) => new Set(twins.map((x) => JSON.stringify(f(x)))).size > 1;
     const parts = [bankName(o.bank), o.name];
@@ -355,7 +355,7 @@ export function rowsOf(offers: readonly DbOffer[]): readonly DbRow[] {
   const by = new Map<string, readonly DbOffer[]>();
   for (const o of offers) by.set(rowKey(o), [...(by.get(rowKey(o)) ?? []), o]);
   return [...by].map(([key, list]) => {
-    const sorted = [...list].sort((a, b) => rateOf(b) - rateOf(a) || minOf(a) - minOf(b) || byId(a, b));
+    const sorted = [...list].toSorted((a, b) => rateOf(b) - rateOf(a) || minOf(a) - minOf(b) || byId(a, b));
     const o = sorted[0]!;
     return { key, bank: o.bank, term: o.term, name: o.name, linkage: o.linkage, labels: o.labels, offers: sorted };
   });
@@ -384,7 +384,7 @@ export function sortRows(rows: readonly DbRow[], s: SortState): readonly DbRow[]
     return mins.length ? Math.min(...mins) : null;
   };
   const sign = s.dir * NATURAL[s.id];
-  return [...rows].sort((a, b) => {
+  return [...rows].toSorted((a, b) => {
     const la = isLinked(a.offers[0]!) ? 1 : 0;
     const lb = isLinked(b.offers[0]!) ? 1 : 0;
     if (la !== lb) return la - lb;

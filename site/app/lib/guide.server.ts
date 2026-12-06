@@ -197,7 +197,7 @@ function reportedFeeRange(id: string, t: string): GuidePageData["feeRange"] {
       const f = fees.get(x.fundId)?.balance;
       return f && typeof f.value === "number" ? [cmaFeeValue(f, t)] : [];
     })
-    .sort((a, b) => (a.value as number) - (b.value as number));
+    .toSorted((a, b) => (a.value as number) - (b.value as number));
   if (reported.length < 2) return null;
   // the count rests on the regulator's monthly file the fees come from: its month, with the file's link and the day it was read
   const cma = loadCma();
@@ -292,7 +292,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const onPage = (row: TermRow) => row.wrapperIds.includes(id);
   // A word can carry another sense in another product; the page's own sense wins, then the strongest.
   const termsById: Record<string, TermRow> = {};
-  for (const row of [...all].sort((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
+  for (const row of [...all].toSorted((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
   const lede = termsById[record.names.he[0]!]?.explanation ?? null;
   for (const key of Object.keys(termsById)) if (!onPage(termsById[key]!) && !extraTermIds.includes(key)) delete termsById[key];
   addTermRules(rules, termsById, allRules);
@@ -301,7 +301,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const seen = new Map<string, string>();
   // a self-directed fund is its own product (IRA-03): it names its company on the self-directed guide, not on its regulator type's
   for (const track of cma.tracks) if ((track.selfDirected ?? track.wrapperId) === id && !seen.has(track.companyId)) seen.set(track.companyId, track.companyName);
-  const companies = [...seen.entries()].map(([cid, name]) => ({ id: cid, name })).sort((a, b) => heCollator.compare(a.name, b.name));
+  const companies = [...seen.entries()].map(([cid, name]) => ({ id: cid, name })).toSorted((a, b) => heCollator.compare(a.name, b.name));
   const folds = exposureFolds();
   const exposuresHeld = loadExposures()
     .filter((e) => (e.wrapper_ids ?? []).includes(record.id))
@@ -404,7 +404,7 @@ export function buildExposurePage(id: string, extraTermIds: readonly string[] = 
   const all = loadTerms();
   const onPage = (row: TermRow) => row.exposureIds.includes(id);
   const termsById: Record<string, TermRow> = {};
-  for (const row of [...all].sort((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
+  for (const row of [...all].toSorted((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
   for (const key of Object.keys(termsById)) if (!onPage(termsById[key]!) && !extraTermIds.includes(key)) delete termsById[key];
   addTermRules(rules, termsById, allRules);
   const name = record.names.he[0] ?? record.id;

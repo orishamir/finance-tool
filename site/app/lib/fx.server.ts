@@ -52,7 +52,7 @@ export function loadFxHistory(): FxHistory | null {
     by.set(o.date, { ...by.get(o.date), [o.key]: o.value });
     if (o.checked > checked) checked = o.checked;
   }
-  const points = [...by.entries()].filter(([, r]) => r.ILS && r.USD).sort(([a], [b]) => a.localeCompare(b)).map(([date, r]) => ({ date, rate: r.ILS! / r.USD!, ils: r.ILS!, usd: r.USD! }));
+  const points = [...by.entries()].filter(([, r]) => r.ILS && r.USD).toSorted(([a], [b]) => a.localeCompare(b)).map(([date, r]) => ({ date, rate: r.ILS! / r.USD!, ils: r.ILS!, usd: r.USD! }));
   const first = rec.observations[0]?.source;
   cachedHistory = { points, checked, attribution: rec.terms_of_use.attribution ?? "", sourceUrl: first?.url ?? "", source: first ?? { url: "", title: "", publisher: "", strength: "primary" } };
   return cachedHistory;

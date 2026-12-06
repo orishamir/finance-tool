@@ -12,7 +12,7 @@ export function loadFundLists(): FundListFile[] {
   const dir = join(root, "data/fund-lists");
   if (!existsSync(dir)) return [];
   const latest = new Map<string, FundListFile>();
-  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).toSorted()) {
     const parsed = fundListFile.safeParse(readJsonCached(join(dir, f)));
     if (!parsed.success) throw new Error(`data/fund-lists/${f}: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
     const prev = latest.get(parsed.data.list);

@@ -76,7 +76,7 @@ export function buildDepositBrowser(): DbData {
   const ids = [...new Set(offers.map((o) => o.bank))];
   const banks: readonly DbBank[] = ids
     .map((id) => ({ id, name: shortName(id, id) }))
-    .sort((a, b) => a.name.localeCompare(b.name, "he"));
+    .toSorted((a, b) => a.name.localeCompare(b.name, "he"));
   const parameters = loadParameters();
   const p11 = parameters.find((p) => p.method_id === "P-11");
   const p05 = parameters.find((p) => p.method_id === "P-05");

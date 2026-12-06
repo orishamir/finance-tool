@@ -149,7 +149,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
     if (k.type === "bank") return bankProducts.findIndex((p) => p.id === k.id) + 1 || 99;
     return 0;
   };
-  const kindList = [...kinds.values()].sort((a, b) => typeRank[a.type] - typeRank[b.type] || rank(a) - rank(b));
+  const kindList = [...kinds.values()].toSorted((a, b) => typeRank[a.type] - typeRank[b.type] || rank(a) - rank(b));
   const order = new Map(kindList.map((k, i) => [k.id, i]));
   for (const c of companies) c.products.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   // the list's names, and its order by them

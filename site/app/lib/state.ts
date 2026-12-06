@@ -589,7 +589,7 @@ export function newHoldingId(): string {
   return `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export const sortedHoldings = (hs: readonly Holding[]): readonly Holding[] => [...hs].sort((a, b) => a.order - b.order);
+export const sortedHoldings = (hs: readonly Holding[]): readonly Holding[] => [...hs].toSorted((a, b) => a.order - b.order);
 
 export function saveHolding(h: Holding): void {
   updateState((s) => {

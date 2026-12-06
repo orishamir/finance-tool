@@ -62,7 +62,7 @@ export function abroadView(r: AbroadRecord): AbroadView {
         product: c.product,
         publishers: [...new Set(c.pages.map((p) => p.publisher_he))],
         href: c.pages[0]!.url,
-        checked: c.pages.map((p) => p.checked).sort().at(-1)!,
+        checked: c.pages.map((p) => p.checked).toSorted().at(-1)!,
         facts: { ...Object.fromEntries(Object.entries(c.facts).map(([k, f]) => [k, abroadFactValue(f)])), ...(c.who ? { who: abroadWhoValue(c.who) } : {}) },
       };
     }),

@@ -102,8 +102,8 @@ const byScore = (a: LightRule, b: LightRule) => b.score - a.score || a.id.locale
 /** One question's rules by the rule-base file they come from, the files in `fileRank` order and the rules by score. */
 export function shelfGroups(rules: readonly LightRule[], shelf: ShelfId): readonly Group[] {
   const mine = rules.filter((r) => r.shelf === shelf);
-  const files = [...new Set(mine.map((r) => r.file))].sort((a, b) => fileRank(a) - fileRank(b));
-  return files.map((file) => ({ id: `${shelf}-${file.replace(/\.md$/, "")}`, file, ids: mine.filter((r) => r.file === file).sort(byScore).map((r) => r.id) }));
+  const files = [...new Set(mine.map((r) => r.file))].toSorted((a, b) => fileRank(a) - fileRank(b));
+  return files.map((file) => ({ id: `${shelf}-${file.replace(/\.md$/, "")}`, file, ids: mine.filter((r) => r.file === file).toSorted(byScore).map((r) => r.id) }));
 }
 
 /**

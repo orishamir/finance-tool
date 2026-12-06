@@ -490,7 +490,7 @@ function scoreFull(entry: SearchEntry, a: Analysis, docs: Map<string, TextDoc> |
   // numbers: a rule answers only through its figures; every other kind keeps today's number matching (ids, names)
   if (a.type === "number" && a.num) {
     if (isRule) {
-      const hits = (entry.figs ?? []).filter((f) => figMatches(f, a.num!)).sort((x, y) => keyPriority(x.k) - keyPriority(y.k));
+      const hits = (entry.figs ?? []).filter((f) => figMatches(f, a.num!)).toSorted((x, y) => keyPriority(x.k) - keyPriority(y.k));
       if (hits.length === 0) return null;
       return { score: a.num.unit ? -1 : 1.5, fig: hits[0]! };
     }

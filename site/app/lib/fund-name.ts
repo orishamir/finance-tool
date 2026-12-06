@@ -22,7 +22,7 @@ function joinCut(left: string, right: string): string {
 
 export function shortFundName(name: string, indexNames: readonly string[]): string {
   const plain = sameQuotes(name);
-  const names = [...new Set(indexNames.map((n) => sameQuotes(n.trim())).filter((n) => n.length > 1))].sort((a, b) => b.length - a.length);
+  const names = [...new Set(indexNames.map((n) => sameQuotes(n.trim())).filter((n) => n.length > 1))].toSorted((a, b) => b.length - a.length);
   for (const n of names) {
     let from = 0;
     for (let at = plain.indexOf(n, from); at >= 0; at = plain.indexOf(n, from)) {

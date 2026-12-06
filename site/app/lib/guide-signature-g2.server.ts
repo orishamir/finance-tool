@@ -74,7 +74,7 @@ function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { re
   const entry = loadCatalog()
     .filter((e) => e.maps_to.wrapper_id === wrapperId && e.maps_to.track_ids.length > 0 && namesIndex(e.names.he, keys))
     .filter((e) => (match.kupa !== undefined ? e.maps_to.cma_fund_id === match.kupa : e.institution === match.institution))
-    .sort((a, b) => a.id.localeCompare(b.id))[0];
+    .toSorted((a, b) => a.id.localeCompare(b.id))[0];
   return entry ? { entry, trackId: entry.maps_to.track_ids[0]! } : null;
 }
 
@@ -108,7 +108,7 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund
   // rule 3: what depends on the manager is a range across the managers whose tracks follow the index
   const all = indexTracks(c, wrapperId, exposure).filter((t) => t.fee !== null);
   if (all.length >= 2) {
-    const sorted = [...all].sort((a, b) => (a.fee!.value as number) - (b.fee!.value as number));
+    const sorted = [...all].toSorted((a, b) => (a.fee!.value as number) - (b.fee!.value as number));
     d.facts.rangeMin = sorted[0]!.fee!;
     d.facts.rangeMax = sorted[sorted.length - 1]!.fee!;
     // F-67's rule 3: the range is shown with the number of tracks it is over

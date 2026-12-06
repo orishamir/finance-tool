@@ -66,7 +66,7 @@ export const withdrawalRules = (guideId: string): readonly string[] => [...(prov
 export function inGuideOrder(ids: readonly string[]): readonly string[] {
   const order = productGuideOrder;
   const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
-  return [...ids].sort((a, b) => rank(a) - rank(b));
+  return [...ids].toSorted((a, b) => rank(a) - rank(b));
 }
 
 /**

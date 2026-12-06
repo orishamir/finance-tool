@@ -187,14 +187,14 @@ export function buildProductView(data: TbData, productId: string): ProductView |
     const m = spellings.get(normName(x.sub)) ?? new Map<string, number>();
     spellings.set(normName(x.sub), m.set(x.sub, (m.get(x.sub) ?? 0) + 1));
   }
-  for (const x of tracks) if (x.sub) x.sub = [...spellings.get(normName(x.sub))!.entries()].sort((a, b) => b[1] - a[1] || heCollator.compare(a[0], b[0]))[0]![0];
+  for (const x of tracks) if (x.sub) x.sub = [...spellings.get(normName(x.sub))!.entries()].toSorted((a, b) => b[1] - a[1] || heCollator.compare(a[0], b[0]))[0]![0];
   const bySub = new Map<string, TbTrack[]>();
   for (const x of tracks) if (x.sub) bySub.set(x.sub, [...(bySub.get(x.sub) ?? []), x]);
   for (const list of bySub.values()) for (const x of list) x.twin = list.some((y) => y !== x && y.company === x.company);
   // F-100: the kinds from the highest median stock share to the lowest, ties by the number of tracks, a kind with no share last
   const kinds: TbKind[] = [...bySub.entries()]
     .map(([sub, list]) => ({ sub, kind: list[0]!.kind, count: list.length, median: kindStockMedian(list.map((x) => x.stock)) }))
-    .sort((a, b) => (b.median ?? -1) - (a.median ?? -1) || b.count - a.count || heCollator.compare(a.sub, b.sub));
+    .toSorted((a, b) => (b.median ?? -1) - (a.median ?? -1) || b.count - a.count || heCollator.compare(a.sub, b.sub));
 
   const kindWords = kindWordSet(kinds.map((k) => k.sub));
   const byCompany = new Map<number, TbTrack[]>();
@@ -280,9 +280,9 @@ export function sortTracks(list: readonly TbTrack[], s: SortState, by: GroupBy):
   const tie = (a: TbTrack, b: TbTrack) => (numberOf(a.fee) ?? 1e9) - (numberOf(b.fee) ?? 1e9) || heCollator.compare(a.companyName, b.companyName) || heCollator.compare(a.short, b.short) || a.id - b.id;
   if (s.id === "name") {
     const label = (x: TbTrack) => (by === "company" ? x.short : x.companyName);
-    return [...list].sort((a, b) => d * heCollator.compare(label(a), label(b)) || tie(a, b));
+    return [...list].toSorted((a, b) => d * heCollator.compare(label(a), label(b)) || tie(a, b));
   }
-  return [...list].sort((a, b) => {
+  return [...list].toSorted((a, b) => {
     const x = keyOf(a, s.id);
     const y = keyOf(b, s.id);
     if (x === null || y === null) return x === null && y === null ? tie(a, b) : x === null ? 1 : -1;

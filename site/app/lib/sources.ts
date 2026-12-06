@@ -86,7 +86,7 @@ export function pickSources(rule: Pick<SourcedRule, "sources" | "figures">): Rul
   }
   return list
     .map((s, i) => ({ s, i }))
-    .sort((a, b) => rankOf(a.s.strength) - rankOf(b.s.strength) || a.i - b.i)
+    .toSorted((a, b) => rankOf(a.s.strength) - rankOf(b.s.strength) || a.i - b.i)
     .map((x) => x.s);
 }
 
@@ -340,7 +340,7 @@ export function sourceChange(rules: readonly Pick<SourcedRule, "recheck_date">[]
   const soonest = rules
     .map((r) => r.recheck_date)
     .filter((d): d is string => !!d)
-    .sort()[0];
+    .toSorted()[0];
   return soonest && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
 }
 

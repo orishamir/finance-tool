@@ -46,7 +46,7 @@ export function tableRows(products: readonly ProductRowData[]): readonly TableRo
   for (const p of products) by.set(sameDeposit(p), [...(by.get(sameDeposit(p)) ?? []), p]);
   const out: TableRow[] = [];
   for (const list of by.values()) {
-    const sorted = [...list].sort((a, b) => (numberOf(a.amountMin) ?? 0) - (numberOf(b.amountMin) ?? 0) || (a.id < b.id ? -1 : 1));
+    const sorted = [...list].toSorted((a, b) => (numberOf(a.amountMin) ?? 0) - (numberOf(b.amountMin) ?? 0) || (a.id < b.id ? -1 : 1));
     if (new Set(sorted.map(rangeKey)).size < sorted.length) out.push(...sorted.map((p) => ({ key: p.id, lines: [p] })));
     else out.push({ key: sorted[0]!.id, lines: sorted });
   }
@@ -59,8 +59,8 @@ export function kindGroups(rows: readonly TableRow[]): readonly KindGroup[] {
   for (const r of rows) by.set(r.lines[0]!.type447, [...(by.get(r.lines[0]!.type447) ?? []), r]);
   const minDays = (list: readonly TableRow[]) => Math.min(...list.map((r) => termDays(r.lines[0]!)));
   return [...by]
-    .map(([kind, list]) => ({ kind, rows: [...list].sort((a, b) => termDays(a.lines[0]!) - termDays(b.lines[0]!) || a.lines[0]!.name.localeCompare(b.lines[0]!.name, "he")) }))
-    .sort((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
+    .map(([kind, list]) => ({ kind, rows: [...list].toSorted((a, b) => termDays(a.lines[0]!) - termDays(b.lines[0]!) || a.lines[0]!.name.localeCompare(b.lines[0]!.name, "he")) }))
+    .toSorted((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
 }
 
 export interface AmountBand {
@@ -155,7 +155,7 @@ export function taxPerLinkage(products: readonly ProductRowData[]): readonly Pro
     if (!seen) by.set(p.linkage, p);
   }
   const order = ["none", "cpi", "fx"];
-  return [...by.values()].sort((a, b) => order.indexOf(a.linkage) - order.indexOf(b.linkage));
+  return [...by.values()].toSorted((a, b) => order.indexOf(a.linkage) - order.indexOf(b.linkage));
 }
 
 /** How many deposits or plans the records are: those that differ only by amount count once. */
@@ -182,7 +182,7 @@ export function rateRange(products: readonly ProductRowData[]): { readonly low: 
   const rated = products.filter((p) => numberOf(p.rate) !== null);
   const asOf = asOfSpan(rated);
   if (!asOf) return null;
-  const sorted = [...rated].sort((a, b) => numberOf(a.rate)! - numberOf(b.rate)!);
+  const sorted = [...rated].toSorted((a, b) => numberOf(a.rate)! - numberOf(b.rate)!);
   return { low: sorted[0]!.rate, high: sorted.at(-1)!.rate, asOf };
 }
 
@@ -208,7 +208,7 @@ export function asOfSpan(products: readonly ProductRowData[]): DateSpan<SiteValu
  * "מ־3 עד 15 שנים"; one period alone is said as itself. Null when no record holds a period (a current account).
  */
 export function termRange(products: readonly ProductRowData[]): string | null {
-  const timed = products.filter((p) => termDays(p) !== Infinity).sort((a, b) => termDays(a) - termDays(b));
+  const timed = products.filter((p) => termDays(p) !== Infinity).toSorted((a, b) => termDays(a) - termDays(b));
   if (timed.length === 0) return null;
   // whole years of months are said in years: "15 שנים", not "180 חודשים"
   const words = (t: ProductRowData["term"]) => termWords(t.unit === "months" && typeof t.value === "number" && t.value >= 12 && t.value % 12 === 0 ? { value: t.value / 12, unit: "years" } : t)!;

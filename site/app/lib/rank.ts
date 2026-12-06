@@ -6,5 +6,5 @@
  * houses' order (`providersOfInvest`, by full name), and the account map (F-131) ranks the accounts at each point the same way.
  */
 export function rankByValue<T>(items: readonly T[], value: (t: T) => number): T[] {
-  return items.map((t, k) => ({ t, k, v: value(t) })).sort((a, b) => b.v - a.v || a.k - b.k).map((x) => x.t);
+  return items.map((t, k) => ({ t, k, v: value(t) })).toSorted((a, b) => b.v - a.v || a.k - b.k).map((x) => x.t);
 }

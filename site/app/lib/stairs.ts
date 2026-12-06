@@ -93,7 +93,7 @@ const rowOf = (g: Grid, cur: number | null, lane: Lane, to: Pos, key: string, ki
 const kindRow = (g: Grid, cur: number | null, a: string, k: string): Row | null => {
   const cand = fundsOfKind(g, k).filter((x) => !x.hedged);
   if (!cand.length) return null;
-  const priced = cand.filter((x) => val(g, { a, f: x.id }) != null).sort((x, y) => val(g, { a, f: y.id })! - val(g, { a, f: x.id })!);
+  const priced = cand.filter((x) => val(g, { a, f: x.id }) != null).toSorted((x, y) => val(g, { a, f: y.id })! - val(g, { a, f: x.id })!);
   return rowOf(g, cur, "kind", { a, f: (priced[0] ?? cand[0]!).id }, k, k);
 };
 
@@ -172,7 +172,7 @@ export function climbFrom(g: Grid, from: Pos, limit = 6): Row[] {
   const path: Row[] = [];
   let at = from;
   for (let i = 0; i < limit; i++) {
-    const best = rowsAt(g, at).filter((r) => ranks(r) && r.d! > 0).sort(byGain)[0];
+    const best = rowsAt(g, at).filter((r) => ranks(r) && r.d! > 0).toSorted(byGain)[0];
     if (!best) break;
     path.push(best);
     at = best.to;
@@ -257,8 +257,8 @@ export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { readon
 export function unitOf(rows: readonly Row[]): number {
   const ranked = rows.filter(ranks);
   const pool = ranked.length ? ranked : rows.filter((r) => r.d != null);
-  const gains = pool.filter((r) => r.d! > 0).map((r) => r.d!).sort((x, y) => y - x);
-  const losses = pool.filter((r) => r.d! < 0).map((r) => -r.d!).sort((x, y) => y - x);
+  const gains = pool.filter((r) => r.d! > 0).map((r) => r.d!).toSorted((x, y) => y - x);
+  const losses = pool.filter((r) => r.d! < 0).map((r) => -r.d!).toSorted((x, y) => y - x);
   const u = Math.max(gains[0] ?? 0, losses[1] ?? (gains.length ? 0 : (losses[0] ?? 0)));
   return Math.max(1, u);
 }
@@ -272,12 +272,12 @@ export function unitOf(rows: readonly Row[]): number {
  * it (and rank) are ordered by value and the middle one is taken. Null when nothing is priced.
  */
 export function middleStart(g: Grid, order: readonly string[] = ["il-etf", "tase-foreign", "il-tracking", "abroad"]): Pos | null {
-  const median = (xs: number[]) => [...xs].sort((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
+  const median = (xs: number[]) => [...xs].toSorted((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
   const pricedBy = (f: StairFund) => g.accounts.flatMap((a) => { const c = g.cell(a, f.id); return c ? [{ a, v: c.v }] : []; });
   for (const kind of order) {
     const funds = fundsOfKind(g, kind).filter((f) => !f.hedged && pricedBy(f).length > 0);
     if (!funds.length) continue;
-    const sorted = funds.map((f) => ({ f, m: median(pricedBy(f).map((x) => x.v)) })).sort((x, y) => y.m - x.m || x.f.id.localeCompare(y.f.id));
+    const sorted = funds.map((f) => ({ f, m: median(pricedBy(f).map((x) => x.v)) })).toSorted((x, y) => y.m - x.m || x.f.id.localeCompare(y.f.id));
     const fund = sorted[Math.floor((sorted.length - 1) / 2)]!.f;
     const accts = pricedBy(fund).sort((x, y) => y.v - x.v || x.a.localeCompare(y.a));
     return { a: accts[Math.floor((accts.length - 1) / 2)]!.a, f: fund.id };

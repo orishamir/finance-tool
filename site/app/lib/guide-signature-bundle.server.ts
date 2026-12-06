@@ -73,7 +73,7 @@ export function currentAccountRecords(deposits: readonly DepositTerms[]): readon
     const prev = latest.get(d.bank);
     if (!prev || d.snapshot > prev.snapshot) latest.set(d.bank, d);
   }
-  return [...latest.values()].sort((a, b) => (a.bank < b.bank ? -1 : 1));
+  return [...latest.values()].toSorted((a, b) => (a.bank < b.bank ? -1 : 1));
 }
 
 /** The amount F-86's pick is read at: P-05's amount now, the site's example (F-108 picks the highest rate it opens). */
@@ -339,7 +339,7 @@ export function breakInput(rec: DepositTerms, name: string): SiteValue {
  */
 export function depositExample(deposits: readonly DepositTerms[]): { readonly record: DepositTerms; readonly count: number } | null {
   const alike = oneYearDepositRecords(deposits).filter((r) => typeof r.rate_offered.value === "number" && !r.break.allowed);
-  const sorted = [...alike].sort((a, b) => Number(a.rate_offered.value) - Number(b.rate_offered.value));
+  const sorted = [...alike].toSorted((a, b) => Number(a.rate_offered.value) - Number(b.rate_offered.value));
   const at = middleIndex(sorted.length);
   return at === null ? null : { record: sorted[at]!, count: sorted.length };
 }

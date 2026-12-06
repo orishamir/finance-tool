@@ -328,7 +328,7 @@ export function buildInstitution(id: string): InstitutionPageData | null {
   const rows = deposits.map((d) => productRow(d, t));
   const groups: ProductGroup[] = wrapperOrder
     .map((w) => {
-      const products = rows.filter((r) => r.wrapperId === w).sort((a, b) => heCollator.compare(a.name, b.name));
+      const products = rows.filter((r) => r.wrapperId === w).toSorted((a, b) => heCollator.compare(a.name, b.name));
       return { wrapperId: w, wrapperName: wrappers.find((x) => x.id === w)?.names.he[0] ?? w, products, asOf: asOfSpan(products) };
     })
     .filter((g) => g.products.length > 0);
@@ -518,13 +518,13 @@ export function companyTermGroups(registryIds: readonly string[], rules: Record<
 }
 
 function groupByTopic(list: readonly RuleRecord[], topic: (file: string) => string): CompanyTermGroup[] {
-  const files = [...new Set(list.map((r) => r.il_finance_file))].sort((a, b) => fileRank(a) - fileRank(b));
+  const files = [...new Set(list.map((r) => r.il_finance_file))].toSorted((a, b) => fileRank(a) - fileRank(b));
   const named = termProducts();
   return files.map((f) => {
     const ids = list
       .filter((r) => r.il_finance_file === f)
       .map((r) => r.id)
-      .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+      .toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
     return { key: f, title: topic(f), ids, about: Object.fromEntries(ids.filter((id) => named[id]).map((id) => [id, named[id]!])) };
   });
 }
@@ -542,10 +542,10 @@ export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: O
     .map((r) => ({ id: r.id, at: listedCompanies(r, ownDocs).map((c) => c.id) }));
   const companies = loadInstitutionRegistry()
     .filter((r) => !links[r.id]?.hasPage)
-    .map((r) => ({ id: r.id, name: r.name_he, ids: listed.filter((x) => x.at.includes(r.id)).map((x) => x.id).sort(byId) }))
+    .map((r) => ({ id: r.id, name: r.name_he, ids: listed.filter((x) => x.at.includes(r.id)).map((x) => x.id).toSorted(byId) }))
     .filter((c) => c.ids.length > 0)
-    .sort((a, b) => heCollator.compare(a.name, b.name));
+    .toSorted((a, b) => heCollator.compare(a.name, b.name));
   const nowhere = listed.filter((x) => x.at.length === 0).map((x) => x.id);
-  const none = [...new Set([...nowhere, ...Object.keys(rules).filter(isNotRule)])].sort(byId);
+  const none = [...new Set([...nowhere, ...Object.keys(rules).filter(isNotRule)])].toSorted(byId);
   return { companies, none };
 }

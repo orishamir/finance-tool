@@ -74,7 +74,7 @@ export function readDirFiles<T extends z.ZodType>(sub: string, schema: T): { rea
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
-    .sort()
+    .toSorted()
     .map((f) => ({ file: f, record: readParsedCached(join(dir, f), schema) }));
 }
 
@@ -320,8 +320,8 @@ export function loadCma(): CmaData {
     c.trackCount += 1;
     byCompany.set(t.companyId, c);
   }
-  const companies = [...byCompany.values()].sort((a, b) => heCollator.compare(a.name, b.name));
-  const newest = [...latest.values()].sort((a, b) => (a.report_period < b.report_period ? 1 : -1))[0]!;
+  const companies = [...byCompany.values()].toSorted((a, b) => heCollator.compare(a.name, b.name));
+  const newest = [...latest.values()].toSorted((a, b) => (a.report_period < b.report_period ? 1 : -1))[0]!;
   const t = today();
   const periodValue: SiteValue = {
     value: newest.report_period,
@@ -400,7 +400,7 @@ export function loadTerms(): TermRow[] {
       exposureIds: t.exposure_ids ?? [],
       guideIds: t.guide_ids ?? [],
     }))
-    .sort((a, b) => heCollator.compare(a.he, b.he));
+    .toSorted((a, b) => heCollator.compare(a.he, b.he));
 }
 
 /**
@@ -412,7 +412,7 @@ export function termsFor(words: Iterable<string>, product: string, guide?: strin
   const wanted = new Set(words);
   const own = (t: TermRow) => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
   const out: Record<string, TermRow> = {};
-  for (const t of loadTerms().filter((x) => wanted.has(x.he)).sort((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
+  for (const t of loadTerms().filter((x) => wanted.has(x.he)).toSorted((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
   return out;
 }
 
@@ -501,7 +501,7 @@ export function loadParameterAnchors(): Record<string, string> {
   };
   const cards = loadParameters()
     .filter((p) => isShownParameter(p.method_id))
-    .sort((a, b) => a.method_id.localeCompare(b.method_id));
+    .toSorted((a, b) => a.method_id.localeCompare(b.method_id));
   for (const p of cards) out[p.method_id] = p.method_id;
   for (const p of cards) scan(p, p.method_id);
   return out;
@@ -540,7 +540,7 @@ export function loadPinnedRules(): PinnedRules {
 export function exportSiteInfo(): { readonly version: string; readonly data: string } {
   const t = today();
   const cma = loadCma();
-  const checked = cma.files.map((f) => f.checked).sort().at(-1) ?? t;
+  const checked = cma.files.map((f) => f.checked).toSorted().at(-1) ?? t;
   return { version: `r3-${t}`, data: `cma-${String(cma.periodValue.value)}@${checked}` };
 }
 

@@ -132,7 +132,7 @@ export function brandFunds(brand: Brand): readonly BrandFundGroup[] {
   const rate = rulesRate({ rules, today: today() });
   const rows = recs.map((rec) => ({ kind: fundKindOf(rec), row: fundRow(rec, exposures.get(rec.exposure_id ?? "") ?? null, rate, rules) }));
   return kindOrder
-    .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).sort((a, b) => heCollator.compare(a.name, b.name)) }))
+    .map((kind) => ({ kind, funds: rows.filter((r) => r.kind === kind).map((r) => r.row).toSorted((a, b) => heCollator.compare(a.name, b.name)) }))
     .filter((g) => g.funds.length > 0);
 }
 
