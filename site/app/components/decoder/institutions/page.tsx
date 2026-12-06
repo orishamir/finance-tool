@@ -112,7 +112,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
         ...(range
           ? {
               fact: {
-                label: current ? w.overviewFact.current(!noInterest && g.products.some((x) => !!x.conditions)) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
+                label: current ? w.overviewFact.current(!noInterest && g.products.some((x) => Boolean(x.conditions))) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
                 value: noInterest ? (
                   <Num value={range.high} display={w.overviewFact.noInterest} />
                 ) : many && range.low.value !== range.high.value ? (

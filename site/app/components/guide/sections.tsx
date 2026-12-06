@@ -19,7 +19,7 @@ export interface SectionDef {
 export function useCurrentSection(ids: readonly string[]): string {
   const [current, setCurrent] = useState(ids[0] ?? "");
   useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => Boolean(e));
     if (els.length === 0) return;
     const visible = new Map<string, number>();
     const io = new IntersectionObserver(

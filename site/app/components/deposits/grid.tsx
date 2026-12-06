@@ -24,7 +24,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell:
   const a = rate !== null ? strength(rate, top) : 0;
   const dark = a >= DARK_TEXT_FROM;
   // the picked offer's record doubts its rate: the cell carries the caution mark, as the rate does in the list it scrolls to
-  const doubt = rate !== null && !!cell.pick?.rate_offered.doubt;
+  const doubt = rate !== null && Boolean(cell.pick?.rate_offered.doubt);
   const body = (
     <>
       {rate !== null && <span data-mark aria-hidden="true" className="absolute inset-0 rounded-md bg-chart-value" style={{ opacity: a }} />}

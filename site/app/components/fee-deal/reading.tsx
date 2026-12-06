@@ -232,7 +232,7 @@ function UnpricedBody({ view, tab }: { view: UnpricedView; tab: ActionTab }) {
     return u.feeLine(`${joinLead(u.feeIn, name)}${name}`, u.missing[unpriced.missing]!, unpriced.where);
   });
   return (
-    <EmptyState inPanel title={u.tab(tabWord(w.action.tabs, tab), !!w.action.male[tab.action])} action={{ label: u.enter[first.unpriced.missing], onClick: () => links?.openCase(first.fee.fee, first.unpriced.cases[0] ?? null) }}>
+    <EmptyState inPanel title={u.tab(tabWord(w.action.tabs, tab), Boolean(w.action.male[tab.action]))} action={{ label: u.enter[first.unpriced.missing], onClick: () => links?.openCase(first.fee.fee, first.unpriced.cases[0] ?? null) }}>
       {lines.join(" ")}
     </EmptyState>
   );

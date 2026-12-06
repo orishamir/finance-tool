@@ -66,7 +66,7 @@ export const figureFit = (v: number, kind: "list" | "tile" = "list") => {
 const inControl = (target: EventTarget, row: HTMLElement) => {
   // a fold under a row (a house's group prices): its line opens it and a tap on what it shows is reading, not a pick
   const hit = (target as Element).closest?.("a, button, input, select, textarea, summary, details, [role=button], [role=link]");
-  return !!hit && hit !== row && row.contains(hit);
+  return Boolean(hit) && hit !== row && row.contains(hit);
 };
 
 /**
@@ -144,7 +144,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
   const folds = !open && phoneLimit !== undefined && rows.length > phoneLimit + 1;
   // the rows the fold shows: the first N, the chosen one among them (further down, it takes the last place, so the count never changes);
   // a row that opens a group stays, so a group's heading is never hidden behind the fold, and the person's own rows stay
-  const shownInFold = folds ? foldShown(rows.map((r) => ({ heading: !!r.heading, keep: !!r.keep, selected: r.selected })), phoneLimit) : new Set<number>();
+  const shownInFold = folds ? foldShown(rows.map((r) => ({ heading: Boolean(r.heading), keep: Boolean(r.keep), selected: r.selected })), phoneLimit) : new Set<number>();
   const folded = (i: number) => folds && !shownInFold.has(i);
   // what the button counts: the things behind the fold, each once, and none already shown above it ("עוד 15 קרנות" counted rows, the
   // same fund in Tel Aviv and abroad twice)

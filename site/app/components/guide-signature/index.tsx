@@ -31,7 +31,7 @@ export const signatureRegistry: Readonly<Record<string, ComponentType<VisualProp
   "provident-for-annuity": PensionVisual,
 };
 
-export const hasSignatureVisual = (id: string, data: SignatureData | null): data is SignatureData => !!data && id in signatureRegistry && id in copy.pages;
+export const hasSignatureVisual = (id: string, data: SignatureData | null): data is SignatureData => Boolean(data) && id in signatureRegistry && id in copy.pages;
 
 /** Title of the section, "מה מייחד …". */
 export const signatureTitle = (id: string) => `${copy.titleBefore} ${copy.pages[id]!.name}`;

@@ -224,7 +224,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   tableFees.current ||= hasFees;
   tableTax.current ||= hasTax;
   // a run on a tariff charges commissions and custody too, so its fees are not "דמי ניהול" alone
-  const onTariff = !!bundle.terms.tariff;
+  const onTariff = Boolean(bundle.terms.tariff);
   const feesLegend = onTariff ? copy.legend.feesTariff : copy.legend.fees;
   const afterWhat = hasFees && hasTax ? (onTariff ? copy.headline.afterBothTariff : copy.headline.afterBoth) : hasTax ? copy.headline.afterTax : hasFees ? (onTariff ? copy.headline.afterFeesTariff : copy.headline.afterFees) : null;
   const tail = afterWhat ? `${afterWhat}, ${copy.headline.real}` : copy.headline.real;
@@ -243,7 +243,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
 
   // an unlinked deposit's interest is taxed at its 15% at any age: TXG-04's brackets from 60 reach only a maximum rate (TXG-04, TXI-03),
   // and a CPI-linked deposit's 25% is one (the ledger's F-42 path); so the age changes no figure there, and neither its field nor its marker shows
-  const ageReachesRun = !(bundle.terms.deposit && bundle.terms.deposit.linkage !== "cpi") || !!lock?.age;
+  const ageReachesRun = !(bundle.terms.deposit && bundle.terms.deposit.linkage !== "cpi") || Boolean(lock?.age);
   const markers: Marker[] = [];
   if (ageMarker && ageReachesRun && state.age !== null && timeline.kind === "ok") {
     const fig = feeRule(ageMarker.ruleId, ageMarker.figure);
@@ -273,10 +273,10 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const horizonValue = inputValue("horizon_years");
   // the age changes a run only through a rule that turns on it (the tax at 60, TXG-04; a lock-up to an age): with no tax and no such
   // lock it changes nothing, so the field is left out unless an age is already entered
-  const ageMatters = ageReachesRun && (hasTax || !!lock?.age || state.age !== null);
+  const ageMatters = ageReachesRun && (hasTax || Boolean(lock?.age) || state.age !== null);
   // the run holds the monthly deposit constant in real terms (A-04), said only where there is a monthly deposit to raise
   const depositsRise = !lumpSum && (state.entered.monthly_deposit ?? p05Number(bundle.p05, "monthly_deposit")) > 0;
-  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={!!lumpSum} depositsHint={variant === "wide"} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
+  const panel = <ValuesPanel bundle={bundle} focusField={focusField} employment={employment} showAge={ageMatters} cash={cash} lumpSum={Boolean(lumpSum)} depositsHint={variant === "wide"} ownRate={ownRate} setOwnRate={(n) => cash && setOwnRate(cash.id, n ?? undefined)} />;
 
   // each year's figures, once: the table's cells, and its columns' figures, whose shared catches each column's head says once
   const tableYears = timeline.kind === "ok" && values ? timeline.years.map((p) => ({ p, v: values.yearValues(p) })) : [];
@@ -495,8 +495,8 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
   // D31: the company whose terms the example runs on is named here, so its figures are its own
   // a money-market fund with no tariff of its own runs on the bank route (method 2.4): its zero trade and custody lines are the rules',
   // not a company's, so only the fund's own figures name whose they are
-  const bankRoute = !!bundle.terms.fund && !!bundle.terms.tariff && !bundle.p05.instruments?.[bundle.record.id]?.tariff;
-  const owners = [...new Set(Object.entries(bundle.feeValues).filter(([key]) => !bankRoute || key.startsWith("fund")).map(([, v]) => v.own).filter((n): n is string => !!n))];
+  const bankRoute = Boolean(bundle.terms.fund) && Boolean(bundle.terms.tariff) && !bundle.p05.instruments?.[bundle.record.id]?.tariff;
+  const owners = [...new Set(Object.entries(bundle.feeValues).filter(([key]) => !bankRoute || key.startsWith("fund")).map(([, v]) => v.own).filter((n): n is string => Boolean(n)))];
   // years and months print their own word through fmt ("12 חודשים"), so no unit word follows them; a custody rate, and a bound
   // charged per period, take their period's word (F-14: the ledger charges per period, "0.03% ברבעון")
   const unitWord = (key: string, v: SiteValue) =>

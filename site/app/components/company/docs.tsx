@@ -33,7 +33,7 @@ export const docCount = (groups: readonly DocGroup[], known: (id: string) => boo
 /** "מה כתוב במסמכים על פיקדונות · 5": the entries about one product; a product's several groups each under its name. */
 export function ProductDocs({ product, groups, id }: { readonly product: string; readonly groups: readonly DocGroup[]; /** What the side list's link to it lands on. */ readonly id?: string }) {
   const data = useProvenanceData();
-  const n = docCount(groups, (x) => !!data?.rules[x]);
+  const n = docCount(groups, (x) => Boolean(data?.rules[x]));
   if (n === 0) return null;
   return (
     <Section id={id} level="card" title={<>{w.docs.about(product)} <span className="font-normal">· <bdi dir="ltr">{n}</bdi></span></>}>
@@ -56,7 +56,7 @@ export function ProductDocs({ product, groups, id }: { readonly product: string;
 /** The overview's "עוד במסמכים של {company}": the groups about none of the page's products, each under its name. `id` is what `#company-terms` lands on. */
 export function MoreDocs({ company, whose, groups, id }: { readonly company: string; /** Whose documents, in the lead ("הבנק", "מיטב"). */ readonly whose: string; readonly groups: readonly DocGroup[]; readonly id: string }) {
   const data = useProvenanceData();
-  if (docCount(groups, (x) => !!data?.rules[x]) === 0) return null;
+  if (docCount(groups, (x) => Boolean(data?.rules[x])) === 0) return null;
   return (
     <Section id={id} title={w.docs.more(company)} lead={w.docs.moreLine(whose)}>
       <div className="flex flex-col gap-5">

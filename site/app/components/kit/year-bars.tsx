@@ -64,7 +64,7 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { rea
             {inView.map((it) => {
               const y0 = y(0);
               const y1 = y(it.value);
-              const on = !!bright?.includes(it.year);
+              const on = Boolean(bright?.includes(it.year));
               const lit = hover === it.year;
               return <rect key={it.year} x={barX(it.year)} y={Math.min(y0, y1)} width={bw * 0.7} height={Math.max(1, Math.abs(y1 - y0))} rx={2} className={on || lit ? "fill-foreground" : "fill-chart-baseline"} opacity={lit || (on && hover === null) ? 1 : hover !== null ? 0.45 : bright ? 0.6 : 0.8} data-mark="bar" />;
             })}
@@ -75,7 +75,7 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { rea
             .map((it) => {
               const mid = barX(it.year) + bw * 0.35;
               const y1 = y(it.value);
-              const on = !!bright?.includes(it.year);
+              const on = Boolean(bright?.includes(it.year));
               const value = given.get(it.year);
               return (
                 <g key={it.year}>

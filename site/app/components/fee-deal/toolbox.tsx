@@ -72,7 +72,7 @@ function kitGroups(view: ToolboxView): readonly ToolGroup[] {
       kind: KIND[g.group],
       name: g.head,
       // a thing the fee changes by already is taken away by a tap, as its bin in the band does
-      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: !!x.off, ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
+      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
       ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off ? { off: true } : {}) })) } : {}),
       ...(why ? { offWhy: why } : {}),
     };

@@ -303,7 +303,7 @@ export function StandingTag({ standing }: { readonly standing: StandingView }) {
 /** Whether a price's standing says more than the full stop that ends its line (`StandingWords`). */
 const standingSays = (standing: StandingView): boolean => {
   const s = standing.standing;
-  if (s.judged) return (s.standing === "below" && !!standing.share) || s.standing === "at" || s.standing === "above";
+  if (s.judged) return (s.standing === "below" && Boolean(standing.share)) || s.standing === "at" || s.standing === "above";
   return s.why === "binds" || s.why === "other-form" || s.why === "not-sourced";
 };
 

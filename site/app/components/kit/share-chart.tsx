@@ -488,7 +488,7 @@ export function ShareChart({
   const cy = (a: number) => y(shareAt(points, a * (1 + 1e-12)) > yTop ? yTop : shareAt(points, a * (1 - 1e-12)));
   const axisWords = ticks.filter((t) => t > 0).map((t) => ({ right: 2 + chartTextWidth(pct(t), CHART_TEXT_PX), top: y(t) - 4 - TEXT_UP, bottom: y(t) - 4 + TEXT_DOWN }));
   const curveLine: LabelLine = { y: (px: number) => y(shareAt(points, amountOf(px))) };
-  const wordsOf = (m: ShareMark) => [narrow ? undefined : m.sub, m.label].filter((s): s is string => !!s);
+  const wordsOf = (m: ShareMark) => [narrow ? undefined : m.sub, m.label].filter((s): s is string => Boolean(s));
   const entries = inRange.flatMap((m) => {
     const lines = wordsOf(m);
     const half = Math.max(...lines.map((s) => chartTextWidth(s, CHART_TEXT_PX))) / 2 + 2;

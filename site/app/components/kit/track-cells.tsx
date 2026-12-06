@@ -53,7 +53,7 @@ export function TrackFeeLines({ fee, deposit, size = "inline", inline }: { reado
   const lines = [
     { id: "savings", v: fee, word: copy.fees.savings },
     { id: "deposits", v: deposit, word: copy.fees.deposits },
-  ].filter((l): l is typeof l & { readonly v: SiteValue } => !!l.v);
+  ].filter((l): l is typeof l & { readonly v: SiteValue } => Boolean(l.v));
   const items = lines.map((l) => ({ id: l.id, figure: <FeeNum value={l.v} size={size} />, word: l.word }));
   return inline ? (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -78,7 +78,7 @@ export function ExposureCell({ value, size = "inline" }: { readonly value: Expos
   const lines = [
     { id: "stocks", v: value.stock, word: copy.stock.stocks, tone: "stocks" as const },
     { id: "currency", v: value.currency, word: copy.stock.currency, tone: "currency" as const },
-  ].filter((l): l is typeof l & { readonly v: SiteValue } => !!l.v);
+  ].filter((l): l is typeof l & { readonly v: SiteValue } => Boolean(l.v));
   return (
     <span className="grid grid-cols-[2.5rem_4rem_auto] items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
       {lines.map((l) => (

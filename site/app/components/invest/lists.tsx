@@ -254,7 +254,7 @@ export function PairLists(props: ListsProps) {
   const pickStretch = stretchOf(kindFunds, pick.house);
   const point = selAt.valueN;
   // the scale over every stretch; with none (no account ranks a fund of the kind), the values shown
-  const scale: Scale = scaleOf([...stretches.values(), pickStretch].filter((s): s is Stretch => !!s)) ?? {
+  const scale: Scale = scaleOf([...stretches.values(), pickStretch].filter((s): s is Stretch => Boolean(s))) ?? {
     lo: Math.min(point, ...kindFunds.flatMap((f) => providers.map((p) => f.byHouse[p.id]).filter(priced).map((a) => a.valueN))),
     hi: Math.max(point, ...kindFunds.flatMap((f) => providers.map((p) => f.byHouse[p.id]).filter(priced).map((a) => a.valueN))),
   };
@@ -423,7 +423,7 @@ export function PairLists(props: ListsProps) {
     selected: false,
     muted: true,
     // a fund no account prices is shown and never chosen; one another account prices is chosen with that account
-    disabled: !f.byHouse[pick.house] && !!f.reason,
+    disabled: !f.byHouse[pick.house] && Boolean(f.reason),
     onSelect: () => pickHalf(view, pick, { fund: f.rec.id }, onPick),
     cells: (
       <>

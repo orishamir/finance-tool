@@ -72,7 +72,7 @@ function FundMark({ b }: { b: GroupBlock }) {
 
 /** Where a sub-row's words stand: one link per page of a PDF, a sheet's rows as one, a web page once. */
 function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
-  const all = entries.flatMap((e) => [e.who_source, e.ends_source, ...e.prices.map((x) => x.source)]).filter((s): s is Source => !!s);
+  const all = entries.flatMap((e) => [e.who_source, e.ends_source, ...e.prices.map((x) => x.source)]).filter((s): s is Source => Boolean(s));
   const urls = [...new Set(all.map((s) => s.url))];
   const links = urls.flatMap((url) => {
     const here = all.filter((s) => s.url === url);

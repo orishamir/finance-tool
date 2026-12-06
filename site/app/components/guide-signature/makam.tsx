@@ -33,7 +33,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const house = bundle.feeValues.tradeRate?.own;
   // a house that may charge custody on makam (not a bank, BRK-52) and whose tariff does: the fees line says how much of it is custody and
   // why the banks' ban does not reach it (read the fees as trading only and the ban as broken)
-  const custodyHouse = bundle.terms.memberKind === "non-bank" && !!bundle.terms.tariff?.custody;
+  const custodyHouse = bundle.terms.memberKind === "non-bank" && Boolean(bundle.terms.tariff?.custody);
   // custody falls at the end of each charging period (F-14), so the line says how often: 6.07 at six months and 9.14 at twelve read as unexplained
   const custodyEvery = bundle.terms.tariff?.custody?.everyMonths ?? 1;
   const [month, setMonth] = useState<number | null>(null);

@@ -135,7 +135,7 @@ function DiscountBody({ part, at }: BodyProps) {
     <>
       {at.box(part.id, part.fields[0]!)}
       {quiet(bare(cp.discount.tail))}
-      {onAction(price) && price.discount && <Switch label={cp.discountOnMin} checked={!!price.discount.alsoMin} onChange={(on) => at.edit((x) => withDiscountOnMin(x, on))} />}
+      {onAction(price) && price.discount && <Switch label={cp.discountOnMin} checked={Boolean(price.discount.alsoMin)} onChange={(on) => at.edit((x) => withDiscountOnMin(x, on))} />}
     </>
   );
 }

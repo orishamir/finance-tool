@@ -4101,7 +4101,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
       </div>
       </ConditionBand>
       {/* a menu of actions from any control (the row strip's parts) */}
-      <AddSlot add={{ label: dealWords.cases.rowAdd.strip, expanded: !!menuAt, onAdd: (at) => setMenuAt((m) => (m ? null : at)) }} />
+      <AddSlot add={{ label: dealWords.cases.rowAdd.strip, expanded: Boolean(menuAt), onAdd: (at) => setMenuAt((m) => (m ? null : at)) }} />
       {menuAt && <ActionMenu actions={["min", "max", "discount"].map((row) => ({ label: dealWords.cases.rowHeads[row]!, onPick: () => undefined }))} back={{ current: menuAt }} onClose={() => setMenuAt(null)} />}
       {gone && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">

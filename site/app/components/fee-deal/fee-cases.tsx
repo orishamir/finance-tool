@@ -736,7 +736,7 @@ export function FeeCases({
       `open:${r.case}`,
       <OpenCase
         slots={ov.slots.map((sl) => (
-          <CaseSlot key={sl.thing} range={!!sl.words.figure} open={open.menu === sl.thing} onOpen={(at) => onSlot(sl.thing, at)}>
+          <CaseSlot key={sl.thing} range={Boolean(sl.words.figure)} open={open.menu === sl.thing} onOpen={(at) => onSlot(sl.thing, at)}>
             <WhenText words={sl.words} />
           </CaseSlot>
         ))}

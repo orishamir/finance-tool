@@ -100,9 +100,9 @@ const SAYS_READ_BEFORE_DATE: boolean = false;
  */
 export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { readonly body: ReactNode; readonly marks: readonly FoldMark[]; readonly label: string } | null {
   const p = row.lines[0]!;
-  const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => !!x))];
+  const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => Boolean(x)))];
   const late = SAYS_READ_BEFORE_DATE && row.lines.some((x) => x.asOfAfterRead);
-  const note = !!p.conditions && !p.currentAccount && !shared.conditions;
+  const note = Boolean(p.conditions) && !p.currentAccount && !shared.conditions;
   // a break in words carries its rules; the tax is a figure, which opens its own (D116)
   const extras: readonly { readonly key: string; readonly label: string; readonly value: ReactNode }[] = [
     ...(!shared.breakTerms ? [{ key: "break", label: copy.labels.breakTerms, value: statedKnown(breakText(p.breakTerms.penalty, p.exitPoints.exists), p.breakTerms.rules, known) }] : []),
