@@ -1,6 +1,6 @@
 // A table of a few options with a small graph inside its cells (the daily money-market guide): labelled columns say what is
 // compared, a bar in a cell lets the eye compare before reading. On a phone each row's name takes its own line and the cells sit under it.
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 import { TableCols } from "./table-cols";
 
@@ -14,7 +14,7 @@ export interface CompareRow {
 }
 
 /** `columns` holds the name column's heading first, then one per cell. Up to five rows and three or four columns. */
-export function CompareTable({ columns, rows, caption }: { readonly columns: readonly ReactNode[]; readonly rows: readonly CompareRow[]; readonly caption?: string }) {
+export function CompareTable({ columns, rows, caption }: { readonly columns: readonly ReactNode[]; readonly rows: readonly CompareRow[]; readonly caption?: string }): ReactElement {
   // the name's column a third, the cells equal; on a phone the rows are grids of equal cells and the table is a block
   const cells = columns.length - 1;
   const n = { "--cells": columns.length - 1 } as CSSProperties;
@@ -51,8 +51,8 @@ export function CompareTable({ columns, rows, caption }: { readonly columns: rea
  * A zero is a thin mark at the start, so it reads as zero, not as a missing bar. The bar takes no press: a press on it goes to the tap area
  * of the figure above it, whose positioned area it would otherwise cover.
  */
-export function ValueBar({ value, frac, lo, note }: { readonly value: ReactNode; readonly frac: number; readonly lo?: number; readonly note?: ReactNode }) {
-  const w = (f: number) => `${Math.max(0, Math.min(1, f)) * 100}%`;
+export function ValueBar({ value, frac, lo, note }: { readonly value: ReactNode; readonly frac: number; readonly lo?: number; readonly note?: ReactNode }): ReactElement {
+  const w = (f: number): string => `${Math.max(0, Math.min(1, f)) * 100}%`;
   return (
     <div className="flex flex-col gap-1">
       <span className="text-lg font-bold whitespace-nowrap">{value}</span>

@@ -3,13 +3,13 @@
 // price over time reads as a timeline rather than a table. In the open case the line is `ChangeDivider`: "מ־" and the month the later price
 // starts, a month box typed in place (`MonthField`), and the bin that takes the change away. Nothing of a price sits on the line. The line
 // a toolbox card would add is drawn first as its landing copy (`landing`, landing.tsx), where it would stand.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { RemoveButton } from "./remove-button";
 import { LandingCover, landingBody, type Landing } from "./landing";
 import { cx } from "./cx";
 
 /** The line with `children` centred on it: at rest the month in words ("מינואר 2027"), in the open case its box and bin, in the toolbox its card's words. */
-export function WhenRule({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
+export function WhenRule({ children, className }: { readonly children: ReactNode; readonly className?: string }): ReactElement {
   return (
     <span data-when-rule="" className={cx("flex w-full basis-full items-center gap-2 text-sm text-when", className)}>
       <span aria-hidden className="h-px min-w-2 flex-1 bg-when" />
@@ -24,7 +24,7 @@ export function WhenRule({ children, className }: { readonly children: ReactNode
  * `onRemove`). With `landing`, the landing copy of the divider a toolbox card would add here (landing.tsx): the same line, faint and
  * outlined, its box out of reach and its bin kept unseen for its room.
  */
-export function ChangeDivider({ lead, month, removeLabel, onRemove, landing }: { readonly lead: ReactNode; readonly month: ReactNode; readonly removeLabel: string; readonly onRemove: () => void; /** Drawn as the landing copy of the divider a toolbox card would add here. */ readonly landing?: Landing }) {
+export function ChangeDivider({ lead, month, removeLabel, onRemove, landing }: { readonly lead: ReactNode; readonly month: ReactNode; readonly removeLabel: string; readonly onRemove: () => void; /** Drawn as the landing copy of the divider a toolbox card would add here. */ readonly landing?: Landing }): ReactElement {
   const rule = (
     <WhenRule>
       {lead}

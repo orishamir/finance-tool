@@ -8,7 +8,7 @@
 // open fee's block, or on one case's head, which splits that case alone (`ToolDrop`); a part dropped on the parts said once for every
 // case, or on a grid row's head, does what its tap does with the toolbox on those cases (`CasesTarget`). A thing lifted (by its grip, or from
 // its own surface: a fee's card, a part of the open case) drops on the places that take it (lifted.ts, `LiftHands`): every case, cell and head of the fee is one.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import type { BuilderRow } from "../../lib/fee-deal/rows";
 import type { OpenCase as OpenCaseView } from "../../lib/fee-deal/panel";
@@ -142,7 +142,7 @@ const isThing = (item: string): boolean => cardThing(item) !== null;
  * `onOpen` opens the price) or not read, its next change, where it is charged. A price with no minimum or maximum says nothing of it
  * (founder, 2026-11-23).
  */
-function RowNotes({ row, fee, onOpen }: { readonly row: BuilderRow; readonly fee: Fee; readonly onOpen: () => void }) {
+function RowNotes({ row, fee, onOpen }: { readonly row: BuilderRow; readonly fee: Fee; readonly onOpen: () => void }): ReactElement | null {
   const notes: ReactNode[] = [];
   if (row.unpriced) notes.push(<UnpricedNote key="unread" fee={fee} unpriced={row.unpriced} onOpen={onOpen} />);
   else if (row.banned || !row.priced) notes.push(<UnreadWords key="unread" banned={row.banned} noCurrency={row.noCurrency} notPrinted={row.notPrinted} unmatched={row.unmatched} />);
@@ -193,14 +193,14 @@ export function FeeBlockView({
   readonly tools?: ReactNode;
   /** What the host adds to the fee (`FeeSlot`); /deal adds nothing. */
   readonly head?: FeeSlot | undefined;
-}) {
+}): ReactElement | null {
   const { onOpen, onRemoveChange, onRemoveCharge, pendingHands, onAskDone, drop } = actions;
   const name = feeName(fee.kind, fee.name, row?.house);
   const isOpen = open.fee === fee.id;
   // the question of a thing being added, in place: above the fee's cases, or above its price where it has none
   const question = isOpen && ask ? <AskThing key={`${fee.id}:${ask.kind}:${ask.split ?? ""}`} fee={fee} kind={ask.kind} {...(ask.split !== undefined && ask.split !== "" ? { split: ask.split } : {})} onFee={ask.split !== undefined && ask.split !== "" ? onSplit : onFee} onDone={onAskDone} /> : null;
   const dot = feeColour(fee.kind, row?.house).bg;
-  const openParts = (spoken: string) =>
+  const openParts = (spoken: string): ReactElement | null =>
     open.view && (
       <>
         <OpenParts fee={fee} open={open.view} deal={deal} name={spoken} onFee={onFee} onRemoveChange={(side, k, caseId) => onRemoveChange(fee.id, side, k, caseId)} onRemoveCharge={(side, k, caseId) => onRemoveCharge(fee.id, caseId, side, k)} places={actions.places} pendingHands={pendingHands} lift={partLift} />
@@ -223,14 +223,14 @@ export function FeeBlockView({
   const zone: ZoneOf = (on, key, el, sort, cases) => {
     const card = on.find((t): t is Extract<LiftTarget, { readonly k: "case" }> => t.k === "case");
     // the cell a thing was lifted from takes nothing of it: its case under it would take a line over several cases as a drop on that case
-    const own = (l: Lifted) => l.k === "cell" && on[0]?.k === "cell" && on[0].fee === l.fee && on[0].row === l.row && on[0].cases.join() === l.cases.join();
+    const own = (l: Lifted): boolean => l.k === "cell" && on[0]?.k === "cell" && on[0].fee === l.fee && on[0].row === l.row && on[0].cases.join() === l.cases.join();
     // a part or a cell's part line lands only where it is dropped, in a case's own cell: a head or the band, which would put it in every
     // case under it, takes neither while carried (a cell's knob stretches it across its row or column instead); a toolbox card a grid row's
     // head takes adds only what then stands in every case of the row alike (`cases`)
-    const partLike = (l: Lifted) => l.k === "part" || (l.k === "cell" && l.row !== WHOLE);
+    const partLike = (l: Lifted): boolean => l.k === "part" || (l.k === "cell" && l.row !== WHOLE);
     const first = (l: Lifted) => (own(l) ? undefined : on.find((t) => !(t.k === "cases" && partLike(l)) && lift.takes(l, t)));
     // a toolbox card: a case's cell takes it, and a head over several cases the toolbox can add to at once
-    const toolTakes = (it: string) => (!!card && card.case !== null && drop.accepts(fee.id, card.case, it)) || (!!cases && drop.acceptsCases(cases, it));
+    const toolTakes = (it: string): boolean => (!!card && card.case !== null && drop.accepts(fee.id, card.case, it)) || (!!cases && drop.acceptsCases(cases, it));
     // a member of its list only for the heads its first place takes (a row among the rows); anything else, a part or a cell (a case alone
     // in its row moves its row onto the head it drops on), drops on it as a plain place
     const sortFor = sort && ((it: string) => {

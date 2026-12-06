@@ -10,7 +10,7 @@
 // it there (`onPending`); a charge goes on a price that charges nothing, its figure blank and focused, and "חינם" on a price that charges
 // something, in place of its charge and its parts, kept for the undo as the bin of the charge keeps it (`onCharge`); any other part goes on
 // the price at once. A card off there is greyed, its group saying why. A card dragged onto a place does the same there.
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject, ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { cardThing, type Toolbox as ToolboxView, type ToolPart as ToolPartView } from "../../lib/fee-deal/toolbox";
 import { setFeeName } from "../../lib/fee-deal/edits/deal";
@@ -200,10 +200,10 @@ export function ToolboxColumn({
   /** A thing the fee changes by tapped again: the page stops it, kept for the undo. */
   readonly onStopBy: (kind: ByKind) => void;
   readonly onClose: () => void;
-}) {
+}): ReactElement {
   const terms = useProvenanceData()?.terms;
-  const onAdd = (_group: string, part: string) => onCard(part);
-  const onRemove = (_group: string, part: string) => {
+  const onAdd = (_group: string, part: string): void => onCard(part);
+  const onRemove = (_group: string, part: string): void => {
     const thing = cardThing(part);
     if (thing) onStopBy(thing);
   };
@@ -277,7 +277,7 @@ export function ToolboxColumn({
  * inside itself where it is taller than the room under them (`useStickyColumn`), and kept clear by the site's "back to the top" button (`data-keep-clear`). Narrower, the toolbox is the
  * sheet at the foot of the screen. Escape closes it (`onClose`).
  */
-export function ToolboxCard({ cardRef, onClose, children }: { readonly cardRef: RefObject<HTMLDivElement | null>; readonly onClose: () => void; readonly children: ReactNode }) {
+export function ToolboxCard({ cardRef, onClose, children }: { readonly cardRef: RefObject<HTMLDivElement | null>; readonly onClose: () => void; readonly children: ReactNode }): ReactElement {
   useStickyColumn(cardRef, true);
   return (
     <div

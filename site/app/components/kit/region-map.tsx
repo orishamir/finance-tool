@@ -21,7 +21,7 @@
 // canvases placed where the field lies, the words and lines by a transform, the axes' ticks drawn for the view), and the caller hears the
 // view where the move comes to rest and hands in the field for it; a press that moved reads no point.
 // The caller gives who leads at each node of an even grid and says what a reading holds; the piece draws and answers the pointer.
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { scaleLinear } from "d3-scale";
 import { kit as copy, site } from "../../copy";
 import { IconClose } from "../icons";
@@ -128,7 +128,7 @@ function withHelp(items: LegendItem[], help: ReactNode): LegendItem[] {
  * bottom edge's words at the plot's end), so a place that fits only the measure would cut them off.
  */
 const ROOM = 1.125;
-const textRoom = (text: string, px?: number) => chartTextWidth(text, px) * ROOM;
+const textRoom = (text: string, px?: number): number => chartTextWidth(text, px) * ROOM;
 /**
  * Where two areas are close (the leader's lead `s` under 1), the point is a mix of the pair's two colours, P the area earlier in the list
  * and Q the later: Q's share is half of (1 − s) where P leads and the rest where Q leads, so the mix runs on across the line where they are
@@ -192,7 +192,7 @@ function coloursOf(host: HTMLElement, classes: readonly string[]): Rgb[] {
 
 /** Paints a grid into a canvas a pixel a node, the top row last (the grid's first row is its bottom): each node its leader's colour, or with
  *  `smooth` the pair's smooth mix (the bottom edge, too thin for the stripes). */
-function paint(canvas: HTMLCanvasElement, grid: RegionGrid, colour: (area: number) => Rgb, empty: Rgb, smooth: boolean) {
+function paint(canvas: HTMLCanvasElement, grid: RegionGrid, colour: (area: number) => Rgb, empty: Rgb, smooth: boolean): void {
   canvas.width = grid.cols;
   canvas.height = grid.rows;
   const ctx = canvas.getContext("2d");
@@ -334,7 +334,7 @@ export function edgeStretches(edge: RegionGrid): { area: number; from: number; t
     if (last && last.area === f && last.to === i - 1) last.to = i;
     else runs.push({ area: f, from: i, to: i });
   });
-  const long = (r: { from: number; to: number }) => r.to - r.from + 1;
+  const long = (r: { from: number; to: number }): number => r.to - r.from + 1;
   return runs
     .filter((r) => long(r) >= EDGE_NAMED * edge.cols)
     .toSorted((a, b) => long(b) - long(a))
@@ -400,7 +400,7 @@ export function equalLines(grid: RegionGrid): Seg[] {
   // a pair neither of which is clearly ahead anywhere is about the same across the whole map: no line between them
   const clearSomewhere = new Set<number>();
   first.forEach((f, k) => (ahead[k] ?? 0) >= 1 && clearSomewhere.add(f));
-  const at = (i: number, j: number) => j * cols + i;
+  const at = (i: number, j: number): number => j * cols + i;
   /** The point between two nodes where their leaders are equal, as a fraction from the first; null where one leader holds both. */
   const cross = (a: number, b: number): number | null => {
     const fa = first[a] ?? -1;
@@ -491,16 +491,16 @@ function frameOf(view: PlaneView, w: number, narrow: boolean, xTick: (v: number)
   const yTicks = scaleLinear().domain(view.y).ticks(narrow ? 4 : 6);
   const left = 10 + Math.ceil(Math.max(...yTicks.map((t) => textRoom(yTick(t))), textRoom(xTick(view.x[0])) / 2));
   // the x axis's ticks: as many clean values as fit with room between their words, measured
-  const widest = (ts: number[]) => Math.max(0, ...ts.map((t) => textRoom(xTick(t))));
-  const roomFor = (ts: number[]) => ts.length < 2 || (w - left - RIGHT) / (ts.length - 1) > widest(ts) + 16;
+  const widest = (ts: number[]): number => Math.max(0, ...ts.map((t) => textRoom(xTick(t))));
+  const roomFor = (ts: number[]): boolean => ts.length < 2 || (w - left - RIGHT) / (ts.length - 1) > widest(ts) + 16;
   const xTicks = [6, 5, 4, 3, 2].map((n) => scaleLinear().domain(view.x).ticks(n)).find(roomFor) ?? [...view.x];
   const lastHalf = textRoom(xTick(xTicks.at(-1) ?? view.x[1])) / 2;
   return { left, right: w - Math.max(RIGHT, Math.ceil(lastHalf) + 4), xTicks, yTicks };
 }
 
-const inView = (v: PlaneView, p: RegionPoint) => p[0] >= v.x[0] && p[0] <= v.x[1] && p[1] >= v.y[0] && p[1] <= v.y[1];
+const inView = (v: PlaneView, p: RegionPoint): boolean => p[0] >= v.x[0] && p[0] <= v.x[1] && p[1] >= v.y[0] && p[1] <= v.y[1];
 
-export function RegionMap(props: RegionMapProps) {
+export function RegionMap(props: RegionMapProps): ReactElement {
   const { home, move } = props;
   const [view, setView] = useState<PlaneView>(home);
   // the view as the latest move left it, for the listeners and a button's move, which come between renders
@@ -508,16 +508,16 @@ export function RegionMap(props: RegionMapProps) {
   const [pinned, setPinned] = useState<RegionPoint | null>(null);
   const [full, setFull] = useState(false);
   const frame = useRef<number | null>(null);
-  const put = (v: PlaneView) => {
+  const put = (v: PlaneView): void => {
     viewNow.current = v;
     setView(v);
   };
-  const stop = () => {
+  const stop = (): void => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
   };
   // a button's move: played to `to`, then at rest there; at once under reduced motion
-  const go = (to: PlaneView) => {
+  const go = (to: PlaneView): void => {
     stop();
     const from = viewNow.current;
     if (sameView(from, to)) return;
@@ -527,7 +527,7 @@ export function RegionMap(props: RegionMapProps) {
       return;
     }
     const t0 = performance.now();
-    const step = (now: number) => {
+    const step = (now: number): void => {
       const t = Math.min(1, (now - t0) / MOVE_MS);
       const eased = 1 - (1 - t) ** 3;
       put(t < 1 ? viewBetween(from, to, eased) : to);
@@ -571,7 +571,7 @@ interface Hand {
 
 /** The map in full screen: a modal dialog over the whole window, where every gesture is the map's (no touch or wheel reaches the page). Its
  *  close button, Escape and the phone's Back close it, and the focus goes back to the button that opened it. */
-function FullScreen({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+function FullScreen({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }): ReactElement {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -585,7 +585,7 @@ function FullScreen({ open, onClose, children }: { open: boolean; onClose: () =>
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    const still = (e: WheelEvent) => e.preventDefault();
+    const still = (e: WheelEvent): void => e.preventDefault();
     d.addEventListener("wheel", still, { passive: false });
     return () => d.removeEventListener("wheel", still);
   }, []);
@@ -628,7 +628,7 @@ function Plot({
   hand,
   variant,
   onFull,
-}: RegionMapProps & { hand: Hand; variant: "page" | "full"; onFull: () => void }) {
+}: RegionMapProps & { hand: Hand; variant: "page" | "full"; onFull: () => void }): ReactElement {
   const { view, viewNow, put, go, stop, pinned, setPinned } = hand;
   const [ref, box] = useBox(240, 180, 600);
   const w = box.width;
@@ -652,8 +652,8 @@ function Plot({
   const { left, right, xTicks, yTicks } = frameOf(view, w, narrow, xTick, yTick);
   const sx = scaleLinear().domain(view.x).range([left, right]);
   const sy = scaleLinear().domain(view.y).range([bottom, TOP]);
-  const fromPx = (px: number) => Math.min(view.x[1], Math.max(view.x[0], sx.invert(px)));
-  const fromPy = (py: number) => Math.min(view.y[1], Math.max(view.y[0], sy.invert(py)));
+  const fromPx = (px: number): number => Math.min(view.x[1], Math.max(view.x[0], sx.invert(px)));
+  const fromPy = (py: number): number => Math.min(view.y[1], Math.max(view.y[0], sy.invert(py)));
   const snap = { x: snapOf(view.x), y: snapOf(view.y) };
   const round = (p: RegionPoint): RegionPoint => [Math.round(p[0] / snap.x) * snap.x, Math.round(p[1] / snap.y) * snap.y];
   // a point of the plot, in px from the map's corner, as shares of the plot from its left and its bottom
@@ -698,7 +698,7 @@ function Plot({
     canvas.height = ch;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const token = (name: string) => Number.parseFloat(getComputedStyle(host).getPropertyValue(name));
+    const token = (name: string): number => Number.parseFloat(getComputedStyle(host).getPropertyValue(name));
     const look = { texture: token("--chart-region-texture") || 0, period: token("--chart-region-period") || 7, scale };
     const img = ctx.createImageData(cw, ch);
     img.data.set(bandLayer(field, cw, ch, look, colour));
@@ -731,23 +731,23 @@ function Plot({
     const markIn = inView(fw, mark.at);
     const mxL = sxL(mark.at[0]);
     const myL = syL(mark.at[1]);
-    const meets = (a: Box, b: Box) => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h && b.y < a.y + a.h;
-    const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h && b.y < a.y + a.h;
+    const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
     // the lines words keep clear of: each guide, from the mark to its end, and the line where two areas are equal
-    const gxL = (i: number) => sxL(x0 + ((x1 - x0) * i) / (field.cols - 1));
-    const gyL = (j: number) => syL(field.from + ((y1 - field.from) * j) / (field.rows - 1));
+    const gxL = (i: number): number => sxL(x0 + ((x1 - x0) * i) / (field.cols - 1));
+    const gyL = (j: number): number => syL(field.from + ((y1 - field.from) * j) / (field.rows - 1));
     const equalPx = equalLines(field).map(([a0, b0, a1, b1]) => [gxL(a0), gyL(b0), gxL(a1), gyL(b1)] as const);
     // a guide shorter than the mark's dot is not drawn: its line would hide under the dot and its words stand away from its point
     const shown = markIn ? guides.filter((g) => Math.abs(g.axis === "x" ? sxL(g.at) - mxL : syL(g.at) - myL) >= GUIDE_MIN) : [];
     const guidePx = shown.map((g) => [mxL, myL, g.axis === "x" ? sxL(g.at) : mxL, g.axis === "x" ? myL : syL(g.at)] as const);
-    const crossed = (b: Box) => guidePx.some((l) => lineMeetsBox(l, b)) || equalPx.some((l) => lineMeetsBox(l, b));
-    const inPlot = (b: Box) => b.x >= fl && b.x + b.w <= fr && b.y >= TOP && b.y + b.h <= bottom - (edge ? EDGE_PX : 0);
-    const fits = (b: Box) => inPlot(b) && !crossed(b);
+    const crossed = (b: Box): boolean => guidePx.some((l) => lineMeetsBox(l, b)) || equalPx.some((l) => lineMeetsBox(l, b));
+    const inPlot = (b: Box): boolean => b.x >= fl && b.x + b.w <= fr && b.y >= TOP && b.y + b.h <= bottom - (edge ? EDGE_PX : 0);
+    const fits = (b: Box): boolean => inPlot(b) && !crossed(b);
     const foot = bottom - (edge ? EDGE_PX : 0);
 
     // the bottom edge's named stretches, in px, the longest first: it carries the edge's words, each other its area's name; with none, the
     // edge's words say the areas there are about the same, over the whole edge
-    const nodeX = (i: number) => x0 + ((x1 - x0) * i) / ((edge?.cols ?? 2) - 1);
+    const nodeX = (i: number): number => x0 + ((x1 - x0) * i) / ((edge?.cols ?? 2) - 1);
     const runs = edge ? edgeStretches(edge).map((r) => ({ area: r.area, from: nodeX(r.from), to: nodeX(r.to) })) : [];
     const [longest, ...others] = runs;
     const longestArea = longest ? areas[longest.area] : undefined;
@@ -764,12 +764,12 @@ function Plot({
       // then wider, nearest first: on a phone's narrow plot the lines (a guide, the equal line) can cross every place beside the point
       const wide: Box[] = [];
       for (let dy = -150; dy <= 150; dy += 10) for (let dx = -160; dx <= 160; dx += 16) wide.push({ ...b, x: Math.min(fr - b.w - 4, Math.max(fl + 4, at[0] + dx - b.w / 2)), y: at[1] + dy - b.h / 2 });
-      const dist = (x: Box) => Math.hypot(x.x + x.w / 2 - at[0], x.y + x.h / 2 - at[1]);
+      const dist = (x: Box): number => Math.hypot(x.x + x.w / 2 - at[0], x.y + x.h / 2 - at[1]);
       return [...near, ...wide.sort((x, y) => dist(x) - dist(y))];
     };
     const place = (tries: Box[], at: [number, number]): Box => {
       // never out of the plot; crossed by a line before meeting other words
-      const cost = (b: Box) => placed.reduce((n, t) => n + overlap(b, t), 0) + (inPlot(b) ? 0 : 1e6) + (crossed(b) ? 1e4 : 0);
+      const cost = (b: Box): number => placed.reduce((n, t) => n + overlap(b, t), 0) + (inPlot(b) ? 0 : 1e6) + (crossed(b) ? 1e4 : 0);
       const first = tries[0];
       const wider = first ? around(first, at) : [];
       // held inside the plot, or at its left edge where the words are wider than it
@@ -797,7 +797,7 @@ function Plot({
       return [{ id: a.id, box: b, words: { text: a.name } }];
     });
     // a box's left edge moved inside the plot, where its words are narrower than the plot
-    const inside = (x: number, tw: number) => Math.min(fr - tw - 4, Math.max(fl + 4, x));
+    const inside = (x: number, tw: number): number => Math.min(fr - tw - 4, Math.max(fl + 4, x));
     // the mark's words: under the dot, else over it beside its vertical guide, else beside the dot, else a line higher, held inside the plot
     const markTw = textRoom(mark.label.text);
     const markBox = markIn
@@ -830,14 +830,14 @@ function Plot({
 
     // each area's name, and the band's words, where they have the most room: a box whose every sampled point the area leads clearly (or,
     // for the band, where the next one's colour shows), clear of the words above, as far as it can be from the mark and the guides' dots
-    const node = (px: number, py: number) => {
+    const node = (px: number, py: number): number => {
       const i = Math.round(((sxL.invert(px) - x0) / (x1 - x0)) * (field.cols - 1));
       const j = Math.round(((syL.invert(py) - field.from) / (y1 - field.from)) * (field.rows - 1));
       return i < 0 || j < 0 || i >= field.cols || j >= field.rows ? -1 : j * field.cols + i;
     };
     // a box's sampled points: five across, three down
     const samples = (b: Box) => Array.from({ length: 15 }, (_, n) => node(b.x + (b.w * (n % 5)) / 4, b.y + (b.h * Math.floor(n / 5)) / 2));
-    const holds = (b: Box, ok: (k: number) => boolean) => samples(b).every((k) => k >= 0 && ok(k));
+    const holds = (b: Box, ok: (k: number) => boolean): boolean => samples(b).every((k) => k >= 0 && ok(k));
     const dots: [number, number][] = [...(markIn ? [[mxL, myL] as [number, number]] : []), ...guideDraw.flatMap(({ g, gx, gy }) => (g.label ? [[gx, gy] as [number, number]] : []))];
     const taken: Box[] = [...placed];
     // the box with the most room
@@ -885,9 +885,9 @@ function Plot({
   const mx = sx(mark.at[0]);
   const my = sy(mark.at[1]);
   const pinShown = !!pinned && inView(view, pinned);
-  const onMarkAt = (px: number, py: number) => markShown && Math.hypot(px - mx, py - my) <= REACH;
-  const onPinAt = (px: number, py: number) => !!pinned && pinShown && Math.hypot(px - sx(pinned[0]), py - sy(pinned[1])) <= REACH;
-  const step = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onMarkAt = (px: number, py: number): boolean => markShown && Math.hypot(px - mx, py - my) <= REACH;
+  const onPinAt = (px: number, py: number): boolean => !!pinned && pinShown && Math.hypot(px - sx(pinned[0]), py - sy(pinned[1])) <= REACH;
+  const step = (e: KeyboardEvent<HTMLDivElement>): void => {
     const k = e.key;
     if (k === "Escape") {
       if (pinned) {
@@ -908,7 +908,7 @@ function Plot({
   // ---- moving the map: a mouse's drag, the wheel with Ctrl or ⌘ (any wheel in full screen), two fingers on the page and any in full
   // screen; the field it has is carried with the view at once, and the caller hears where the move comes to rest
   const limits = move?.limits;
-  const rest = (v: PlaneView) => move?.onView(v);
+  const rest = (v: PlaneView): void | undefined => move?.onView(v);
   const resting = useRef<ReturnType<typeof setTimeout> | null>(null);
   // the listeners read the latest geometry and move, not those of the render they were set up in
   const onWheel = useEffectEvent((e: WheelEvent) => {
@@ -989,8 +989,8 @@ function Plot({
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    const wheel = (e: WheelEvent) => onWheel(e);
-    const touch = (e: TouchEvent) => onTouch(e);
+    const wheel = (e: WheelEvent): void => onWheel(e);
+    const touch = (e: TouchEvent): void => onTouch(e);
     svg.addEventListener("wheel", wheel, { passive: false });
     for (const t of ["touchstart", "touchmove", "touchend", "touchcancel"] as const) svg.addEventListener(t, touch, { passive: false });
     return () => {
@@ -1235,15 +1235,15 @@ const VAR: Record<RegionTone, string> = {
 /** The band's swatch: the pair where the two are equal, Q's share a half, in the map's own mix (`bandWeight`): its smooth half under the
  *  pattern's 45° stripes, at the theme's weight and period. Wider than an area's swatch (24 by 12 px against 10), so several stripes show
  *  and it never reads as a dot. */
-function BandSwatch({ p, q }: { p: RegionTone; q: RegionTone }) {
-  const mix = (weight: string) => `color-mix(in srgb, ${VAR[q]} calc(${weight} * 100%), ${VAR[p]})`;
+function BandSwatch({ p, q }: { p: RegionTone; q: RegionTone }): ReactElement {
+  const mix = (weight: string): string => `color-mix(in srgb, ${VAR[q]} calc(${weight} * 100%), ${VAR[p]})`;
   const soft = "(1 - var(--chart-region-texture)) * 0.5";
   const background = `repeating-linear-gradient(135deg, ${mix(`(${soft} + var(--chart-region-texture))`)} 0 calc(var(--chart-region-period) * 0.3536px), ${mix(`(${soft})`)} 0 calc(var(--chart-region-period) * 0.7071px))`;
   return <span className="h-3 w-6 shrink-0 rounded-sm" style={{ background }} data-mark="band-swatch" />;
 }
 
 /** A point's reading in its box: the head in bold, then each row's swatch, name and figure, the row set apart washed in its colour. */
-function ReadingRows({ head, rows }: RegionReading) {
+function ReadingRows({ head, rows }: RegionReading): ReactElement {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="font-semibold">{head}</span>
@@ -1259,7 +1259,7 @@ function ReadingRows({ head, rows }: RegionReading) {
 }
 
 /** Words over the map in their box, in the dark ink the light areas take. */
-function Words({ box, words }: { box: Box; words: RegionWords }) {
+function Words({ box, words }: { box: Box; words: RegionWords }): ReactElement {
   return (
     <span dir="rtl" className="absolute whitespace-nowrap text-xs leading-5 font-semibold text-chart-region-ink" style={{ left: box.x, top: box.y }} data-chart-words>
       {words.node ?? words.text}

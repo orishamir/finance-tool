@@ -2,7 +2,7 @@
 // is the main chart: a bar a year, each the money at a withdrawal after that year, its net above it, the year picked and the one it is set
 // against at full strength. `PileBar` is the year picked as one bar from the left: what went in and what the return added, and cut from the
 // far end what the fees and the tax took, with what is left bracketed under it. Own SVG; the bar's figures are HTML, so they go through `Num`.
-import { useCallback, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { useGlidingNumbers } from "./chart-glide";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { ChartLegend, Swatch } from "./chart-parts";
@@ -26,11 +26,11 @@ export interface PileSlice {
 }
 
 /** The pile after the fees, before tax. */
-const top = (s: PileSlice) => s.own + s.extra + s.gain;
+const top = (s: PileSlice): number => s.own + s.extra + s.gain;
 /** The pile before the fees. */
-const gross = (s: PileSlice) => top(s) + (s.fees ?? 0);
+const gross = (s: PileSlice): number => top(s) + (s.fees ?? 0);
 /** The tallest moment of a slice: a loss brings the pile below what was put in. */
-const tallest = (s: PileSlice) => Math.max(gross(s), s.own + s.extra);
+const tallest = (s: PileSlice): number => Math.max(gross(s), s.own + s.extra);
 const FILL = { own: "fill-chart-pile-own", extra: "fill-chart-pile-extra", gain: "fill-chart-pile-gain" } as const;
 /** The parts of the pile up to `upTo`, bottom first. */
 const parts = (s: PileSlice, upTo: number) =>
@@ -71,7 +71,7 @@ function useNoteHeight(): readonly [(el: HTMLDivElement | null) => void, number]
     watch.current?.disconnect();
     watch.current = null;
     if (!el) return setHeight(0);
-    const measure = () => setHeight(Math.ceil(el.getBoundingClientRect().height));
+    const measure = (): void => setHeight(Math.ceil(el.getBoundingClientRect().height));
     measure();
     watch.current = new ResizeObserver(measure);
     watch.current.observe(el);
@@ -119,7 +119,7 @@ export function PileYears({
   readonly amount: (net: number, picked: boolean) => string;
   readonly label: string;
   readonly valueText: string;
-}) {
+}): ReactElement {
   const [ref, W] = useWidth(720);
   const [noteRef, noteFit] = useNoteHeight();
   const phone = W < 520;
@@ -136,20 +136,20 @@ export function PileYears({
   const H = base + 54;
   const slices = years.map((s, i) => (s ? sliceAt(shown, i * FLAT) : null));
   const max = Math.max(1, ...slices.map((s) => (s ? tallest(s) : 0)));
-  const y = (v: number) => base - (v / max) * plotH;
+  const y = (v: number): number => base - (v / max) * plotH;
   const lockX = X0 + (lockYear - 1) * band;
-  const cxOf = (yr: number) => X0 + (yr - 0.5) * band;
-  const strong = (yr: number) => yr === year || yr === compare;
+  const cxOf = (yr: number): number => X0 + (yr - 0.5) * band;
+  const strong = (yr: number): boolean => yr === year || yr === compare;
   // the amounts above the columns: every year's when they fit side by side, else the year picked, `compare` and the two ends
   const texts = years.map((s, i) => (s ? amount(s.net, i + 1 === year) : ""));
   const widths = texts.map((t, i) => chartTextWidth(t) * (i + 1 === year ? 1.06 : 1));
-  const rawY = (yr: number) => y(tallest(defined(slices[yr - 1], "yr - 1 is inside slices"))) - (yr === year ? 9 : 6);
-  const meet = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(rawY(a) - rawY(b)) < CHART_TEXT_PX + 3;
+  const rawY = (yr: number): number => y(tallest(defined(slices[yr - 1], "yr - 1 is inside slices"))) - (yr === year ? 9 : 6);
+  const meet = (a: number, b: number): boolean => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(rawY(a) - rawY(b)) < CHART_TEXT_PX + 3;
   // the year picked and `compare` both keep their amounts: when they would meet, `compare`'s stands a line higher
   const lift = compare !== null && slices[compare - 1] && slices[year - 1] && meet(year, compare);
   const labelY = (yr: number) => (lift === true && yr === compare ? Math.min(rawY(yr), rawY(year) - CHART_TEXT_PX - 3) : rawY(yr));
   // two neighbours clash when their words overlap sideways and stand within a line of each other
-  const clashes = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
+  const clashes = (a: number, b: number): boolean => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
   const clashing = (shownYears: readonly number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(defined(shownYears[k - 1], "k - 1 is inside shownYears"), a) ? [defined(shownYears[k - 1], "k - 1 is inside shownYears"), a] : []));
   const all = years.map((_, i) => i + 1).filter((yr) => texts[yr - 1]);
   let labelled = all;
@@ -253,7 +253,7 @@ const HATCH_INK: Record<PileBarPart, string> = { own: "text-chart-pile-own", ext
 /** Text on a part: near-black on the light fills, white on the dark ones (charts.md "Stacked bar"). */
 const INK: Record<PileBarPart, string> = { own: "text-background", extra: "text-background", gain: "text-background", loss: "text-foreground", fees: "text-background", salary: "text-foreground", tax: "text-background" };
 /** The text a part's figure is measured by: whole shekels with a sign, as the page writes them. */
-const measured = (part: PileBarPart, v: number, compact: boolean) => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${compact ? fmt.decimals(Math.abs(v), 0, { isolate: false }) : fmt.nisWhole(Math.abs(v))}`;
+const measured = (part: PileBarPart, v: number, compact: boolean): string => `${part === "own" ? "" : part === "extra" || part === "gain" ? "+" : "−"}${compact ? fmt.decimals(Math.abs(v), 0, { isolate: false }) : fmt.nisWhole(Math.abs(v))}`;
 
 const OUT_H = 26;
 /** The room a catch's mark takes after a figure: its 14 px circle and the 4 px before it (kit CatchMark). */
@@ -289,7 +289,7 @@ export function PileBar({
   readonly other?: { readonly net: number | null; readonly words: ReactNode; readonly number: ReactNode };
   readonly gap?: ReactNode;
   readonly label: string;
-}) {
+}): ReactElement {
   const [ref, W] = useWidth(720);
   const compact = W < 520;
   const shown = useGlidingNumbers([...flat(slice), other?.net ?? 0]);
@@ -321,7 +321,7 @@ export function PileBar({
   }
   const kept = Math.max(0, end);
   const scaleMax = Math.max(G, other?.net ?? 0, 1);
-  const x = (v: number) => W - (v / scaleMax) * W;
+  const x = (v: number): number => W - (v / scaleMax) * W;
   const barTop = OUT_H;
   const cutBelow = barTop + BAR_H + 6;
   const bracketY = cutBelow + 28;
@@ -349,7 +349,7 @@ export function PileBar({
   const under = place(cuts, true);
   const hatch = useId();
   const legend = (["own", "extra", "gain", "loss", "fees", "salary", "tax"] as const).filter((k) => [...segs, ...cuts].some((p) => p.part === k)).map((k) => ({ id: k, swatch: cuts.some((p) => p.part === k) ? <span className={cx("size-2.5 rounded-sm", HATCH_INK[k])} style={{ background: "repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px)" }} /> : <Swatch shape="box" className={SWATCH[k]} />, label: names[k] }));
-  const rect = (p: { readonly part: PileBarPart; readonly from: number; readonly to: number }, fill?: string) => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill !== undefined && fill !== "" ? { fill } : { className: BAR_FILL[p.part] })} />;
+  const rect = (p: { readonly part: PileBarPart; readonly from: number; readonly to: number }, fill?: string): ReactElement => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill !== undefined && fill !== "" ? { fill } : { className: BAR_FILL[p.part] })} />;
   return (
     <div className="flex flex-col gap-2">
       {slice && <ChartLegend items={legend} />}

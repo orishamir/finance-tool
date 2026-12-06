@@ -2,12 +2,12 @@
 // החברות ←"): its words in the link colour and an arrow after them, held to the last word (the designer's mocks, 2026-11-10). `TextLink`
 // is every other link to a page of the site, underlined under the pointer: in the link colour, or in the muted ink or the text's own
 // colour where the words around it set the ink (a breadcrumb, a name that opens its page).
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, ReactElement } from "react";
 import { Link } from "react-router";
 import { IconArrowForward } from "../icons";
 import { cx } from "./cx";
 
-export function GoLink({ to, children, className }: { readonly to: string; readonly children: ReactNode; readonly className?: string }) {
+export function GoLink({ to, children, className }: { readonly to: string; readonly children: ReactNode; readonly className?: string }): ReactElement {
   return (
     <Link to={to} className={cx("inline-flex items-center gap-1.5 min-h-target text-sm font-medium text-link hover:underline", className)}>
       <span>{children}</span>
@@ -28,7 +28,7 @@ export interface LinkCardItem {
  * Pages of the site that go deeper than the page the cards end (a guide's tracks, companies, fees and rules), each a card whose whole
  * surface is the link: side by side as the box allows, one under the other on a phone. The card lights under a computer's pointer.
  */
-export function LinkCards({ items, className }: { readonly items: readonly LinkCardItem[]; readonly className?: string }) {
+export function LinkCards({ items, className }: { readonly items: readonly LinkCardItem[]; readonly className?: string }): ReactElement {
   return (
     <ul className={cx("grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]", className)}>
       {items.map((it) => (
@@ -65,7 +65,7 @@ const TONE = {
 } as const;
 
 /** A link to a page of the site. Its words take the size of the text around it; `className` places it (`shrink-0`, `self-center`) or sets a name's weight, never restyles it. */
-export function TextLink({ look = "inline", tone = "link", className, children, ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { readonly look?: keyof typeof LOOK; readonly tone?: keyof typeof TONE; readonly className?: string; readonly children: ReactNode }) {
+export function TextLink({ look = "inline", tone = "link", className, children, ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { readonly look?: keyof typeof LOOK; readonly tone?: keyof typeof TONE; readonly className?: string; readonly children: ReactNode }): ReactElement {
   return (
     <Link className={cx(LOOK[look], TONE[tone], "hover:underline", className)} {...rest}>
       {children}

@@ -1,7 +1,7 @@
 // A price list's date line: what the document itself prints, in plain colour. A document with one date shows it; one that
 // dates each part shows the part the site reads; a misprinted date is shown as printed and marked as the source's; a version says so;
 // a document that prints nothing says that and then the day the site collected it. Never a bare warning that something is missing (copy.md 3, "Say what the source gives").
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { kit as kitCopy } from "../../copy";
 import type { TariffDated } from "../../lib/tariff-date";
 import { LeadTail } from "../provenance";
@@ -15,10 +15,10 @@ const w = kitCopy.tariffDate;
  * `checked` false leaves out the day the site checked, where the line already shows when the list was collected.
  * `titled` is for a line under a heading that already names the price list ("תעריפון {provider}"): the word is not said twice.
  */
-export function TariffDate({ dated, checked = true, titled = false, date }: { readonly dated: TariffDated; readonly checked?: boolean; readonly titled?: boolean; readonly date?: (lead: string, iso: string) => ReactNode }) {
+export function TariffDate({ dated, checked = true, titled = false, date }: { readonly dated: TariffDated; readonly checked?: boolean; readonly titled?: boolean; readonly date?: (lead: string, iso: string) => ReactNode }): ReactElement {
   // a document that prints only a month ("2025-11") is said in words, and a maqaf lead writes its letter on it: "תעריפון מנובמבר 2025"
   const at = date ?? ((lead: string, iso: string) => <When iso={iso} lead={lead} />);
-  const tail = (iso: string) =>
+  const tail = (iso: string): ReactElement | null =>
     checked ? (
       <>
         {" · "}

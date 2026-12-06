@@ -1,6 +1,6 @@
 // The fee page's shared words and marks: a fee's name and its one colour, a price written out around its figures, and a price's standing
 // against its cap (F-113) as a tag and as a sentence. Every column of the page writes these through here, so a fee reads the same in each.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import type { DealSide } from "@finance-tool/engine";
 import { dealCases, feeDeal as copy, guideBlocks } from "../../copy";
 import type { BanSaid, CapLine } from "../../lib/fee-deal/kinds";
@@ -107,7 +107,7 @@ const COPIED = { bg: "bg-fee-copy", fill: "fill-fee-copy", stroke: "stroke-fee-c
 export const feeColour = (kind: FeeKindId, copied?: string | boolean) => (copied ? COPIED : COLOUR[kind]);
 
 /** A fee's swatch and name, the swatch never alone; `before` and `after`: words held to the name, after the swatch ("מתחילים ", ": "). */
-export function FeeName({ fee, className, before, after }: { readonly fee: FeeRef; readonly className?: string; readonly before?: string; readonly after?: string }) {
+export function FeeName({ fee, className, before, after }: { readonly fee: FeeRef; readonly className?: string; readonly before?: string; readonly after?: string }): ReactElement {
   return (
     <span className={cx("inline-flex items-center gap-2 min-w-0", className)}>
       <Swatch shape="box" className={cx("shrink-0", feeColour(fee.kind, fee.house).bg)} />
@@ -129,7 +129,7 @@ export const sumDisplay = (v: SiteValue): ((n: number) => string | undefined) | 
   v.state === "computed" ? (n) => computedSum(n, v.unit) : v.unit.startsWith("pct") ? fmt.pctPrinted : v.state === "entered" ? (n) => typedSum(n, v.unit) : undefined;
 
 /** A figure on the page: a sum as `sumDisplay` shows it. */
-export const Fig = ({ value, prefix, className }: { readonly value: SiteValue; readonly prefix?: string; readonly className?: string }) => <Num value={value} prefix={prefix} display={sumDisplay(value)} {...(className !== undefined && className !== "" ? { className } : {})} />;
+export const Fig = ({ value, prefix, className }: { readonly value: SiteValue; readonly prefix?: string; readonly className?: string }): ReactElement => <Num value={value} prefix={prefix} display={sumDisplay(value)} {...(className !== undefined && className !== "" ? { className } : {})} />;
 
 /** How the page shows the sum a flat price holds up to: whole, as the price list prints it ("50 $"), else as any sum (`sumDisplay`). */
 export const upToDisplay = (v: SiteValue) => (n: number): string | undefined => wholeSum(v.unit)(n) ?? sumDisplay(v)?.(n);
@@ -151,7 +151,7 @@ const Bound = ({ lead, value, per }: { readonly lead: string; readonly value: Si
  * inside a fund says so in place of what it is a share of. `ofSaid`: the words around the price say already what a share of what is held
  * is of (a lane under "אחוזים ממה שמוחזק"), so the price leaves it out ("0.1% בשנה").
  */
-export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }: { readonly price: PriceView; readonly kind: FeeKindId; readonly saved?: boolean; readonly insideFund?: boolean; readonly ofSaid?: boolean; readonly discount?: boolean }) {
+export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }: { readonly price: PriceView; readonly kind: FeeKindId; readonly saved?: boolean; readonly insideFund?: boolean; readonly ofSaid?: boolean; readonly discount?: boolean }): ReactElement {
   const p = copy.price;
   const f = price.figures;
   const of = p.of[kind] ?? p.of.default;
@@ -271,7 +271,7 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
  * A cap that holds only in a case the deal does not state (F-113): a tag that the price was not checked and why, in a few words, and a
  * "?" that opens the caveat's words with the cap's rules.
  */
-function CaveatTag({ caveat }: { readonly caveat: NonNullable<StandingView["caveat"]> }) {
+function CaveatTag({ caveat }: { readonly caveat: NonNullable<StandingView["caveat"]> }): ReactElement {
   return (
     <span className="inline-flex items-center gap-1">
       <Tag tone="outline" shape="roomy">
@@ -283,7 +283,7 @@ function CaveatTag({ caveat }: { readonly caveat: NonNullable<StandingView["cave
 }
 
 /** The tag of a price's standing against its cap; none where nothing is judged. Never colour alone: the tag is its words. */
-export function StandingTag({ standing }: { readonly standing: StandingView }) {
+export function StandingTag({ standing }: { readonly standing: StandingView }): ReactElement | null {
   const s = standing.standing;
   if (!s.judged) return standing.caveat ? <CaveatTag caveat={standing.caveat} /> : null;
   const tone = s.standing === "above" ? "blocked" : s.standing === "at" ? "neutral" : "outline";
@@ -307,7 +307,7 @@ const standingSays = (standing: StandingView): boolean => {
   return s.why === "binds" || s.why === "other-form" || s.why === "not-sourced";
 };
 
-function StandingWords({ standing, binds }: { readonly standing: StandingView; readonly binds?: string }) {
+function StandingWords({ standing, binds }: { readonly standing: StandingView; readonly binds?: string }): ReactElement {
   const s = standing.standing;
   const w = copy.standing;
   if (s.judged) {
@@ -330,7 +330,7 @@ function StandingWords({ standing, binds }: { readonly standing: StandingView; r
 }
 
 /** What a cap the law sets no figure for, holding only in a case the deal does not state, says after "לא נמצאה תקרה בחוק" (F-113); none without one. */
-function CapCaveat({ caveat }: { readonly caveat?: NonNullable<StandingView["caveat"]>["id"] | undefined }) {
+function CapCaveat({ caveat }: { readonly caveat?: NonNullable<StandingView["caveat"]>["id"] | undefined }): ReactElement | null {
   return caveat ? <>. {copy.standing.caveat[caveat]}</> : null;
 }
 
@@ -341,7 +341,7 @@ function CapCaveat({ caveat }: { readonly caveat?: NonNullable<StandingView["cav
  * rules leave one, the distribution fee a bank may still charge on the units (MF-71). What a fee's card, its line in what the reading leaves out and the law
  * card say in place of "no price".
  */
-export function BannedWords({ ban, fee }: { readonly ban: BanSaid; readonly fee?: string }) {
+export function BannedWords({ ban, fee }: { readonly ban: BanSaid; readonly fee?: string }): ReactElement {
   const w = copy.cases.ban;
   const said = ban.reading ? w.reading : w.law;
   // the ban's rules are one list (the rule table's `cite`), so the words that state the ban open them all
@@ -363,7 +363,7 @@ export function BannedWords({ ban, fee }: { readonly ban: BanSaid; readonly fee?
 }
 
 /** The distribution fee a bank may still charge on money-market units where the fund's manager has no agreement with it, around MF-71's figure; nothing where the page holds no MF-71. */
-function DistributionWords() {
+function DistributionWords(): ReactElement | null {
   const data = useProvenanceData();
   const rule = data?.rules["MF-71"];
   const cap = data && rule ? ruleFigure(rule, "distribution_fee_max_without_agreement", data.today) : null;
@@ -384,7 +384,7 @@ export const formOf = (f: Pick<FeeRef, "kind">) => (f.kind !== "own" && copy.nam
  * בניירות ערך בתל אביב, באינטרנט ובאפליקציה.", agreeing with the fee's name (`formOf`), then the way to the first case missing it ("למקרה
  * הזה"), or to the price of a fee whose price changes by nothing ("למחיר"), which `onOpen` opens.
  */
-export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<FeeRef, "kind">; readonly unpriced: UnpricedSaid; readonly onOpen: () => void }) {
+export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<FeeRef, "kind">; readonly unpriced: UnpricedSaid; readonly onOpen: () => void }): ReactElement {
   const u = copy.unpriced;
   // read-only (the kit's `ReadOnly`): what is missing, with no way to give it
   const still = useReadOnly();
@@ -410,7 +410,7 @@ export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<Fee
 }
 
 /** Why a fee is not read (`unreadReason`), as its card and its line in what the reading leaves out say it. `fee`: its name, heading the list the ban's words open. */
-export function UnreadWords({ banned, noCurrency, notPrinted, unmatched, fee }: { readonly banned?: BanSaid | undefined; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly unmatched?: boolean; readonly fee?: string }) {
+export function UnreadWords({ banned, noCurrency, notPrinted, unmatched, fee }: { readonly banned?: BanSaid | undefined; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly unmatched?: boolean; readonly fee?: string }): ReactElement {
   const why = unreadReason({ banned, noCurrency, notPrinted, unmatched });
   if (why === "banned") return <BannedWords ban={defined(banned, "banned is set here")} {...(fee !== undefined && fee !== "" ? { fee } : {})} />;
   return <>{why === "noCurrency" ? copy.cases.noCurrency : why === "notPrinted" ? copy.cases.notPrinted : why === "unmatched" ? copy.cases.unmatched : copy.builder.facts.noPrice}</>;
@@ -422,7 +422,7 @@ export function UnreadWords({ banned, noCurrency, notPrinted, unmatched, fee }: 
  * the line carries no rules of its own; a ban's words open the ban's rules. `fee`: the fee's name, which the control's spoken name says with what
  * it opens.
  */
-export function CapRules({ cap, fee }: { readonly cap: CapLine; readonly fee: string }) {
+export function CapRules({ cap, fee }: { readonly cap: CapLine; readonly fee: string }): ReactElement | null {
   if (cap.state === "absent") return null;
   if (cap.state === "banned")
     return (
@@ -450,9 +450,9 @@ export function CapRules({ cap, fee }: { readonly cap: CapLine; readonly fee: st
  * Each price of a fee in the reading against its cap, a line each: the side where a sale is priced apart, and where a side has several
  * prices, "now" for the one in the reading's first month (`first`) and its month for each later one; then the price and its standing.
  */
-function LawPrices({ row, saved, first }: { readonly row: LawRow; readonly saved: boolean; readonly first: MonthKey }) {
+function LawPrices({ row, saved, first }: { readonly row: LawRow; readonly saved: boolean; readonly first: MonthKey }): ReactElement {
   const binds = row.cap.state === "value" ? row.cap.binds : undefined;
-  const many = (side: DealSide) => row.prices.filter((x) => x.side === side).length > 1;
+  const many = (side: DealSide): boolean => row.prices.filter((x) => x.side === side).length > 1;
   return (
     <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
       {row.prices.map((x, k) => {
@@ -477,7 +477,7 @@ function LawPrices({ row, saved, first }: { readonly row: LawRow; readonly saved
  * reads the fee's law row of the reading, so the two never disagree. The standing is said in words only: no bar. Its container lays the
  * pieces out as a column. Nothing where the cap has no figure.
  */
-function CapBlock({ row, name, tag, children }: { readonly row: LawRow; /** The fee's name as the place draws it (one that chooses the fee); its plain name otherwise. */ readonly name?: ReactNode; /** The standing's tag as the place draws it (one that leads to the law card); the plain tag otherwise. */ readonly tag?: ReactNode; readonly children?: ReactNode }) {
+function CapBlock({ row, name, tag, children }: { readonly row: LawRow; /** The fee's name as the place draws it (one that chooses the fee); its plain name otherwise. */ readonly name?: ReactNode; /** The standing's tag as the place draws it (one that leads to the law card); the plain tag otherwise. */ readonly tag?: ReactNode; readonly children?: ReactNode }): ReactElement | null {
   if (row.cap.state !== "value") return null;
   return (
     <>
@@ -495,7 +495,7 @@ function CapBlock({ row, name, tag, children }: { readonly row: LawRow; /** The 
  * A fee with one price on both sides whose standing says nothing more has its price on its name's line ("העברה החוצה · 0.25% מההעברה, …").
  * `name`: the fee's name as the place draws it, told whether words run on after it on its line (`inLine`).
  */
-export function LawBlock({ row, saved, first, name }: { readonly row: LawRow; readonly saved: boolean; readonly first: MonthKey; readonly name?: (inLine: boolean) => ReactNode }) {
+export function LawBlock({ row, saved, first, name }: { readonly row: LawRow; readonly saved: boolean; readonly first: MonthKey; readonly name?: (inLine: boolean) => ReactNode }): ReactElement {
   const one = row.prices.length === 1 && defined(row.prices[0], "row.prices has a first item").side === "all" && !standingSays(defined(row.prices[0], "row.prices has a first item").standing) ? defined(row.prices[0], "row.prices has a first item") : null;
   if (one)
     return (
@@ -523,7 +523,7 @@ export function LawBlock({ row, saved, first, name }: { readonly row: LawRow; re
 }
 
 /** A cap's figure with its unit's words ("1.05% בשנה"), as the guide writes a cap. */
-export function CapFigure({ value, name }: { readonly value: SiteValue; /** As `Num`'s. */ readonly name?: string }) {
+export function CapFigure({ value, name }: { readonly value: SiteValue; /** As `Num`'s. */ readonly name?: string }): ReactElement {
   const after = (guideBlocks.fees.unitAfter as Readonly<Record<string, string>>)[value.unit] ?? "";
   return (
     <>

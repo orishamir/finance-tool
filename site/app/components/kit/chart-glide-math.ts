@@ -30,7 +30,7 @@ export function sameSeries(a: GlideSeries, b: GlideSeries): boolean {
   });
 }
 
-const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && year >= defined(pts[0], "pts has a first item").year && year <= defined(pts[pts.length - 1], "pts has a last item").year;
+const within = (pts: readonly GlidePoint[], year: number): boolean => pts.length > 0 && year >= defined(pts[0], "pts has a first item").year && year <= defined(pts[pts.length - 1], "pts has a last item").year;
 
 /**
  * A line on its way from what is drawn to what it should be, on the years of both. A year only one of them has does not move: a longer
@@ -40,8 +40,8 @@ const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && y
 export function alignLine(from: readonly GlidePoint[] | undefined, to: readonly GlidePoint[]): { readonly years: readonly number[]; readonly now: readonly number[]; readonly goal: readonly number[] } {
   if (!from || from.length === 0) return { years: to.map((p) => p.year), now: to.map((p) => p.v), goal: to.map((p) => p.v) };
   const years = [...new Set([...from.map((p) => p.year), ...to.map((p) => p.year)])].toSorted((a, b) => a - b);
-  const old = (y: number) => valueOn(from, y);
-  const next = (y: number) => valueOn(to, y);
+  const old = (y: number): number => valueOn(from, y);
+  const next = (y: number): number => valueOn(to, y);
   return {
     years,
     now: years.map((y) => (within(from, y) ? old(y) : next(y))),

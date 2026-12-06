@@ -9,8 +9,9 @@ import type { SiteValue } from "../../lib/value";
 import { useOpen, valueItem } from "../provenance";
 import { cx } from "./cx";
 import { chipShape, familyClass } from "./label-chip";
+import type { ReactElement } from "react";
 
-export function SourcedTag({ value, children, className }: { /** The fact as a sourced text value: its source, `about` for the sheet's head line, `lead` for what it means. */ readonly value: SiteValue; /** The tag's word, also the sheet's head. */ readonly children: string; readonly className?: string }) {
+export function SourcedTag({ value, children, className }: { /** The fact as a sourced text value: its source, `about` for the sheet's head line, `lead` for what it means. */ readonly value: SiteValue; /** The tag's word, also the sheet's head. */ readonly children: string; readonly className?: string }): ReactElement {
   const open = useOpen();
   return (
     <button

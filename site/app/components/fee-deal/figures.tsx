@@ -1,5 +1,5 @@
 // One figure of a fee's price, typed where it stands in the case open in place.
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type ReactElement } from "react";
 import { feeDeal as copy, numbers, values as valuesCopy } from "../../copy";
 import { editPrice } from "../../lib/fee-deal/edits/stage";
 import { setFigure, figureOf, withFigure } from "../../lib/fee-deal/edits/price";
@@ -62,7 +62,7 @@ export function figureFrom(value: SiteValue | null): ReactNode {
  * from one place together, each named by what tells it apart (`named`), then where they hold it from ("באינטרנט ובאפליקציה: מהתעריפון של
  * …, עמ׳ 3 · בסניף: הזנתם."), for the note the figure's box opens.
  */
-export function FromEach({ froms, named }: { readonly froms: FigureFroms; readonly named: (caseId: string) => string }) {
+export function FromEach({ froms, named }: { readonly froms: FigureFroms; readonly named: (caseId: string) => string }): ReactElement {
   const groups: { key: string; cases: string[]; value: SiteValue }[] = [];
   for (const f of froms) {
     const key = fromKey(f.value);
@@ -86,10 +86,10 @@ export function FromEach({ froms, named }: { readonly froms: FigureFroms; readon
 }
 
 /** The id of a part's box, or of the part itself (`partPlaceId`), in a fee, which the page gives the focus to (a fee just added, a part just added). */
-export const partFieldId = (feeId: string, part: string) => `part-${feeId}-${part}`;
+export const partFieldId = (feeId: string, part: string): string => `part-${feeId}-${part}`;
 
 /** A part's place in a fee's open case: the side and the price it stands on, and the part. Its boxes add their figure to it. */
-export const partPlaceId = (side: Side, k: number, part: string) => `${side}${k}-${part}`;
+export const partPlaceId = (side: Side, k: number, part: string): string => `${side}${k}-${part}`;
 
 /** A field's sign as its box draws it: a percent, or a currency's sign. */
 export const signText = (sign: "pct" | string): string => (sign === "pct" ? "%" : sign);
@@ -139,11 +139,11 @@ export function PriceFigure({
   readonly onFee: (fee: Fee) => void;
   /** What Esc does in place of putting this price's figure back as it stood when the box took the focus (a figure edited for several cases). */
   readonly onRevert?: () => void;
-}) {
+}): ReactElement {
   // the figure as it stood when the box took the focus
   const atFocus = useRef<Num | undefined>(undefined);
   const price = () => defined(pricesOn(fee, side, caseId)[k], "k is inside pricesOn(fee, side, caseId)").price;
-  const set = (n: number | null) => onFee(editPrice(fee, side, k, (p) => withFigure(p, figure, n), caseId));
+  const set = (n: number | null): void => onFee(editPrice(fee, side, k, (p) => withFigure(p, figure, n), caseId));
   const pct = sign === "pct";
   // a price per unit is a rate's figure: a comma typed in it is a decimal point ("0,005")
   const perUnit = figure === "amount" && price().form === "perUnit";

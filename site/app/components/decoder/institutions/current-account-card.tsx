@@ -1,7 +1,7 @@
 // A bank's current account as a card (design-system 8.7): its interest record as the 447 page names it, its terms as a key-value list,
 // every figure a sourced Num with its date, and the bank's long conditions folded under them. A bank's deposits and savings plans are its
 // tables (components/company/bank-views.tsx).
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { guidePath } from "../../../lib/site-paths";
 import { companyPage, r4catalogue as copy } from "../../../copy";
 import { IconAlert } from "../../icons";
@@ -23,7 +23,7 @@ const item = (id: string, label: ReactNode, value: ReactNode, more: { readonly t
 /** The fields of the card's lines a record's doubt can be about. */
 const LINES = ["rate", "linkage", "amount_range"] as const satisfies readonly NonNullable<ProductRowData["doubtOn"]>[];
 
-export function CurrentAccountCard({ p, known, wrapperName }: { readonly p: ProductRowData; readonly known: ReadonlySet<string>; readonly wrapperName: string }) {
+export function CurrentAccountCard({ p, known, wrapperName }: { readonly p: ProductRowData; readonly known: ReadonlySet<string>; readonly wrapperName: string }): ReactElement {
   const l = copy.labels;
   // the record's doubt sits once, under the line of the field it is about (`doubt_on`), and under the rate where the record names none or
   // names a field the card has no line for

@@ -34,6 +34,7 @@ import {
   gershayim,
 } from "../kit";
 import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------- the list
 
@@ -46,7 +47,7 @@ export function CompanyList({
   readonly data: FocusData;
   readonly state: FocusState;
   readonly onFocus: (id: string, el: HTMLElement) => void;
-}) {
+}): ReactElement {
   const filtered = state.type !== "all" || Boolean(state.q.trim());
   return (
     <div className="grid gap-6 lg:gap-3 lg:grid-cols-3">
@@ -119,12 +120,12 @@ function Fig({
 }: {
   readonly value: SiteValue | null | undefined;
   readonly text: string;
-}) {
+}): ReactElement {
   if (value) return <Num value={value} display={text} />;
   return <span className="whitespace-nowrap">{text}</span>;
 }
 
-const pct = (n: number) => formatValue(n, "pct_per_year", "computed");
+const pct = (n: number): string => formatValue(n, "pct_per_year", "computed");
 
 /** The quiet line of a product's row. */
 export function ProductLine({
@@ -136,7 +137,7 @@ export function ProductLine({
   readonly figures: FocusFigures[string]["products"][string] | undefined;
   /** CS-18's age until which National Insurance pays a child-savings fund's fee, for that product's fee words and caution "?". */
   readonly childAge?: SiteValue | null;
-}) {
+}): ReactElement | null {
   if (p.tariffGroups)
     return <>{`${w.tariffGroups} ${p.tariffGroups.join(", ")}`}</>;
   if (p.asOf !== undefined) {
@@ -222,7 +223,7 @@ export function FocusPane({
   /** CS-18's age, for a child-savings fee's caution "?" (`ProductLine`). */
   readonly childAge?: SiteValue | null;
   readonly headId?: string;
-}) {
+}): ReactElement {
   const kindOf = (id: string) => defined(data.kinds.find((k) => k.id === id), "the find over data.kinds matches an item");
   const types = productTypes.filter((t) =>
     c.products.some((p) => kindOf(p.id).type === t),

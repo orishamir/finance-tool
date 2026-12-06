@@ -1,7 +1,7 @@
 // The parts that belong to the "what makes it different" visuals alone (D29): the guide inputs they start from (rule 9 of the spec) and
 // the fields that set them, the run date and what a visual receives, and the lines that look their copy up (a gap, a common rate). The
 // parts any page can use (marker, bars, stat, field, legend) live in the shared kit, components/kit.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import type { Label, P05Input } from "@finance-tool/engine";
 import { computedInputs as ci, guideBlocks, guideSignature as copy } from "../../copy";
 import { p05AmountMax, p05Number, p05Range, p05Value, type Bundle } from "../../lib/engine";
@@ -52,13 +52,13 @@ export const yearsRange = (bundle: Bundle) => p05Range(bundle.p05, "sliders", "h
  * The guide's amount today (`amount`) or monthly deposit (`monthly`) as a visual's field: it shows and writes the guide's own field, the
  * one the timeline reads, starts at P-05's and takes no amount below zero or above the largest (P-05 `ranges.amount`).
  */
-export function SigAmountField({ inputs, field, label }: { inputs: SigInputs; field: "amount" | "monthly"; label: ReactNode }) {
+export function SigAmountField({ inputs, field, label }: { inputs: SigInputs; field: "amount" | "monthly"; label: ReactNode }): ReactElement {
   const set = field === "amount" ? inputs.setAmount : inputs.setMonthly;
   return <NumberField label={label} unit="nis" value={inputs[field]} start={inputs.p05[field]} isEntered={inputs.source[field] === "guide"} validate={amountCheck(inputs.p05.amountMax)} onCommit={set} onReset={() => set(null)} disabled={!inputs.ready} />;
 }
 
 /** The guide's years as a visual's field with its slider, on P-05's range: `value` is the years the visual runs on, the guide's own held to its range. */
-export function SigYearsField({ inputs, bundle, value }: { inputs: SigInputs; bundle: Bundle; value: number }) {
+export function SigYearsField({ inputs, bundle, value }: { inputs: SigInputs; bundle: Bundle; value: number }): ReactElement {
   const yr = yearsRange(bundle);
   return <RangeField label={copy.common.years} unit="years" unitInLabel value={value} start={inputs.p05.years} isEntered={inputs.source.years === "guide"} validate={yearsCheck(yr)} onCommit={inputs.setYears} onReset={() => inputs.setYears(null)} scale={rangeScale(yr)} inputMode="numeric" disabled={!inputs.ready} />;
 }
@@ -67,7 +67,7 @@ export function SigYearsField({ inputs, bundle, value }: { inputs: SigInputs; bu
 const GAPS = { common: copy.common.gaps, g2: copy.g2.gaps };
 
 /** "עוד לא חושב" with its reason, for a part the data cannot compute yet: the part's id (before any ":") in the table `from` names. */
-export function Gap({ id, from = "common", className }: { id: string; from?: keyof typeof GAPS; className?: string }) {
+export function Gap({ id, from = "common", className }: { id: string; from?: keyof typeof GAPS; className?: string }): ReactElement {
   const reason = GAPS[from][defined(id.split(":")[0], "id.split(:) has a first item")] ?? copy.common.gapFallback;
   return <GapNote reason={<IdText text={reason} />} className={className} />;
 }
@@ -134,7 +134,7 @@ export interface VisualProps {
  * `figures`: every calculated figure the visual shows (a headline one at figure size), each once; or `said`, what they share, where the
  * visual works it out itself (to count the room a "?" takes inside it).
  */
-export function SigView({ question, figures = [], said: given, children }: { question: string; figures?: readonly ViewFigure[]; said?: ViewCatches; children: ReactNode }) {
+export function SigView({ question, figures = [], said: given, children }: { question: string; figures?: readonly ViewFigure[]; said?: ViewCatches; children: ReactNode }): ReactElement {
   const shared = useViewCatches();
   const said = given ?? shared(figures);
   return (
@@ -146,16 +146,16 @@ export function SigView({ question, figures = [], said: given, children }: { que
 }
 
 /** A visual's question, the card's title, with the catch's mark its figures share held to its last word. */
-export function SigQuestion({ question, mark }: { question: string; mark?: ReactNode }) {
+export function SigQuestion({ question, mark }: { question: string; mark?: ReactNode }): ReactElement {
   return <p className="text-lg font-semibold max-w-measure">{mark ? <HeldMark words={question} mark={mark} /> : question}</p>;
 }
 
 /** More than half: "רוב הבנקים" is said only then (4 of 8 is half, not most). */
-export const isMajority = (count: SiteValue, of: SiteValue) => Number(count.value) * 2 > Number(of.value);
+export const isMajority = (count: SiteValue, of: SiteValue): boolean => Number(count.value) * 2 > Number(of.value);
 
 /** The rate most of the collected banks pay on a current account (F-85), in one sentence: the current-account page and the notes under the
  *  daily money-market fund's table say it in the same words. */
-export function CommonRateLine({ rate, count, of }: { rate: SiteValue; count: SiteValue; of: SiteValue }) {
+export function CommonRateLine({ rate, count, of }: { rate: SiteValue; count: SiteValue; of: SiteValue }): ReactElement {
   return (
     <>
       {isMajority(count, of) ? copy.common.commonRate.before : copy.common.commonRate.beforeMode} <Num value={rate} />: <Num value={count} /> {copy.common.commonRate.of} <Num value={of} /> {copy.common.commonRate.after}

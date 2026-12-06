@@ -26,7 +26,7 @@ export function useUndo() {
     fresh.current = null;
     return true;
   };
-  const made = (u: AnyUndo) => {
+  const made = (u: AnyUndo): void => {
     fresh.current = u;
     setUndoing(u);
   };

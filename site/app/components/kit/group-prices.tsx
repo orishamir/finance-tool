@@ -2,7 +2,7 @@
 // columns: who, what is cheaper, until when. Entries whose short words for what is cheaper are the same are one sub-row (the data check
 // makes entries with the same prices share those words). On a house's own page the same rows also say where each one's words stand.
 import type { FeesSnapshot } from "@finance-tool/schema";
-import { Fragment } from "react";
+import { Fragment, type ReactElement } from "react";
 import { groupPrices as copy } from "../../copy";
 import { cx } from "./cx";
 import { HelpMark } from "./help-mark";
@@ -29,9 +29,9 @@ export interface GroupBlock {
 }
 
 const FEES: Fee[] = ["trade_israel", "trade_abroad", "custody_israel", "custody_abroad"];
-const ends = (e: GroupEntry) => e.ends_short_he ?? e.ends_he;
+const ends = (e: GroupEntry): string => e.ends_short_he ?? e.ends_he;
 
-const priced = (e: GroupEntry) => e.prices.some((p) => p.value != null);
+const priced = (e: GroupEntry): boolean => e.prices.some((p) => p.value != null);
 
 /**
  * The sub-rows, in the order the record lists its entries: one per short words for what is cheaper, a priced entry never with one not
@@ -66,13 +66,13 @@ function fundWords(named: Fee[]): string[] {
   return out;
 }
 
-function FundMark({ b }: { b: GroupBlock }) {
+function FundMark({ b }: { b: GroupBlock }): ReactElement | null {
   if (b.funds === "all") return null;
   return <span className="block text-xs text-muted-foreground">{b.funds.length ? copy.fundsOnly(fundWords(b.funds)) : copy.noFund}</span>;
 }
 
 /** Where a sub-row's words stand: one link per page of a PDF, a sheet's rows as one, a web page once. */
-function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
+function SourceLinks({ entries }: { entries: readonly GroupEntry[] }): ReactElement {
   const all = entries.flatMap((e) => [e.who_source, e.ends_source, ...e.prices.map((x) => x.source)]).filter((s): s is Source => Boolean(s));
   const urls = [...new Set(all.map((s) => s.url))];
   const links = urls.flatMap((url) => {
@@ -105,7 +105,7 @@ export const fullWords = (e: GroupEntry): SheetPart[] => [
 ];
 
 /** Who a group is, in its short words; on a house's own page the words open the entry's full words, conditions and dates among them. */
-function Who({ e, full }: { e: GroupEntry; full?: boolean }) {
+function Who({ e, full }: { e: GroupEntry; full?: boolean }): ReactElement {
   const short = e.who_short_he ?? e.name_he;
   if (!(full === true)) return <MixedName>{short}</MixedName>;
   return (
@@ -121,7 +121,7 @@ function Who({ e, full }: { e: GroupEntry; full?: boolean }) {
  * (a house's own page), and who a group is opens the entry's full words. What "names no fund" means, when a sub-row carries it, is a note under the rows, or with `headHelp` a "?" beside
  * "מה זול יותר", whose cells it explains (a house's own page).
  */
-export function GroupPriceRows({ entries, sources, className, headHelp }: { entries: readonly GroupEntry[]; sources?: boolean; className?: string; /** What "names no fund" means as a "?" beside the head of the cells that say it, instead of a note under the rows. */ headHelp?: boolean }) {
+export function GroupPriceRows({ entries, sources, className, headHelp }: { entries: readonly GroupEntry[]; sources?: boolean; className?: string; /** What "names no fund" means as a "?" beside the head of the cells that say it, instead of a note under the rows. */ headHelp?: boolean }): ReactElement {
   const blocks = groupBlocks(entries);
   const marked = blocks.some((b) => b.funds !== "all");
   return (

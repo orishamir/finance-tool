@@ -11,7 +11,7 @@
 // the amounts beside it fell 2 to 75 ₪ short of the total): inside the part where it fits, else, on a `md` bar, under the bar at the part's
 // place, with its colour; and always in the box. The rounding that makes the amounts add up to the total never goes to a part whose amount
 // is not written.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { wholeParts } from "../../lib/whole-parts";
@@ -51,9 +51,9 @@ const writesOf = (parts: readonly CostPart[]) => parts.map((p) => p.value > 0 &&
  * bar's account parts added up to 1,044, the bar's rounding having handed a shekel to an account part).
  */
 function wholesOf(parts: readonly CostPart[], total: number, written: readonly boolean[], groups?: Readonly<Record<string, number>>): readonly number[] {
-  const inGroup = (i: number) => { const g = defined(parts[i], "i is inside parts").group; return g !== undefined && groups?.[g] !== undefined ? g : null; };
+  const inGroup = (i: number): string | null => { const g = defined(parts[i], "i is inside parts").group; return g !== undefined && groups?.[g] !== undefined ? g : null; };
   const out = new Array<number>(parts.length).fill(0);
-  const share = (idx: readonly number[], target: number) => {
+  const share = (idx: readonly number[], target: number): void => {
     if (idx.length === 0) return;
     const w = wholeParts(idx.map((i) => defined(parts[i], "i is inside parts").value), target, idx.map((i) => defined(written[i], "i is inside written")));
     idx.forEach((i, k) => (out[i] = defined(w[k], "k is inside w")));
@@ -66,7 +66,7 @@ function wholesOf(parts: readonly CostPart[], total: number, written: readonly b
 }
 
 /** The px an amount written under the bar takes: its colour mark, its 13 px figures (measured, chart-text.ts), and a little air (`air`). */
-const labelPx = (text: string, air = 8) => 8 + 4 + Math.ceil(chartTextWidth(text, CHART_TEXT_PX)) + air;
+const labelPx = (text: string, air = 8): number => 8 + 4 + Math.ceil(chartTextWidth(text, CHART_TEXT_PX)) + air;
 
 /**
  * Where each amount written under the bar starts, in px from the bar's start: under its part, pushed along so none overlaps the one before,
@@ -99,7 +99,7 @@ const SLIVER = 0.01;
  * carries the total and the amounts written (`data-total`, `data-amounts`), which a render test holds together on the pages. The chart
  * check (site/scripts/chart-check) finds it by `data-chart` and reads the bar's start (`data-zero`) and its parts (`data-mark`).
  */
-export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { readonly parts: readonly CostPart[]; readonly scale: number; readonly size?: "sm" | "md"; readonly label: string; readonly highlight?: string | null; readonly total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ readonly groups?: Readonly<Record<string, number>> }) {
+export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { readonly parts: readonly CostPart[]; readonly scale: number; readonly size?: "sm" | "md"; readonly label: string; readonly highlight?: string | null; readonly total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ readonly groups?: Readonly<Record<string, number>> }): ReactElement {
   const pick = useChartPick();
   const root = useRef<HTMLDivElement>(null);
   // the bar's width in px, so an amount is written inside a part only where it fits
@@ -107,7 +107,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => setPx(el.clientWidth);
+    const read = (): void => setPx(el.clientWidth);
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
@@ -122,7 +122,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   const target: GlideSeries = {};
   for (const p of list) target[p.id] = [{ year: 0, v: p.value }];
   const glide = useGlidingSeries(target);
-  const shown = (p: CostPart) => Math.max(0, glide[p.id]?.[0]?.v ?? p.value);
+  const shown = (p: CostPart): number => Math.max(0, glide[p.id]?.[0]?.v ?? p.value);
 
   const total = list.reduce((a, p) => a + p.value, 0);
   // a part's amount is written when it is in the box (it has a name) or written in or under the bar (`inside: true`)
@@ -130,8 +130,8 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   // each part's amount in whole shekels, adding up to the total written beside the bar; while a part glides, offset by its rounding
   const shownSum = writtenTotal ?? Math.round(total);
   const wholes = wholesOf(list, shownSum, written, groups);
-  const shows = (i: number) => defined(written[i], "i is inside written") && defined(wholes[i], "i is inside wholes") > 0;
-  const amountOf = (p: CostPart, i: number) => Math.round(shown(p) + (defined(wholes[i], "i is inside wholes") - p.value));
+  const shows = (i: number): boolean => defined(written[i], "i is inside written") && defined(wholes[i], "i is inside wholes") > 0;
+  const amountOf = (p: CostPart, i: number): number => Math.round(shown(p) + (defined(wholes[i], "i is inside wholes") - p.value));
   const shownTotal = list.reduce((a, p) => a + shown(p), 0);
   const broken = scale > 0 && total > scale;
   // the length the parts are measured on: the scale, or the bar's own when it is longer; a small bar is drawn larger, so a sliver stays
@@ -159,7 +159,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   const clear = pick.clear;
   useEffect(() => {
     if (!(pinned !== null && pinned !== "")) return;
-    const away = (e: PointerEvent) => {
+    const away = (e: PointerEvent): void => {
       if (!((root.current?.contains(e.target as Node)) === true)) clear();
     };
     document.addEventListener("pointerdown", away);
@@ -239,7 +239,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
  * It stands from one end of the bar and is moved along, before paint, so it stays on the screen (a list row's bar on a 320 px
  * phone is narrower than the box, which ran 65 px past the screen's edge once a tap showed it).
  */
-function Box({ rows, active, share, total, toStart }: { readonly rows: readonly { readonly part: CostPart; /** Whole shekels, of the parts that add up to the total. */ readonly amount: number }[]; readonly active: string; readonly share: number; readonly total: number; readonly toStart: boolean }) {
+function Box({ rows, active, share, total, toStart }: { readonly rows: readonly { readonly part: CostPart; /** Whole shekels, of the parts that add up to the total. */ readonly amount: number }[]; readonly active: string; readonly share: number; readonly total: number; readonly toStart: boolean }): ReactElement {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = box.current;

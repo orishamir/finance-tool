@@ -12,6 +12,7 @@ import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
 import { MixedName } from "./name";
 import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const H = 250;
 /** Air above the highest figure. */
@@ -56,7 +57,7 @@ export function pairGeometry(n: number, w: number, widest: number): PairGeometry
   // and never meet each other once they are this far apart
   const side = widest + GAP_X;
   const bw = Math.max(6, Math.min(MAX_BAR, Math.min(side, most) - GAP_IN));
-  const cx = (i: number) => i * step + step / 2;
+  const cx = (i: number): number => i * step + step / 2;
   return { step, bw, cx, barX: (i, k) => (k === 0 ? cx(i) - GAP_IN / 2 - bw : cx(i) + GAP_IN / 2) };
 }
 
@@ -129,7 +130,7 @@ export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: nu
 /** Each year's two values, written, by year. */
 export const pairWords = (items: readonly PairBarYear[], format: (v: number) => string): Map<number, readonly [string, string]> => new Map(items.map((it) => [it.year, [format(it.a), format(it.b)] as const]));
 
-export function PairBars({ items: goal, format, label, fillA, fillB, nameA, nameB, highlight }: { items: PairBarYear[]; format: (v: number) => string; label: string; fillA: string; fillB: string; nameA: string; nameB: string; /** The series set apart by the legend. */ highlight?: "a" | "b" | null }) {
+export function PairBars({ items: goal, format, label, fillA, fillB, nameA, nameB, highlight }: { items: PairBarYear[]; format: (v: number) => string; label: string; fillA: string; fillB: string; nameA: string; nameB: string; /** The series set apart by the legend. */ highlight?: "a" | "b" | null }): ReactElement {
   const [ref, w] = useWidth(420);
   const pick = useChartPick<number>();
   // only the bars glide: a bar's figure writes its value as given at once (`words`), never a height on the way to it

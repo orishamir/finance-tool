@@ -2,7 +2,7 @@
 // holds what the page adds beside the deal (`end`: the saved deals and the link). What the deal is (its kind, its start, the price list it
 // was filled from) is entered in the column under it. Its parts share one centre line, and where the bar is too narrow it wraps by whole
 // groups (the name, the note, the buttons); on a phone a group may wrap inside itself too.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { setName } from "../../lib/fee-deal/edits/deal";
 import type { DealKind } from "../../lib/fee-deal/kinds";
@@ -12,7 +12,7 @@ import { Card, TextField } from "../kit";
 
 const w = copy.bar;
 
-export function DealBar({ deal, kind, writable, onDeal, end }: { readonly deal: FeeDeal; readonly kind: DealKind | null; readonly writable: boolean; readonly onDeal: (d: FeeDeal) => void; readonly end?: ReactNode }) {
+export function DealBar({ deal, kind, writable, onDeal, end }: { readonly deal: FeeDeal; readonly kind: DealKind | null; readonly writable: boolean; readonly onDeal: (d: FeeDeal) => void; readonly end?: ReactNode }): ReactElement {
   return (
     <Card pad="tight" data-deal-bar="" className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {/* the name takes the bar's free space, so a long one shows whole where there is room */}

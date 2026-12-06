@@ -7,7 +7,7 @@
 // Dots, marks, lines and names stand in percent of the width, so the server's render is in place at any width before the box is measured;
 // only what decides by size (which lane a dot takes, which row a name takes, which marks fit, how many lines the words need) reads the
 // measured width, with every word's size from the chart font's own advances (`chartTextWidth`). Nothing slides until the box is measured.
-import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { useHydrated } from "../../lib/hooks";
 import { chartTextWidth } from "./chart-text";
 import { cx } from "./cx";
@@ -113,9 +113,9 @@ function wrappedLines(text: string, width: number): number {
  * The lowest and the highest dot are the first of the lowest and of the highest in the order given.
  */
 export function stripLayout({ dots, max, ticks, tick, rule, width: w }: StripInput): StripLayout {
-  const clamp = (v: number) => Math.max(0, Math.min(max, v));
-  const at = (v: number) => (clamp(v) / max) * 100;
-  const x = (v: number) => (clamp(v) / max) * w;
+  const clamp = (v: number): number => Math.max(0, Math.min(max, v));
+  const at = (v: number): number => (clamp(v) / max) * 100;
+  const x = (v: number): number => (clamp(v) / max) * w;
 
   // each dot's lane, lowest first: a dot that would come within `GAP` of the last one of a lane moves up to the next lane
   const lastIn: number[] = [];
@@ -193,16 +193,16 @@ const insideAt = (pct: number, plus: number, width: number): string => `clamp(0p
  * `max`: the scale's end (it starts at 0); `ticks` and `tick`, its marks and how each is written; `axis`, what the scale measures. `picked`:
  * the dot picked, `onPick` when another is; `reading`: the line under the chart.
  */
-export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, reading }: { dots: readonly StripDot[]; max: number; ticks: readonly number[]; tick: (v: number) => string; axis: string; rule: StripRule; picked: string | null; onPick: (id: string) => void; reading: ReactNode }) {
+export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, reading }: { dots: readonly StripDot[]; max: number; ticks: readonly number[]; tick: (v: number) => string; axis: string; rule: StripRule; picked: string | null; onPick: (id: string) => void; reading: ReactNode }): ReactElement {
   const [box, w] = useWidth(FIRST_WIDTH);
   // the box is measured before the browser's first paint after hydration, so nothing moves by a transition from the server's width
   const measured = useHydrated();
   const [helpOpen, setHelpOpen] = useState(false);
   const L = stripLayout({ dots, max, ticks, tick, rule, width: w });
   const help = rule.kind === "band" ? rule.help : undefined;
-  const dotBottom = (lane: number) => 10 + lane * LANE;
+  const dotBottom = (lane: number): number => 10 + lane * LANE;
   // a name's line runs from under its name down to just over its dot
-  const leadTop = (row: number) => L.wordsHeight + (L.rows - row) * ROW - 4;
+  const leadTop = (row: number): number => L.wordsHeight + (L.rows - row) * ROW - 4;
 
   // a tap or the mouse picks the nearest dot within reach; a key on a dot (a click with no pointer) picks that dot
   const nearest = (clientX: number, clientY: number, plot: HTMLElement): string | null => {
@@ -218,13 +218,13 @@ export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, r
     }
     return best;
   };
-  const click = (e: MouseEvent<HTMLDivElement>) => {
+  const click = (e: MouseEvent<HTMLDivElement>): void => {
     // a click with no pointer is a key on a dot's button; the target is then that button
     const own = e.detail === 0 && e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("[data-dot]")?.dataset.dot : undefined;
     const id = own ?? nearest(e.clientX, e.clientY, e.currentTarget);
     if (id !== null && id !== "") onPick(id);
   };
-  const hover = (e: PointerEvent<HTMLDivElement>) => {
+  const hover = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.pointerType !== "mouse") return;
     const id = nearest(e.clientX, e.clientY, e.currentTarget);
     if (id !== null && id !== "" && id !== picked) onPick(id);

@@ -3,7 +3,7 @@
 // notes from md (a phone has them under the list; a deposit fee's cap with no column to stand over is the line over the list's), and links to the product in every company and to its guide. No kind filter (a company has one or two tracks of a kind) and no
 // search (at most about twenty tracks of a product). The order is in the address (`?sort=`), read once the page is in the browser, as on
 // the tracks page.
-import { startTransition, useEffect, useMemo, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { guidePath, trackBrowserPath } from "../../lib/site-paths";
 import { company as companyCopy, trackBrowser as t } from "../../copy";
 import { useAddressParams } from "../../lib/hooks";
@@ -19,7 +19,7 @@ import { defined } from "@finance-tool/schema";
 const FIRST_ROWS = 12;
 
 export function CompanyTracks({ data, product, defaults, caps, foot }: { readonly data: TbData; /** The product shown, chosen by the page (the company template's side list). */ readonly product: string; /** The tracks a new member joins. */ readonly defaults: readonly number[]; /** The product's legal caps (its record's `fee_caps`): from md each is the caption over its fee's head. */ readonly caps: ProductCaps | null; /** The line under the list on a phone, whose rows have no heads (the caps); told whether the line above the list
-   *  already says the deposit fee's cap, so the foot leaves it out. */ readonly foot: (depositCapAbove: boolean) => ReactNode }) {
+   *  already says the deposit fee's cap, so the foot leaves it out. */ readonly foot: (depositCapAbove: boolean) => ReactNode }): ReactElement | null {
   const view = useMemo(() => buildProductView(data, product) ?? null, [data, product]);
   const { hydrated } = useAddressParams();
   const { chosen: sortSet, set: setSort, press } = useAddressSort(SORT_IDS, defaultSort);
@@ -41,7 +41,7 @@ export function CompanyTracks({ data, product, defaults, caps, foot }: { readonl
   }, [grown, product]);
   // another order: the rows slide to their new places
   const list = useFlip<HTMLDivElement>(hydrated ? `${product}|${sort.id}|${sort.dir}` : null);
-  const pressHead = (id: SortId) => press(id, sort, list.current);
+  const pressHead = (id: SortId): void => press(id, sort, list.current);
   const feeYear = data.feeYear && typeof data.feeYear.value === "string" ? data.feeYear.value : null;
   if (!view) return null;
 

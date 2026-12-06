@@ -3,7 +3,7 @@
 // are no gridlines and no value axis, since every bar carries its figure (charts.md). The chosen column is framed and tinted, its chip
 // filled and its bar at full strength; the others stand on a faint band and light up on hover. A column with no figure says so and has no
 // bar, and can still be chosen. Bars ease to new heights, except for a reader who asks for less motion.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 
 export interface PeriodBar {
@@ -24,7 +24,7 @@ export interface PeriodBar {
   readonly spoken: string;
 }
 
-export function PeriodBars({ bars, value, onChange, empty, label, chosenWord, className }: { readonly bars: readonly PeriodBar[]; readonly value: string; readonly onChange: (id: string) => void; /** Written where a column has no figure ("אין"). */ readonly empty: string; /** The group's spoken name. */ readonly label: string; /** Said after the chosen column's name ("נבחרה"). */ readonly chosenWord: string; readonly className?: string }) {
+export function PeriodBars({ bars, value, onChange, empty, label, chosenWord, className }: { readonly bars: readonly PeriodBar[]; readonly value: string; readonly onChange: (id: string) => void; /** Written where a column has no figure ("אין"). */ readonly empty: string; /** The group's spoken name. */ readonly label: string; /** Said after the chosen column's name ("נבחרה"). */ readonly chosenWord: string; readonly className?: string }): ReactElement {
   const top = Math.max(0, ...bars.map((b) => b.value ?? 0));
   return (
     <div role="group" aria-label={label} data-chart className={cx("@container grid grid-flow-col auto-cols-fr gap-0.5 md:gap-2", className)}>

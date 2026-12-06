@@ -2,7 +2,7 @@
 // stock share (F-87) in the latest month of the regulator's data (kit `DotStrip`). The title says how far apart they are; over the scale
 // stands what the regulator's list sets for the name: the limits of its stock share as dashed lines, with their figures from the rule
 // records, or what it sets instead where it sets none.
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactElement } from "react";
 import { assertNever } from "@finance-tool/schema";
 import { ideaGuide } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -14,7 +14,7 @@ import { Num, Ruled } from "../provenance";
 const copy = ideaGuide.trackSpread;
 
 /** A share as the chart writes it in its title, beside a dot and in its reading line: up to one decimal, a ".0" dropped (`21.9%`, `101%`). */
-const shareText = (v: number) => fmt.unsignedPct(v, { upTo: 1 }, { isolate: false });
+const shareText = (v: number): string => fmt.unsignedPct(v, { upTo: 1 }, { isolate: false });
 /** The scale's end and its marks, in percent of the money in the track. */
 const MAX = 125;
 const TICKS = [0, 25, 50, 75, 100, 125] as const;
@@ -69,7 +69,7 @@ function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteV
   }
 }
 
-export function TrackSpreadCard({ data, today, figure }: { readonly data: TrackSpreadData; readonly today: string; readonly figure: (ruleId: string, key: string) => SiteValue }) {
+export function TrackSpreadCard({ data, today, figure }: { readonly data: TrackSpreadData; readonly today: string; readonly figure: (ruleId: string, key: string) => SiteValue }): ReactElement | null {
   const [productId, setProductId] = useState<SpreadProduct>(SPREAD_PRODUCTS[0]);
   const [chosenName, setChosenName] = useState<SpreadName>(SPREAD_NAMES[0]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function TrackSpreadCard({ data, today, figure }: { readonly data: TrackS
   const name = names.includes(chosenName) ? chosenName : names[0];
   const view = name ? spreadView(product, name, today) : null;
   if (!name || !view) return null;
-  const pick = (p: SpreadProduct) => {
+  const pick = (p: SpreadProduct): void => {
     setProductId(p);
     setPicked(null);
   };

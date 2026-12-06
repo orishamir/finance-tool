@@ -11,10 +11,10 @@ export type Domain = readonly [number, number];
 /** The fewest years apart a zoomed view's two ends stand: nearer, a yearly chart has too few points to draw. */
 export const MIN_SPAN = 2;
 
-export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Whether a chart's whole range is longer than the narrowest view, so a zoom can show less of it. */
-export const canZoomYears = (first: number, last: number) => Math.floor(last) - first > MIN_SPAN;
+export const canZoomYears = (first: number, last: number): boolean => Math.floor(last) - first > MIN_SPAN;
 
 /** The axis domain of a view. A `last` between whole years (a fee chart's exit month) stays the end of the whole view. */
 export function domainOf(view: YearView | null, first: number, last: number, band: boolean): Domain {
@@ -24,7 +24,7 @@ export function domainOf(view: YearView | null, first: number, last: number, ban
 }
 
 /** The year at `px` from the plot's left edge. */
-export const yearAt = (px: number, plotWidth: number, [from, to]: Domain) => from + (px / Math.max(1, plotWidth)) * (to - from);
+export const yearAt = (px: number, plotWidth: number, [from, to]: Domain): number => from + (px / Math.max(1, plotWidth)) * (to - from);
 
 /** The whole year a pointer reads: the nearest one in view. */
 export function pickYear(px: number, plotWidth: number, domain: Domain, first: number, last: number): number {

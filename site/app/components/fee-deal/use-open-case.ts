@@ -68,7 +68,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     const o = opened.current;
     opened.current = null;
     if (!o || o.fee !== chosen) return;
-    const hold = () => {
+    const hold = (): void => {
       const top = feeCard(o.fee)?.getBoundingClientRect().top;
       if (top !== undefined && Math.abs(top - o.top) > 0.5) window.scrollBy({ top: top - o.top, behavior: "instant" });
     };
@@ -96,7 +96,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
   const caseId = fee && hasCases(fee) ? (caseOpen?.fee === fee.id && fee.cases.some((c) => c.id === caseOpen.case) ? caseOpen.case : defined(fee.cases[0], "fee.cases has a first item").id) : null;
 
   // a fee or one of its cases opened in place; from the keyboard, its first box takes the focus once drawn
-  const onOpenCase = (feeId: string, caseId: string | null, by: "pointer" | "keyboard") => {
+  const onOpenCase = (feeId: string, caseId: string | null, by: "pointer" | "keyboard"): void => {
     if (by === "keyboard") {
       after.current = { fee: feeId, how: "panel" };
       pressed.current = null;
@@ -116,7 +116,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     if (asking && asking.fee !== feeId) dropAsk();
   };
   // the toolbox opened on several of a fee's cases at once: the fee open, no case of it open, a phone's sheet unfolded
-  const onOpenCases = (target: CasesTarget) => {
+  const onOpenCases = (target: CasesTarget): void => {
     const same = several && several.fee === target.fee && several.row === target.row;
     setChosen(target.fee);
     setSeveral(target);
@@ -129,7 +129,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     if (asking && asking.fee !== target.fee) dropAsk();
   };
   // the toolbox closed: no fee open, and the focus back on the fee it was for
-  const onClosePanel = () => {
+  const onClosePanel = (): void => {
     const was = chosen;
     setChosen(null);
     setSeveral(null);
@@ -186,7 +186,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
       setAsk: setCasesAsk,
     },
     /** Another deal on screen: the sheet folded, no thing's menu open. */
-    reset: () => {
+    reset: (): void => {
       setSheetFolded(true);
       setThingOpen(null);
       setHeld(null);
@@ -196,19 +196,19 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
       slot: menu,
       thing: thingOpen,
       /** A slot of the open case tapped, at its chip; again, its menu closes. */
-      onSlot: (t: number, at: HTMLElement) => setMenu((m) => (m && m.t === t && m.fee === chosen && m.case === caseId ? null : chosen !== null && chosen !== "" && caseId !== null && caseId !== "" ? { fee: chosen, case: caseId, t, at } : null)),
+      onSlot: (t: number, at: HTMLElement): void => setMenu((m) => (m && m.t === t && m.fee === chosen && m.case === caseId ? null : chosen !== null && chosen !== "" && caseId !== null && caseId !== "" ? { fee: chosen, case: caseId, t, at } : null)),
       /** A thing of a fee's band head tapped, at its chip, the fee open or not; again, its menu closes. */
-      onThing: (feeId: string, t: number, at: HTMLElement) => setThingOpen((m) => (m && m.t === t && m.fee === feeId ? null : { fee: feeId, t, at })),
-      closeSlot: () => setMenu(null),
-      closeThing: () => setThingOpen(null),
+      onThing: (feeId: string, t: number, at: HTMLElement): void => setThingOpen((m) => (m && m.t === t && m.fee === feeId ? null : { fee: feeId, t, at })),
+      closeSlot: (): void => setMenu(null),
+      closeThing: (): void => setThingOpen(null),
     },
     /** A part the toolbox added that asks for what it needs, on the case open (`here`, where it stands); null when given or dropped. */
     pending: {
       here: pending && pending.fee === chosen && pending.case === caseId ? pending : null,
-      set: (next: Pending | null) => setPending((now) => pendingAfter(now, next)),
+      set: (next: Pending | null): void => setPending((now) => pendingAfter(now, next)),
       /** Whether the part asking is drawn for the first time, so its box takes the focus; `onShown` once it is. */
-      fresh: () => pendingFresh(pending, pendingShown.current),
-      onShown: () => {
+      fresh: (): boolean => pendingFresh(pending, pendingShown.current),
+      onShown: (): void => {
         pendingShown.current = pending;
       },
     },
@@ -217,7 +217,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     /** The question of a thing being added, in the open fee's block. */
     ask: { asking, onAsk, onAskDone },
     /** Whether a phone's toolbox sheet is folded; `unfold` for a fee just added. */
-    sheet: { folded: sheetFolded, setFolded: setSheetFolded, unfold: () => setSheetFolded(false) },
+    sheet: { folded: sheetFolded, setFolded: setSheetFolded, unfold: (): void => setSheetFolded(false) },
     /** The toolbox's card. */
     panel: { card: panelCard },
   };

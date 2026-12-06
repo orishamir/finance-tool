@@ -2,7 +2,7 @@
 // card, a term's card, an open question, a statement math proves, and the cards the rules page lays out. A script apart from the figures and chips
 // (provenance.tsx `loadSheets`), fetched while the page hydrates (entry.client.tsx), so a page shows itself without waiting for it.
 import { fetchJson, writeClipboard } from "../lib/edge";
-import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
 import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
 import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
@@ -31,7 +31,7 @@ import { proofOf } from "../content/proofs";
 import { companyEntryHref } from "../lib/company-page";
 
 /** What words that state several rules (`Ruled`) open: each rule by its title (`RuleTitleRow`), a company's term named; a row opens the card, with the sheet's back arrow to the list. */
-function RulesListSheet({ ids, name, headId }: { readonly ids: readonly string[]; readonly name?: string; readonly headId: string }) {
+function RulesListSheet({ ids, name, headId }: { readonly ids: readonly string[]; readonly name?: string; readonly headId: string }): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -57,7 +57,7 @@ const asSourced = (r: RuleRecord): SourcedRule => r;
 
 /** Text that may hold Latin letters or digits: isolated so it keeps its order inside Hebrew. Words with Hebrew in them are laid out right
  *  to left whatever letter they start with: a plain <bdi> took "LAYA: דף הבית" left to right from its first letter. */
-function Iso({ children, ltr }: { readonly children: ReactNode; readonly ltr?: boolean }) {
+function Iso({ children, ltr }: { readonly children: ReactNode; readonly ltr?: boolean }): ReactElement {
   return <bdi dir={ltr === true ? "ltr" : typeof children === "string" && hasHebrew(children) ? "rtl" : undefined}>{children}</bdi>;
 }
 
@@ -69,7 +69,7 @@ function Iso({ children, ltr }: { readonly children: ReactNode; readonly ltr?: b
 type OwnSource = boolean | ((source: RuleSource) => boolean);
 
 /** A document's names on its head link, each once (`SourceView`): the publisher, a dot, the document's title; either may be left out. */
-function DocumentNames({ view }: { readonly view: Pick<SourceView, "publisher" | "title" | "hebrew"> }) {
+function DocumentNames({ view }: { readonly view: Pick<SourceView, "publisher" | "title" | "hebrew"> }): ReactElement {
   const pub = view.publisher && <Iso ltr={!hasHebrew(view.publisher)}>{gershayim(view.publisher)}</Iso>;
   const title = view.title && <Iso ltr={view.title.host || !view.hebrew}>{keepTitleWhole(view.title.text)}</Iso>;
   return (
@@ -97,7 +97,7 @@ function placeWords(place: SourcePlace, view: SourceView): string | null {
  * callout over its one source), so the lines leave its word out. `boxed`: a document of the rules page's detail, framed, with its citation
  * copied by a button.
  */
-function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed, citation }: { readonly view: SourceView; /** The loaded rules the source serves, whose re-check dates say whether it may have changed. */ readonly rules: readonly Pick<SourcedRule, "recheck_date">[]; readonly today: string; readonly english?: boolean; readonly own?: OwnSource; readonly strengthSaid?: boolean; readonly boxed?: boolean; /** The lines the copy button writes, one per place (`boxed`). */ readonly citation?: string }) {
+function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed, citation }: { readonly view: SourceView; /** The loaded rules the source serves, whose re-check dates say whether it may have changed. */ readonly rules: readonly Pick<SourcedRule, "recheck_date">[]; readonly today: string; readonly english?: boolean; readonly own?: OwnSource; readonly strengthSaid?: boolean; readonly boxed?: boolean; /** The lines the copy button writes, one per place (`boxed`). */ readonly citation?: string }): ReactElement {
   const oneDay = view.checked.length === 1;
   const single = view.places.length === 1;
   const dateLine = (date: string) => (
@@ -171,12 +171,12 @@ function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed,
  * The source block (synthesis 3.3): its documents (`sourceView`), the first in full; further ones behind "עוד מקור אחד" in the sheet and all
  * shown when `inline` (the rules pages). `english` keeps the English title in a collapsed line when the shown name is not Hebrew.
  */
-export function SourceBlock({ source, rules = [], today, inline, english, own, strengthSaid }: { readonly source: RuleSource | readonly RuleSource[]; /** The loaded rules the sources serve (`DocumentSource`). */ readonly rules?: readonly Pick<SourcedRule, "recheck_date">[]; readonly today: string; readonly inline?: boolean; readonly english?: boolean; readonly own?: OwnSource; readonly strengthSaid?: boolean }) {
+export function SourceBlock({ source, rules = [], today, inline, english, own, strengthSaid }: { readonly source: RuleSource | readonly RuleSource[]; /** The loaded rules the sources serve (`DocumentSource`). */ readonly rules?: readonly Pick<SourcedRule, "recheck_date">[]; readonly today: string; readonly inline?: boolean; readonly english?: boolean; readonly own?: OwnSource; readonly strengthSaid?: boolean }): ReactElement | null {
   const publishersHe = useContext(DataCtx)?.publishersHe;
   const list = Array.isArray(source) ? (source as readonly RuleSource[]) : [source as RuleSource];
   const [first, ...rest] = sourceView(list, publishersHe);
   if (!first) return null;
-  const draw = (v: SourceView) => <DocumentSource key={v.key} view={v} rules={rules} today={today} english={english} own={own} strengthSaid={strengthSaid} />;
+  const draw = (v: SourceView): ReactElement => <DocumentSource key={v.key} view={v} rules={rules} today={today} english={english} own={own} strengthSaid={strengthSaid} />;
   return (
     <div className="flex flex-col gap-3">
       {draw(first)}
@@ -299,7 +299,7 @@ export function withFetched(data: ProvenanceData, fetches: ReadonlyMap<string, C
   return { ...data, pointed, heads, ...(data.ruleUses ? { ruleUses: uses } : {}) };
 }
 
-export function SheetContent({ item, data: page, headId, descId }: { readonly item: Item; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
+export function SheetContent({ item, data: page, headId, descId }: { readonly item: Item; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   // the server never fetches, so the store it reads is empty, as the browser's is before a card opens
   const data = withFetched(page, useSyncExternalStore(watchCardFetches, () => cardFetches, () => cardFetches));
   return (
@@ -329,7 +329,7 @@ const PROOFS_URL = `${METHOD_URL}#14-what-the-math-proves-about-bonds`;
  * A proof's sheet: its Hebrew title with the code small beside it (as a formula's), what it shows, the assumptions under which it holds,
  * what it leaves out where it says, and a link to the proof itself in docs/method.md, in English. The words are content/proofs.ts.
  */
-function ProofSheet({ id, headId }: { readonly id: string; readonly headId: string }) {
+function ProofSheet({ id, headId }: { readonly id: string; readonly headId: string }): ReactElement {
   const proof = proofOf(id);
   return (
     <div className="flex flex-col gap-4">
@@ -361,7 +361,7 @@ function ProofSheet({ id, headId }: { readonly id: string; readonly headId: stri
 }
 
 /** What a `ProofsChip` of several opens: each proof by its title, a row opening its sheet, with the sheet's back arrow to the list (as `RulesListSheet`). */
-function ProofsListSheet({ ids, headId }: { readonly ids: readonly string[]; readonly headId: string }) {
+function ProofsListSheet({ ids, headId }: { readonly ids: readonly string[]; readonly headId: string }): ReactElement {
   const open = useOpen();
   return (
     <div className="flex flex-col gap-3">
@@ -405,7 +405,7 @@ function meanwhileLine(text: string | undefined, onNotCovered: boolean): ReactNo
  * An open question's sheet: its title, status, what it blocks and what the site does meanwhile, from data/open-questions.json, then what
  * an open question is. An answered question is deleted from the rule base once its answer is in a rule, so no sheet is closed.
  */
-function QuestionSheet({ id, data, headId }: { readonly id: string; readonly data: ProvenanceData; readonly headId: string }) {
+function QuestionSheet({ id, data, headId }: { readonly id: string; readonly data: ProvenanceData; readonly headId: string }): ReactElement {
   const q = questionOf(data, id);
   const status = q?.status_he ?? (q?.status ? copy.questionSheet.statuses[q.status] : undefined);
   const blocks = q?.blocks_he;
@@ -427,7 +427,7 @@ function QuestionSheet({ id, data, headId }: { readonly id: string; readonly dat
   );
 }
 
-function Row({ label, children }: { readonly label: ReactNode; readonly children: ReactNode }) {
+function Row({ label, children }: { readonly label: ReactNode; readonly children: ReactNode }): ReactElement {
   return (
     <>
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -440,7 +440,7 @@ function Row({ label, children }: { readonly label: ReactNode; readonly children
  * A source named by its link and title alone (a glossary term's, a figure's file of the site): its document's names as every source drawing
  * names them (`sourceView`), with the English title in a collapsed line when the shown name is not Hebrew; a file of the site is named so.
  */
-function SourceLink({ url, title }: { readonly url: string; readonly title: string }) {
+function SourceLink({ url, title }: { readonly url: string; readonly title: string }): ReactElement | null {
   const publishersHe = useContext(DataCtx)?.publishersHe;
   if (!/^https?:/.test(publicUrl(url))) return <span className="[overflow-wrap:anywhere]">{copy.sourced.localFile}</span>;
   const [view] = sourceView([{ url, title, publisher: "", strength: "primary", checked: "" }], publishersHe);
@@ -511,7 +511,7 @@ function unitWordOf(unit: string): string | null {
  * figure names none or the same page; the figure's own names come first. Whether it may have changed reads the soonest re-check date of the rules behind it. `strengthSaid`: the sheet's
  * strength callout already names the source's strength.
  */
-function FigureSource({ value, data, strengthSaid }: { readonly value: SiteValue; readonly data: ProvenanceData; readonly strengthSaid: boolean }) {
+function FigureSource({ value, data, strengthSaid }: { readonly value: SiteValue; readonly data: ProvenanceData; readonly strengthSaid: boolean }): ReactElement | null {
   if (value.state !== "sourced") return null;
   return <SourcedFigureSource value={value} data={data} strengthSaid={strengthSaid} />;
 }
@@ -589,7 +589,7 @@ function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boo
  * covers every number of the file, waits behind "more" (one line for all of P-05's numbers does not say
  * what "2%" is). A number with no line of its own shows the general line directly.
  */
-export function ParameterWhy({ value }: { readonly value: SiteValue }) {
+export function ParameterWhy({ value }: { readonly value: SiteValue }): ReactElement {
   const general = value.parameter?.rationaleHe ?? (mostlyHebrew(value.parameter?.rationale) ? value.parameter?.rationale : null) ?? null;
   const own = value.rationale_he ?? null;
   const first = own ?? general ?? copy.parameter.noRationale;
@@ -610,7 +610,7 @@ export function ParameterWhy({ value }: { readonly value: SiteValue }) {
 const figureKeyOf = (slot: string): string => slot.replace(/\.from$/, "").split("@")[0] ?? slot;
 
 /** A sentence with {ID:figure} slots (the questions' answers, the "הידעת?" facts, the flags' words, a rule's text): each slot is that rule's figure, with its unit in words where the number carries none; "{ID:figure.from}" is the month it takes effect. */
-export function SlottedText({ text, source }: { readonly text: string; readonly source: SlotSource }) {
+export function SlottedText({ text, source }: { readonly text: string; readonly source: SlotSource }): ReactElement {
   return (
     <>
       {parseAnswer(text).map((p, k) => {
@@ -661,7 +661,7 @@ const questionsIn = (notes: string | undefined): readonly string[] => [...new Se
  * A figure's head in its sheet: the figure as its line shows it, with its unit's word, then what else stands beside it (a state tag), and
  * its `about` line under it. `ink`: the figure in its state's ink (a sourced or entered figure's sheet), or plain (a catch's sheet).
  */
-function FigureHead({ value, text, ink, headId, descId, about = true, children }: { readonly value: SiteValue; readonly text: string; readonly ink: boolean; readonly headId: string; readonly descId: string; /** The line under the figure that says what it is (`SiteValue.about`); a catch's sheet says only the catch. */ readonly about?: boolean; readonly children?: ReactNode }) {
+function FigureHead({ value, text, ink, headId, descId, about = true, children }: { readonly value: SiteValue; readonly text: string; readonly ink: boolean; readonly headId: string; readonly descId: string; /** The line under the figure that says what it is (`SiteValue.about`); a catch's sheet says only the catch. */ readonly about?: boolean; readonly children?: ReactNode }): ReactElement {
   // a long word (a fund's full name) wraps in a smaller size; kept on one line it ran past a phone's edge
   const longHead = text.length > 24;
   // the row's own words where they differ from the unit's (a one-year gap: "ב־2025"), so the head says what the row says (copy 10.4)
@@ -686,7 +686,7 @@ function FigureHead({ value, text, ink, headId, descId, about = true, children }
 }
 
 /** A figure not in force yet: its first day, and what that means. */
-function AheadLine({ from }: { readonly from: string }) {
+function AheadLine({ from }: { readonly from: string }): ReactElement {
   return (
     <p className="text-sm text-caution-foreground flex items-start gap-2">
       <IconAlert size={16} className="text-caution shrink-0 mt-1" />
@@ -701,7 +701,7 @@ function AheadLine({ from }: { readonly from: string }) {
  * The doubt about a figure (SiteValue.doubt), the record's own or the site's reading of an open rule, with the rules it rests on: a doubt
  * carried from the inputs names them (`from`, by their keys), as the weak inputs are named, and each input's own sheet says the doubt in words.
  */
-function DoubtCallout({ doubt, rules, from }: { readonly doubt: string; readonly rules: readonly string[]; readonly from?: readonly string[] | undefined }) {
+function DoubtCallout({ doubt, rules, from }: { readonly doubt: string; readonly rules: readonly string[]; readonly from?: readonly string[] | undefined }): ReactElement {
   return (
     <Callout tone="caution" title={numbers.doubt}>
       {from ? `${copy.computed.doubtedInputs} ${from.map(inputName).join(" · ")}` : <PrintedText text={doubt} />}
@@ -711,7 +711,7 @@ function DoubtCallout({ doubt, rules, from }: { readonly doubt: string; readonly
 }
 
 /** A weak or open strength, said once: what it means, and for an open value the question it waits on (`openQuestionOf`, "TXI OQ19"). */
-function StrengthNote({ strength, question = null }: { readonly strength: "institution" | "secondary" | "open"; readonly question?: string | null }) {
+function StrengthNote({ strength, question = null }: { readonly strength: "institution" | "secondary" | "open"; readonly question?: string | null }): ReactElement {
   return (
     <Callout tone={strength === "open" ? "blocked" : "caution"} title={strengthCopy[strength].label}>
       {strengthCopy[strength].line}
@@ -726,7 +726,7 @@ function StrengthNote({ strength, question = null }: { readonly strength: "insti
 }
 
 /** What a stale figure's source last said, and how often it should where its record says. */
-function StaleLine({ stale }: { readonly stale: Staleness }) {
+function StaleLine({ stale }: { readonly stale: Staleness }): ReactElement {
   return (
     <p className="text-sm text-caution-foreground flex items-start gap-2">
       <IconClock size={16} className="text-caution shrink-0 mt-1" />
@@ -742,8 +742,8 @@ function StaleLine({ stale }: { readonly stale: Staleness }) {
  * point at, and whose `{amount}` is the run's own figure (`amounts`). The code is no reader's word: it stays in `data-flag`, for the scripts
  * and tests that find a flag.
  */
-function FlagLines({ codes, left = false, amounts, forms, data }: { readonly codes: readonly string[]; /** Flags about the account's cost on a figure of what is left: their words for it. */ readonly left?: boolean; readonly amounts?: Readonly<Record<string, number>> | undefined; readonly forms?: Readonly<Record<string, FlagForm>> | undefined; readonly data: ProvenanceData }) {
-  const words = (code: string) => {
+function FlagLines({ codes, left = false, amounts, forms, data }: { readonly codes: readonly string[]; /** Flags about the account's cost on a figure of what is left: their words for it. */ readonly left?: boolean; readonly amounts?: Readonly<Record<string, number>> | undefined; readonly forms?: Readonly<Record<string, FlagForm>> | undefined; readonly data: ProvenanceData }): ReactElement {
+  const words = (code: string): string => {
     const w = flagCopy[code];
     return withRunAmount((left && w?.kind === "date" ? w.left : undefined) ?? flagLine(code, forms?.[code]) ?? copy.flagOther, amounts?.[code]);
   };
@@ -781,7 +781,7 @@ function kindGroups(parts: readonly SheetPartOf[]): readonly KindGroup[] {
 const chipOf = (p: KindPart) => ("date" in p ? <KindChip kind={p.kind} date={p.date} /> : <KindChip kind={p.kind} />);
 
 /** A sheet's catches, each kind under its chip, then its parts (`CatchPart`), each followed by what the figures it holds for are in a list's sheet. */
-function KindParts({ parts, data, said }: { readonly parts: readonly SheetPartOf[]; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }) {
+function KindParts({ parts, data, said }: { readonly parts: readonly SheetPartOf[]; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }): ReactElement {
   return (
     <>
       {kindGroups(withoutTitled(parts)).map((g) => (
@@ -818,7 +818,7 @@ function withoutTitled(parts: readonly SheetPartOf[]): readonly SheetPartOf[] {
  * the company whose own document the figure was read from. Nothing otherwise: a figure of several rules names each on the sheet, and an
  * entered figure, a fact of another country's product or a figure of no company's document has no page of its own behind it.
  */
-function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data: ProvenanceData }) {
+function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data: ProvenanceData }): ReactElement | null {
   const close = useContext(CloseCtx);
   const here = pageOfHref(useLocation().pathname);
   if (value.foreign === true) return null;
@@ -845,7 +845,7 @@ function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data:
  * (provenance `catchesOf`, as the figure's place decided them), each under its kind's chip (`KindParts`), the fund's own statements it
  * rests on among them, and the way to the rules. The weak inputs are named, each with its figure, which opens its own sheet with its source.
  */
-export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; /** What the figure is where it stands among others (a list's row), under it. */ readonly name?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
+export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; /** What the figure is where it stands among others (a list's row), under it. */ readonly name?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   return (
     <div className="flex flex-col gap-3.5">
       <FigureHead value={name !== undefined && name !== "" ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={Boolean(name)} />
@@ -860,7 +860,7 @@ export function CatchSheet({ value, catches, exact, display, name, data, headId,
  * figures are is named under it (under each flag, for a flag), never their values; where every catch holds for all of them, one line
  * under the title says so. Then the way to the rules.
  */
-function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { readonly name: string; readonly scope: "column" | "list"; readonly catches: readonly Catch[]; readonly of: readonly (readonly string[] | null)[]; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
+function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { readonly name: string; readonly scope: "column" | "list"; readonly catches: readonly Catch[]; readonly of: readonly (readonly string[] | null)[]; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   const all = of.every((who) => !who);
   const onLine = (who: readonly string[] | null | undefined) => (!who ? copy.computed.listCatch[scope] : who.length ? copy.computed.listCatchOf(joinNames(who)) : copy.computed.listCatchSome);
   const parts = catches.flatMap((c, i) => kindParts(c).map((p): SheetPartOf => (all ? p : { ...p, on: onLine(of[i]) })));
@@ -880,7 +880,7 @@ function ListCatchSheet({ name, scope, catches, of, data, headId, descId }: { re
  * figure in the sourced ink and what it is, its catches, each source its figures come from with their date, then that line, which no
  * place may leave out.
  */
-function ObligedSheet({ value, catches, exact, display, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
+function ObligedSheet({ value, catches, exact, display, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   // each source once, with the first input's figure that cites it: the ECB's two rates come from one file of one day
   const bySource = new Map<string, SiteValue>();
   for (const input of Object.values((value.computed_from?.inputs ?? {}) as Record<string, SiteValue>)) if (input.state === "sourced" && !bySource.has(input.source.url)) bySource.set(input.source.url, input);
@@ -915,7 +915,7 @@ function ObligedSheet({ value, catches, exact, display, data, headId, descId }: 
  * A fund's own statements a figure rests on (D84, D119), each said as the fund's, with its document linked at the page and the day the site
  * read it; nothing where there are none.
  */
-function Statements({ statements }: { readonly statements: readonly FundStatement[] }) {
+function Statements({ statements }: { readonly statements: readonly FundStatement[] }): ReactElement | null {
   if (statements.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
@@ -981,7 +981,7 @@ function readingsSaid(catches: readonly Catch[]): ReadonlySet<string> {
  * (`readingEffect`), its reason where its record says one (`reading_he`, carried in its head) and no other part of the sheet says it
  * (`said`), then the rule's title, which opens its card.
  */
-function ReadingPart({ rules, data, said }: { readonly rules: readonly string[]; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }) {
+function ReadingPart({ rules, data, said }: { readonly rules: readonly string[]; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }): ReactElement {
   return (
     <div className="flex flex-col items-start gap-1.5">
       <ul className="flex flex-col self-stretch">
@@ -1005,7 +1005,7 @@ function ReadingPart({ rules, data, said }: { readonly rules: readonly string[];
  * One catch as a catch's sheet says it under its kind's chip (`KindParts`), which says the kind, and for a date the date, so the part says
  * neither again; `said`: the rules whose reading another part of the sheet says why (`readingsSaid`).
  */
-function CatchPart({ c, data, said }: { readonly c: Catch; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }) {
+function CatchPart({ c, data, said }: { readonly c: Catch; readonly data: ProvenanceData; readonly said: ReadonlySet<string> }): ReactElement | null {
   switch (c.kind) {
     case "ahead":
       return <p className="text-sm">{copy.sourced.notYetInForce}</p>;
@@ -1058,7 +1058,7 @@ function CatchPart({ c, data, said }: { readonly c: Catch; readonly data: Proven
  * and one no input carries (a rule or a fund's statement the calculation read), is said by its strength's line in its callout. The chip
  * above it (`KindChip`) already names the strength in its word, so the callout carries no title.
  */
-function WeakInputs({ strength, inputs }: { readonly strength: WeakStrength; readonly inputs: Extract<Catch, { readonly kind: "weak" }>["inputs"] }) {
+function WeakInputs({ strength, inputs }: { readonly strength: WeakStrength; readonly inputs: Extract<Catch, { readonly kind: "weak" }>["inputs"] }): ReactElement {
   const groups = (["institution", "secondary"] as const).map((st) => [st, inputs.filter(([, x]) => strengthOf(x) === st)] as const).filter(([, list]) => list.length > 0);
   return (
     <>
@@ -1086,7 +1086,7 @@ function WeakInputs({ strength, inputs }: { readonly strength: WeakStrength; rea
  * The sheet behind a sourced or entered figure (exported for the render tests). `shown`: the rules the place it was opened from already
  * opens, whose chips it leaves out, as it leaves out the doubt's rules, which the doubt's callout opens.
  */
-export function ValueSheet({ value, exact, display, shown = [], figure, data, headId, descId }: { readonly value: SiteValue; readonly exact: boolean; readonly display?: string; readonly shown?: readonly string[]; /** The rule figure it is: that rule's chip opens its card at the figure's row. */ readonly figure?: FigureKey; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
+export function ValueSheet({ value, exact, display, shown = [], figure, data, headId, descId }: { readonly value: SiteValue; readonly exact: boolean; readonly display?: string; readonly shown?: readonly string[]; /** The rule figure it is: that rule's chip opens its card at the figure's row. */ readonly figure?: FigureKey; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }): ReactElement {
   const strength = strengthOf(value);
   const param = isParameter(value);
   const today = useContext(TodayCtx);
@@ -1255,7 +1255,7 @@ function updateWord(updateRule: string): ReactNode | null {
  * "לשנת המס 2026 · קבוע בחוק · בתוקף עד 31.12.2026": the tax year the figure is for (when its label does not say), how it is updated (unless
  * `updated` is false: a row above said it already) and its last day in force (unless it is the label's calendar year).
  */
-function FigureNote({ v, labelYear, updated = true, className = "block text-xs text-muted-foreground font-normal" }: { readonly v: { readonly tax_year?: number | null; readonly update_rule: string; readonly effective_to?: string | null }; readonly labelYear: string | null; readonly updated?: boolean; readonly className?: string }) {
+function FigureNote({ v, labelYear, updated = true, className = "block text-xs text-muted-foreground font-normal" }: { readonly v: { readonly tax_year?: number | null; readonly update_rule: string; readonly effective_to?: string | null }; readonly labelYear: string | null; readonly updated?: boolean; readonly className?: string }): ReactElement | null {
   const bits: ReactNode[] = [];
   if (v.tax_year !== null && v.tax_year !== undefined && v.tax_year !== 0 && !Number.isNaN(v.tax_year) && String(v.tax_year) !== labelYear)
     bits.push(
@@ -1278,7 +1278,7 @@ const figuresSayUpdate = (rule: RuleRecord, today: string): boolean => figureRow
  * said once, on its first row. `marked`: the figure the card was opened from (a figure's sheet), whose rows are marked and scrolled into
  * view.
  */
-function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { readonly rule: RuleRecord; readonly today: string; readonly pageValue?: (v: SiteValue) => SiteValue; /** In place of the plain muted "המספרים". */ readonly head?: ReactNode; readonly marked?: string }) {
+function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { readonly rule: RuleRecord; readonly today: string; readonly pageValue?: (v: SiteValue) => SiteValue; /** In place of the plain muted "המספרים". */ readonly head?: ReactNode; readonly marked?: string }): ReactElement | null {
   const rows = figureRows(rule, today);
   const markedRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1344,7 +1344,7 @@ function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { read
   );
 }
 
-function ShownRuleTitle({ rule, slots }: { readonly rule: RuleRecord; readonly slots: SlotSource }) {
+function ShownRuleTitle({ rule, slots }: { readonly rule: RuleRecord; readonly slots: SlotSource }): ReactElement {
   const t = ruleTitle(rule, slots);
   return t.english ? <bdi dir="ltr">{t.text}</bdi> : <>{t.text}</>;
 }
@@ -1353,7 +1353,7 @@ function ShownRuleTitle({ rule, slots }: { readonly rule: RuleRecord; readonly s
  * The card of a rule the page holds no record or head of: its code, that this page does not hold its text, and the way to its card on the
  * rules page, which holds every rule and sends a company's term on to where that term is listed. A code that is no rule has no card there.
  */
-function NoRecordCard({ id, headId }: { readonly id: string; readonly headId?: string }) {
+function NoRecordCard({ id, headId }: { readonly id: string; readonly headId?: string }): ReactElement {
   return (
     <div data-code-ok className="flex flex-col gap-2">
       <h2 id={headId} className="text-lg font-semibold">
@@ -1369,7 +1369,7 @@ function NoRecordCard({ id, headId }: { readonly id: string; readonly headId?: s
  * The way to a rule's card on the rules page, for a rule the page holds no record or head of: that page holds every rule and sends a
  * company's term on to where that term is listed. None for a code that is no rule, or on the rules page itself.
  */
-function RuleOnRulesPage({ id }: { readonly id: string }) {
+function RuleOnRulesPage({ id }: { readonly id: string }): ReactElement | null {
   const close = useContext(CloseCtx);
   const here = pageOfHref(useLocation().pathname);
   const to = rulesPath({ hash: id });
@@ -1387,7 +1387,7 @@ function RuleOnRulesPage({ id }: { readonly id: string }) {
  * comes. While the body is on its way it holds nothing to act on, so the heading takes the focus a new view in the sheet gives
  * (`data-autofocus`), and keeps it as the body comes.
  */
-function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { readonly id: string; readonly rule: Pick<RuleRecord, "id" | "strength" | "scope" | "scope_institutions">; readonly title: ReactNode; /** The title's words, which may name the tag's companies already. */ readonly titleText: string; readonly data: ProvenanceData; readonly headId: string | undefined; readonly waiting?: boolean }) {
+function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { readonly id: string; readonly rule: Pick<RuleRecord, "id" | "strength" | "scope" | "scope_institutions">; readonly title: ReactNode; /** The title's words, which may name the tag's companies already. */ readonly titleText: string; readonly data: ProvenanceData; readonly headId: string | undefined; readonly waiting?: boolean }): ReactElement {
   const open = rule.strength === "open";
   const page = pageCompaniesOf(data);
   return (
@@ -1420,7 +1420,7 @@ function titleSays(title: string, tagged: readonly { readonly name_he: string }[
  * In the body's place, while a card's file is on its way (`fetchCard`) or after its fetch failed: a quiet "טוען…", or that it did not
  * load and a retry. It holds a few lines' room, so the card does not jump when the body comes.
  */
-function CardOnWay({ id, fetched }: { readonly id: string; readonly fetched: CardFetch | undefined }) {
+function CardOnWay({ id, fetched }: { readonly id: string; readonly fetched: CardFetch | undefined }): ReactElement {
   return fetched?.kind === "failed" ? (
     <div className="min-h-24">
       <CardRetry id={id} />
@@ -1433,7 +1433,7 @@ function CardOnWay({ id, fetched }: { readonly id: string; readonly fetched: Car
 }
 
 /** A rule's card file that failed to come: a plain line that the details did not load, and a button that fetches the file again. */
-function CardRetry({ id }: { readonly id: string }) {
+function CardRetry({ id }: { readonly id: string }): ReactElement {
   return (
     <div className="flex flex-col items-start gap-1">
       <p role="status" className="text-sm">
@@ -1446,7 +1446,7 @@ function CardRetry({ id }: { readonly id: string }) {
   );
 }
 
-export function RuleCard({ id, data, headId, inline, figure }: { readonly id: string; readonly data: ProvenanceData; readonly headId?: string; readonly inline?: boolean; /** The figure the card was opened from (`Item` "rule"): its row is marked. */ readonly figure?: string }) {
+export function RuleCard({ id, data, headId, inline, figure }: { readonly id: string; readonly data: ProvenanceData; readonly headId?: string; readonly inline?: boolean; /** The figure the card was opened from (`Item` "rule"): its row is marked. */ readonly figure?: string }): ReactElement {
   const record = ruleOf(data, id);
   // a rule the page ships only the head of: its card comes from its own file, fetched as it opens; once the file is in, the sheet's data
   // holds the record (`withFetched`)
@@ -1575,7 +1575,7 @@ export function RuleCard({ id, data, headId, inline, figure }: { readonly id: st
  * the same way), each beside the record's own sources, so the words claim no derivation, with the open questions it points to
  * (`see_also`); "לדוגמה:" and a general rule's named examples at companies.
  */
-function RulePointers({ rule }: { readonly rule: RuleRecord }) {
+function RulePointers({ rule }: { readonly rule: RuleRecord }): ReactElement {
   const derived = asSourced(rule).derived_from ?? [];
   const questions = (rule.see_also ?? []).flatMap((x) => (x.kind === "question" ? [x.id] : []));
   const examples = rule.examples ?? [];
@@ -1600,7 +1600,7 @@ function RulePointers({ rule }: { readonly rule: RuleRecord }) {
 
 
 /** A document's citation copied by a press: the citation box's line for each place cited in it, behind a small button with the box's words. Its 44 px reach spills into the block's padding, so the line stays as tall as the date beside it. */
-function CopyCitation({ text }: { readonly text: string }) {
+function CopyCitation({ text }: { readonly text: string }): ReactElement {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     // no clipboard permission: nothing is written, nothing is claimed
@@ -1617,7 +1617,7 @@ function CopyCitation({ text }: { readonly text: string }) {
 }
 
 /** A rule's sources by document (`sourceView`): one framed block per document, each place cited in it on its own line, and the document's copy button. */
-function SourcesByDocument({ sources, rule, slots }: { readonly sources: readonly RuleSource[]; readonly rule: SourcedRule; /** The page's records and its day: a citation's title read from the text fills its slots. */ readonly slots: SlotSource }) {
+function SourcesByDocument({ sources, rule, slots }: { readonly sources: readonly RuleSource[]; readonly rule: SourcedRule; /** The page's records and its day: a citation's title read from the text fills its slots. */ readonly slots: SlotSource }): ReactElement {
   const publishersHe = useContext(DataCtx)?.publishersHe;
   const w = rulesDetail;
   return (
@@ -1634,7 +1634,7 @@ function SourcesByDocument({ sources, rule, slots }: { readonly sources: readonl
  * The rules page's whole rule, opened from its row: everything the rule card holds, in the order a reader checks it. Its id; the title and the products it applies to; the text; its numbers; its sources by document; then what it touches,
  * what it changes on the site, and when it was read. `after` is the search's line to the companies' documents.
  */
-export function RuleDetail({ id, data, products, headId, after }: { readonly id: string; readonly data: ProvenanceData; readonly products: readonly string[]; readonly headId?: string; readonly after?: ReactNode }) {
+export function RuleDetail({ id, data, products, headId, after }: { readonly id: string; readonly data: ProvenanceData; readonly products: readonly string[]; readonly headId?: string; readonly after?: ReactNode }): ReactElement {
   const rule = ruleOf(data, id);
   if (!rule) return <RuleCard id={id} data={data} headId={headId} inline />;
   const open = rule.strength === "open";
@@ -1750,7 +1750,7 @@ export function RuleDetail({ id, data, products, headId, after }: { readonly id:
  * and how it is updated), or its first sentence when it has none, then its first source and when it was read. Only what the record
  * holds: no verdict, no answer written for the search.
  */
-export function TopMatch({ id, data, label, lead, onOpen }: { readonly id: string; readonly data: ProvenanceData; readonly label: string; readonly lead: string; readonly onOpen: () => void }) {
+export function TopMatch({ id, data, label, lead, onOpen }: { readonly id: string; readonly data: ProvenanceData; readonly label: string; readonly lead: string; readonly onOpen: () => void }): ReactElement | null {
   const rule = ruleOf(data, id);
   if (!rule) return null;
   // its own numbers, one per figure (this year's of a figure set by year), no bracket table: its numbers need their bounds
@@ -1793,7 +1793,7 @@ export function TopMatch({ id, data, label, lead, onOpen }: { readonly id: strin
  * The search's closest match's first document (`sourceView`), in one line: its names, when it was read, and the words that qualify its
  * first place: what the source is where it is not the binding text in force, and that it may have changed.
  */
-function TopSource({ view, rule, today }: { readonly view: SourceView; readonly rule: Pick<SourcedRule, "recheck_date">; readonly today: string }) {
+function TopSource({ view, rule, today }: { readonly view: SourceView; readonly rule: Pick<SourcedRule, "recheck_date">; readonly today: string }): ReactElement {
   const place = view.places[0];
   const standing = place.source.standing;
   const changed = sourceChange([rule], place.source, today) === "may-have-changed";
@@ -1833,10 +1833,10 @@ const pageOfHref = (href: string): string => (href.split("#")[0] ?? "").replace(
  * The card's foot: where the record is listed. A not-rule, general or not, is listed with what is not a rule; a general rule on the rules
  * page. A link to the page the card is open on is left out, and two links to one place are one.
  */
-function CardFoot({ rule, data }: { readonly rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">; readonly data: ProvenanceData }) {
+function CardFoot({ rule, data }: { readonly rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">; readonly data: ProvenanceData }): ReactElement | null {
   const close = useContext(CloseCtx);
   const here = pageOfHref(useLocation().pathname);
-  const elsewhere = (href: string) => pageOfHref(href) !== here;
+  const elsewhere = (href: string): boolean => pageOfHref(href) !== here;
   const noCompany = documentsPath({ hash: noCompanyAnchor });
   if (isNotRule(rule.id)) return elsewhere(noCompany) ? <LinkButton to={noCompany} onClick={close}>{scopeWords.allNoCompany}</LinkButton> : null;
   if (isGeneral(rule)) {
@@ -1860,7 +1860,7 @@ function CardFoot({ rule, data }: { readonly rule: Pick<RuleRecord, "id" | "scop
  * The rule's citation ("מראה מקום") on one line, copied by a press anywhere on it; the line shows what will be copied
  * ("העתקת ההפניה" was a bare text button at another height on every card).
  */
-function CitationBox({ text }: { readonly text: string }) {
+function CitationBox({ text }: { readonly text: string }): ReactElement {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     // no clipboard permission: nothing is written, nothing is claimed
@@ -1886,7 +1886,7 @@ function CitationBox({ text }: { readonly text: string }) {
 
 // ---------------------------------------------------------------- term card
 
-export function TermCard({ id, data, headId, sub }: { readonly id: string; readonly data: ProvenanceData; readonly headId?: string; /** One of several on a sheet (`TermsSheet`): a smaller heading under the sheet's own. */ readonly sub?: boolean }) {
+export function TermCard({ id, data, headId, sub }: { readonly id: string; readonly data: ProvenanceData; readonly headId?: string; /** One of several on a sheet (`TermsSheet`): a smaller heading under the sheet's own. */ readonly sub?: boolean }): ReactElement {
   const term = data.terms[id];
   const Heading = sub === true ? "h3" : "h2";
   if (!term)
@@ -1946,7 +1946,7 @@ const sheetPart = (p: SheetPart) => (
   </div>
 );
 
-function TermsSheet({ ids, name, lead, rules, parts, data, headId }: { readonly ids: readonly string[]; readonly name: string; readonly lead?: string; readonly rules?: readonly string[] | undefined; readonly parts?: readonly SheetPart[] | undefined; readonly data: ProvenanceData; readonly headId: string }) {
+function TermsSheet({ ids, name, lead, rules, parts, data, headId }: { readonly ids: readonly string[]; readonly name: string; readonly lead?: string; readonly rules?: readonly string[] | undefined; readonly parts?: readonly SheetPart[] | undefined; readonly data: ProvenanceData; readonly headId: string }): ReactElement {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">

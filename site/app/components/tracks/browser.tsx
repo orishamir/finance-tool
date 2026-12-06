@@ -7,7 +7,7 @@
 // search stays open under them. The count is said right over the list; the order is the sorted head's arrow and the phone's sort control.
 // On a phone, whose rows have no heads, how to read the list is one "?" by the page's title (`TracksHelp`), caution where the product's fee
 // figure has a catch (child savings, CS OQ9); from md the heads and their own "?" say it.
-import { startTransition, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useEffect, useMemo, useState, type ReactElement } from "react";
 import { guidePath, trackBrowserPath } from "../../lib/site-paths";
 import { useNavigate, useParams } from "react-router";
 import { inBackground } from "../../lib/background";
@@ -48,7 +48,7 @@ function productOf(data: TbData, param: string | undefined): TbProduct {
  * product that the fees are the whole fund's (CAT-39), on child savings first what the fee figure is not, in the caution role, with CS-18
  * under it (CS OQ9); then the cards of the fee, the exposure and the money managed.
  */
-export function TracksHelp({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }) {
+export function TracksHelp({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }): ReactElement {
   const params = useParams();
   const product = productOf(data, params.product);
   const feeYear = data.feeYear && typeof data.feeYear.value === "string" ? data.feeYear.value : null;
@@ -62,7 +62,7 @@ export function TracksHelp({ data, childAge = null }: { readonly data: TbData; r
 }
 
 /** `childAge`: CS-18's age until which National Insurance pays a child-savings fund's fee, for that product's fee head's caution "?". */
-export function TrackBrowser({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }) {
+export function TrackBrowser({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }): ReactElement {
   const params = useParams();
   const navigate = useNavigate();
   const product = productOf(data, params.product);
@@ -78,13 +78,13 @@ export function TrackBrowser({ data, childAge = null }: { readonly data: TbData;
   // an address written before a kind's spelling was mended ("s&p" for "S&P") still opens it
   const kindParam = normName(sp.get("kind") ?? "");
   const kind = (kindParam && view.kinds.find((k) => normName(k.sub) === kindParam)?.sub) || "";
-  const setKind = (sub: string) => update({ kind: sub || null });
+  const setKind = (sub: string): void => update({ kind: sub || null });
   // the search is in the address too (?q=), so a link or Back opens the same list. While the box has the focus it shows what was typed,
   // as the address follows each keystroke a moment later: the address read back mid-typing would move the caret
   const [typing, setTyping] = useState<string | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const q = searchFocused && typing !== null ? typing : (sp.get("q") ?? "");
-  const setQ = (value: string) => {
+  const setQ = (value: string): void => {
     setTyping(value);
     update({ q: value || null });
   };
@@ -114,7 +114,7 @@ export function TrackBrowser({ data, childAge = null }: { readonly data: TbData;
   // company that opens moves down gently and nothing above it moves; the new rows fade in
   const list = useFlip<HTMLDivElement>(hydrated ? `${listKey}|${sort.id}|${sort.dir}|${dq}|${browsing ? [...openKeys].join(",") : "*"}` : null);
   /** A head pressed while the list is scrolled under it: the list starts again from its first row, under the same head. */
-  const pressHead = (id: SortId) => press(id, sort, list.current);
+  const pressHead = (id: SortId): void => press(id, sort, list.current);
 
   // the phone's folded controls: "קרן השתלמות · מניות · מיון לפי דמי ניהול"
   const summary = (

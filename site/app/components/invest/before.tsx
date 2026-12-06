@@ -5,7 +5,7 @@
 // plan has rested. The map is worked out in a worker of its own and takes longest: the section stands without it, its card in place and
 // blank until it comes. An answer is plain words (a card is a tab, and a tab holds no control): the same figure in the open panel opens its
 // sheet. The open card stays open while the plan or the pair changes.
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import type { InvestView } from "../../lib/invest";
@@ -22,7 +22,7 @@ import { defined } from "@finance-tool/schema";
 type Share = { readonly min: number; readonly max: number; readonly step: number; readonly start: number };
 
 /** A whole-shekel amount in a card's plain words, isolated so it keeps its order inside Hebrew. */
-const amount = (n: number) => `\u2066${fmt.nisWhole(n)}\u2069`;
+const amount = (n: number): string => `\u2066${fmt.nisWhole(n)}\u2069`;
 type Key = "map" | "sens" | "hedge" | "stairs";
 
 /**
@@ -60,7 +60,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   readonly hedge: boolean;
   /** The stairs read the page's view and the person's own pick (or none: the page's example). */
   readonly stairs: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly startHouse: string | null; readonly startFund: string | null };
-}) {
+}): ReactElement | null {
   const idBase = useId();
   const [open, setOpen] = useState<Key>("map");
   const [at, setAt] = useState(share.start);

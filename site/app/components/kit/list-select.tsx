@@ -7,7 +7,7 @@
 // in the top layer (a manual popover), so no box that clips (a band, a sheet's body) cuts it, and it stays a part of the control's own tree,
 // so an open dialog around the control does not make it inert. It opens under the button, or over it where only that side holds it, its
 // inline start on the button's, and scrolls inside where neither side holds it all (`dropRoom`).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type ReactElement } from "react";
 import { IconCheck } from "../icons";
 import { cx } from "./cx";
 import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
@@ -37,7 +37,7 @@ export function seekOption(names: readonly string[], typed: string, at: number):
   const n = names.length;
   if (n === 0 || typed === "") return -1;
   const same = [...typed].every((c) => c === typed[0]);
-  const find = (q: string, from: number) => {
+  const find = (q: string, from: number): number => {
     for (let i = 0; i < n; i++) {
       const k = (from + i) % n;
       if (defined(names[k], "k is inside names").toLocaleLowerCase("he").startsWith(q)) return k;
@@ -99,7 +99,7 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
   const listId = `${id}-list`;
   const labelId = `${id}-label`;
   const buttonId = `${id}-button`;
-  const optionId = (k: number) => `${id}-o${k}`;
+  const optionId = (k: number): string => `${id}-o${k}`;
   const [open, setOpen] = useState(false);
   const [light, setLight] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
@@ -108,29 +108,29 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
   const chosen = Math.max(0, options.findIndex((o) => o.id === value));
   const names = options.map((o) => o.name);
 
-  const openAt = (k: number) => {
+  const openAt = (k: number): void => {
     setLight(Math.min(Math.max(k, 0), options.length - 1));
     setOpen(true);
   };
-  const close = () => setOpen(false);
-  const choose = (k: number) => {
+  const close = (): void => setOpen(false);
+  const choose = (k: number): void => {
     const o = options[k];
     close();
     button.current?.focus();
     if (o && o.id !== value) onChange(o.id);
   };
   // a letter typed adds to the search, which a pause ends; where it lands, or -1
-  const typeAhead = (c: string, at: number) => {
+  const typeAhead = (c: string, at: number): number => {
     const now = Date.now();
     const s = search.current;
     s.text = now - s.at > TYPE_PAUSE ? c : s.text + c;
     s.at = now;
     return seekOption(names, s.text, at);
   };
-  const searching = () => search.current.text !== "" && Date.now() - search.current.at <= TYPE_PAUSE;
-  const letter = (e: KeyboardEvent) => e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
+  const searching = (): boolean => search.current.text !== "" && Date.now() - search.current.at <= TYPE_PAUSE;
+  const letter = (e: KeyboardEvent): boolean => e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey;
 
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>): void => {
     if (!open) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -186,7 +186,7 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
     } catch {
       // a browser without popovers draws it fixed where it stands
     }
-    const place = () => {
+    const place = (): void => {
       const b = button.current?.getBoundingClientRect();
       if (!b) return;
       const s = el.style;
@@ -287,7 +287,7 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
  * The names of every option stacked in one place, name `at` seen and the rest kept unseen, so the button is as wide as its longest name and
  * no wider, and keeps that width whichever is chosen.
  */
-export function NameStack({ names, at, className }: { readonly names: readonly string[]; readonly at: number; readonly className?: string }) {
+export function NameStack({ names, at, className }: { readonly names: readonly string[]; readonly at: number; readonly className?: string }): ReactElement {
   return (
     <span className="grid min-w-0">
       {names.map((n, k) => (

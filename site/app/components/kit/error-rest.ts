@@ -20,7 +20,7 @@ export interface ErrorRest {
 export function useErrorRest(): ErrorRest {
   const [shows, setShows] = useState(false);
   const timer = useRef<number | null>(null);
-  const stop = () => {
+  const stop = (): void => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
   };

@@ -2,7 +2,7 @@
 // on a mouse, a drag across the plot zooms to the years it covers, and ctrl with the wheel (a pinch on a touchpad) zooms around the
 // pointer, so plain scrolling still moves the page. A phone keeps its scrolling: no zoom there, and a tap does not need hover. A legend's
 // item, a bar or a row picks its series with `useChartPick`: a mouse previews it, a click or a tap keeps it. Nothing here moves the layout.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { kit as kitCopy } from "../../copy";
 import { useGlidingNumbers } from "./chart-glide";
 import { CountingFigures } from "./counting";
@@ -66,7 +66,7 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
   }, [first, last]);
 
   // zoomed in, the reading rests on the last year in view, where the chart's labels read too; the year under the pointer still wins
-  const rest = () => pin.current ?? view?.hi ?? null;
+  const rest = (): number | null => pin.current ?? view?.hi ?? null;
   useEffect(() => {
     if (!press.current) live.current.onHover(pin.current ?? view?.hi ?? null);
   }, [view]);
@@ -77,8 +77,8 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
     live.current.onHover(null);
   }, []);
 
-  const pxOf = (clientX: number, el: Element) => clientX - el.getBoundingClientRect().left - live.current.plotLeft;
-  const pick = (px: number) => pickYear(px, live.current.plotWidth, live.current.settled, live.current.first, live.current.last);
+  const pxOf = (clientX: number, el: Element): number => clientX - el.getBoundingClientRect().left - live.current.plotLeft;
+  const pick = (px: number): number => pickYear(px, live.current.plotWidth, live.current.settled, live.current.first, live.current.last);
 
   // Plain scrolling stays the page's, so React's passive wheel event would do, but ctrl with the wheel must not zoom the whole page.
   const wheelEl = useRef<SVGSVGElement | null>(null);
@@ -169,7 +169,7 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
 }
 
 /** The drag in progress, in the chart's `<svg>`. `left` is the plot's left edge in px. */
-export function ZoomBrush({ brush, top, bottom, left = 0 }: { brush: YearZoom["brush"]; top: number; bottom: number; left?: number }) {
+export function ZoomBrush({ brush, top, bottom, left = 0 }: { brush: YearZoom["brush"]; top: number; bottom: number; left?: number }): ReactElement | null {
   if (!brush) return null;
   return <rect x={left + brush.from} y={top} width={brush.to - brush.from} height={bottom - top} className="fill-foreground stroke-chart-crosshair" fillOpacity="0.12" strokeWidth="1" />;
 }
@@ -178,7 +178,7 @@ export function ZoomBrush({ brush, top, bottom, left = 0 }: { brush: YearZoom["b
  * The line under a year chart, one height in every state: on a computer, what the pointer can do, or the years in view with the way back
  * to all of them. A phone has no zoom and needs no line. `yearWord` writes a year ("היום" for 0).
  */
-export function ZoomBar({ zoom, yearWord = String }: { zoom: YearZoom; yearWord?: (year: number) => string }) {
+export function ZoomBar({ zoom, yearWord = String }: { zoom: YearZoom; yearWord?: (year: number) => string }): ReactElement {
   const { view } = zoom;
   return (
     <div className={cx("min-h-7 items-center gap-2 text-xs text-muted-foreground", view ? "flex" : "hidden [@media(pointer:fine)]:flex")}>
@@ -219,7 +219,7 @@ export function useChartPick<T = string>(): ChartPick<T> {
   const [pinned, setPinned] = useState<T | null>(null);
   // the kind of pointer that pressed last, for a `"touch"` item's click
   const pressedBy = useRef("");
-  const toggle = (id: T) => setPinned((p) => (p === id ? null : id));
+  const toggle = (id: T): void => setPinned((p) => (p === id ? null : id));
   return {
     active: preview ?? pinned,
     pinned,
@@ -248,7 +248,7 @@ export function useChartPick<T = string>(): ChartPick<T> {
 }
 
 /** The class that sets a series back while another is picked; it fades, and it holds the series' place. */
-export const pickDim = (active: string | null | undefined, id: string) => cx("transition-opacity duration-(--duration-fast)", active && active !== id && "opacity-20");
+export const pickDim = (active: string | null | undefined, id: string): string => cx("transition-opacity duration-(--duration-fast)", active && active !== id && "opacity-20");
 
 /**
  * A small box of values at a point of a chart, over the chart, so nothing under it moves. The parent is positioned, reads left to right and
@@ -260,7 +260,7 @@ export const pickDim = (active: string | null | undefined, id: string) => cx("tr
  * over the point, or under the point where there is no room above it. `variant`: a box that follows the pointer lets it through; one kept at
  * a point the reader chose (`kept`) takes taps, so a figure in it opens its source.
  */
-export function ChartTip({ x, top = 0, width, near, variant = "follow", children }: { x: number; top?: number; width: number; near?: { y: number; bottom: number }; variant?: "follow" | "kept"; children: ReactNode }) {
+export function ChartTip({ x, top = 0, width, near, variant = "follow", children }: { x: number; top?: number; width: number; near?: { y: number; bottom: number }; variant?: "follow" | "kept"; children: ReactNode }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;

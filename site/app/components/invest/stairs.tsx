@@ -2,7 +2,7 @@
 // single change leaves more at the end and by how much, taken one step at a time. The last tab of the page's "לפני שמחליטים", reading the
 // same view: the start is the person's pick; every figure is the engine's (`buildInvest` for the rows, `pairCosts` for the stairs shown
 // only), every difference a computation of F-91. The selection logic is `lib/stairs.ts`; the chart and the rows are the kit's.
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fundLabels, isHedgeLabel } from "../../lib/labels";
@@ -54,7 +54,7 @@ const wholeShown = (l: Level, k: Part): ((n: number) => string) => (n) => fmt.ni
 const wholeOf = (r: ReceiptAmounts): [number, number, number, number] => [r.account, r.waiting, r.fund, r.tax];
 
 /** The status line's jump to the top pair: one element for the line and its unseen cases, which must wrap as it does. */
-function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
+function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => void }): ReactElement {
   return (
     <Button variant="inline" onClick={onClick} tabIndex={onClick ? undefined : -1}>
       {children}
@@ -78,7 +78,7 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
   // where the person stands is the page's example until they take a step or jump: it is not called "now"
   const atExample = example && current.start === null && current.taken.length === 0;
   const chain = useMemo(() => (g && start ? (chainOf(g, { start, taken: current.taken }) ?? (base && base !== start ? chainOf(g, { start: base, taken: [] }) : null)) : null), [g, start, current.taken, base]);
-  const nameOfFund = (id: string) => ways.get(id)?.name ?? id;
+  const nameOfFund = (id: string): string => ways.get(id)?.name ?? id;
   const house = (id: string) => providerName(view!, id)!;
 
   // the stairs on screen are the only pairs priced for their costs
@@ -138,7 +138,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     const at = ways.get(p.f)?.byHouse[p.a];
     return at && "valueN" in at ? at : null;
   };
-  const nameOfFund = (id: string) => ways.get(id)?.name ?? id;
+  const nameOfFund = (id: string): string => ways.get(id)?.name ?? id;
   const house = (id: string) => defined(providerName(view, id), "providerName gives a value for these arguments");
 
   const { ceiling } = chain;
@@ -150,16 +150,16 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   const visible = levels.slice(fold);
   const scale = yScale(g, chain.chain, ceiling);
   const ceilingPrice = defined(priceAt(ceiling.pos), "priceAt gives a value for these arguments");
-  const nameOfPos = (p: Pos) => `${nameOfFund(p.f)}, ${house(p.a).short}`;
+  const nameOfPos = (p: Pos): string => `${nameOfFund(p.f)}, ${house(p.a).short}`;
 
-  const set = (next: Partial<{ start: Pos | null; taken: Taken[] }>) => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
-  const take = (r: { lane: Lane; to: Pos }) => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
-  const goTo = (i: number) => set({ taken: chain.chain.slice(1, i + 1).map((s) => ({ lane: defined(s.lane, "s.lane is set here"), to: s.pos })) });
-  const reset = () => set({ taken: [] });
-  const jump = (p: Pos) => set({ start: p, taken: [] });
+  const set = (next: Partial<{ start: Pos | null; taken: Taken[] }>): void => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
+  const take = (r: { lane: Lane; to: Pos }): void => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
+  const goTo = (i: number): void => set({ taken: chain.chain.slice(1, i + 1).map((s) => ({ lane: defined(s.lane, "s.lane is set here"), to: s.pos })) });
+  const reset = (): void => set({ taken: [] });
+  const jump = (p: Pos): void => set({ start: p, taken: [] });
 
   // a stair's difference is the difference of what is left as the two levels write it, in whole shekels
-  const shownDiff = (l: Level, prev: Level) => Math.round(l.left.value as number) - Math.round(prev.left.value as number);
+  const shownDiff = (l: Level, prev: Level): number => Math.round(l.left.value as number) - Math.round(prev.left.value as number);
   // the size of a difference between two figures as the page writes them, in whole shekels as each stair's words, order and top label
   // read them (`shownDiff`): the larger less the smaller, so its sheet's working comes to it
   const sizeOf = (a: readonly [string, SiteValue], b: readonly [string, SiteValue], aFirst: boolean, about: string) => {
@@ -173,7 +173,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     const about = `${t.about.cost}: ${name}`;
     // read only where both stairs have their split (`dParts`), so every part is a figure; a way by amount has no waiting cash, and its 0 is the only side
     const side = (x: Level) => (PARTS[k] === "waiting" ? x.waiting : x[PARTS[k]]);
-    const label = (x: Level) => `${name}: ${x.fundName}, ${x.house.short}`;
+    const label = (x: Level): string => `${name}: ${x.fundName}, ${x.house.short}`;
     // each side as its pair's receipt writes it (`Level.whole`), so the difference is the one the table shows
     const a = side(l), b = side(prev);
     if (a && b && l.whole && prev.whole) return differenceOf([label(l), restated(a, l.whole[k])], [label(prev), restated(b, prev.whole[k])], "F-91", { today, about });
@@ -222,7 +222,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     const big = Math.max(...parts.map((x) => Math.abs(x)));
     return Math.abs(parts[k]) === big && Math.abs(parts[k]) >= 1 ? "font-bold" : parts[k] === 0 ? "text-muted-foreground" : "";
   };
-  const costCell = (l: Level, i: number, k: Part) => {
+  const costCell = (l: Level, i: number, k: Part): ReactElement => {
     const key = PARTS[k];
     const prev = levels[fold + i - 1];
     // the start shows its own costs; a stair whose split is missing (here or on the stair before) says so, never a difference against a 0
@@ -331,7 +331,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     return { parts, rules };
   };
   // `list`: the rows of a case laid out unseen (laneCases), with a turn on its second row, so the hold counts the turn's thicker line
-  const laneBlock = (lane: Lane, list: readonly Row[] = rows, unseen = false) => {
+  const laneBlock = (lane: Lane, list: readonly Row[] = rows, unseen = false): ReactElement => {
     const mine = list.filter((r) => r.lane === lane);
     const priced = mine.filter((r) => r.d != null).toSorted(byGain);
     const grey = mine.filter((r) => r.d == null);
@@ -392,7 +392,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   };
   // each list takes its own height, not the tallest any step could bring, which would leave up to 340 px blank under the lists; the card
   // still holds the tallest it has been (useHeldHeight)
-  const heldLane = (lane: Lane) => laneBlock(lane);
+  const heldLane = (lane: Lane): ReactElement => laneBlock(lane);
 
   // ---------------------------------------------------------------- what is true where the climb stopped
   const gap = Math.round(ceiling.v) - Math.round(end.stair.v);

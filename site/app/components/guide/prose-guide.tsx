@@ -1,5 +1,5 @@
 // A guide page that is prose only: the header, then each section of the copy in order, its block from the page's content file.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import type { ProseGuideData } from "../../lib/prose-guide.server";
 import { ruleFigure, type SiteValue } from "../../lib/value";
 import { PageShell } from "../shell";
@@ -14,7 +14,7 @@ export function ProseGuide<Id extends string>({ copy, data, body, children }: {
   readonly body: (figure: RuleFigure) => Readonly<Record<Id, ReactNode>>;
   /** What follows the last section. */
   readonly children?: ReactNode;
-}) {
+}): ReactElement {
   const figures = data.figures;
   const figure: RuleFigure = (id, name) => (figures[id] ? ruleFigure(figures[id], name, data.today) : null);
   // a card opened here says where its rule is used: the card's file brings it (`withFetched`)

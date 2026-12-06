@@ -104,7 +104,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
   // each focus of a field is one run of typing: what it changes while it keeps the focus is one step
   const focusRun = useRef(0);
   useEffect(() => {
-    const onFocus = () => void focusRun.current++;
+    const onFocus = (): undefined => void focusRun.current++;
     window.addEventListener("focusin", onFocus);
     return () => window.removeEventListener("focusin", onFocus);
   }, []);
@@ -155,11 +155,11 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     }
     return true;
   };
-  const change = (next: FeeDeal) => {
+  const change = (next: FeeDeal): void => {
     if (!keep(next)) return;
     if (undoing && "dealId" in undoing && !standing(undoing, next)) setUndoing(null);
   };
-  const kept = (r: KeptChange) => {
+  const kept = (r: KeptChange): void => {
     if (!r) return;
     if (!r.undo) return change(r.deal);
     if (!keep(r.deal)) return;
@@ -167,7 +167,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     made(r.undo);
     lineAfter.current = { u: r.undo, deal: r.deal };
   };
-  const show = (next: FeeDeal) => {
+  const show = (next: FeeDeal): void => {
     setDeal(next);
     setChosen(next.fees[0]?.id ?? null);
     setUndoing(null);
@@ -177,7 +177,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     onShown();
   };
   /** A deal an address gave, opened as a fresh load opens it (`useOpenedDeal`): the saved twin of a link's deal, else the deal, saved where it is worth saving. */
-  const openGiven = (a: AddressDeal) => {
+  const openGiven = (a: AddressDeal): void => {
     const twin = a.given ? savedTwin(a.deal, saved) : undefined;
     const next = twin ?? a.deal;
     if (a.given && !twin) dealStore.update((ds) => savedIfWorth(ds, next, today) ?? ds);
@@ -185,7 +185,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     if (a.given && !twin && worthSaving(next, saved)) wasSaved.current = next.id;
   };
   /** The deal on screen, deleted in another tab, saved again. */
-  const keepAnyway = () => {
+  const keepAnyway = (): void => {
     setDeletedElsewhere(false);
     wasSaved.current = deal.id;
     dealStore.update((ds) => savedWith(ds, deal, today));
@@ -199,7 +199,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
    * "חינם". False where nothing changed.
    */
   const changeForm = (feeId: string, part: PartId, caseId: string | null, at: { readonly side: Side; readonly k: number }): boolean => {
-    const focusPart = () => setFocus({ fee: feeId, on: "part", part: partPlaceId(at.side, at.k, part) });
+    const focusPart = (): void => setFocus({ fee: feeId, on: "part", part: partPlaceId(at.side, at.k, part) });
     const step = formStep(feeId, part, caseId, at);
     if (!step) return false;
     if ("back" in step) {
@@ -224,7 +224,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
   };
   // the fee put back takes the focus on its card; a fill's and a chain's lines hand it on themselves; a deleted deal put back that was on
   // screen comes back on screen
-  const onUndo = () => {
+  const onUndo = (): void => {
     if (!undoing) return;
     const u = undoing;
     // the line's change is the last one made: "ביטול" is the history's step back, so a step ahead makes it again
@@ -264,7 +264,7 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
   const latest = useRef({ historyMove, onUndo, undoing });
   latest.current = { historyMove, onUndo, undoing };
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent): void => {
       const way = historyKey(e);
       if (!way || e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
@@ -279,13 +279,13 @@ export function useDealDocument({ first, saved, today, data, onShown, within, re
     return () => window.removeEventListener("keydown", onKey);
   }, [within]);
   // a name no longer than a deal's name may be (`NAME_MAX`), so the deal opens again
-  const rename = (id: string, typed: string) => {
+  const rename = (id: string, typed: string): void => {
     const name = typed.slice(0, NAME_MAX);
     if (id === deal.id) return change({ ...deal, name });
     if (saved.some((x) => x.id === id)) renameStored(id, name);
   };
   // the deal on screen deleted opens the next saved deal, or a new one
-  const remove = (id: string) => {
+  const remove = (id: string): void => {
     const u = deleteStored(id, deal.id);
     if (!u) return;
     if (id === deal.id) wasSaved.current = null;

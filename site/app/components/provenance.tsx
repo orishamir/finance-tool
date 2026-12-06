@@ -144,13 +144,13 @@ export function loadSheets(): Promise<Sheets> {
 function usePreloadSheets(): void {
   useEffect(() => {
     if (sheets) return;
-    const go = () => {
+    const go = (): void => {
       stop();
       loadSheets().catch(() => undefined);
     };
     const events = ["pointerdown", "keydown", "focusin"] as const;
     for (const e of events) document.addEventListener(e, go, { capture: true, passive: true });
-    function stop() {
+    function stop(): void {
       for (const e of events) document.removeEventListener(e, go, { capture: true });
     }
     return stop;
@@ -160,7 +160,7 @@ function usePreloadSheets(): void {
 /** Set by a provider for what it holds: a provider inside it is nested (a deal's popup, which reads the fee page's data). */
 const NestedCtx = createContext(false);
 
-export function ProvenanceProvider({ data, children }: { data: ProvenanceData; children: ReactNode }) {
+export function ProvenanceProvider({ data, children }: { data: ProvenanceData; children: ReactNode }): ReactElement {
   // A nested provider stands inside a dialog that holds it (the deal popup, a window whose sheets open over it, sheet-stack). Its sheet is
   // drawn at the body's end, once in the browser, so it never depends on that dialog: inside a sheet, which closes as a dialog under the one
   // opened from it, it would close with it, out of sight yet modal, and leave the whole page inert.
@@ -175,7 +175,7 @@ export function ProvenanceProvider({ data, children }: { data: ProvenanceData; c
     () => ({
       // the sheet opens with its card, never empty: when its code is not in yet (a tap in the first moments), it opens as the code arrives
       open: (item, el) => {
-        const show = (m: Sheets) => {
+        const show = (m: Sheets): void => {
           setCode(() => m);
           setStack([item]);
           setAnchor(el);
@@ -235,7 +235,7 @@ export function useOpen() {
  * Where a search hit for a term leads (`/guide/x#term=<the term>`): the term's card opens at its first marked use on the page, or alone
  * when the page lists it without a mark. The pages' terms list is gone: every term is marked where it is used.
  */
-export function TermFromAddress({ hash }: { hash: string }) {
+export function TermFromAddress({ hash }: { hash: string }): null {
   const api = useContext(Ctx);
   const data = useContext(DataCtx);
   const terms = data?.terms;
@@ -259,7 +259,7 @@ const OpenAnchorCtx = createContext<HTMLElement | null>(null);
  * company is that company's own (D31), so it carries no "לפי החברה" or its caution (`Num`), in the page and in every sheet opened on it
  * alike; a figure from another company's document keeps both.
  */
-export function OwnCompanyPage({ children }: { children: ReactNode }) {
+export function OwnCompanyPage({ children }: { children: ReactNode }): ReactElement {
   return <OwnCompanyCtx.Provider value={true}>{children}</OwnCompanyCtx.Provider>;
 }
 
@@ -274,7 +274,7 @@ export const TypedPlainCtx = createContext(false);
  * track browser and a company's track list). Their aria-label and their sheet still say it. Use it only where that notice covers every
  * figure inside, from the same source.
  */
-export function StaleSaid({ on = true, children }: { on?: boolean; children: ReactNode }) {
+export function StaleSaid({ on = true, children }: { on?: boolean; children: ReactNode }): ReactElement {
   return <StaleSaidCtx.Provider value={on}>{children}</StaleSaidCtx.Provider>;
 }
 /** Closes the sheet: a link inside it that leaves the page calls it. */
@@ -321,9 +321,9 @@ export const textDir = (text: string): "ltr" | "rtl" => (/[\u0590-\u05FF]/.test(
 /** A row (of a list or a table) that writes one of its shekel figures in the short form writes its other large ones in it too. */
 const ShortRowCtx = createContext(false);
 /** Whether a row's figures read in the short form on a phone: one of them is a billion shekels or more. */
-export const shortRow = (...values: (number | null | undefined)[]) => values.some((v) => typeof v === "number" && Math.abs(v) >= 1e9);
+export const shortRow = (...values: (number | null | undefined)[]): boolean => values.some((v) => typeof v === "number" && Math.abs(v) >= 1e9);
 /** The figures inside read in one form: "758,833,521 ₪" beside "1.57 מיליארד ₪" read as the larger. */
-export function ShortRow({ when, children }: { when: boolean; children: ReactNode }) {
+export function ShortRow({ when, children }: { when: boolean; children: ReactNode }): ReactElement {
   return <ShortRowCtx.Provider value={when}>{children}</ShortRowCtx.Provider>;
 }
 
@@ -331,7 +331,7 @@ export function ShortRow({ when, children }: { when: boolean; children: ReactNod
  * A short form's text: the digits and the words may part at a line's end as a last resort, so a figure past what its column holds takes
  * a second line in it rather than running over its neighbour (three figures printed over each other at 390 px).
  */
-function ShortText({ text, className }: { text: string; className: string }) {
+function ShortText({ text, className }: { text: string; className: string }): ReactElement {
   const at = text.indexOf(` ${numbers.billion}`);
   return (
     <bdi dir={textDir(text)} className={cx("whitespace-normal", className)}>
@@ -574,7 +574,7 @@ function sharedWording(c: Catch, each: readonly (readonly Catch[])[]): { c: Catc
   const all = each.map((_, i) => i);
   if (c.kind !== "flags") return [{ c, who: all }];
   const versions = (code: string) => each.map((cs) => cs.find((x): x is Extract<Catch, { kind: "flags" }> => x.kind === "flags" && x.codes.includes(code)));
-  const amountOf = (code: string) => {
+  const amountOf = (code: string): number | undefined => {
     const [first, ...more] = versions(code).map((x) => x?.amounts?.[code]);
     return more.every((a) => a === first) ? first : undefined;
   };
@@ -649,7 +649,7 @@ export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
  * The figures inside leave out of their own mark the catches said once around them, in the head of their column or above their list
  * (`ListCatchMark`); a figure left with no catch has no "?". Nested, the outer ones stay said. No sheet inherits it (Sheet.tsx).
  */
-export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; children?: ReactNode }) {
+export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; children?: ReactNode }): ReactElement {
   const outer = useContext(CatchesSaidCtx);
   const said = useMemo(() => (catches.length === 0 ? outer : new Set([...outer, ...catches.flatMap(partsOf)])), [outer, catches]);
   return <CatchesSaidCtx.Provider value={said}>{children}</CatchesSaidCtx.Provider>;
@@ -745,7 +745,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   // figure of what is left in its words for it
   // Each flag comes by its key (`SiteValue.flags`): a wording that is a flag of its own (G-23's `tax`) is a catch of its own under its code,
   // so a figure carrying both of a code's wordings carries two catches
-  const flagsOf = (keys: readonly string[], left: boolean) => {
+  const flagsOf = (keys: readonly string[], left: boolean): void => {
     const dated = keys.map((key) => {
       const w = flagCopy[flagOfKey(key).code];
       return { key, from: w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null };
@@ -781,7 +781,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
  * mark stands in its head (D60), or after the words that head a view or a list. It opens their sheet, under `name`, what the figures are,
  * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own mark.
  */
-export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
+export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }): ReactElement | null {
   if (said.catches.length === 0) return null;
   return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches: said.catches, of: said.of }} className={className} />;
 }
@@ -835,7 +835,7 @@ export function listCatches(rows: readonly (readonly Catch[] | null)[], around: 
  * own (a source's strength, a stale figure, an open rule, one not yet in force, a reading the site words no effect for) says its kind.
  */
 function catchSentence(c: Catch, data: ProvenanceData | null): string {
-  const flagLine = (code: string, left: boolean) => {
+  const flagLine = (code: string, left: boolean): string => {
     const w = flagCopy[code];
     return (left && w?.kind === "date" ? w.leftLine : undefined) ?? w?.line ?? copy.flagOther;
   };
@@ -874,7 +874,7 @@ function catchSentence(c: Catch, data: ProvenanceData | null): string {
  * (`every`), then what each catch says (`catchSentence`), with no mark beside it, since the words are the catch (design.md, "A mark stands
  * in place of its words"); nothing where every row carries none.
  */
-export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; every: string }) {
+export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; every: string }): ReactElement | null {
   const data = useContext(DataCtx);
   if (catches.length === 0) return null;
   return <span className="col-span-full pt-1 text-xs text-muted-foreground">{copy.computed.listLineOf(every, catches.map((c) => catchSentence(c, data)).join(" "))}</span>;
@@ -885,7 +885,7 @@ export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; e
  * digits, never between a number and the unit word that follows it; a tap opens where it comes from. A calculated figure is plain text, with
  * a catch's mark after it only where it carries a catch (`catchesOf`).
  */
-export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps) {
+export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps): ReactElement {
   const ownPage = useContext(OwnCompanyCtx);
   const pageData = useContext(DataCtx);
   const value = onPage(given, ownPage, pageData);
@@ -1004,7 +1004,7 @@ export function Num({ value: given, size = "inline", display, animate, className
 /** A lead text that ends in a maqaf word ("נכון ל־", "ב־") or a word and a space ("ממוצע ") followed by a number: only its last word is
  * bound to the number (one non-breaking span, the space kept), so the rest of the sentence still wraps. `text`, the words of what follows
  * when it is not digits ("נובמבר 2025", "שנה"), drops a maqaf lead's "־": "מנובמבר 2025", "בשנה" (copy.md 10). */
-export function LeadTail({ lead: written, text, children }: { lead: string; text?: string; children: ReactNode }) {
+export function LeadTail({ lead: written, text, children }: { lead: string; text?: string; children: ReactNode }): ReactElement {
   const lead = text === undefined ? written : joinLead(written, text);
   const m = /^([\s\S]*?)(\S+)(\s*)$/.exec(lead);
   if (!m) return <>{children}</>;
@@ -1022,7 +1022,7 @@ export function LeadTail({ lead: written, text, children }: { lead: string; text
 
 /** A mark before a text (a caution icon, a lock): bound to the text's first word, so it never ends a line alone. The mirror
  *  of `LeadTail`, which binds a text's last word to what follows it: a mark after a text is `<LeadTail lead={text}>{mark}</LeadTail>`. */
-export function MarkHead({ mark, text }: { mark: ReactNode; text: string }) {
+export function MarkHead({ mark, text }: { mark: ReactNode; text: string }): ReactElement {
   const m = /^(\s*\S+)([\s\S]*)$/.exec(text);
   if (!m) return <>{mark}{text}</>;
   return (
@@ -1036,7 +1036,7 @@ export function MarkHead({ mark, text }: { mark: ReactNode; text: string }) {
   );
 }
 
-export function NumAfter({ lead, ...rest }: NumProps & { lead: string }) {
+export function NumAfter({ lead, ...rest }: NumProps & { lead: string }): ReactElement {
   const m = /^([\s\S]*?)(\S+)(\s*)$/.exec(lead);
   if (!m) return <Num {...rest} />;
   return (
@@ -1075,13 +1075,13 @@ export function useAnimatedValue(target: number | null, enabled: boolean): numbe
 
 // ---------------------------------------------------------------- tags, chips, lines
 
-export function StateTag({ state }: { state: "sourced" | "entered" | "parameter" }) {
+export function StateTag({ state }: { state: "sourced" | "entered" | "parameter" }): ReactElement {
   if (state === "parameter") return <Tag tone="parameter">{numbers.parameter}</Tag>;
   if (state === "entered") return <Tag tone="entered" icon={<IconPencil size={14} />}>{numbers.legend.entered}</Tag>;
   return <Tag tone="neutral" icon={<IconFile size={14} />}>{numbers.legend.sourced}</Tag>;
 }
 
-export function StrengthLabel({ strength }: { strength: Strength }) {
+export function StrengthLabel({ strength }: { strength: Strength }): ReactElement {
   const label = strengthCopy[strength].label;
   if (strength === "institution" || strength === "secondary") return <Tag tone="caution" icon={<IconAlert size={14} />}>{label}</Tag>;
   if (strength === "open") return <Tag tone="blocked" icon={<IconLock size={14} />}>{label}</Tag>;
@@ -1095,7 +1095,7 @@ export function StrengthLabel({ strength }: { strength: Strength }) {
  * line that is always there (a card's assumptions line, an exposure row's return line), so the tag appearing moves nothing
  * and costs no line of its own.
  */
-export function ReadingTag({ held = false, shown = true }: { held?: boolean; shown?: boolean } = {}) {
+export function ReadingTag({ held = false, shown = true }: { held?: boolean; shown?: boolean } = {}): ReactElement | null {
   const tag = <Tag tone="caution" icon={<IconAlert size={14} />}>{numbers.reading}</Tag>;
   if (!held) return shown ? tag : null;
   return <LongestCase cases={[tag]}>{shown ? tag : null}</LongestCase>;
@@ -1130,7 +1130,7 @@ export function idKind(id: string): IdKind | null {
  * never reads as a stray mark with a gap before it ("פרטים ."). A chip is its own frame and takes no
  * brackets (`IdText` drops them too). Kit guard 20.
  */
-function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }) {
+function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }): ReactElement {
   if (!(end !== undefined && end !== "")) return <>{chip}</>;
   return (
     <span className="whitespace-nowrap">
@@ -1148,11 +1148,11 @@ function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }) {
  * - `asLabel`: the chip as a label that does nothing (a parameter's own card, which a link would only point back at).
  * An empty id renders nothing; an id that is no kind, or a formula, renders as plain text; a parameter or an `A-nn` no card has, nothing.
  */
-export function IdRef(props: { id: string; className?: string; asLabel?: boolean; /** A list of questions: the chip says the question's title, the rows being otherwise alike (D49). */ titled?: boolean; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** A rule's figure the chip was reached from: its card marks the row (`RuleRef`). */ figure?: string }) {
+export function IdRef(props: { id: string; className?: string; asLabel?: boolean; /** A list of questions: the chip says the question's title, the rows being otherwise alike (D49). */ titled?: boolean; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** A rule's figure the chip was reached from: its card marks the row (`RuleRef`). */ figure?: string }): ReactElement {
   return <ChipEnd chip={<IdChip {...props} />} end={props.end} />;
 }
 
-function IdChip({ id, className, asLabel, titled, figure }: { id: string; className?: string; asLabel?: boolean; titled?: boolean; figure?: string }) {
+function IdChip({ id, className, asLabel, titled, figure }: { id: string; className?: string; asLabel?: boolean; titled?: boolean; figure?: string }): ReactElement | null {
   const open = useOpen();
   const close = useContext(CloseCtx);
   const data = useContext(DataCtx);
@@ -1204,7 +1204,7 @@ const QUESTION_CODE = "[A-Z0-9]+[ -]OQ\\d+";
  * ids (`A-01`) into chips: printed as plain text, "(A-03)" broke at its hyphen on a phone (the parameters page). A string with no code
  * comes back unchanged.
  */
-export function IdText({ text, assumptions }: { text: string; assumptions?: boolean }) {
+export function IdText({ text, assumptions }: { text: string; assumptions?: boolean }): ReactElement {
   const code = [QUESTION_CODE, RULE_CODE, ...(assumptions === true ? ["A-\\d+"] : [])].join("|");
   // the chip is its own frame: "(A-03)", "(SW OQ4)" and "(BANK-35)" lose their brackets; the punctuation after a chip is held to it (ChipEnd)
   const unbracketed = text.replace(new RegExp(`\\(\\s*(${code})\\s*\\)`, "g"), "$1");
@@ -1230,7 +1230,7 @@ export function IdText({ text, assumptions }: { text: string; assumptions?: bool
  * (spec 2026-10-25-rules-scope §4): on that company's page its own name, elsewhere the first with "ועוד" and the count of the others.
  * The code stays in the card it opens and in the chip's spoken name.
  */
-export function RuleRef({ id, className, end, figure }: { id: string; className?: string; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** The figure of this rule the chip was reached from (a figure's sheet): the card marks its row. */ figure?: string }) {
+export function RuleRef({ id, className, end, figure }: { id: string; className?: string; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** The figure of this rule the chip was reached from (a figure's sheet): the card marks its row. */ figure?: string }): ReactElement {
   const open = useOpen();
   const data = useContext(DataCtx);
   const rule = headOf(data, id);
@@ -1271,7 +1271,7 @@ export function scopeTag(rule: Pick<RuleRecord, "id" | "scope" | "scope_institut
  * whose sections list them (their own documents say it), in order, once each. `lead` replaces "תלוי בחברה" ("תלוי בבנק"). Nothing
  * renders when none of the records is on the page.
  */
-export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, className }: { ids: readonly CompanyTermRef[]; /** A ReactNode, so a glossary term it names first on its page carries its mark. */ lead?: ReactNode; size?: "sm" | "xs"; /** Closes a line that is a sentence ("."). */ end?: string; className?: string }) {
+export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, className }: { ids: readonly CompanyTermRef[]; /** A ReactNode, so a glossary term it names first on its page carries its mark. */ lead?: ReactNode; size?: "sm" | "xs"; /** Closes a line that is a sentence ("."). */ end?: string; className?: string }): ReactElement {
   const data = useContext(DataCtx);
   const seen = new Set<string>();
   const items = ids
@@ -1293,7 +1293,7 @@ const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length =
  * once, and "הוכחות · N" for several, which opens the list of their titles. Never the code (D101). No ids, no chip. It stands after the
  * sentence it backs first (`IdRef` for one proof in a sentence).
  */
-export function ProofsChip({ ids, className }: { ids: readonly string[]; className?: string }) {
+export function ProofsChip({ ids, className }: { ids: readonly string[]; className?: string }): ReactElement | null {
   const open = useOpen();
   const only = ids.length === 1 ? defined(ids[0], "ids has a first item") : null;
   if (ids.length === 0) return null;
@@ -1317,7 +1317,7 @@ export function ProofsChip({ ids, className }: { ids: readonly string[]; classNa
  * A row that is a rule itself (a list of rules, a company's terms from its documents): the rule's title is the link, and opens its card;
  * a company's term says whose it is under the title (`scope`). No code: it stays in the card. The whole row is one button, at least 44 px.
  */
-export function RuleTitleRow({ id, scope = true, className }: { id: string; /** Under a company's term, the companies it is about. */ scope?: boolean; className?: string }) {
+export function RuleTitleRow({ id, scope = true, className }: { id: string; /** Under a company's term, the companies it is about. */ scope?: boolean; className?: string }): ReactElement {
   const open = useOpen();
   const data = useContext(DataCtx);
   const rule = headOf(data, id);
@@ -1335,7 +1335,7 @@ export function RuleTitleRow({ id, scope = true, className }: { id: string; /** 
  * A list whose items are rules (a text's rules under it in a sheet, a checklist row's "מאיפה זה"): one `RuleTitleRow` per rule, each
  * opening the rule's card (inside a sheet with the back arrow), divided by a line. No chip and no count (D116). No ids, nothing.
  */
-export function RuleTitleList({ ids, className }: { ids: readonly string[]; className?: string }) {
+export function RuleTitleList({ ids, className }: { ids: readonly string[]; className?: string }): ReactElement | null {
   if (ids.length === 0) return null;
   return (
     <ul className={cx("flex flex-col", className)}>
@@ -1352,7 +1352,7 @@ export function RuleTitleList({ ids, className }: { ids: readonly string[]; clas
  * A row of a list whose row is the thing itself (a rule, a proof): its title in the link colour opens it, with a drill-in arrow and an
  * optional line under the title. The whole row is one button, at least 44 px. `opens`: the rule a rule's row opens (`opensAround`).
  */
-export function TitleRow({ children, under, onClick, opens, className }: { children: ReactNode; under?: string; onClick: (e: MouseEvent<HTMLButtonElement>) => void; opens?: string; className?: string }) {
+export function TitleRow({ children, under, onClick, opens, className }: { children: ReactNode; under?: string; onClick: (e: MouseEvent<HTMLButtonElement>) => void; opens?: string; className?: string }): ReactElement {
   return (
     <button type="button" onClick={onClick} data-opens={opens} className={cx("group flex w-full min-h-target items-center gap-3 py-2 text-start text-sm", className)}>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -1381,7 +1381,7 @@ const ownPress = (target: EventTarget, words: Element): boolean => !(target inst
  * the like too), stays outside the control, in one non-breaking span with it, so a line never breaks between the letter and the words.
  * `aria-expanded` is true while the sheet it opened is open, which the look reads (teal while open).
  */
-function TapWords({ item, look, prefix, data, children }: { item: Item; look: string; prefix?: string; /** `data-term`, where a search hit for a term finds its first use (`TermFromAddress`). */ data?: string; children: ReactNode }) {
+function TapWords({ item, look, prefix, data, children }: { item: Item; look: string; prefix?: string; /** `data-term`, where a search hit for a term finds its first use (`TermFromAddress`). */ data?: string; children: ReactNode }): ReactElement {
   const open = useOpen();
   const tap = useId();
   const expanded = useContext(OpenAnchorCtx)?.dataset.tap === tap;
@@ -1422,7 +1422,7 @@ function TapWords({ item, look, prefix, data, children }: { item: Item; look: st
  * A glossary term in running text: a dotted grey underline (`.term`), opens its card. The content decides which use is the first.
  * `prefix`: the word's one-letter Hebrew prefix, outside the term and held to it (`TapWords`).
  */
-export function Term({ id, children, prefix, name, lead, parts, rules, className }: { /** Several ids open one sheet of them all, titled `name` (`HelpMark`'s too). */ id: string | readonly string[]; children?: ReactNode; prefix?: string; name?: string; lead?: string; /** With several ids or none: the sheet's own sentences, each with its document (a status word in a row that opens why and the source). */ parts?: readonly SheetPart[]; /** The word rests on rules, not on a glossary term: it opens the rule's card, or the list of them under `name` (a row's status words open the rule that says so, with its sources). */ rules?: readonly string[]; /** Added to the term's own classes (a mark that is an icon widens its touch area). */ className?: string }) {
+export function Term({ id, children, prefix, name, lead, parts, rules, className }: { /** Several ids open one sheet of them all, titled `name` (`HelpMark`'s too). */ id: string | readonly string[]; children?: ReactNode; prefix?: string; name?: string; lead?: string; /** With several ids or none: the sheet's own sentences, each with its document (a status word in a row that opens why and the source). */ parts?: readonly SheetPart[]; /** The word rests on rules, not on a glossary term: it opens the rule's card, or the list of them under `name` (a row's status words open the rule that says so, with its sources). */ rules?: readonly string[]; /** Added to the term's own classes (a mark that is an icon widens its touch area). */ className?: string }): ReactElement {
   const item: Item = rules?.length ? rulesItem(rules, name) : typeof id === "string" ? { kind: "term", id } : { kind: "terms", ids: id, name: name ?? "", lead, ...(parts ? { parts } : {}) };
   return (
     <TapWords item={item} look={className !== undefined && className !== "" ? `term ${className}` : "term"} prefix={prefix} data={typeof id === "string" ? id : undefined}>
@@ -1438,7 +1438,7 @@ export function Term({ id, children, prefix, name, lead, parts, rules, className
  * sheet a figure opens. The words are the shortest phrase that states the rule; a rule marks one phrase in a block, and a figure from the
  * rule needs no words marked, since it opens the rule itself. `prefix` and the closing mark as in `TapWords`. No ids: the words, plain.
  */
-export function Ruled({ id, prefix, name, children }: { /** The rule or rules the words state. */ id: string | readonly string[]; prefix?: string; /** With several rules: what they back, under the list's title. */ name?: string; children: ReactNode }) {
+export function Ruled({ id, prefix, name, children }: { /** The rule or rules the words state. */ id: string | readonly string[]; prefix?: string; /** With several rules: what they back, under the list's title. */ name?: string; children: ReactNode }): ReactElement {
   const ids = typeof id === "string" ? [id] : id;
   if (ids.length === 0) return <>{prefix}{children}</>;
   return (
@@ -1453,7 +1453,7 @@ export function Ruled({ id, prefix, name, children }: { /** The rule or rules th
  * figure, and a tap opens the proof's sheet (its title, when it holds, what it leaves out). For a proof the words carry, where `ProofsChip`
  * stands after a sentence. No code: the words, plain.
  */
-export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. */ id: string; prefix?: string; children: ReactNode }) {
+export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. */ id: string; prefix?: string; children: ReactNode }): ReactElement {
   return (
     <TapWords item={{ kind: "proof", id }} look="ruled" prefix={prefix}>
       {children}
@@ -1462,7 +1462,7 @@ export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. *
 }
 
 /** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
-export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
+export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>): ReactElement => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
 
 /** A question's entry in the page's `openQuestions`, by either spelling of its code (`TX2 OQ6`, `TX2-OQ6`). */
 export function questionOf(data: ProvenanceData | null, id: string) {

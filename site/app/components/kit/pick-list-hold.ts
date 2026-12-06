@@ -47,7 +47,7 @@ export function heldFoldHeight(orders: readonly FoldOrder[], limit: number, heig
   let most = 0;
   for (const o of orders) {
     const rows = o.keys.map((k) => ({ heading: o.headings.has(k), keep: o.keep?.has(k) ?? false, selected: false }));
-    const sum = (set: ReadonlySet<number>) => [...set].reduce((a, i) => a + height(defined(o.keys[i], "i is inside o.keys")), 0);
+    const sum = (set: ReadonlySet<number>): number => [...set].reduce((a, i) => a + height(defined(o.keys[i], "i is inside o.keys")), 0);
     // a chosen row inside the places changes nothing; one past them takes the last free place
     most = Math.max(most, sum(foldShown(rows, limit)));
     o.keys.forEach((k, i) => {

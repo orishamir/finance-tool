@@ -1,7 +1,7 @@
 // The three parts that sit around every chart: the legend, the readout of the hovered year, and the table view; and the two axis parts
 // the SVG charts share: the value axis's labels and the year ticks.
 import { CountingFigures } from "./counting";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, ReactElement } from "react";
 import { scaleLinear } from "d3-scale";
 import { buttons, kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -44,7 +44,7 @@ export function yearTicksIn(from: number, to: number): readonly number[] {
  * plot's start edge just above its gridline, with a card-colour halo. Drawn after the lines, so no line runs through a label; the zero
  * line has no label.
  */
-export function AxisLabels({ ticks, y }: { readonly ticks: readonly GlideTick[]; readonly y: (v: number) => number }) {
+export function AxisLabels({ ticks, y }: { readonly ticks: readonly GlideTick[]; readonly y: (v: number) => number }): ReactElement {
   return (
     <>
       {ticks.map(
@@ -62,7 +62,7 @@ export function AxisLabels({ ticks, y }: { readonly ticks: readonly GlideTick[];
 export type SwatchShape = "line" | "box" | "entered-line" | "rule" | "dotted-line";
 
 /** The little mark of a series: `line` (14 by 3 px) for a line, `box` (10 px) for a band, `entered-line` (dashed, a stroke class) for a series that rests on an entered return, `rule` (dashed border) for a reference, `dotted-line` (round dots, a stroke class) for the comparison chart's baseline, which runs beside dashed entered-return lines. `className` carries the colour role. */
-export function Swatch({ shape = "line", className }: { readonly shape?: SwatchShape; readonly className?: string }) {
+export function Swatch({ shape = "line", className }: { readonly shape?: SwatchShape; readonly className?: string }): ReactElement {
   if (shape === "box") return <span className={cx("size-2.5 rounded-sm", className)} />;
   if (shape === "rule") return <span className={cx("w-3.5 border-t-2 border-dashed", className)} />;
   if (shape === "dotted-line")
@@ -97,7 +97,7 @@ export interface LegendItem {
  * name. With `pick`, an item that has a mark sets its series apart on the chart: a mouse previews, a click or a tap keeps. An item's `after`
  * stands after it, never inside its button. Where the legend wraps, its lines of controls stand 44 px apart, so no press area covers another.
  */
-export function ChartLegend({ items, pick }: { readonly items: readonly LegendItem[]; readonly pick?: ChartPick<string> }) {
+export function ChartLegend({ items, pick }: { readonly items: readonly LegendItem[]; readonly pick?: ChartPick<string> }): ReactElement {
   // a group's name ("הקרן:") goes on one line with its first item: in a narrow legend, left at a line's end apart from its items, it would
   // read as the last item of the group before it
   const rows: { head?: LegendItem; it: LegendItem }[] = [];
@@ -146,7 +146,7 @@ export interface ReadoutRow {
 }
 
 /** The values of every series at the hovered year (or at the horizon): a head line with the year, then one row per series. */
-export function ChartReadout({ title, rows }: { readonly title: ReactNode; readonly rows: readonly ReadoutRow[] }) {
+export function ChartReadout({ title, rows }: { readonly title: ReactNode; readonly rows: readonly ReadoutRow[] }): ReactElement {
   return (
     <CountingFigures on={false}>
     <dl className="readout" aria-live="polite">
@@ -197,7 +197,7 @@ export interface TableRowData {
  * (38 rem), for a table of words inside guide prose: on a PC it no longer runs wider than the text around it. Without it the table is
  * marked `data-wide`, so a guide section, which holds its blocks to the prose width, leaves it the page's.
  */
-export function FixedTable({ rowHead, columns, rows, measure }: { readonly rowHead: ReactNode; readonly columns: readonly { readonly id: string; readonly head: ReactNode; readonly hideOnPhone?: boolean }[]; readonly rows: readonly { readonly key: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly strong?: boolean }[]; readonly measure?: boolean }) {
+export function FixedTable({ rowHead, columns, rows, measure }: { readonly rowHead: ReactNode; readonly columns: readonly { readonly id: string; readonly head: ReactNode; readonly hideOnPhone?: boolean }[]; readonly rows: readonly { readonly key: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly strong?: boolean }[]; readonly measure?: boolean }): ReactElement {
   return (
     <table data-wide={measure ? undefined : ""} className={cx("tbl text-sm max-md:text-xs-flow [&_thead_th]:align-bottom [&_td]:align-top [&_th]:align-top max-md:[&_td]:px-1 max-md:[&_th]:px-1", measure && "max-w-measure")}>
       <TableCols widths={["auto", ...columns.map((c) => ({ pc: "auto", phone: c.hideOnPhone === true ? "0" : "auto" }))]} />
@@ -235,7 +235,7 @@ const CHART_FIGURE_REM = 8;
  * `scroll="bleed"` lets it run to the card's edge on a phone. `compact` tightens the cells (a table of five columns). The year's column
  * and every figure's column have a fixed width, wide enough for "1,047,017.40 ₪"; the table scrolls inside its region when they do not fit.
  */
-export function ChartTable({ rowHead, columns, rows, scroll = "cue", compact, regionLabel }: { readonly rowHead: ReactNode; readonly columns: readonly TableColumn[]; readonly rows: readonly TableRowData[]; readonly scroll?: "cue" | "bleed"; readonly compact?: boolean; readonly regionLabel?: string }) {
+export function ChartTable({ rowHead, columns, rows, scroll = "cue", compact, regionLabel }: { readonly rowHead: ReactNode; readonly columns: readonly TableColumn[]; readonly rows: readonly TableRowData[]; readonly scroll?: "cue" | "bleed"; readonly compact?: boolean; readonly regionLabel?: string }): ReactElement {
   const shared = useViewCatches();
   const said = columns.map((c) => (c.figures ? shared(c.figures.values) : NO_VIEW_CATCHES));
   return (

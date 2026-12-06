@@ -2,7 +2,7 @@
 // figure (or Enter on it) turns it into its field in place; Enter keeps what was typed where it is a number (else the field stays open with
 // its message), Esc puts it back, and either brings the focus back to the cell or card the figure stands in; leaving the field keeps what it
 // holds. The field is the page's own (`field`), so it keeps the figure's unit, its rules and its source as the open case's box does.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 
@@ -26,12 +26,12 @@ export function restStop(el: HTMLElement | null): HTMLElement | null {
  * what a tap does ("לשנות את המינימום"). Nothing inside it keeps a tap of its own while it rests: the figure's own tap is the edit. The
  * open field is done on Enter once its text is kept (`FigureField` sends `edit-done`, `enterToNext`), on Esc, or when the focus leaves it.
  */
-export function EditInPlace(props: { readonly label: string; readonly field: (done: () => void) => ReactNode; /** Told as the field opens (what it holds then is what Esc puts back). */ readonly onOpen?: () => void; readonly children: ReactNode; readonly className?: string }) {
+export function EditInPlace(props: { readonly label: string; readonly field: (done: () => void) => ReactNode; /** Told as the field opens (what it holds then is what Esc puts back). */ readonly onOpen?: () => void; readonly children: ReactNode; readonly className?: string }): ReactElement {
   // read-only (`ReadOnly`): the figure at rest, its own tap kept
   return useReadOnly() ? <>{props.children}</> : <LiveEdit {...props} />;
 }
 
-function LiveEdit({ label, field, onOpen, children, className }: Parameters<typeof EditInPlace>[0]) {
+function LiveEdit({ label, field, onOpen, children, className }: Parameters<typeof EditInPlace>[0]): ReactElement {
   const [on, setOn] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   // Enter or Esc closed the field: the focus goes back to where the figure rests
@@ -56,7 +56,7 @@ function LiveEdit({ label, field, onOpen, children, className }: Parameters<type
   useEffect(() => {
     const el = box.current;
     if (!on || !el) return;
-    const done = () => {
+    const done = (): void => {
       back.current = true;
       setOn(false);
     };
@@ -82,7 +82,7 @@ function LiveEdit({ label, field, onOpen, children, className }: Parameters<type
         {field(() => setOn(false))}
       </span>
     );
-  const open = () => {
+  const open = (): void => {
     onOpen?.();
     setOn(true);
   };

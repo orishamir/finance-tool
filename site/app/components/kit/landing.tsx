@@ -9,6 +9,7 @@
 // reader (the place itself takes the drop). The bin and the grip keep their room, unseen, so the copy takes exactly the room of the part a
 // tap puts there.
 import { cx } from "./cx";
+import type { ReactElement } from "react";
 
 /**
  * A part drawn as its landing copy: with `onAdd`, the button that adds it there, named by `label`; without, the mark a carried card shows,
@@ -30,7 +31,7 @@ const QUIET = "outline-dashed outline-input";
 const RAISED = "outline-solid outline-primary";
 
 /** The outline over a landing copy: the button that adds it, or a carried card's mark. Drawn first, so the contents after it rise with it (`peer`). */
-export function LandingCover({ landing }: { readonly landing: Landing }) {
+export function LandingCover({ landing }: { readonly landing: Landing }): ReactElement {
   if (!landing.onAdd) return <span aria-hidden style={OVER} className={cx(OUTLINE, landing.over === true ? RAISED : QUIET)} />;
   return (
     <button

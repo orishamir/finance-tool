@@ -8,7 +8,7 @@
 // line over it, fewer amounts under it, a lower plot, and on a chart with a point no labels and no tag, the point held by a knob on the
 // amount axis. The lanes under the chart (`AmountLanes`) stand on the same plot: both keep `SHARE_PLOT`'s room at the sides, and inside a
 // `ShareStack` the reader's amount is one line from the chart's top down through the lanes. Own SVG.
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { fmt } from "../../lib/format";
 import { ChartTip } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
@@ -97,7 +97,7 @@ const X_LABEL_GAP = 10;
 const DRAG = 4;
 
 type Box = { left: number; right: number; top: number; bottom: number };
-const meet = (a: Box, b: Box, gap: number) => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+const meet = (a: Box, b: Box, gap: number): boolean => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 
 /** A line a label must not stand on: the curve's line (its height at a place, `y`), or a vertical one (`x`, from `top` down to `bottom`): a mark's dashed drop, the reader's line. */
 export type LabelLine = { y: (x: number) => number } | { x: number; top: number; bottom: number };
@@ -141,7 +141,7 @@ export function markLabels(points: readonly { cx: number; cy: number; half: numb
     const box = (lx: number, by: number): Box => ({ left: lx - half, right: lx + half, top: by - TEXT_UP - up, bottom: by + TEXT_DOWN });
     // a mark's own drop runs down from its point, under any place its label takes
     const others = lines.filter((l) => !("x" in l) || Math.abs(l.x - cx) > 0.5);
-    const free = (b: Box) =>
+    const free = (b: Box): boolean =>
       b.top >= 0 &&
       b.left >= plotL - 0.5 &&
       b.right <= plotR + 0.5 &&
@@ -171,7 +171,7 @@ export function markLabels(points: readonly { cx: number; cy: number; half: numb
       return null;
     }
     // a drop's sentence: beside its drop, after it and then before it, sliding along the axis past the labels in its way
-    const tucked = (b: Box) => taken.some((t) => Math.min(t.right, b.right) - Math.max(t.left, b.left) > TUCK_OVER * Math.min(t.right - t.left, b.right - b.left) && t.bottom <= b.top + 1 && b.top - t.bottom < TUCK);
+    const tucked = (b: Box): boolean => taken.some((t) => Math.min(t.right, b.right) - Math.max(t.left, b.left) > TUCK_OVER * Math.min(t.right - t.left, b.right - b.left) && t.bottom <= b.top + 1 && b.top - t.bottom < TUCK);
     const rows = (each: (by: number) => { lx: number; by: number; side: LabelSide } | null) => {
       for (let row = 0; ; row++) {
         const by = cy - MARK_LABEL - row * MARK_ROW;
@@ -223,7 +223,7 @@ export function shareAt(points: readonly SharePoint[], a: number, of: (p: ShareP
   return of(p) + ((of(q) - of(p)) * (Math.log(a) - Math.log(p.at))) / (Math.log(q.at) - Math.log(p.at) || 1);
 }
 
-const pct = (v: number) => fmt.pct(v);
+const pct = (v: number): string => fmt.pct(v);
 
 /** Narrower than this a chart is a phone's: no group names, no lines over a mark's label, the axis's short name, the point as a knob. */
 const NARROW = 560;
@@ -297,7 +297,7 @@ const StackCtx = createContext(false);
  * line from the top of the chart's plot down through the lanes to the last one, a part's bar or a quiet line, in the entered colour where the reader set
  * it (`entered`, the chart's point) and the pointer's colour where the pointer reads it.
  */
-export function ShareStack({ range, at, entered = false, children, className }: { range: LogRange; at: number | null; entered?: boolean; children: ReactNode; className?: string }) {
+export function ShareStack({ range, at, entered = false, children, className }: { range: LogRange; at: number | null; entered?: boolean; children: ReactNode; className?: string }): ReactElement {
   const [ref, w] = useWidth(560);
   const [span, setSpan] = useState<{ top: number; bottom: number } | null>(null);
   // the line's ends, read off what the stack holds: the chart's plot (`data-plot`) and the lanes' last bar (`data-lane-bar`)
@@ -324,7 +324,7 @@ export function ShareStack({ range, at, entered = false, children, className }: 
 }
 
 /** Whether a chart or its lanes stand in a `ShareStack`, which draws the reader's line for them. */
-export const useInStack = () => useContext(StackCtx);
+export const useInStack = (): boolean => useContext(StackCtx);
 
 /**
  * `range`: the amounts the axis spans. `points`: the curve sampled over it, rising (two samples at one amount where it jumps). `top`: the
@@ -392,7 +392,7 @@ export function ShareChart({
   height?: number;
   narrowHeight?: number;
   className?: string;
-}) {
+}): ReactElement {
   const stacked = useInStack();
   const uid = useId();
   const [ref, w] = useWidth(560);
@@ -410,8 +410,8 @@ export function ShareChart({
   const yTop = ticks.at(-1) || 1;
   const plotL = SHARE_PLOT.left;
   const plotR = w - SHARE_PLOT.right;
-  const x = (a: number) => plotL + logAt(range, a) * (plotR - plotL);
-  const amountOf = (px: number) => amountAt(range, Math.max(0, Math.min(1, (px - plotL) / (plotR - plotL || 1))));
+  const x = (a: number): number => plotL + logAt(range, a) * (plotR - plotL);
+  const amountOf = (px: number): number => amountAt(range, Math.max(0, Math.min(1, (px - plotL) / (plotR - plotL || 1))));
 
   // the zones' names above the plot, each at its zone's middle held inside the plot; one that would meet the name before it gives way
   let zoneEnd = -Infinity;
@@ -431,12 +431,12 @@ export function ShareChart({
   const plotT = ZONE_ROW + (zones.length || over !== undefined && over !== "" ? 6 : 0) + (overOwn ? MARK_ROW : 0);
   const base = plotT + plotH;
   const H = base + BOTTOM;
-  const y = (v: number) => base - (Math.min(v, yTop * 1.5) / yTop) * plotH;
+  const y = (v: number): number => base - (Math.min(v, yTop * 1.5) / yTop) * plotH;
 
-  const path = (of: (p: SharePoint) => number) => points.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${y(of(p)).toFixed(1)}`).join("");
+  const path = (of: (p: SharePoint) => number): string => points.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)} ${y(of(p)).toFixed(1)}`).join("");
   // each layer's top: the layers under it and it, added
   const tops = (layers ?? []).map((_, k) => (p: SharePoint) => (p.layers ?? []).slice(0, k + 1).reduce((s, v) => s + v, 0));
-  const area = (k: number) => {
+  const area = (k: number): string => {
     const up = points.map((p) => `${x(p.at).toFixed(1)} ${y(defined(tops[k], "k is inside tops")(p)).toFixed(1)}`);
     const down = [...points].reverse().map((p) => `${x(p.at).toFixed(1)} ${(k ? y(defined(tops[k - 1], "k - 1 is inside tops")(p)) : base).toFixed(1)}`);
     return `M${up.join("L")}L${down.join("L")}Z`;
@@ -486,7 +486,7 @@ export function ShareChart({
   // with a point writes none (its point and its reading say the amount), and no mark carries a line over its label. While the pointer
   // reads an amount, the drops' sentences and the words of a mark near its line give way, on a phone as on a computer.
   const inRange = marks.filter((m) => m.at >= range.lo * (1 - 1e-9) && m.at <= range.hi * (1 + 1e-9)).toSorted((p, q) => p.at - q.at);
-  const cy = (a: number) => y(shareAt(points, a * (1 + 1e-12)) > yTop ? yTop : shareAt(points, a * (1 - 1e-12)));
+  const cy = (a: number): number => y(shareAt(points, a * (1 + 1e-12)) > yTop ? yTop : shareAt(points, a * (1 - 1e-12)));
   const axisWords = ticks.filter((t) => t > 0).map((t) => ({ right: 2 + chartTextWidth(pct(t), CHART_TEXT_PX), top: y(t) - 4 - TEXT_UP, bottom: y(t) - 4 + TEXT_DOWN }));
   const curveLine: LabelLine = { y: (px: number) => y(shareAt(points, amountOf(px))) };
   const wordsOf = (m: ShareMark) => [narrow ? undefined : m.sub, m.label].filter((s): s is string => Boolean(s));
@@ -499,7 +499,7 @@ export function ShareChart({
     const noteKind: LabelKind = "note";
     return [own, { m, note: true, kind: noteKind, cx: own.cx, cy: own.cy, half: nHalf, up: (m.note.length - 1) * LINE }];
   });
-  const worded = (e: (typeof entries)[number]) => !(point && narrow) && !(e.note && narrow) && !(reading !== null && (e.note || Math.abs(e.cx - x(reading)) < TIP_CLEAR));
+  const worded = (e: (typeof entries)[number]): boolean => !(point && narrow) && !(e.note && narrow) && !(reading !== null && (e.note || Math.abs(e.cx - x(reading)) < TIP_CLEAR));
   const drops: LabelLine[] = entries.filter((e) => !e.note).map((e) => ({ x: e.cx, top: e.cy, bottom: base }));
   const labelled = entries.filter(worded);
   const placedList = markLabels(
@@ -540,14 +540,14 @@ export function ShareChart({
       });
 
   // the pointer: a press on the plot moves the reader's point there; without a point, a mouse reads and drags a range, a finger taps to read
-  const amountFrom = (e: PointerEvent<SVGSVGElement>) => amountOf(e.clientX - e.currentTarget.getBoundingClientRect().left);
-  const layerAt = (a: number, e: PointerEvent<SVGSVGElement>) => {
+  const amountFrom = (e: PointerEvent<SVGSVGElement>): number => amountOf(e.clientX - e.currentTarget.getBoundingClientRect().left);
+  const layerAt = (a: number, e: PointerEvent<SVGSVGElement>): void => {
     if (!layers?.length || !onStrong) return;
     const v = ((base - (e.clientY - e.currentTarget.getBoundingClientRect().top)) / plotH) * yTop;
     const k = tops.findIndex((t) => shareAt(points, a, t) >= v);
     onStrong(v >= 0 && k >= 0 ? setOf(defined(layers[k], "k is inside layers")) : null);
   };
-  const down = (e: PointerEvent<SVGSVGElement>) => {
+  const down = (e: PointerEvent<SVGSVGElement>): void => {
     const a = amountFrom(e);
     press.current = { x: e.clientX, dragging: false, id: e.pointerId };
     if (point && onPoint) {
@@ -559,7 +559,7 @@ export function ShareChart({
       layerAt(a, e);
     } else if (onRange) e.currentTarget.setPointerCapture(e.pointerId);
   };
-  const move = (e: PointerEvent<SVGSVGElement>) => {
+  const move = (e: PointerEvent<SVGSVGElement>): void => {
     const a = amountFrom(e);
     const p = press.current;
     if (point && onPoint) {
@@ -582,7 +582,7 @@ export function ShareChart({
     onRead?.(snap(a), boxed);
     layerAt(a, e);
   };
-  const up = () => {
+  const up = (): void => {
     const p = press.current;
     press.current = null;
     if (p?.dragging === true && brush && onRange) {
@@ -591,14 +591,14 @@ export function ShareChart({
     }
     setBrush(null);
   };
-  const leave = (e: PointerEvent<SVGSVGElement>) => {
+  const leave = (e: PointerEvent<SVGSVGElement>): void => {
     if (e.pointerType !== "mouse" || press.current) return;
     setAt(null);
     onRead?.(null, boxed);
     onStrong?.(null);
   };
   // the arrow keys move the reader's point a tenth of a power of ten each, Home and End to the axis's ends
-  const key = (e: KeyboardEvent<SVGGElement>) => {
+  const key = (e: KeyboardEvent<SVGGElement>): void => {
     if (!point || !onPoint) return;
     const f = 10 ** 0.1;
     const to = { ArrowRight: point.at * f, ArrowUp: point.at * f, ArrowLeft: point.at / f, ArrowDown: point.at / f, Home: range.lo, End: range.hi }[e.key];

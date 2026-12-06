@@ -14,7 +14,7 @@
 // wider than its block scrolls inside itself, never widening the page. A table's and a grid's cases are tiles raised on the band. The
 // case open stands under the table or the grid, its tile outlined in the action colour. A cell with a
 // `copyKey` is one the page copies and pastes on.
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, type ReactElement } from "react";
 import { ChartNoAxesColumnIncreasing, Plus } from "lucide-react";
 import { LIFT_INNER, onSurface } from "./choice";
 import { useCarried } from "./drag-drop";
@@ -54,12 +54,12 @@ function useCellKeys() {
   const root = useRef<HTMLDivElement>(null);
   const cells = () => [...(root.current?.querySelectorAll<HTMLElement>("[role=gridcell]") ?? [])];
   const pos = (el: HTMLElement) => ({ row: Number(el.dataset.row), rows: Number(el.dataset.rows ?? 1), from: Number(el.dataset.from), span: Number(el.dataset.span) });
-  const go = (el: HTMLElement | undefined) => {
+  const go = (el: HTMLElement | undefined): boolean => {
     if (!el) return false;
     el.focus();
     return true;
   };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     const target = e.target as HTMLElement;
     const cell = target.closest<HTMLElement>("[role=gridcell]");
     if (!cell || !(root.current?.contains(cell) === true)) return;
@@ -121,9 +121,9 @@ function useCellKeys() {
 const CELL_FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 function cellEvents(el: HTMLElement | null, hands: { readonly onOpen?: () => void; readonly onRemove?: () => void; readonly onStretch?: (by: 1 | -1) => void; readonly onStretchDown?: (by: 1 | -1) => void }) {
   if (!el) return;
-  const open = () => hands.onOpen?.();
-  const remove = () => hands.onRemove?.();
-  const stretch = (e: Event) => {
+  const open = (): void | undefined => hands.onOpen?.();
+  const remove = (): void | undefined => hands.onRemove?.();
+  const stretch = (e: Event): void => {
     const d = (e as CustomEvent<{ readonly axis: "x" | "y"; readonly by: 1 | -1 }>).detail;
     (d.axis === "x" ? hands.onStretch : hands.onStretchDown)?.(d.by);
   };
@@ -138,7 +138,7 @@ function cellEvents(el: HTMLElement | null, hands: { readonly onOpen?: () => voi
 }
 
 /** Read as rows, the parts one cell holds for every case, said once: its lead (the thing's any-words, "בכל מסלול:") and the parts, in a quiet line above the rows. */
-export function SharedLine({ lead, children }: { readonly lead: ReactNode; readonly children: ReactNode }) {
+export function SharedLine({ lead, children }: { readonly lead: ReactNode; readonly children: ReactNode }): ReactElement {
   return (
     <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-sm">
       <span className="text-muted-foreground">{lead}</span>
@@ -162,7 +162,7 @@ export interface AddSpec {
  * the button, drawn as nothing but the bare muted plus the heads have, in its middle (founder, 2026-11-23), its words spoken and in its
  * title. Beside the heads the add is a bare plus (`TileAdd`), or, on the line between two heads, a plus knob (`BetweenAdd`).
  */
-export function AddSlot({ add, className, bare }: { readonly add: AddSpec; readonly className?: string; readonly bare?: boolean }) {
+export function AddSlot({ add, className, bare }: { readonly add: AddSpec; readonly className?: string; readonly bare?: boolean }): ReactElement | null {
   if (useReadOnly()) return null;
   if (bare === true)
     return (
@@ -203,7 +203,7 @@ export function AddSlot({ add, className, bare }: { readonly add: AddSpec; reado
  * heads at their start (founder, 2026-11-20). Its press is 44 px both ways, in a place at least that wide, so it pokes past nothing;
  * `className` places the plus in that place (default: in its middle).
  */
-function TileAdd({ add, style, className = "items-center justify-center" }: { readonly add: AddSpec; readonly style: CSSProperties; readonly className?: string }) {
+function TileAdd({ add, style, className = "items-center justify-center" }: { readonly add: AddSpec; readonly style: CSSProperties; readonly className?: string }): ReactElement | null {
   if (useReadOnly()) return null;
   return (
     <div style={style} className={cx("flex min-w-target", className)}>
@@ -229,7 +229,7 @@ function TileAdd({ add, style, className = "items-center justify-center" }: { re
  * `data-between-add`); the keyboard and touch reach the same through the head's menu ("הוספה לפני", "הוספה אחרי"). Under a figure's own
  * box: a figure in a head beside it keeps its press.
  */
-function BetweenAdd({ add, axis, style }: { readonly add: AddSpec; readonly axis: "x" | "y"; readonly style: CSSProperties }) {
+function BetweenAdd({ add, axis, style }: { readonly add: AddSpec; readonly axis: "x" | "y"; readonly style: CSSProperties }): ReactElement {
   return (
     <div style={style} className={cx("pointer-events-none relative", axis === "x" ? "w-0 justify-self-end" : "h-0 self-center")}>
       <div data-between-add={axis} className={cx("absolute flex items-center justify-center", axis === "x" ? "inset-y-0 -inset-e-3 w-4" : "inset-x-0 -top-2 h-4")}>
@@ -256,7 +256,7 @@ const TILE_HEAD = "relative flex h-full min-h-10 min-w-0 items-end gap-1.5 round
  * above and below, so a head 40 px tall takes a 44 px press; the words drawn on it; a control inside (a step's top typed in place, marked
  * `data-lift`) keeps its own tap.
  */
-function OpenHead({ label, onOpen, onRename, range, grip, children }: { readonly label: string; readonly onOpen: () => void; readonly onRename?: (() => void) | undefined; readonly range?: boolean; readonly grip?: ReactNode; readonly children: ReactNode }) {
+function OpenHead({ label, onOpen, onRename, range, grip, children }: { readonly label: string; readonly onOpen: () => void; readonly onRename?: (() => void) | undefined; readonly range?: boolean; readonly grip?: ReactNode; readonly children: ReactNode }): ReactElement {
   return (
     <div data-case-head="" data-liftable="" data-lift-body="" className={cx("group cursor-pointer", TILE_HEAD, grip ? GRIP_ROOM : "ps-3", LIFT_INNER)}>
       <button type="button" data-pick-card aria-label={label} onClick={onOpen} onDoubleClick={onRename} className="absolute inset-0 w-full rounded-t-md resting:group-hover:bg-accent after:absolute after:inset-x-0 after:-inset-y-0.5 after:z-[1] after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
@@ -268,7 +268,7 @@ function OpenHead({ label, onOpen, onRename, range, grip, children }: { readonly
 }
 
 /** A column's head that opens nothing (a value no case names): its words at its foot, as an `OpenHead`'s, and its grip. */
-function StillHead({ grip, onRename, children }: { readonly grip?: ReactNode; readonly onRename?: (() => void) | undefined; readonly children: ReactNode }) {
+function StillHead({ grip, onRename, children }: { readonly grip?: ReactNode; readonly onRename?: (() => void) | undefined; readonly children: ReactNode }): ReactElement {
   return (
     <div onDoubleClick={onRename} data-case-head="" data-liftable="" data-lift-body="" className={cx(TILE_HEAD, grip ? GRIP_ROOM : "ps-3")}>
       {grip}
@@ -310,7 +310,7 @@ export interface CellExtras {
  * layer, under every figure's own box, so a figure it reaches keeps its press. Drawn only on a fine pointer, while the cell is under it or
  * has the keyboard's focus, and never while something is carried (app.css); touch takes a cell away by its grip's menu or a long press.
  */
-function CellBin({ label, onRemove }: { readonly label: string; readonly onRemove: () => void }) {
+function CellBin({ label, onRemove }: { readonly label: string; readonly onRemove: () => void }): ReactElement {
   return (
     <span data-cell-bin-box="" className="absolute top-1.5 inset-e-1.5 h-5 w-5">
       <RemoveButton knob cell label={label} onRemove={onRemove} />
@@ -350,13 +350,13 @@ const missingLine = (cell: CellExtras) => (cell.missing != null ? <span classNam
  * the case it marks is outlined in a hairline of the same colour (`MARKED`) while it is not open. The host gives its words; /deal marks
  * no case.
  */
-export function CaseMark({ edge, children }: { readonly edge?: boolean; readonly children: ReactNode }) {
+export function CaseMark({ edge, children }: { readonly edge?: boolean; readonly children: ReactNode }): ReactElement {
   const tag = <Tag tone="primary">{children}</Tag>;
   return edge === true ? <span className="absolute top-0 inset-s-2 z-[2] -translate-y-1/2">{tag}</span> : tag;
 }
 
 /** What a cell shows: its own content, or, while a knob's stretch reaches it, the price it would take, faint until it is let go. */
-function CellBody({ content, fill, lit }: { readonly content: ReactNode; readonly fill?: ReactNode; readonly lit?: boolean }) {
+function CellBody({ content, fill, lit }: { readonly content: ReactNode; readonly fill?: ReactNode; readonly lit?: boolean }): ReactElement {
   return lit === true && fill !== undefined ? <span className="contents [&>*]:opacity-80" data-reach-fill="">{fill}</span> : <>{content}</>;
 }
 
@@ -407,7 +407,7 @@ const betweenOf = (n: number, insert: (k: number) => AddSpec | null) => Array.fr
  * (`data-row-add`, app.css), straddling the room under it, so it takes none and moves nothing. The keyboard and touch reach the same
  * through the row head's menu.
  */
-function RowAdd({ add, style }: { readonly add: AddSpec; readonly style: CSSProperties }) {
+function RowAdd({ add, style }: { readonly add: AddSpec; readonly style: CSSProperties }): ReactElement {
   // in the controls' layer (app.css, "The tap area"): over the cells and the figures' areas, under every figure's own box, so where it
   // reaches the next row's first line, a press on a figure there is still the figure's
   return (
@@ -430,7 +430,7 @@ const TILE_CELL = "flex min-h-target min-w-0 flex-wrap content-start items-cente
  * laid over what follows: the table is the element it is placed by). Wider than its block, it scrolls inside itself, sideways only: what
  * reaches past its foot for a moment (a cell sliding into place) never gives it a scrollbar down.
  */
-export function CaseTable(props: { readonly columns: readonly CaseColumn[]; readonly rows: readonly CaseTableRow[]; readonly add?: AddSpec; readonly insert?: (k: number) => AddSpec | null; readonly ladder?: boolean; readonly foot?: ReactNode; /** The table's spoken name: its fee's. */ readonly label?: string }) {
+export function CaseTable(props: { readonly columns: readonly CaseColumn[]; readonly rows: readonly CaseTableRow[]; readonly add?: AddSpec; readonly insert?: (k: number) => AddSpec | null; readonly ladder?: boolean; readonly foot?: ReactNode; /** The table's spoken name: its fee's. */ readonly label?: string }): ReactElement {
   // read-only (`ReadOnly`): no add, no grip, no head or cell that opens or changes its case
   const still = useReadOnly();
   const { columns, rows, add, insert, ladder, foot, label } = still ? { ...props, columns: props.columns.map(stillHead), rows: props.rows.map((r) => ({ ...r, cells: r.cells.map(stillCell) })), add: undefined, insert: undefined } : props;
@@ -659,7 +659,7 @@ export interface GridCellView extends CellExtras {
  * a row moves no other row's size onto its neighbour. A track the preview adds takes its own height; one it takes away is gone. A cell a
  * preview draws taller than its held row reads over the rows under it (app.css, `data-carry-tracks`).
  */
-function useHeldTracks(root: RefObject<HTMLDivElement | null>, carrying: boolean, keys: readonly string[]) {
+function useHeldTracks(root: RefObject<HTMLDivElement | null>, carrying: boolean, keys: readonly string[]): void {
   const held = useRef<ReadonlyMap<string, string> | null>(null);
   useIsoLayoutEffect(() => {
     const el = root.current;
@@ -685,7 +685,7 @@ function useHeldTracks(root: RefObject<HTMLDivElement | null>, carrying: boolean
  * the foot of its row over a 1 px line in the border's colour, so the heads stand on one line (founder, 2026-11-20). Its grip stands at its
  * start edge, centred down it, and its words start beside the grip's room (`GRIP_ROOM`), so the grip covers none of them.
  */
-function HeadWords({ head, end, grip, onRename }: { readonly head: ReactNode; readonly end?: boolean; readonly grip?: ReactNode; readonly onRename?: (() => void) | undefined }) {
+function HeadWords({ head, end, grip, onRename }: { readonly head: ReactNode; readonly end?: boolean; readonly grip?: ReactNode; readonly onRename?: (() => void) | undefined }): ReactElement {
   return (
     <div onDoubleClick={onRename} data-case-head="" data-liftable="" data-lift-body="" className={cx("flex h-full min-w-0 flex-col items-start gap-0.5 text-start text-sm", end === true ? cx("justify-end rounded-t-md border-b border-border pt-1 pb-2 pe-3 leading-5", grip ? GRIP_ROOM : "ps-3") : cx("justify-start rounded-md pe-1", ROW_HEAD, grip ? GRIP_ROOM : "ps-1"))}>
       {grip}
@@ -703,7 +703,7 @@ function HeadWords({ head, end, grip, onRename }: { readonly head: ReactNode; re
  * width so a long name stays on its side of the line. It stands on the column heads' 1 px line, and is at least 52 px tall, so the
  * diagonal has room.
  */
-function GridCorner({ across, down }: { readonly across: string; readonly down: string }) {
+function GridCorner({ across, down }: { readonly across: string; readonly down: string }): ReactElement {
   return (
     <div data-grid-corner="" style={{ gridColumn: 1, gridRow: 1 }} className="relative flex min-h-13 flex-col justify-between gap-1 rounded-t-md border-b border-border px-1 pt-1 pb-2 text-xs leading-4 text-muted-foreground">
       <svg className="pointer-events-none absolute inset-0 size-full text-border rtl:-scale-x-100" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -730,7 +730,7 @@ function GridCorner({ across, down }: { readonly across: string; readonly down: 
  * than its block, it scrolls inside itself, sideways only, as a table does. `corner`: what the two things are, in the place over the row
  * heads and beside the column heads (`GridCorner`).
  */
-export function CaseGrid(props: { /** The things' names: `across` the second's (the columns'), `down` the first's (the rows'). */ readonly corner?: { readonly across: string; readonly down: string }; readonly columns: readonly GridHead[]; readonly rows: readonly (GridHead & { readonly cells: readonly GridCellView[]; readonly lines?: readonly { readonly id: string; readonly cells: readonly PartCellView[] }[]; readonly addPart?: AddSpec })[]; readonly addRow?: AddSpec; readonly addColumn?: AddSpec; /** The plus between row `k - 1` and row `k`. */ readonly insertRow?: (k: number) => AddSpec | null; /** The plus between column `k - 1` and column `k`. */ readonly insertColumn?: (k: number) => AddSpec | null; readonly above?: ReactNode; readonly steps?: boolean; readonly foot?: ReactNode; /** The grid's spoken name: its fee's. */ readonly label?: string }) {
+export function CaseGrid(props: { /** The things' names: `across` the second's (the columns'), `down` the first's (the rows'). */ readonly corner?: { readonly across: string; readonly down: string }; readonly columns: readonly GridHead[]; readonly rows: readonly (GridHead & { readonly cells: readonly GridCellView[]; readonly lines?: readonly { readonly id: string; readonly cells: readonly PartCellView[] }[]; readonly addPart?: AddSpec })[]; readonly addRow?: AddSpec; readonly addColumn?: AddSpec; /** The plus between row `k - 1` and row `k`. */ readonly insertRow?: (k: number) => AddSpec | null; /** The plus between column `k - 1` and column `k`. */ readonly insertColumn?: (k: number) => AddSpec | null; readonly above?: ReactNode; readonly steps?: boolean; readonly foot?: ReactNode; /** The grid's spoken name: its fee's. */ readonly label?: string }): ReactElement {
   // read-only (`ReadOnly`): no add, no grip, no cell that opens or changes its case; a place no case holds stays empty
   const still = useReadOnly();
   const { columns, rows, addRow, addColumn, insertRow, insertColumn, above, steps, foot, label, corner } = still
@@ -748,10 +748,10 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
   const start = height.reduce<readonly number[]>((acc, _, j) => [...acc, j === 0 ? 0 : defined(acc[j - 1], "j - 1 is inside acc") + defined(height[j - 1], "j - 1 is inside height")], []);
   const lines = defined(start.at(-1), "start has a last item") + defined(height.at(-1), "height has a last item");
   /** The track line `line` of row `j` stands on: after the heads' track, and after the track of the line between each two rows above it. */
-  const track = (line: number, j: number) => line + 2 + j;
+  const track = (line: number, j: number): number => line + 2 + j;
   /** The track of the line under row `j`, between it and the next. */
-  const between = (j: number) => track(defined(start[j], "j is inside start") + defined(height[j], "j is inside height"), j);
-  const gapOf = (j: number, from: number, span: number) => j === gapRow || (gapCol >= 0 && from === gapCol && span === 1);
+  const between = (j: number): number => track(defined(start[j], "j is inside start") + defined(height[j], "j is inside height"), j);
+  const gapOf = (j: number, from: number, span: number): boolean => j === gapRow || (gapCol >= 0 && from === gapCol && span === 1);
   // each row track by what stands on it, in order: the heads, a row's tiles and each of its lines, the hairline after a row, the add
   const trackKeys = ["head", ...rows.flatMap((r, j) => [`row:${r.id}`, ...(r.lines ?? []).map((l) => `line:${r.id}:${l.id}`), ...(j < rows.length - 1 ? [`hair:${r.id}`] : [])]), ...(addRow ? ["add"] : [])];
   useHeldTracks(keys.root, carried !== null, trackKeys);

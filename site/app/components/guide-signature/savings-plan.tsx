@@ -3,7 +3,7 @@
 // before the end), a draggable date, and what is free and what is still locked on that date. Each deposit's value at the end is an engine
 // run of the plan's record from its month to the end.
 import { scaleLinear } from "d3-scale";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import type { SiteValue } from "../../lib/value";
@@ -30,7 +30,7 @@ const legendItems = [
   { id: "notYet", swatch: <Swatch shape="box" className="border border-chart-axis" />, label: copy.plan.legend.notYet },
 ] satisfies readonly { readonly id: LadderState; readonly swatch: ReactNode; readonly label: string }[];
 
-export function SavingsPlanVisual({ data, today, question }: VisualProps) {
+export function SavingsPlanVisual({ data, today, question }: VisualProps): ReactElement {
   const bundle = defined(data.bundles["savings-plan"], "savings-plan is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const monthly = Math.max(0, inputs.monthly);

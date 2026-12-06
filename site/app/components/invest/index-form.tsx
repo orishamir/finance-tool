@@ -59,7 +59,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   readonly onCancel: () => void;
   /** A new index whose name is one the site knows: its page instead (the form adds nothing). */
   readonly onKnown?: (id: string) => void;
-}) {
+}): ReactElement {
   const [today] = useState(todayLocal);
   const [draft, setDraft] = useState<IndexDraft>(() => indexDraftOf(index, today));
   const parsed = parseIndex(draft, { saved: index, customs, today });
@@ -68,7 +68,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
   // whose factsheet the name is, for where the years step says to look
   const provider = providerOf(draft.name);
 
-  const save = (addFund: boolean) => {
+  const save = (addFund: boolean): void => {
     if (known) return onKnown?.(known.id);
     switch (parsed.kind) {
       case "complete":
@@ -80,7 +80,7 @@ export function IndexPanel({ headId, index, customs, data, fundsOn, writable, on
     }
   };
   const held = parsed.kind !== "complete" && !known;
-  const setYear = (year: number, gross: number | null) => setDraft({ ...draft, years: draft.years.map((y) => (y.year === year ? { ...y, gross } : y)) });
+  const setYear = (year: number, gross: number | null): void => setDraft({ ...draft, years: draft.years.map((y) => (y.year === year ? { ...y, gross } : y)) });
 
   const side = (
     <>

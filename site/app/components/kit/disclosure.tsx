@@ -1,7 +1,7 @@
 // Folds (design-system 3.9). Native details/summary, so they work before the scripts; the label and the chevron follow the fold's own
 // open state, kept in React. The earlier CSS `group-open:` variant matched any open ancestor, so a fold inside an open fold read as
 // open while closed; no fold in the site may use it (a test guards that).
-import { useState, type ReactNode, type Ref } from "react";
+import { useState, type ReactNode, type Ref, type ReactElement } from "react";
 import { IconChevronDown } from "../icons";
 import { fmt } from "../../lib/format";
 import { cx } from "./cx";
@@ -43,7 +43,7 @@ export interface DisclosureProps {
 }
 
 /** A fold. The default for anything the reader may open: a table, a longer note, a list group. */
-export function Disclosure({ label, openLabel, children, className, defaultOpen, open: controlled, onOpenChange, id, spread, size = "target", as, labelClassName, summaryClassName, plain, look, detailsRef }: DisclosureProps) {
+export function Disclosure({ label, openLabel, children, className, defaultOpen, open: controlled, onOpenChange, id, spread, size = "target", as, labelClassName, summaryClassName, plain, look, detailsRef }: DisclosureProps): ReactElement {
   const link = look === "link";
   const [inner, setInner] = useState(Boolean(defaultOpen));
   const open = controlled ?? inner;
@@ -73,7 +73,7 @@ export function Disclosure({ label, openLabel, children, className, defaultOpen,
   );
 }
 
-function LabelAs({ as: H, className, children }: { readonly as: "h2" | "h3" | "h4"; readonly className?: string; readonly children: ReactNode }) {
+function LabelAs({ as: H, className, children }: { readonly as: "h2" | "h3" | "h4"; readonly className?: string; readonly children: ReactNode }): ReactElement {
   return <H className={className}>{children}</H>;
 }
 
@@ -100,7 +100,7 @@ export interface FoldGroupProps {
 }
 
 /** A group header with its count and a chevron; the rows (or cards) are the children. */
-export function FoldGroup({ title, count, level = 3, defaultOpen, open, onOpenChange, id, variant = "list", children, className }: FoldGroupProps) {
+export function FoldGroup({ title, count, level = 3, defaultOpen, open, onOpenChange, id, variant = "list", children, className }: FoldGroupProps): ReactElement {
   const section = variant === "section";
   const counted =
     count === undefined ? null : section ? (

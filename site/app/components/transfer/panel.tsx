@@ -1,7 +1,7 @@
 // The transfer page's content (design-system 7.8, flow 26): export the saved state as a file, and load a file from
 // another device, at /transfer. Nothing leaves the device unless the person sends the file; the import changes nothing until "לטעון".
 import { shareData, writeClipboard } from "../../lib/edge";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { r3transfer as copy } from "../../copy";
 
 import { todayLocal } from "../../lib/today";
@@ -46,7 +46,7 @@ const count = (n: number, about: string) => entered(n, "count", isoToday(), abou
 type Forms = { readonly one: string; readonly two: string; readonly many: string };
 
 /** One count in its Hebrew form: "מטרה אחת", "שתי מטרות", "{n} מטרות"; the digit goes through `Num`. */
-function CountForm({ n, forms }: { readonly n: number; readonly forms: Forms }) {
+function CountForm({ n, forms }: { readonly n: number; readonly forms: Forms }): ReactElement {
   if (n === 1) return <>{forms.one}</>;
   if (n === 2) return <>{forms.two}</>;
   return (
@@ -57,7 +57,7 @@ function CountForm({ n, forms }: { readonly n: number; readonly forms: Forms }) 
 }
 
 /** A line's parts between middle dots (or the given separator): a separator only ever stands between two parts. */
-function Joined({ parts, sep = "·" }: { readonly parts: readonly { readonly key: string; readonly node: ReactNode }[]; readonly sep?: string }) {
+function Joined({ parts, sep = "·" }: { readonly parts: readonly { readonly key: string; readonly node: ReactNode }[]; readonly sep?: string }): ReactElement {
   return (
     <>
       {parts.map((p, k) => (
@@ -74,7 +74,7 @@ function Joined({ parts, sep = "·" }: { readonly parts: readonly { readonly key
 const countParts = (items: readonly { readonly n: number; readonly forms: Forms }[]) => items.filter((i) => i.n > 0).map((i) => ({ key: i.forms.many, node: <CountForm n={i.n} forms={i.forms} /> }));
 
 /** A rejection: the plain alert icon, not the red lock of an open rule. */
-function ErrorNote({ children }: { readonly children: ReactNode }) {
+function ErrorNote({ children }: { readonly children: ReactNode }): ReactElement {
   return (
     <div role="alert" className="flex gap-2.5 text-sm rounded-md px-3.5 py-3 bg-blocked-subtle text-blocked-foreground">
       <IconAlert size={18} className="shrink-0 mt-0.5" />
@@ -102,7 +102,7 @@ const countItems = (c: Counts) => [
 /** The kinds a file or the device holds as a line's parts, the plan numbers among them where there are any. */
 const contentParts = (c: Counts & { readonly inputs: boolean }) => [...countParts(countItems(c)), ...(c.inputs ? [{ key: "inputs", node: copy.contents.inputs }] : [])];
 
-export function TransferPanel({ site, bounds, crumb }: { readonly site: Site; /** The plan numbers' bounds an import checks against (P-05's). */ readonly bounds: PlanBounds; readonly crumb: ReactNode }) {
+export function TransferPanel({ site, bounds, crumb }: { readonly site: Site; /** The plan numbers' bounds an import checks against (P-05's). */ readonly bounds: PlanBounds; readonly crumb: ReactNode }): ReactElement {
   const snap = useStateStore();
   useEffect(() => {
     ensureLoaded();
@@ -127,13 +127,13 @@ export function TransferPanel({ site, bounds, crumb }: { readonly site: Site; /*
 
 // ---------------------------------------------------------------- export
 
-function ExportHalf({ site }: { readonly site: Site }) {
+function ExportHalf({ site }: { readonly site: Site }): ReactElement {
   const snap = useStateStore();
   const state = snap.state;
   // the three side stores live in their own device keys; read after hydration and whenever one changes
   const [side, setSide] = useState<SideStores>(emptySide);
   useEffect(() => {
-    const read = () => setSide(currentSideStores());
+    const read = (): void => setSide(currentSideStores());
     read();
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
@@ -169,7 +169,7 @@ function ExportHalf({ site }: { readonly site: Site }) {
     // the person closed the share sheet: no failure
     if (!shared.ok && shared.error.name !== "AbortError") setShareFailed(true);
   };
-  const download = () => {
+  const download = (): void => {
     const { fileName, text } = build(true);
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const a = document.createElement("a");
@@ -257,7 +257,7 @@ function refusalText(r: Refusal): { readonly text: string; readonly tone: "block
   }
 }
 
-function ImportHalf({ bounds }: { readonly bounds: PlanBounds }) {
+function ImportHalf({ bounds }: { readonly bounds: PlanBounds }): ReactElement {
   const snap = useStateStore();
   const [pasted, setPasted] = useState("");
   const [fileText, setFileText] = useState<{ readonly text: string; readonly name: string } | null>(null);
@@ -292,7 +292,7 @@ function ImportHalf({ bounds }: { readonly bounds: PlanBounds }) {
     setFileText({ text: read.value, name: f.name });
     setPasted("");
   };
-  const load = () => {
+  const load = (): void => {
     if (!read || !read.ok) return;
     const date = isoToday();
     const r = applyImport(snap.state, read.preview.state, mode, date);
@@ -441,7 +441,7 @@ function inputProblemWords(r: Extract<Rejected, { readonly kind: "input" }>): Re
   );
 }
 
-function RejectedLine({ r }: { readonly r: Rejected }) {
+function RejectedLine({ r }: { readonly r: Rejected }): ReactElement {
   if (r.kind === "input") {
     const name = (copy.rejectedInputs as Readonly<Record<string, string>>)[r.key];
     return <Tpl t={copy.rejectedInput} vars={{ kind: copy.rejectedKinds.input, name: name ?? <bdi dir="ltr" className="num-id">{r.key}</bdi>, problem: inputProblemWords(r) }} />;
@@ -460,7 +460,7 @@ function RejectedLine({ r }: { readonly r: Rejected }) {
   );
 }
 
-function Preview({ p, mode, onMode, confirm, onConfirm, onLoad }: { readonly p: ImportPreviewData; readonly mode: "add" | "replace"; readonly onMode: (m: "add" | "replace") => void; readonly confirm: boolean; readonly onConfirm: (v: boolean) => void; readonly onLoad: () => void }) {
+function Preview({ p, mode, onMode, confirm, onConfirm, onLoad }: { readonly p: ImportPreviewData; readonly mode: "add" | "replace"; readonly onMode: (m: "add" | "replace") => void; readonly confirm: boolean; readonly onConfirm: (v: boolean) => void; readonly onLoad: () => void }): ReactElement {
   return (
     <Card className="flex flex-col gap-3">
       <p className="text-sm">

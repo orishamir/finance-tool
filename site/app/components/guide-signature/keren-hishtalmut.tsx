@@ -2,7 +2,7 @@
 // person deposited, what the employer added (a self-employed person: the tax back), what the return added after fees, what tax took, what is left.
 // An employee's fund stands alone, since no other place receives the employer's money (B2); a self-employed person's stands beside the same outlay
 // in a securities account, which is a choice they really have. Every figure is an engine run on the person's own values (F-96).
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { trackPath } from "../../lib/site-paths";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -22,7 +22,7 @@ import { defined } from "@finance-tool/schema";
 const YEARS = 12;
 const story = copy.hishtalmut.story;
 
-export function KerenHishtalmutVisual(props: VisualProps) {
+export function KerenHishtalmutVisual(props: VisualProps): ReactElement {
   const base = props.data.bundles["keren-hishtalmut"];
   if (!base)
     return (
@@ -56,7 +56,7 @@ export function typedShareLimits(a: { readonly employee: boolean; readonly emplo
   };
 }
 
-function Inner({ data, today, question, base }: VisualProps & { readonly base: Bundle }) {
+function Inner({ data, today, question, base }: VisualProps & { readonly base: Bundle }): ReactElement {
   const inputs = useSigInputs(base);
   const { state, setEmployment } = useInputs();
   const catchPlace = useCatchPlace();
@@ -179,11 +179,11 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
     return ranValue(value, about, part === "tax" ? "tax" : "part", PART_RULES[part](picked.runs));
   };
   const SIGN: Readonly<Record<PileBarPart, 1 | -1 | 0>> = { own: 0, extra: 1, gain: 1, loss: -1, fees: -1, salary: -1, tax: -1 };
-  const partNumber = (part: PileBarPart, compact: boolean) => {
+  const partNumber = (part: PileBarPart, compact: boolean): ReactElement | null => {
     const v = partValue(part);
     return v && <Num value={v} display={partText(SIGN[part], compact)} />;
   };
-  const partMarked = (part: PileBarPart) => {
+  const partMarked = (part: PileBarPart): boolean => {
     const v = partValue(part);
     return !!v && catchesOf(v, saidAround(catchPlace(false), viewSaid.catches)).length > 0;
   };
@@ -202,8 +202,8 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   // (after an early withdrawal they go on into the fund), and so is the tax the salary pays on the employer's money above the limit (TXH-03),
   // so neither counts for or against waiting.
   const lockNet = lockSlice ? nis(lockSlice.net, story.about.lockNet, lockIn, ofRuns(runsAt(lock), "all")) : null;
-  const paidIn = (s: NonNullable<typeof slice>) => s.own + s.extra;
-  const atWithdrawal = (s: NonNullable<typeof slice>) => s.tax - s.taxFromSalary;
+  const paidIn = (s: NonNullable<typeof slice>): number => s.own + s.extra;
+  const atWithdrawal = (s: NonNullable<typeof slice>): number => s.tax - s.taxFromSalary;
   const wait = slice && lockSlice ? waitFigures(slice, lockSlice) : null;
   const waitWords =
     slice && lockSlice && wait && lockNet && leftValue && year < lock
@@ -305,11 +305,11 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
     const about = employee ? story.about.room : story.about.roomSelf;
     return { kind: "room" as const, own: ownRoom >= 1 ? whole(ownRoom, about, st.flags.room) : null, employer: employerRoom >= 1 ? whole(employerRoom, about, st.flags.room) : null };
   };
-  const standingLine = (st: StudyStanding, taxed: boolean, employee: boolean) => {
+  const standingLine = (st: StudyStanding, taxed: boolean, employee: boolean): ReactElement | null => {
     const words = copy.hishtalmut.story.standing;
     const sv = standingValues(st, employee);
     if (!sv) return null;
-    const whole = (v: SiteValue) => <Num value={v} display={fmt.nisWhole(Number(v.value))} />;
+    const whole = (v: SiteValue): ReactElement => <Num value={v} display={fmt.nisWhole(Number(v.value))} />;
     const per = st.per === "year" ? "year" : "month";
     if (sv.kind === "over")
       return (
@@ -393,9 +393,9 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   // the figures an early withdrawal's line shows (F-98): what comes in first, what the fund withholds, and what comes back or is still owed
   const earlyValue = (value: number, about: string) => ranValue(value, about, "tax", exitOf(picked.runs), "F-98", settlementInputs);
   const earlyValues = (e: EarlySettlement) => ({ first: earlyValue(e.first, story.about.first), withheld: earlyValue(e.withheld, story.about.withheld), back: e.back >= 1 ? earlyValue(e.back, story.about.back) : null, owed: e.back < 1 && e.owed >= 1 ? earlyValue(e.owed, story.about.owed) : null });
-  const earlyLine = (e: EarlySettlement) => {
+  const earlyLine = (e: EarlySettlement): ReactElement => {
     const ev = earlyValues(e);
-    const money = (v: SiteValue, prefix?: string) => <Num value={v} display={fmt.nisWhole} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
+    const money = (v: SiteValue, prefix?: string): ReactElement => <Num value={v} display={fmt.nisWhole} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
     // the usual case, conclusion first: the columns count the refund, so say what is left without it (guidelines/wording.md, sentences 1 and 3)
     if (ev.back)
       return (

@@ -1,7 +1,7 @@
 // A fee copied from another house's price list (method §10.6: the site's price lists only fill a deal's fields): "מתעריפון אחר" at the
 // palette's end opens the houses, a house its fees, and a fee comes into the deal as that list prints it, with its sources. Where the deal
 // has that kind of fee already, it asks first: replace it (kept for the undo), or add the new one beside it, the two read as two fees.
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { dealCases as words } from "../../copy";
 import type { FeeKindId } from "../../lib/fee-deal/shapes";
 import { Button, ChoiceChips } from "../kit";
@@ -19,18 +19,18 @@ export interface HouseToCopy {
  * the law caps the kind, F-113, and the method does not say how two such fees meet one cap; null where one can), and the copy (`onCopy`:
  * the house, the kind, beside or in place).
  */
-export function CopyFee({ houses, has, alone, onCopy }: { readonly houses: readonly HouseToCopy[]; readonly has: (kind: FeeKindId) => boolean; readonly alone: (kind: FeeKindId) => string | null; readonly onCopy: (house: string, kind: FeeKindId, how: "beside" | "replace") => void }) {
+export function CopyFee({ houses, has, alone, onCopy }: { readonly houses: readonly HouseToCopy[]; readonly has: (kind: FeeKindId) => boolean; readonly alone: (kind: FeeKindId) => string | null; readonly onCopy: (house: string, kind: FeeKindId, how: "beside" | "replace") => void }): ReactElement | null {
   const w = words.copyFee;
   const [open, setOpen] = useState(false);
   const [house, setHouse] = useState<string | null>(null);
   const [kind, setKind] = useState<FeeKindId | null>(null);
   if (houses.length === 0) return null;
-  const close = () => {
+  const close = (): void => {
     setOpen(false);
     setHouse(null);
     setKind(null);
   };
-  const copy = (k: FeeKindId, how: "beside" | "replace") => {
+  const copy = (k: FeeKindId, how: "beside" | "replace"): void => {
     onCopy(defined(house, "house is set here"), k, how);
     close();
   };

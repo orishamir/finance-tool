@@ -5,7 +5,7 @@
 // or is one member of a sortable list (`sort`): the members of a list are not targets to hit, the pointer's place among them picks where
 // the thing lands, and the others open its gap there. A place may show what a drop there would do while the thing is over it
 // (`onPreview`). The carried thing, the place it is over and the thing's words are held once, here, for every place to read.
-import { useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useRef, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import type { Axis } from "./sortable";
 import { cx } from "./cx";
@@ -18,11 +18,11 @@ let carriedName: string | null = null;
 /** The places that are members of a list the carried thing lands in by the pointer's place (lift.tsx finds them): they draw no frame. */
 let members: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
-const tell = () => {
+const tell = (): void => {
   for (const on of listeners) on();
 };
 /** Sets the thing carried (null: none), the place it is over, and its words. */
-export const carry = (item: string | null, over: string | null = null, name: string | null = carriedName) => {
+export const carry = (item: string | null, over: string | null = null, name: string | null = carriedName): void => {
   carried = item;
   overKey = item === null ? null : over;
   carriedName = item === null ? null : name;
@@ -31,7 +31,7 @@ export const carry = (item: string | null, over: string | null = null, name: str
 };
 
 /** Marks the places that are members of a list the carried thing lands in (`DropZone` then draws no frame on them). */
-export const listMembers = (keys: Iterable<string>) => {
+export const listMembers = (keys: Iterable<string>): void => {
   members = new Set(keys);
   tell();
 };
@@ -100,7 +100,7 @@ export function useOver(key: string): boolean {
  * of both, and the zone draws no frame (a price of the open case, where a toolbox card's landing copy shows it takes it, `Landing`). `tone="danger"`:
  * a bin, in the danger colour. `className` is the zone's own layout, `rounded` its rounding.
  */
-export function DropZone({ accepts, onDrop, onPreview, sort: sortOf, why, rounded = "rounded-lg", tone, className, children }: { readonly accepts: (item: string) => boolean; readonly onDrop: (item: string, how: DropHow) => void; readonly onPreview?: (item: string | null, how: DropHow) => void; readonly sort?: SortOf | ((item: string) => SortOf | null); readonly why?: (item: string) => string | null; readonly rounded?: string; readonly tone?: "danger"; readonly className?: string; readonly children: ReactNode | ((at: { readonly takes: boolean; readonly over: boolean }) => ReactNode) }) {
+export function DropZone({ accepts, onDrop, onPreview, sort: sortOf, why, rounded = "rounded-lg", tone, className, children }: { readonly accepts: (item: string) => boolean; readonly onDrop: (item: string, how: DropHow) => void; readonly onPreview?: (item: string | null, how: DropHow) => void; readonly sort?: SortOf | ((item: string) => SortOf | null); readonly why?: (item: string) => string | null; readonly rounded?: string; readonly tone?: "danger"; readonly className?: string; readonly children: ReactNode | ((at: { readonly takes: boolean; readonly over: boolean }) => ReactNode) }): ReactElement {
   const item = useCarried();
   // lift.tsx reads the hands once the thing is carried, after this place has drawn for it, so a list that sorts some things only is known
   const sort = typeof sortOf === "function" ? (item === null ? undefined : (sortOf(item) ?? undefined)) : sortOf;

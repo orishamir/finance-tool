@@ -16,7 +16,7 @@
 // left them. A tap on a grip opens its menu (`GripMenu`), which does the same by keyboard, the things
 // moving there the same way. A knob (↔, `SpanKnob`), a strip along a cell's whole edge, stretches the cell over its neighbours or back, its
 // edge following the pointer. Every grip and knob takes a 44 px press and no room of its own: it stands over the start of what it lifts.
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject, type ReactElement } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { GripVertical, MoveHorizontal, MoveVertical } from "lucide-react";
 import { dealCases as copy } from "../../copy";
@@ -159,7 +159,7 @@ function pictureOf(el: HTMLElement, width: number): HTMLElement {
 }
 
 /** The elements that draw the carried thing now: its grip's thing (the page may have drawn it again elsewhere, a preview), else, at rest, where it was lifted from. */
-function markGap(l: Lifting, previewing: boolean) {
+function markGap(l: Lifting, previewing: boolean): void {
   for (const el of l.gaps) el.removeAttribute("data-lifted");
   const grips = [...document.querySelectorAll<HTMLElement>(`[data-lift-item="${CSS.escape(l.item)}"]`)].filter((g) => !l.ghost.contains(g));
   const found = grips.map((g) => g.closest<HTMLElement>("[data-liftable]")).filter((x): x is HTMLElement => Boolean(x));
@@ -190,10 +190,10 @@ function listTarget(l: Lifting, x: number, y: number): Target | null {
   return null;
 }
 
-const sameTarget = (a: Target | null, b: Target | null) => a === b || (!!a && !!b && a.key === b.key && a.list === b.list && a.at === b.at);
+const sameTarget = (a: Target | null, b: Target | null): boolean => a === b || (!!a && !!b && a.key === b.key && a.list === b.list && a.at === b.at);
 
 /** Moves the members of a list that slide by themselves to open the gap at `at` (`shifts`), or back where they stood. */
-function slide(s: List, at: number | null) {
+function slide(s: List, at: number | null): void {
   if (!s.slide || s.source === null) return;
   const by = at === null ? s.boxes.map(() => 0) : shifts(s.boxes, s.source, at, s.axis);
   s.slide.forEach((el, i) => {
@@ -202,7 +202,7 @@ function slide(s: List, at: number | null) {
   });
 }
 
-function aim(l: Lifting, t: Target | null) {
+function aim(l: Lifting, t: Target | null): void {
   const was = l.target;
   if (sameTarget(was, t)) return;
   l.target = t;
@@ -223,7 +223,7 @@ function aim(l: Lifting, t: Target | null) {
   l.ghost.toggleAttribute("data-over-bin", bin);
 }
 
-function moveGhost(x: number, y: number) {
+function moveGhost(x: number, y: number): void {
   const l = lifting;
   if (!l) return;
   l.x = x;
@@ -241,7 +241,7 @@ function moveGhost(x: number, y: number) {
 }
 
 /** The ghost settles on where the thing now stands (`to`), or fades where it went away; then it goes. `origin`: as `Lifting`'s. */
-function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLElement | null, away: boolean) {
+function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLElement | null, away: boolean): void {
   const ms = motionMs();
   if (ms <= 0 || (!to && !away)) return ghost.remove();
   const r = to?.getBoundingClientRect();
@@ -251,7 +251,7 @@ function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLEl
   a.oncancel = () => ghost.remove();
 }
 
-function endLift(drop: boolean) {
+function endLift(drop: boolean): void {
   const l = lifting;
   if (!l) return;
   lifting = null;
@@ -291,7 +291,7 @@ function endLift(drop: boolean) {
   settle(l.ghost, l.origin, bin ? null : (landed ?? (l.from.isConnected ? l.from : null)), bin || (Boolean(z) && !landed));
 }
 
-const onMove = (e: PointerEvent) => {
+const onMove = (e: PointerEvent): void => {
   if (!lifting) return;
   e.preventDefault();
   const sel = getSelection();
@@ -306,21 +306,21 @@ const onMove = (e: PointerEvent) => {
   setCopy(e.altKey || e.ctrlKey || e.metaKey);
   moveGhost(e.clientX, e.clientY);
 };
-const onUp = () => endLift(true);
+const onUp = (): void => endLift(true);
 /** A scroll while the thing is carried (the edge's or the wheel's) moves the places under a still pointer: where it would land follows. */
-const onScroll = () => lifting && moveGhost(lifting.x, lifting.y);
-const onCancel = () => endLift(false);
+const onScroll = (): void | null => lifting && moveGhost(lifting.x, lifting.y);
+const onCancel = (): void => endLift(false);
 /** While a thing is carried by a finger, the page does not scroll under it (the scroll would cancel the carry). */
 const noScroll = (e: TouchEvent) => e.cancelable && e.preventDefault();
-const onKey = (e: globalThis.KeyboardEvent) => {
+const onKey = (e: globalThis.KeyboardEvent): void => {
   if (e.key === "Escape") {
     e.preventDefault();
     e.stopPropagation();
     endLift(false);
   } else onModifier(e);
 };
-const onModifier = (e: globalThis.KeyboardEvent) => setCopy(e.altKey || e.ctrlKey || e.metaKey);
-function setCopy(on: boolean) {
+const onModifier = (e: globalThis.KeyboardEvent): void => setCopy(e.altKey || e.ctrlKey || e.metaKey);
+function setCopy(on: boolean): void {
   if (!lifting || lifting.copy === on) return;
   lifting.copy = on;
   lifting.ghost.toggleAttribute("data-copy", on);
@@ -330,7 +330,7 @@ function setCopy(on: boolean) {
  * Near the top or foot of what scrolls under the carry (the screen's, or a sheet's body's), once the pointer moved that way, it scrolls under
  * the carried thing, faster the nearer the edge; the scroll moves where it would land (`onScroll`).
  */
-function edgeScroll() {
+function edgeScroll(): void {
   const l = lifting;
   if (!l) return;
   const v = viewOf(l.scroller);
@@ -395,7 +395,7 @@ function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: M
   // liftable things side by side, each with a place that takes the thing: a list that slides by itself
   if (!inList && from.parentElement) {
     const sibs = [...from.parentElement.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-liftable"));
-    const keyIn = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => defined(z.dataset.dropKey, "z.dataset.dropKey is set here")).find((k) => zones.get(k)?.takes) ?? null;
+    const keyIn = (el: HTMLElement): string | null => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => defined(z.dataset.dropKey, "z.dataset.dropKey is set here")).find((k) => zones.get(k)?.takes) ?? null;
     const keys = sibs.map((el) => (el === from ? null : keyIn(el)));
     if (keys.some((k) => k !== null)) {
       const raw = sibs.map(box);
@@ -515,13 +515,13 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
  * release are a click on it). Held until that click comes, however long the carry took or after an Escape while the button is still down,
  * and let go at the next press or key, so a carry that ends in no click (a finger's) never swallows a later one.
  */
-const swallowClick = () => {
-  const swallow = (e: Event) => {
+const swallowClick = (): void => {
+  const swallow = (e: Event): void => {
     e.preventDefault();
     e.stopPropagation();
     done();
   };
-  const done = () => {
+  const done = (): void => {
     window.removeEventListener("click", swallow, { capture: true });
     window.removeEventListener("pointerdown", done, { capture: true });
     window.removeEventListener("keydown", done, { capture: true });
@@ -540,19 +540,19 @@ const swallowClick = () => {
 function bodyPress(e: PointerEvent, item: string, from: HTMLElement, name: string | undefined): () => void {
   const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
   let lifted = false;
-  const noDrag = (d: DragEvent) => d.preventDefault();
-  const move = (m: PointerEvent) => {
+  const noDrag = (d: DragEvent): void => d.preventDefault();
+  const move = (m: PointerEvent): void => {
     if (lifted || m.pointerId !== id || Math.hypot(m.clientX - x0, m.clientY - y0) <= MOUSE_SLOP) return;
     lifted = true;
     lift(item, from, m.clientX, m.clientY, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
-  const stop = () => {
+  const stop = (): void => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", stop);
     window.removeEventListener("dragstart", noDrag, true);
   };
-  const up = () => stop();
+  const up = (): void => stop();
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", stop);
@@ -575,12 +575,12 @@ export function dragSource(item: string): Required<DragSourceProps> {
       if (e.button !== 0 || e.pointerType === "touch") return;
       const el = e.currentTarget;
       const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
-      const move = (m: PointerEvent) => {
+      const move = (m: PointerEvent): void => {
         if (m.pointerId !== id || Math.hypot(m.clientX - x0, m.clientY - y0) <= MOUSE_SLOP) return;
         stop();
         lift(item, el, m.clientX, m.clientY, { name: el.textContent?.trim() ?? "", keep: true });
       };
-      const stop = () => {
+      const stop = (): void => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", stop);
         window.removeEventListener("pointercancel", stop);
@@ -627,11 +627,11 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
     if (body) from.setAttribute("data-lift-grab", "");
     let hold: { x: number; y: number; id: number; timer: number } | null = null;
     let press: (() => void) | null = null;
-    const stop = () => {
+    const stop = (): void => {
       if (hold) clearTimeout(hold.timer);
       hold = null;
     };
-    const down = (e: PointerEvent) => {
+    const down = (e: PointerEvent): void => {
       const t = e.target as Element;
       if (t.closest("[data-liftable]") !== from) return;
       if (e.pointerType === "mouse") {
@@ -679,22 +679,22 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
  * it, over the room between it and its neighbour (`outside`, a table's cell, a fee's name). It is drawn while what it lifts
  * is under a fine pointer or has the focus; on touch only inside the open fee, where what it stands over makes room for it.
  */
-export function Grip(props: GripProps) {
+export function Grip(props: GripProps): ReactElement | null {
   return useReadOnly() ? null : <LiveGrip {...props} />;
 }
 
 type GripProps = { item: string; name?: string; label: string; actions?: GripAction[]; onRemove?: () => void; fixed?: boolean; place?: "inside" | "outside"; className?: string };
 
-function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "inside", className }: GripProps) {
+function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "inside", className }: GripProps): ReactElement {
   const press = useRef<{ x: number; y: number; id: number; timer: number; touch: boolean } | null>(null);
   const lifted = useRef(false);
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
-  const clear = () => {
+  const clear = (): void => {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
   };
-  const start = (x: number, y: number) => {
+  const start = (x: number, y: number): void => {
     const from = btn.current?.closest<HTMLElement>("[data-liftable]");
     clear();
     if (!from || fixed === true) return;
@@ -702,7 +702,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
     setMenu(false);
     lift(item, from, x, y, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
-  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>): void => {
     if (e.button !== 0) return;
     const touch = e.pointerType === "touch";
     lifted.current = false;
@@ -711,7 +711,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
     const x = e.clientX, y = e.clientY;
     press.current = { x, y, id: e.pointerId, touch, timer: touch && !(fixed === true) ? window.setTimeout(() => start(x, y), HOLD_MS) : 0 };
   };
-  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>): void => {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
     const far = Math.hypot(e.clientX - p.x, e.clientY - p.y);
@@ -720,7 +720,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
     } else if (far > MOUSE_SLOP) start(e.clientX, e.clientY);
   };
   useLiftFrom(() => btn.current?.closest<HTMLElement>("[data-liftable]") ?? null, item, name, fixed);
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>): void => {
     if ((e.key === "Delete" || e.key === "Backspace") && onRemove) {
       e.preventDefault();
       onRemove();
@@ -774,13 +774,13 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
   const [host] = useState<HTMLDialogElement | null>(() => back.current?.closest<HTMLDialogElement>("dialog[open]") ?? null);
   // where it stands, `top` and `left` in its containing box (the screen, or the dialog it is drawn in); hidden until its size is known
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  const close = (focus = true) => {
+  const close = (focus = true): void => {
     onClose();
     if (focus) back.current?.focus({ preventScroll: true });
   };
   const closeRef = useRef(close);
   closeRef.current = close;
-  const place = () => {
+  const place = (): void => {
     const control = back.current;
     const g = control?.getBoundingClientRect();
     if (!control || !g || !box.current) return;
@@ -798,7 +798,7 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
     place();
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true }));
     const away = (e: globalThis.PointerEvent) => !((box.current?.contains(e.target as Node)) === true) && !((back.current?.contains(e.target as Node)) === true) && closeRef.current(box.current?.contains(document.activeElement) ?? false);
-    const moved = () => place();
+    const moved = (): void => place();
     window.addEventListener("pointerdown", away);
     window.addEventListener("scroll", moved, true);
     window.addEventListener("resize", moved);
@@ -866,7 +866,7 @@ export function menuSpot(g: { top: number; bottom: number; left: number; right: 
   const top = below + size.height > screen.height - 8 && g.top - 4 - size.height >= 8 ? g.top - 4 - size.height : below;
   const atStart = rtl ? g.right - size.width : g.left;
   const atEnd = rtl ? g.left : g.right - size.width;
-  const fits = (x: number) => x >= 8 && x + size.width <= screen.width - 8;
+  const fits = (x: number): boolean => x >= 8 && x + size.width <= screen.width - 8;
   const left = fits(atStart) ? atStart : fits(atEnd) ? atEnd : Math.max(8, Math.min(atStart, screen.width - size.width - 8));
   return { top, left };
 }
@@ -879,7 +879,7 @@ export function menuSpot(g: { top: number; bottom: number; left: number; right: 
  * המקרה בסניף", the thing's words from its grip); "גוררים לכאן כדי למחוק" before that. It stands on the card's fill, so it reads
  * over what it is laid on.
  */
-export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) => boolean; onDrop: (item: string) => void; phone?: boolean }) {
+export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) => boolean; onDrop: (item: string) => void; phone?: boolean }): ReactElement | null {
   const item = useCarried();
   const name = useCarriedName();
   const still = useReadOnly();
@@ -892,7 +892,7 @@ export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) =>
 }
 
 /** The bin's words: where to drag, or, the thing over it, what goes. */
-function BinWords({ name }: { name: string | null }) {
+function BinWords({ name }: { name: string | null }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => setKey(ref.current?.closest<HTMLElement>("[data-drop-key]")?.dataset.dropKey ?? null), []);
@@ -914,17 +914,17 @@ function BinWords({ name }: { name: string | null }) {
  * pressed (`done` true). `valueText` says the reach ("חל על 2 מתוך 3 גדלים"). The columns are found across from the pointer by their heads'
  * `data-col` (their index) inside the nearest `data-span-table`.
  */
-export function SpanKnob(props: SpanKnobProps) {
+export function SpanKnob(props: SpanKnobProps): ReactElement | null {
   return useReadOnly() ? null : <LiveSpanKnob {...props} />;
 }
 
 type SpanKnobProps = { edge: "before" | "after"; from: number; to: number; min: number; max: number; label: string; valueText: string; onReach: (from: number, to: number, done: boolean) => void; /** Across the columns (`x`), or down the rows of a grid (`y`: its edges above and below the cell, found by the rows' `data-rowpos`). */ axis?: "x" | "y" };
 
-function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axis = "x" }: SpanKnobProps) {
+function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axis = "x" }: SpanKnobProps): ReactElement {
   const drag = useRef<{ id: number; reach: [number, number]; frame: HTMLElement; origin: { x: number; y: number }; cell: DOMRect } | null>(null);
   const reachTo = (col: number): [number, number] => (edge === "after" ? [from, Math.max(from, Math.min(max, col))] : [Math.min(to, Math.max(min, col)), to]);
   const heads = (el: HTMLElement) => [...(el.closest("[data-span-table]")?.querySelectorAll<HTMLElement>(axis === "x" ? "[data-col]" : "[data-rowpos]") ?? [])];
-  const index = (h: HTMLElement) => Number(axis === "x" ? h.dataset.col : h.dataset.rowpos);
+  const index = (h: HTMLElement): number => Number(axis === "x" ? h.dataset.col : h.dataset.rowpos);
   // the column whose head stands over the pointer, across (the knob may be dragged along any row); down, the row whose head stands beside it
   const colAt = (el: HTMLElement, x: number, y: number): number | null => {
     const hit = heads(el).find((h) => {
@@ -934,7 +934,7 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
     return hit ? index(hit) : null;
   };
   // the cell's moving edge follows the pointer, held within the columns it may reach
-  const frameTo = (el: HTMLElement, x: number, y: number) => {
+  const frameTo = (el: HTMLElement, x: number, y: number): void => {
     const d = drag.current;
     if (!d) return;
     const hs = heads(el);
@@ -954,11 +954,11 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
     }
     Object.assign(d.frame.style, { left: `${left - d.origin.x}px`, top: `${top - d.origin.y}px`, width: `${right - left}px`, height: `${bottom - top}px` });
   };
-  const step = (by: number) => {
+  const step = (by: number): void => {
     const [a, b] = edge === "after" ? [from, Math.max(from, Math.min(max, to + by))] : [Math.min(to, Math.max(min, from - by)), to];
     if (a !== from || b !== to) onReach(a, b, true);
   };
-  const stop = () => {
+  const stop = (): void => {
     drag.current?.frame.remove();
     drag.current = null;
   };

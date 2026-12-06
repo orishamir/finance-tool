@@ -1,7 +1,7 @@
 // A chart's range typed as two amounts: "{lead} מ־ [ ] עד [ ] ₪", each box taking its amount when it is left or on Enter (never while
 // the reader types, so a half-typed figure never redraws the chart), the figures in the entered colour once the range is the reader's own;
 // a reset back to the range the chart opened at while it is moved, and a hint beside them (on a computer: a drag on the chart does the same).
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent, type ReactElement } from "react";
 import { fmt } from "../../lib/format";
 import { parseInBox } from "./figure-field";
 import { Button } from "./button";
@@ -19,17 +19,17 @@ export interface RangeWords {
   readonly toName: string;
 }
 
-function AmountBox({ value, name, moved, onCommit }: { readonly value: number; readonly name: string; readonly moved: boolean; readonly onCommit: (n: number) => void }) {
+function AmountBox({ value, name, moved, onCommit }: { readonly value: number; readonly name: string; readonly moved: boolean; readonly onCommit: (n: number) => void }): ReactElement {
   const shown = fmt.decimals(value, 0, { isolate: false });
   // what is typed while the box has the focus; out of it, the amount the page holds
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? shown;
-  const settle = () => {
+  const settle = (): void => {
     const n = parseInBox(text, undefined, "amount");
     setDraft(null);
     if (Number.isFinite(n) && n > 0) onCommit(n);
   };
-  const key = (e: KeyboardEvent<HTMLInputElement>) => {
+  const key = (e: KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === "Enter") {
       e.preventDefault();
       // the box lets go, so it shows the amount the page settled (a floor, a wider range), not the one typed
@@ -60,7 +60,7 @@ function AmountBox({ value, name, moved, onCommit }: { readonly value: number; r
  * `lo`, `hi`: the range now; `moved`: it is the reader's, not the one the chart opened at. `onRange` takes a typed pair (the page holds it
  * inside its bounds); `onReset` goes back to the opening range.
  */
-export function RangeFields({ lo, hi, moved, onRange, onReset, words, className }: { readonly lo: number; readonly hi: number; readonly moved: boolean; readonly onRange: (lo: number, hi: number) => void; readonly onReset: () => void; readonly words: RangeWords; readonly className?: string }) {
+export function RangeFields({ lo, hi, moved, onRange, onReset, words, className }: { readonly lo: number; readonly hi: number; readonly moved: boolean; readonly onRange: (lo: number, hi: number) => void; readonly onReset: () => void; readonly words: RangeWords; readonly className?: string }): ReactElement {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className={cx("flex flex-wrap items-center gap-x-2 gap-y-2 text-sm", className)}>

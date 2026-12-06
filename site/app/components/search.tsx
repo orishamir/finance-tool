@@ -2,7 +2,7 @@
 // or on the first page is itself the field, and the results open under it. One body for both. The field is in every page's
 // first view; the matching and the results list (search-results.tsx) are a script of their own, fetched while the page hydrates
 // (entry.client.tsx) or, should that fail, when a search opens, so a page shows itself without waiting for them.
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { search as searchCopy, site } from "../copy";
 import { readyValue, searchIndexFile, searchTextsFile, type FileFetch, type FileLoad, type SearchEntry, type SearchTexts } from "../lib/search-files";
@@ -109,7 +109,7 @@ function useFound(active: boolean, index: FileLoad<SearchEntry[]>, texts: FileLo
  * The body while the results code is still on its way (the first moments of the first search on a page): the hint or the "too short"
  * line the body would give. Results need the index, which comes with the code, so nothing else is missing meanwhile.
  */
-function Waiting({ text }: { text: string }) {
+function Waiting({ text }: { text: string }): ReactElement | null {
   const n = text.trim().length;
   if (n === 0) return <p className="text-sm text-muted-foreground">{searchCopy.hint}</p>;
   if (n === 1) return <p className="text-sm text-muted-foreground">{searchCopy.tooShort}</p>;
@@ -133,7 +133,7 @@ export function SearchAnswer({ text, setText, index, texts, retry, results: r, f
 }
 
 /** The phone search: a bottom sheet with its own field. */
-export function SearchSheet({ open, onClose, anchor, seed }: { open: boolean; onClose: () => void; anchor: HTMLElement | null; seed: string }) {
+export function SearchSheet({ open, onClose, anchor, seed }: { open: boolean; onClose: () => void; anchor: HTMLElement | null; seed: string }): ReactElement {
   const id = useId();
   const [text, setText] = useState(seed);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -177,7 +177,7 @@ export function SearchSheet({ open, onClose, anchor, seed }: { open: boolean; on
  * In the header, shown from 64rem where the five sections share its line, it rests as an icon and widens into the space
  * left of them while in use.
  */
-export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: string; variant: "header" | "home"; ready: boolean; onSheet: (el: HTMLElement | null, text: string, via: "focus" | "tap") => void }) {
+export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: string; variant: "header" | "home"; ready: boolean; onSheet: (el: HTMLElement | null, text: string, via: "focus" | "tap") => void }): ReactElement {
   // on a PC the field is the search itself; the pre-rendered page is the phone form
   const desktop = useMedia(MQ.lg);
   const [text, setText] = useState("");
@@ -199,7 +199,7 @@ export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: str
   }
   useEffect(() => {
     if (!open) return;
-    const down = (e: PointerEvent) => {
+    const down = (e: PointerEvent): void => {
       if (!((wrap.current?.contains(e.target as Node)) === true)) setOpen(false);
     };
     document.addEventListener("pointerdown", down);

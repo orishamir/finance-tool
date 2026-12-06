@@ -3,7 +3,7 @@
 // the product shown is the address (`?product=`), so a link to a product and the back button work. A company with a single product has no
 // list and no overview: it opens on that product, with what the overview would hold after it. An address's `#id` (a document entry, a
 // deposit, a part of the securities account) opens the part that holds it, then lands on it.
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type ReactElement } from "react";
 import { companyPath } from "../../lib/site-paths";
 import { useLocation, useNavigate } from "react-router";
 import { inBackground } from "../../lib/background";
@@ -50,7 +50,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   readonly overview: { readonly body: ReactNode; readonly anchors: readonly string[] };
   /** What follows a single product's part where the page has no overview (the documents and names the overview would list). */
   readonly single?: ReactNode;
-}) {
+}): ReactElement {
   const { params, hydrated } = useAddressParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,7 +64,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   }, [renamed?.id]);
   const shownId = current?.id ?? "";
   const path = companyPath(pageId);
-  const hrefOf = (id: string) => companyPath(pageId, { product: id });
+  const hrefOf = (id: string): string => companyPath(pageId, { product: id });
 
   // an address's #id opens the part that holds it; once that part is shown, the page lands on the element
   const hash = hydrated ? hashId(location.hash) : "";

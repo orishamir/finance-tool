@@ -1,7 +1,7 @@
 // A step of a page that builds something in order (the fee page's deal: its kind, what it holds, its fees): a number in a circle, or a
 // check once the step is done, its heading, what was chosen, and the way to change it at the end of the line. The steps once made, where
 // they are seldom changed again, stand on one line over what they built (`StepStrip`).
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { kit as copy } from "../../copy";
 import { IconCheck } from "../icons";
 import { cx } from "./cx";
@@ -12,7 +12,7 @@ import { cx } from "./cx";
  * it, at the line's end (a quiet `Button`). The body under the line is the step's own controls. Steps stand one under the other, a
  * hairline between them.
  */
-export function Step({ n, done, title, value, action, children, className }: { readonly n: number; readonly done?: boolean; readonly title: ReactNode; readonly value?: ReactNode; readonly action?: ReactNode; readonly children?: ReactNode; readonly className?: string }) {
+export function Step({ n, done, title, value, action, children, className }: { readonly n: number; readonly done?: boolean; readonly title: ReactNode; readonly value?: ReactNode; readonly action?: ReactNode; readonly children?: ReactNode; readonly className?: string }): ReactElement {
   return (
     <section className={cx("flex flex-col gap-3 pt-4 border-t border-border first:pt-0 first:border-t-0", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-target">
@@ -50,7 +50,7 @@ export interface StripStep {
  * screen each step stays 44 px tall, so the tap areas on wrapped lines never meet. `heading` names the strip for a screen reader,
  * as the steps' section would: the line shows each step's own name.
  */
-export function StepStrip({ heading, steps, children }: { readonly heading: string; readonly steps: readonly StripStep[]; readonly children?: ReactNode }) {
+export function StepStrip({ heading, steps, children }: { readonly heading: string; readonly steps: readonly StripStep[]; readonly children?: ReactNode }): ReactElement {
   return (
     <section className="flex flex-col gap-1.5">
       <h2 className="sr-only">{heading}</h2>

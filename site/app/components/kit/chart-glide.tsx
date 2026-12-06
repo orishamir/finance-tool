@@ -2,7 +2,7 @@
 // wherever it stands now, so a slider that keeps moving never makes a chart restart or snap back; the rounded ends of an axis move, not
 // the numbers under them, and its labels fade in and out. Only marks move: nothing here touches the layout. No motion for someone who asked
 // for none (--duration-chart is 0 there).
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { alignLine, cssMs, follow, mergeTicks, sameSeries, type GlideSeries, type GlideTick } from "./chart-glide-math";
 import { cx } from "./cx";
 import { defined } from "@finance-tool/schema";
@@ -34,7 +34,7 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
   useEffect(() => {
     if (cur.current === goal) return;
     const ms = durationChart();
-    const settle = () => {
+    const settle = (): void => {
       cur.current = goal;
       setShown(goal);
     };
@@ -46,7 +46,7 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
     let last = performance.now();
     let spent = 0;
     let raf = 0;
-    const tick = () => {
+    const tick = (): void => {
       // The clock, not the frame's own time stamp: that can stand before this effect, and a negative step blew the scales up for a frame.
       const now = performance.now();
       const step = Math.min(MAX_STEP, now - last);
@@ -119,7 +119,7 @@ export const tickFade = (t: GlideTick) => (t.phase === "in" ? "chart-tick-in" : 
  * The years under a plot. Each label stays centred on its year and stops at the plot's edge, so it never flips from one anchor to another as
  * the axis glides. `word` writes a year ("היום" for 0); `y` is the text's baseline; `left` and `right` are the plot's edges in px.
  */
-export function YearLabels({ ticks, x, y, left, right, word = String }: { readonly ticks: readonly GlideTick[]; readonly x: (year: number) => number; readonly y: number; readonly left: number; readonly right: number; readonly word?: (year: number) => string }) {
+export function YearLabels({ ticks, x, y, left, right, word = String }: { readonly ticks: readonly GlideTick[]; readonly x: (year: number) => number; readonly y: number; readonly left: number; readonly right: number; readonly word?: (year: number) => string }): ReactElement {
   return (
     <>
       {ticks.map((t) => {

@@ -18,7 +18,7 @@
 // price leaves out, a standing order's price the figure leaves out first (D41, D56, D106). The person's own deal carries its pencil
 // instead; one that still misses a figure says which, on a line under its row. Before any pick the pair is the page's own and is named by
 // where it is shown, the receipt (`invest.shownPair`).
-import { useMemo, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useMemo, type ComponentProps, type ReactNode, type RefObject, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
@@ -62,7 +62,7 @@ export interface ListsProps {
  * A list's figure column named at its end, with no mark; the items' column has no name, since the side's title above already says what
  * they are. Under it, the line of what every row carries alike (`ListCatchLine`), with no mark.
  */
-function Head({ figure, lead, line }: { figure: string; lead?: ReactNode; line: readonly Catch[] }) {
+function Head({ figure, lead, line }: { figure: string; lead?: ReactNode; line: readonly Catch[] }): ReactElement {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <>
@@ -83,7 +83,7 @@ type ListWithoutHead<T> = T extends unknown ? Omit<T, "head"> : never;
  * and wording, and a catch every row carries alike is a line under the head (`Head`) and on no row. `catches`: each row's, in the rows'
  * order, as `listCatches` takes them; `around`: what the view around already says; `list`: the list itself, but its head.
  */
-export function AccountsList({ figure, lead, catches, around = [], list }: { figure: string; lead?: ReactNode; catches: readonly (readonly Catch[] | null)[]; around?: readonly Catch[]; list: ListWithoutHead<ComponentProps<typeof PickList>> }) {
+export function AccountsList({ figure, lead, catches, around = [], list }: { figure: string; lead?: ReactNode; catches: readonly (readonly Catch[] | null)[]; around?: readonly Catch[]; list: ListWithoutHead<ComponentProps<typeof PickList>> }): ReactElement {
   const said = listCatches(catches, around);
   return (
     <CatchesSaid catches={said.hidden}>
@@ -93,7 +93,7 @@ export function AccountsList({ figure, lead, catches, around = [], list }: { fig
 }
 
 /** A side's heading: its title with its colour and count. */
-export function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
+export function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }): ReactElement {
   return (
     <h3 className="flex items-center gap-2 text-lg font-semibold">
       <span aria-hidden="true" className={cx("inline-block size-[0.6875rem] shrink-0 rounded-[3px]", swatch)} />
@@ -104,10 +104,10 @@ export function SideHead({ swatch, title, count }: { swatch: string; title: stri
 }
 
 /** A line under a row (what a deal still misses, a tap's way back), across the row. */
-const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
+const underRow = (node: ReactNode): ReactElement => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
 
 /** An account's name in a list: in the entered ink where it is the person's, bolder on the chosen row, and its mark beside it (`children`). */
-export function AccountName({ view, p, selected, children }: { view: InvestView; p: InvestView["providers"][number]; selected: boolean; children?: ReactNode }) {
+export function AccountName({ view, p, selected, children }: { view: InvestView; p: InvestView["providers"][number]; selected: boolean; children?: ReactNode }): ReactElement {
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
@@ -118,7 +118,7 @@ export function AccountName({ view, p, selected, children }: { view: InvestView;
 
 /** Beside a ranked account's name: the person's own deal's pencil that edits it; a house's file icon that opens its terms, where its latest
  *  price list fills a deal (`startsDeal`), what its price leaves out among them (D106). */
-export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }) {
+export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }): ReactElement | null {
   if (p.custom) return <DealEditMark id={p.id} />;
   return bundle.snapshots.some((s) => s.id === p.id && startsDeal(s)) ? <TermsMark id={p.id} house={p.short} /> : null;
 }
@@ -192,7 +192,7 @@ export function withDeletedLine<R extends ListedRow>(rows: readonly R[], deleted
 }
 
 /** Under the account list: the accounts typed before deals that are not in it, with why, and the way to enter terms of one's own. */
-export function AccountsFoot() {
+export function AccountsFoot(): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       <NotMovedLines />
@@ -205,7 +205,7 @@ export function AccountsFoot() {
  * "חזרה ל…" under a row: the pick goes back, and the line with its button goes with it; the focus goes to the list's chosen row, the pick
  * put back, once the page has drawn it (two frames: the address changes, then the list), unless something else has taken it meanwhile.
  */
-function backAndFocus(button: HTMLElement, back: () => void) {
+function backAndFocus(button: HTMLElement, back: () => void): void {
   const list = button.closest<HTMLElement>("[role=radiogroup]");
   back();
   requestAnimationFrame(() =>
@@ -216,7 +216,7 @@ function backAndFocus(button: HTMLElement, back: () => void) {
   );
 }
 
-export function PairLists(props: ListsProps) {
+export function PairLists(props: ListsProps): ReactElement | null {
   const { view, bundle, plan, livePlan, today, pick, chosen, onPick, moved, ruler = false, above } = props;
   const dealApi = useDealAccounts();
   const placeAt = useCatchPlace();
@@ -260,11 +260,11 @@ export function PairLists(props: ListsProps) {
     hi: Math.max(point, ...kindFunds.flatMap((f) => providers.map((p) => f.byHouse[p.id]).filter(priced).map((a) => a.valueN))),
   };
   const short = house.short;
-  const shortOf = (id: string) => providerName(view, id)?.short ?? id;
+  const shortOf = (id: string): string => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
   const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => defined(stretches.get(b.id), "stretches has an entry for b.id").best - defined(stretches.get(a.id), "stretches has an entry for a.id").best || a.short.localeCompare(b.short, "he"));
-  const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
+  const pricesAny = (id: string): boolean => funds.some((f) => priced(f.byHouse[id]));
   // why a house prices no fund the list ranks: a house with no price for any fund on the index says it over every kind of fund on the index,
   // not only the chosen fund's kind ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
   const toldAt = (p: (typeof providers)[number]) => (!pricesAny(p.id) && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null) ?? whyNoFundAt(bundle, p.id, [fund]);
@@ -273,7 +273,7 @@ export function PairLists(props: ListsProps) {
     providers.filter((p) => !stretches.get(p.id)).map((p) => ({ p, told: toldAt(p) })),
     ({ p, told }) => ({ pricesAny: pricesAny(p.id), notSold: told.state === "notSold", short: p.short }),
   );
-  const movedHere = (half: "fund" | "house") =>
+  const movedHere = (half: "fund" | "house"): ReactElement | null =>
     moved?.back && moved.half === half
       ? underRow(
           <span className="block text-xs">
@@ -549,7 +549,7 @@ export function PairLists(props: ListsProps) {
 }
 
 /** Over the lists below 1280 px, where the receipt stands above them: what the page says of the chosen pair and what it leaves. */
-function ListsHead({ view, bundle, livePlan, pick, chosen, left }: { view: InvestView; bundle: IndicesBundle; livePlan: WorkbenchInputs; pick: Pick; chosen: boolean; /** What the pair leaves, as the lists' catches count it. */ left: SiteValue | null | undefined }) {
+function ListsHead({ view, bundle, livePlan, pick, chosen, left }: { view: InvestView; bundle: IndicesBundle; livePlan: WorkbenchInputs; pick: Pick; chosen: boolean; /** What the pair leaves, as the lists' catches count it. */ left: SiteValue | null | undefined }): ReactElement | null {
   const v = pairVerdict(view, bundle, livePlan, pick, chosen);
   if (!v.pc || !left) return null;
   const { words } = verdictOf(v, chosen);

@@ -1,5 +1,5 @@
 // The app shell: header, menu sheet, search, footer and the page frame (design-spec 1.3, flows 6.2, 6.3).
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { Link, useLocation, useRouteLoaderData } from "react-router";
 import { companies as companiesCopy, knowledgeEntry, r3workbench, site } from "../copy";
 import { IconBack, IconMenu, IconSearch } from "./icons";
@@ -51,7 +51,7 @@ export function useOpenSearch() {
   return useContext(SearchOpenCtx);
 }
 
-export function PageShell({ current, data: pageData, children }: { readonly current: Current; readonly data: ProvenanceData; readonly children: ReactNode }) {
+export function PageShell({ current, data: pageData, children }: { readonly current: Current; readonly data: ProvenanceData; readonly children: ReactNode }): ReactElement {
   // every page's sheets know the parameter cards, the source hosts' Hebrew names, the open questions and where each company's terms are listed (root loader)
   const method = useRouteLoaderData<typeof rootLoader>("root");
   const data = useMemo<ProvenanceData>(() => {
@@ -112,13 +112,13 @@ export function PageShell({ current, data: pageData, children }: { readonly curr
 }
 
 /** The first-page field and the header field are the same component; this is the page's. */
-export function PageSearchField({ inputId }: { readonly inputId: string }) {
+export function PageSearchField({ inputId }: { readonly inputId: string }): ReactElement {
   const open = useOpenSearch();
   const ready = useHydrated();
   return <SearchCombo inputId={inputId} variant="home" ready={ready} onSheet={open} />;
 }
 
-function Header({ width, current, ready, onMenu, onSearch }: { readonly width: string; readonly current: Current; readonly ready: boolean; readonly onMenu: () => void; readonly onSearch: OpenSearch }) {
+function Header({ width, current, ready, onMenu, onSearch }: { readonly width: string; readonly current: Current; readonly ready: boolean; readonly onMenu: () => void; readonly onSearch: OpenSearch }): ReactElement {
   const { pathname } = useLocation();
   return (
     <header data-site-header="" className="sticky top-0 z-(--z-sticky) bg-background/90 backdrop-blur border-b border-border">
@@ -158,7 +158,7 @@ function Header({ width, current, ready, onMenu, onSearch }: { readonly width: s
   );
 }
 
-function Footer({ width }: { readonly width: string }) {
+function Footer({ width }: { readonly width: string }): ReactElement {
   return (
     <footer className="border-t border-border mt-section">
       <div className={cx("mx-auto px-gutter py-3 pb-7 flex flex-wrap items-center gap-x-6 gap-y-0 text-sm", width)}>
@@ -187,10 +187,10 @@ function Footer({ width }: { readonly width: string }) {
  * the fee page's toolbox sheet pinned to the foot of a phone's screen), looked at again as the page scrolls, as the page's size changes and
  * as a pinned sheet's room at the page's end changes (lib/dock-room.ts), and stands above the receipt's stub while the stub shows (`clearOfReceiptStub`).
  */
-function ToTop() {
+function ToTop(): ReactElement | null {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const on = () => {
+    const on = (): void => {
       const far = window.scrollY > window.innerHeight * 1.2;
       // the button's place: 16 px from the left, 80 px (phone) or 24 px from the bottom, 44 px square
       const bottom = window.innerHeight - (window.innerWidth < 768 ? 80 : 24);
@@ -226,10 +226,10 @@ function ToTop() {
   );
 }
 
-function MenuSheet({ open, onClose, current }: { readonly open: boolean; readonly onClose: () => void; readonly current: Current }) {
+function MenuSheet({ open, onClose, current }: { readonly open: boolean; readonly onClose: () => void; readonly current: Current }): ReactElement {
   const id = useId();
   const { pathname } = useLocation();
-  const row = (item: NavItem) => {
+  const row = (item: NavItem): ReactElement => {
     const on = isCurrentItem(item, current, pathname);
     return (
       <Link key={item.href} to={item.href} aria-current={on ? "page" : undefined} className={cx("min-h-12 flex items-center gap-3 px-2 -mx-2 rounded-md hover:bg-accent", on && "font-medium")}>
@@ -257,7 +257,7 @@ function MenuSheet({ open, onClose, current }: { readonly open: boolean; readonl
 // ---------------------------------------------------------------- breadcrumbs
 
 /** Phone: the parent as a back link with a chevron pointing right. PC: parent › current. */
-export function Breadcrumb({ parent, middle, current }: { readonly parent: { readonly href: string; readonly label: string }; /** A step between the parent and this page (a company, before the product shown on its page); on a phone the back link goes to it. */ readonly middle?: { readonly href: string; readonly label: string }; readonly current: string }) {
+export function Breadcrumb({ parent, middle, current }: { readonly parent: { readonly href: string; readonly label: string }; /** A step between the parent and this page (a company, before the product shown on its page); on a phone the back link goes to it. */ readonly middle?: { readonly href: string; readonly label: string }; readonly current: string }): ReactElement {
   // the first page is "ראשי", not the site's name
   if (parent.href === "/") parent = { href: "/", label: site.homeCrumb };
   const back = middle ?? parent;

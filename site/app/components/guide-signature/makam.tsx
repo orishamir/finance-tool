@@ -4,7 +4,7 @@
 // an engine run of the makam ledger (F-24 with the tariff's commissions and the sale tax of TXI-12, or TXI-11 at redemption).
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fact, makamModel } from "../../lib/guide-signature";
@@ -20,7 +20,7 @@ const HEIGHT = 230;
 const TOP = 24;
 const BOTTOM = 28;
 
-export function MakamVisual({ data, today, question }: VisualProps) {
+export function MakamVisual({ data, today, question }: VisualProps): ReactElement {
   const bundle = defined(data.bundles["makam"], "makam is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
@@ -104,14 +104,14 @@ export function MakamVisual({ data, today, question }: VisualProps) {
     custodyTerm
   );
   const trade = <Term id="עמלת קנייה ומכירה">{tb.kind.trade}</Term>;
-  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, slices: <Num value={v.slices} />, commissions: <Num value={v.commissions} />, trade, gain: <Term id="רווח הון">{copy.makam.taxSale.term}</Term>, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
+  const taxLine = (t: string, rate: NonNullable<typeof gainRate>): ReactElement | null => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, slices: <Num value={v.slices} />, commissions: <Num value={v.commissions} />, trade, gain: <Term id="רווח הון">{copy.makam.taxSale.term}</Term>, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
   const saleText = (m: NonNullable<typeof model>) => {
     if (m.commissionsAboveGain) return tb.commissionsAbove;
     if (m.taxedCommissions > 0) return m.taxedFees > 0 ? tb.commissionsFees : tb.commissions;
     return m.taxedFees > 0 ? tb.fees : tb.sale;
   };
   const taxText = !model ? tb.sale : model.atRedemption ? (model.taxedSlices > 0 ? tb.redeemSlices : model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : saleText(model);
-  const feesLine = (withCustody: boolean) =>
+  const feesLine = (withCustody: boolean): ReactElement | null =>
     v &&
     model && (
       <Sentence size="sm" tone="muted">

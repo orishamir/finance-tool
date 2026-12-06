@@ -2,7 +2,7 @@
 // guides, and "הידעת?". From `lg` the explanation and the chart sit side by side, 5 to 7; below that the chart comes after the words. The
 // chart is the guide's signature visual, or where it has none the chart over time, in its narrow form; it has no section heading of its
 // own: its card's question is the heading there.
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type ReactElement } from "react";
 import { beginnerGuide as copy } from "../../copy";
 import type { BeginnerGuideContent, DeeperPage } from "../../content/guide/types";
 import type { AbroadView } from "../../lib/abroad";
@@ -38,7 +38,7 @@ export interface BeginnerGuideData {
   readonly today: string;
 }
 
-export function BeginnerGuide({ content, data, provenance }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly provenance: ProvenanceData }) {
+export function BeginnerGuide({ content, data, provenance }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly provenance: ProvenanceData }): ReactElement {
   return (
     <PageShell current="guide" data={provenance}>
       <BeginnerGuideBody content={content} data={data} figures={provenance.figures ?? {}} />
@@ -63,7 +63,7 @@ export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today
 }
 
 /** The page inside the site's frame: it reads the rule figures the page ships, for the figures its words show (`strictFigure`). */
-export function BeginnerGuideBody({ content, data, figures }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly figures: Readonly<Record<string, RuleFigures>> }) {
+export function BeginnerGuideBody({ content, data, figures }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly figures: Readonly<Record<string, RuleFigures>> }): ReactElement {
   const figure = strictFigure(figures, data.today, data.id);
   const exposure = (id: string): string => {
     const e = data.exposures.find((x) => x.id === id);
@@ -99,7 +99,7 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts
   readonly cards: readonly LinkCardItem[];
   readonly related: readonly { readonly href: string; readonly label: string }[];
   readonly didYouKnow: ReactNode;
-}) {
+}): ReactElement {
   return (
     <div className="flex flex-col gap-section">
       <GuideHeader title={gershayim(title)} lede={lede && gershayim(lede)} />
@@ -137,7 +137,7 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts
  * what the layout check scrolls past. Only while held it is marked `data-keep-clear`, as a chart held by its foot sits where the site's
  * "back to the top" stands; on a phone the chart passes once with the page and the button stays.
  */
-function StickyChart({ children }: { readonly children: ReactNode }) {
+function StickyChart({ children }: { readonly children: ReactNode }): ReactElement {
   const held = useRef<HTMLDivElement>(null);
   const wide = useMedia(MQ.lg);
   useStickyChart(held, wide);

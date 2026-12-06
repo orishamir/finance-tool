@@ -3,13 +3,13 @@
 // a double one before the total, a dashed one between blocks. The amounts and their marks are the caller's; the receipt lays them out so they read down one edge. Its
 // ticket is the same lines laid across a wide column in three parts, and its stub the same paper torn at the top, pinned to the screen's
 // foot while the receipt is out of sight above.
-import { useEffect, useId, useState, type ReactNode, type Ref, type RefObject } from "react";
+import { useEffect, useId, useState, type ReactNode, type Ref, type RefObject, type ReactElement } from "react";
 import { IconChevronUp, IconDrillIn } from "../icons";
 import { Sheet } from "../Sheet";
 import { cx } from "./cx";
 import { defined } from "@finance-tool/schema";
 
-export function ReceiptPaper({ children, className, label }: { readonly children: ReactNode; readonly className?: string; /** The paper's spoken name, for a region. */ readonly label?: string }) {
+export function ReceiptPaper({ children, className, label }: { readonly children: ReactNode; readonly className?: string; /** The paper's spoken name, for a region. */ readonly label?: string }): ReactElement {
   return (
     // the shadow sits on a wrapper: the torn edge's mask would clip the paper's own
     <div className={cx("drop-shadow-md", className)}>
@@ -24,7 +24,7 @@ export function ReceiptPaper({ children, className, label }: { readonly children
  * The dotted line from a name to its amount: in a flex row aligned on the baseline (`items-baseline`), its bottom edge sits on the text's
  * baseline.
  */
-export function Leader() {
+export function Leader(): ReactElement {
   return <span aria-hidden="true" className="min-w-4 flex-1 border-b border-dotted border-muted-foreground/50" />;
 }
 
@@ -47,7 +47,7 @@ export function ReceiptLine({ label, value, swatch, sub, parts, edge, opens, siz
   /** `base` (16 px) for a line of the receipt, `sm` (14 px) for a part of one. */
   readonly size?: "base" | "sm";
   readonly strong?: boolean;
-}) {
+}): ReactElement {
   return (
     <div className="flex flex-col gap-1">
       {/* on a touch screen each line is a whole touch target tall, so its figure's and its name's tap areas never share a line's room */}
@@ -64,7 +64,7 @@ export function ReceiptLine({ label, value, swatch, sub, parts, edge, opens, siz
 }
 
 /** A line's name as the button that opens its own lines in a sheet (`ReceiptLine` `opens`). */
-function LineOpens({ title, body, children }: { readonly title: ReactNode; readonly body: ReactNode; readonly children: ReactNode }) {
+function LineOpens({ title, body, children }: { readonly title: ReactNode; readonly body: ReactNode; readonly children: ReactNode }): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const id = useId();
   return (
@@ -88,12 +88,12 @@ function LineOpens({ title, body, children }: { readonly title: ReactNode; reado
   );
 }
 
-export function ReceiptRule({ kind }: { readonly kind: "double" | "dashed" }) {
+export function ReceiptRule({ kind }: { readonly kind: "double" | "dashed" }): ReactElement {
   return <hr aria-hidden="true" className={cx("border-0", kind === "double" ? "h-[5px] border-y border-muted-foreground/60" : "border-t border-dashed border-muted-foreground/50")} />;
 }
 
 /** One of the ticket's two side parts: a small label with the part's colour (`swatch`, a `bg-` class), the name large, then its lines. */
-export function TicketPart({ label, swatch, name, aside, children }: { readonly label: ReactNode; readonly swatch: string; readonly name: ReactNode; /** Quiet references at the caption's other end (a fund's number and document), on the caption's own line. */ readonly aside?: ReactNode; readonly children: ReactNode }) {
+export function TicketPart({ label, swatch, name, aside, children }: { readonly label: ReactNode; readonly swatch: string; readonly name: ReactNode; /** Quiet references at the caption's other end (a fund's number and document), on the caption's own line. */ readonly aside?: ReactNode; readonly children: ReactNode }): ReactElement {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -115,7 +115,7 @@ export function TicketPart({ label, swatch, name, aside, children }: { readonly 
  * that opens its page, a short fact with its figure). An empty item (null, false) is left out, so a caller lists each fact with its
  * condition; either row only where it has something, nothing where neither has.
  */
-export function PartFacts({ labels, details }: { readonly labels: readonly ReactNode[]; readonly details: readonly ReactNode[] }) {
+export function PartFacts({ labels, details }: { readonly labels: readonly ReactNode[]; readonly details: readonly ReactNode[] }): ReactElement | null {
   const shown = labels.filter(Boolean);
   const quiet = details.filter(Boolean);
   if (shown.length === 0 && quiet.length === 0) return null;
@@ -133,7 +133,7 @@ export function PartFacts({ labels, details }: { readonly labels: readonly React
  * as what is left, then, where given, a row of three cells under a dashed rule (`foot`, in the same columns). Round notches bite the ticket's top and
  * bottom edges where the middle part's edges meet them. The popover surface, flat; the lines, amounts and marks are the caller's.
  */
-export function ReceiptTicket({ label, top, start, middle, end, foot, ref }: { readonly label?: string; readonly top: ReactNode; readonly start: ReactNode; readonly middle: ReactNode; readonly end: ReactNode; readonly foot?: readonly [ReactNode, ReactNode, ReactNode]; readonly ref?: Ref<HTMLElement> }) {
+export function ReceiptTicket({ label, top, start, middle, end, foot, ref }: { readonly label?: string; readonly top: ReactNode; readonly start: ReactNode; readonly middle: ReactNode; readonly end: ReactNode; readonly foot?: readonly [ReactNode, ReactNode, ReactNode]; readonly ref?: Ref<HTMLElement> }): ReactElement {
   const notch = "absolute size-[22px] rounded-full bg-background";
   return (
     <section ref={ref} aria-label={label} className={cx("relative grid grid-cols-[minmax(0,1fr)_40%_minmax(0,1fr)] rounded-2xl bg-popover text-popover-foreground", foot ? "grid-rows-[auto_auto_auto]" : "grid-rows-[auto_auto]")}>
@@ -170,13 +170,13 @@ function useOutOfSightAbove(target: RefObject<HTMLElement | null>, area: RefObje
   useEffect(() => {
     if (!on) return;
     let frame = 0;
-    const read = () => {
+    const read = (): void => {
       frame = 0;
       const t = target.current?.getBoundingClientRect();
       const a = area.current?.getBoundingClientRect();
       setShown(!!t && !!a && t.height > 0 && t.bottom < 0 && a.bottom > window.innerHeight);
     };
-    const later = () => {
+    const later = (): void => {
       if (!frame) frame = requestAnimationFrame(read);
     };
     read();
@@ -204,10 +204,10 @@ function useOutOfSightAbove(target: RefObject<HTMLElement | null>, area: RefObje
  * (the page's footer); hidden, it is inert: not focusable, and a tap goes through it. `inline`: drawn in its place and always shown (the
  * gallery).
  */
-export function ReceiptStub({ names, label, figure, go, target, area, inline = false }: { readonly names: ReactNode; readonly label: ReactNode; readonly figure: ReactNode; readonly go: string; readonly target: RefObject<HTMLElement | null>; readonly area: RefObject<HTMLElement | null>; readonly inline?: boolean }) {
+export function ReceiptStub({ names, label, figure, go, target, area, inline = false }: { readonly names: ReactNode; readonly label: ReactNode; readonly figure: ReactNode; readonly go: string; readonly target: RefObject<HTMLElement | null>; readonly area: RefObject<HTMLElement | null>; readonly inline?: boolean }): ReactElement {
   const away = useOutOfSightAbove(target, area, !inline);
   const shown = inline || away;
-  const onClick = () => {
+  const onClick = (): void => {
     const el = target.current;
     if (!el) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

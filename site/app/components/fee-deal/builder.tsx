@@ -8,7 +8,7 @@
 // its group, open, and takes the focus in its first box. A block under the pointer or the focus marks the fee in the summary. A fee's
 // duplicate and bin stand after its name (on a closed card under a resting fine pointer, on an open one always), and a press on its card
 // moved carries it to another place in its group; a duplicate stands right after its fee.
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode, type ReactElement } from "react";
 import type { ProductId } from "@finance-tool/schema";
 import { feeDeal as copy } from "../../copy";
 import type { Builder } from "../../lib/fee-deal/rows";
@@ -81,13 +81,13 @@ export function SetupStrip({ deal, kinds, offered, onPickTrack, onTemplates, fil
   kindLine: KindUndoLine | null;
   /** Another kind chosen for the deal. */
   onKind: (kind: ProductId) => void;
-}) {
+}): ReactElement {
   const kind = kinds.find((k) => k.id === deal.kind) ?? null;
   // a choice opened in the strip belongs to the deal it was opened in (kept by its id): another deal opens with it closed. The strip is not
   // remounted for it, so the track button the picker opened from keeps the focus it gets back.
   const [pickingIn, setPickingIn] = useState<string | null>(null);
   const picking = pickingIn === deal.id;
-  const setPicking = (open: boolean) => setPickingIn(open ? deal.id : null);
+  const setPicking = (open: boolean): void => setPickingIn(open ? deal.id : null);
   const root = useRef<HTMLDivElement>(null);
   // a kind just chosen hands the focus to the next step's control on the strip (the track's, else the price lists'), where the chips it was
   // chosen in leave; a kind with neither (a current account, a deposit, a makam) hands it to the next thing on the page, the fees' add line
@@ -189,7 +189,7 @@ export function SetupStrip({ deal, kinds, offered, onPickTrack, onTemplates, fil
  * held, the account, a transfer out, any other action, cover, and what is not said.
  */
 const GROUP_ORDER = ["action:trade", "action:conversion", "action:deposit", "action:distribution", "held", "heldSaved", "account", "action:transfer_out", "action:none", "cover", "unsaid"];
-const groupRank = (key: string) => {
+const groupRank = (key: string): number => {
   const k = GROUP_ORDER.indexOf(key);
   return k < 0 ? GROUP_ORDER.length : k;
 };
@@ -222,7 +222,7 @@ export type CaseUndoLine = KindUndoLine & { feeId: string; inCase?: { caseId: st
 type Item = { fee: Fee; i: number } | "line";
 function groupsOf(fees: readonly Fee[], groupOf: (fee: Fee) => string, line: FeeUndoLine | null): [string, Item[]][] {
   const ranked = fees.some((f) => f.rank !== undefined);
-  const before = (a: { fee: Fee; i: number }, b2: { fee: Fee; i: number }) =>
+  const before = (a: { fee: Fee; i: number }, b2: { fee: Fee; i: number }): number =>
     (ranked ? (a.fee.rank ?? Infinity) - (b2.fee.rank ?? Infinity) : FEE_KIND_IDS.indexOf(a.fee.kind) - FEE_KIND_IDS.indexOf(b2.fee.kind)) || a.i - b2.i;
   const byGroup = new Map<string, Item[]>();
   fees
@@ -267,7 +267,7 @@ export function paletteItems(view: Builder, read: Pick<DealRead, "engine">, prod
 export type CopyHands = Parameters<typeof CopyFee>[0];
 
 /** The palette (`paletteItems`): its heading, how a fee is added, and a card per fee; a tap adds the fee; at its end, "מתעריפון אחר". */
-export function Palette({ items, onAdd, heading, copy: copyHands }: { items: PaletteItem[]; onAdd: (kind: FeeKindId) => void; heading?: "h2" | "h3"; copy?: CopyHands | null }) {
+export function Palette({ items, onAdd, heading, copy: copyHands }: { items: PaletteItem[]; onAdd: (kind: FeeKindId) => void; heading?: "h2" | "h3"; copy?: CopyHands | null }): ReactElement {
   const drag = useCanDrag();
   return <FeePalette title={b.palette} hint={drag ? b.paletteHint : b.paletteHintTap} items={items} heading={heading} onAdd={(id) => onAdd(id as FeeKindId)} {...(copyHands ? { more: <CopyFee {...copyHands} /> } : {})} />;
 }
@@ -322,7 +322,7 @@ export function FeesColumn({
   headOf?: (fee: Fee) => FeeSlot | undefined;
   /** No heading over the fees, where the host's own head says what they are (the indices page's popup); its name stays for the ear. */
   untitled?: boolean;
-}) {
+}): ReactElement {
   // each block's height as last drawn, the room the line a removed fee leaves holds for a moment
   const root = useRef<HTMLDivElement>(null);
   const addAt = useRef<HTMLDivElement>(null);
@@ -359,7 +359,7 @@ export function FeesColumn({
     } else feeFocus(li)?.focus({ preventScroll: true });
     onFocused();
   }, [deal.fees, open.fee, focus]);
-  const onFee = (f: Fee) => onDeal({ ...deal, fees: deal.fees.map((x) => (x.id === f.id ? f : x)) });
+  const onFee = (f: Fee): void => onDeal({ ...deal, fees: deal.fees.map((x) => (x.id === f.id ? f : x)) });
   const rows = new Map(view.rows.map((r) => [r.fee, r]));
   // every chip alike: the usual fees come first, which is their only mark
   const adds: AddItem[] = [...view.suggestions.usual, ...view.suggestions.rarer].map((k) => ({ id: k, label: feeName(k) }));
@@ -373,7 +373,7 @@ export function FeesColumn({
   // it lifts nothing
   const feeLift = (fee: Fee, group: string, count: number): FeeLift => ({ item: liftId({ k: "fee", fee: fee.id, group }), name: feeName(fee.kind, fee.name, rows.get(fee.id)?.house), fixed: count < 2 });
   /** A fee's actions after its name: its duplicate, where the page duplicates it, and its bin, which takes it away with the undo line. */
-  const tools = (fee: Fee) => {
+  const tools = (fee: Fee): ReactElement => {
     const dup = onDuplicate?.(fee) ?? null;
     return (
       <>
@@ -398,7 +398,7 @@ export function FeesColumn({
     </DropZone>
   );
   const lineAt = shown.indexOf("line");
-  const near = (k: number) => {
+  const near = (k: number): string | null => {
     const it = shown[k];
     return it && it !== "line" ? it.fee.id : null;
   };
@@ -429,7 +429,7 @@ export function FeesColumn({
     return el;
   };
   // the undo line of a price made free by its charge's bin, in the open case it was made in
-  const formLine = (fee: Fee) => {
+  const formLine = (fee: Fee): ReactElement | null => {
     const cl = caseLine?.feeId === fee.id && caseLine.inCase && caseLine.inCase.caseId === open.case && open.fee === fee.id ? caseLine : null;
     return cl ? (
       <UndoLine key={`undo:form:${cl.feeId}`} as="div" onUndo={cl.onUndo} onHold={cl.onHold} take={cl.take} refocusOnUndo refocus={() => blockOf(cl.feeId)?.querySelector<HTMLElement>("[data-case-parts] input[data-figure]")}>
@@ -488,7 +488,7 @@ export function FeesColumn({
 }
 
 /** Why a change was refused (lib/fee-deal/limits.ts), where it was made, brought into view as it appears; the live region says it too. */
-function RefusalLine({ refusal }: { refusal: Refusal }) {
+function RefusalLine({ refusal }: { refusal: Refusal }): ReactElement {
   const line = useRef<HTMLParagraphElement>(null);
   useIsoLayoutEffect(() => bringIntoView(line.current), [refusal]);
   return (
@@ -506,7 +506,7 @@ interface FeeLift {
 }
 
 /** One fee among the column's: under the pointer or the focus it marks its fee in the summary; a press on its card moved lifts it (`lift`). */
-function FeeItem({ id, lift, children }: { id: string; lift: FeeLift; children: ReactNode }) {
+function FeeItem({ id, lift, children }: { id: string; lift: FeeLift; children: ReactNode }): ReactElement {
   const { handlers } = useFeeMark(id);
   const li = useRef<HTMLLIElement>(null);
   useLiftFrom(() => li.current, lift.item, lift.name, lift.fixed);

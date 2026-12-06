@@ -1,7 +1,7 @@
 // The plan controls of the indices page: the four plan numbers and inflation as tiles, each opening its slider; they write the values the person entered on this device (lib/inputs.tsx, the guide pages' own), never the saved goal
 // (only the goal page speaks of a goal). In a tab of the indices page, what each number changed by the same share does to the result
 // (F-89, F-90).
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode, type ReactElement } from "react";
 import type { ProfileInput } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import type { P05Input } from "@finance-tool/engine";
@@ -65,9 +65,9 @@ export const PLAN_SAYS: readonly Catch[] = [{ kind: "caveat", ...PAID_IN_CAVEAT 
  * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role only where what
  * they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
  */
-function TaxHelp({ rules, today, taxUse }: { readonly rules: readonly RuleRecord[]; readonly today: string; readonly taxUse: TaxUse | null }) {
+function TaxHelp({ rules, today, taxUse }: { readonly rules: readonly RuleRecord[]; readonly today: string; readonly taxUse: TaxUse | null }): ReactElement | null {
   const t = k.tax;
-  const figure = (id: string, name: string) => {
+  const figure = (id: string, name: string): number | null => {
     const r = rules.find((x) => x.id === id);
     const v = r ? ruleFigure(r, name, today) : null;
     return v && typeof v.value === "number" ? v.value : null;
@@ -95,7 +95,7 @@ export interface TaxUse {
  * The plan's tiles, with the age and the income small in the heading's line (`quiet`): each field refuses a number outside its bound
  * (`bounds`, P-05's), the years past the horizon slider's end among them.
  */
-export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonly bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; readonly ranges: KnobRanges; readonly bounds: PlanBounds; readonly heading: ReactNode; readonly taxUse: TaxUse | null }) {
+export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonly bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; readonly ranges: KnobRanges; readonly bounds: PlanBounds; readonly heading: ReactNode; readonly taxUse: TaxUse | null }): ReactElement {
   const entered = useEnteredNow(bundle, bounds);
   const setKnob = useSetKnob();
   const { setEntered, setAge } = useInputs();
@@ -178,10 +178,10 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
 }
 
 /** "20% יותר", "10% פחות": a share in words. */
-export const shareWord = (sh: number) => `${Math.abs(sh)}% ${sh > 0 ? k.changes.more : k.changes.less}`;
+export const shareWord = (sh: number): string => `${Math.abs(sh)}% ${sh > 0 ? k.changes.more : k.changes.less}`;
 
 /** The panel: the headline at the share shown, the chart of the four lines and the numbers ranked beside it. */
-export function PlanChanges({ run, at, onAt, share, today }: { readonly run: PlanChangesRun; readonly at: number; readonly onAt: (at: number) => void; readonly share: Share; readonly today: string }) {
+export function PlanChanges({ run, at, onAt, share, today }: { readonly run: PlanChangesRun; readonly at: number; readonly onAt: (at: number) => void; readonly share: Share; readonly today: string }): ReactElement {
   const ch = k.changes;
   const planValue = planValueOf(run.plan);
   const show = (id: Id, n: number) => (id === "years" ? fmt.years(n) : id === "ret" ? fmt.pct(n) : fmt.nisWhole(n));

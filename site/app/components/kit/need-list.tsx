@@ -1,6 +1,6 @@
 // What a calculation needs, as a form fills it: each item with its state and, where it is not done, what that leaves (`NeedList`); and on a
 // narrow box the form's foot, which says where the calculation stands in one line, opens the list over it, and holds the save (`NeedBar`).
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode, type ReactElement } from "react";
 import { kit as copy } from "../../copy";
 import { IconAlert, IconCheck, IconChevronUp, IconInfo, IconMinus } from "../icons";
 import { Button } from "./button";
@@ -42,7 +42,7 @@ const CloseList = createContext<(() => void) | null>(null);
  * what it leaves, so the state is said in words too; under a done item its note alone, in quiet ink, where it has one. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
  * closes the bar's list on the way.
  */
-export function NeedList({ items }: { readonly items: readonly NeedItem[] }) {
+export function NeedList({ items }: { readonly items: readonly NeedItem[] }): ReactElement {
   const close = useContext(CloseList);
   return (
     <ul className="flex flex-col gap-2.5">
@@ -87,7 +87,7 @@ export function NeedList({ items }: { readonly items: readonly NeedItem[] }) {
  * The foot of a form on a narrow box, kept in sight at the bottom of what scrolls: where the calculation stands (`status`, a few words), the
  * button that opens what it needs (`list`, its label `listLabel`) over the line, and the form's one action under it (`action`).
  */
-export function NeedBar({ status, listLabel, list, action }: { readonly status: ReactNode; readonly listLabel: string; readonly list: ReactNode; readonly action: ReactNode }) {
+export function NeedBar({ status, listLabel, list, action }: { readonly status: ReactNode; readonly listLabel: string; readonly list: ReactNode; readonly action: ReactNode }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <div className="sticky bottom-0 z-(--z-sticky) flex flex-col gap-2 border-t border-border bg-popover pt-2 pb-3">

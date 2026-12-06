@@ -4,7 +4,7 @@
 // (no-fund.tsx) share: why an account prices no fund, standing-order and phone-only prices, the notes on prices abroad, and a fund's gap
 // from its index.
 import { mayaFundHref } from "../../lib/sources";
-import { type ReactNode } from "react";
+import { type ReactNode, type ReactElement } from "react";
 import { isTie } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
 import { assertNever, isShekel, defined } from "@finance-tool/schema";
@@ -144,7 +144,7 @@ export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, h
  * The words that say why an account sells no such fund (`whyNoFundAt`, or the reasons of several rows), which open why: the rules that say
  * so, as words that state a rule (D116), where every reason has one; else the reasons themselves, each with its document.
  */
-export function NoFundWords({ told, name, children }: { told: { parts: readonly SheetPart[]; rules: readonly string[] }; /** What the sheet is about: the title over the reasons, or under the rules' list. */ name: string; children: ReactNode }) {
+export function NoFundWords({ told, name, children }: { told: { parts: readonly SheetPart[]; rules: readonly string[] }; /** What the sheet is about: the title over the reasons, or under the rules' list. */ name: string; children: ReactNode }): ReactElement {
   return told.rules.length > 0 ? (
     <Ruled id={told.rules} name={name}>
       {children}
@@ -197,7 +197,7 @@ export interface Moved {
 }
 export type OnPick = (p: Pick, moved?: Moved) => void;
 /** Pick one half; when the other half has to change with it, say which. */
-export function pickHalf(view: InvestView, cur: Pick, change: Partial<Pick>, onPick: OnPick) {
+export function pickHalf(view: InvestView, cur: Pick, change: Partial<Pick>, onPick: OnPick): void {
   const next = repick(view, cur, change);
   const half = change.house !== undefined && change.house !== "" ? (next.fund !== cur.fund ? "fund" : null) : next.house !== cur.house ? "house" : null;
   onPick(next, half ? { prev: { house: cur.house, fund: cur.fund }, at: next, half } : undefined);
@@ -274,7 +274,7 @@ export function tieFunds(view: InvestView, best: Pick | null, theta: number): st
 }
 /** How many funds the tie set holds: a fund listed in Tel Aviv and abroad (one ISIN) is one (count funds, not rows). */
 export function tieFundCount(view: InvestView, best: Pick | null, theta: number): number {
-  const isin = (id: string) => allFunds(view).find((f) => f.rec.id === id)?.rec.identifiers?.isin ?? id;
+  const isin = (id: string): string => allFunds(view).find((f) => f.rec.id === id)?.rec.identifiers?.isin ?? id;
   return new Set(tieFunds(view, best, theta).map(isin)).size;
 }
 /** The pair is in the tie set of the best one. */
@@ -308,8 +308,8 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
   // the exact tax the state's parts hold (docs/copy.md 1): the capital gains tax at the sale, and the tax on what a fund pays out where either
   // pair's fund pays out (A-10, TXS-10, TXF-10)
   const taxName = pc?.distributes === true || pcOther?.distributes === true ? c.pair.taxLinePayouts : c.pair.taxLine;
-  const nameOf = (p: Pick) => providerName(view, p.house)?.short ?? p.house;
-  const fundOf = (p: Pick) => allFunds(view).find((f) => f.rec.id === p.fund)?.name ?? p.fund;
+  const nameOf = (p: Pick): string => providerName(view, p.house)?.short ?? p.house;
+  const fundOf = (p: Pick): string => allFunds(view).find((f) => f.rec.id === p.fund)?.name ?? p.fund;
   // a figure's sheet names its two inputs by whose they are; two pairs of one role are told apart by their account and fund
   const mineKey = mineRole === otherRole ? `${mineRole}, ${nameOf(pick)} · ${fundOf(pick)}` : mineRole;
   const otherKey = other && mineRole === otherRole ? `${otherRole}, ${nameOf(other)} · ${fundOf(other)}` : otherRole;
@@ -353,7 +353,7 @@ const asideAmount = (v: NonNullable<AsideLineRecord["min"]>) => (typeof v.value 
 export function asideParts(lines: readonly AsideLineRecord[]): SheetPart[] {
   const out: SheetPart[] = [];
   const doc = (s: CitedPlace & { title: string }) => ({ href: sourceHref(s), title: withoutCodes(s.title) });
-  const add = (p: SheetPart) => {
+  const add = (p: SheetPart): void => {
     if (!out.some((q) => q.text === p.text)) out.push(p);
   };
   for (const l of lines) {
@@ -381,7 +381,7 @@ export const LONGEST_YEARS = 40;
 
 // ---------------------------------------------------------------- the fund column
 
-export const mayaHrefOf = (f: FundWay) => {
+export const mayaHrefOf = (f: FundWay): string | null => {
   // Maya's page of the fund exists for a fund listed in Israel
   return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number !== null && f.rec.identifiers.tase_number !== "" ? mayaFundHref(f.rec.identifiers.tase_number) : null;
 };
@@ -497,7 +497,7 @@ const comparedKindsOf = (recs: readonly FundWay["rec"][], states: readonly GapSt
 
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */
 export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapState[]): string {
-  const israeliNone = (i: number) => states[i] === "none" && defined(recs[i], "i is inside recs").domicile === "IL" && !isCustomFund(defined(recs[i], "i is inside recs"));
+  const israeliNone = (i: number): boolean => states[i] === "none" && defined(recs[i], "i is inside recs").domicile === "IL" && !isCustomFund(defined(recs[i], "i is inside recs"));
   return c.funds.gapNote({
     kind: gapKindOf(comparedKindsOf(recs, states)),
     unstated: states.filter((x) => x === "unstated").length,
@@ -510,10 +510,10 @@ export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapS
 }
 
 /** F-92 (a) after its words (the fund's part of the receipt): the gap with its sign, then the years it rests on, on one line where it fits; the document that says what the index is opens from its sheet. One-off: the receipt's gap cell, a kit `Num` with its words. */
-export function GapCell({ rec, today }: { rec: FundWay["rec"]; today: string }) {
+export function GapCell({ rec, today }: { rec: FundWay["rec"]; today: string }): ReactElement {
   const state = gapStateOf(rec);
   // a word in place of a figure stands where the figure would
-  const note = (words: string) => <span className="text-muted-foreground">{words}</span>;
+  const note = (words: string): ReactElement => <span className="text-muted-foreground">{words}</span>;
   // F-92 (a): the gap the person entered, in their ink, with the index's version they said it is measured against, or that they did not say
   const e = rec.entered_tracking;
   if (state === "entered" && e?.gap) {

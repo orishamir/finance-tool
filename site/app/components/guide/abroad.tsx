@@ -4,6 +4,7 @@ import { abroad as copy } from "../../copy";
 import type { AbroadWords, ContentProps } from "../../content/guide/types";
 import type { AbroadView } from "../../lib/abroad";
 import { AbroadNote, type AbroadPlace } from "../kit";
+import type { ReactElement } from "react";
 
 export function abroadPlaces(view: AbroadView, words: AbroadWords, cp: ContentProps): AbroadPlace[] | null {
   const places: AbroadPlace[] = [];
@@ -26,7 +27,7 @@ export function abroadPlaces(view: AbroadView, words: AbroadWords, cp: ContentPr
   return places;
 }
 
-export function GuideAbroad({ view, words, cp }: { view: AbroadView; words: AbroadWords; cp: ContentProps }) {
+export function GuideAbroad({ view, words, cp }: { view: AbroadView; words: AbroadWords; cp: ContentProps }): ReactElement | null {
   const places = abroadPlaces(view, words, cp);
   return places ? <AbroadNote places={places} start={view.opensOn} heads={words.heads} /> : null;
 }

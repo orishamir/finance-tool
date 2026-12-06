@@ -13,7 +13,7 @@ const HEBREW = 0.556;
 /** A character outside the table: wider than any letter measured, so a label never comes out longer than its room. */
 const OTHER = 0.7;
 
-const em = (ch: string) => EM[ch] ?? (/[0-9+\-−]/.test(ch) ? FIGURE : /[֐-׿]/.test(ch) ? HEBREW : /[⁦-⁩‎‏]/.test(ch) ? 0 : OTHER);
+const em = (ch: string): number => EM[ch] ?? (/[0-9+\-−]/.test(ch) ? FIGURE : /[֐-׿]/.test(ch) ? HEBREW : /[⁦-⁩‎‏]/.test(ch) ? 0 : OTHER);
 
 /**
  * Each Hebrew letter's own advance in em, in Heebo at weight 400 and at 600, measured in the browser at 260 px (where no pixel rounds them),

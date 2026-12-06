@@ -3,7 +3,7 @@
 // "פחות 1,524 ₪", "אותו סכום"). One unit for all the rows on screen; a longer bar is cut with a mark and its figure gives the full size.
 // Tapping a row takes it, so the row is a box with a button stretched over it and its figures above the button: a figure opens its own
 // sheet, the rest of the row takes the step (a button cannot hold a figure, which is a button).
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 
 /** Columns on a computer and on a phone: the same on every row, so a figure with another digit moves nothing (nothing moves when a number
@@ -23,7 +23,7 @@ export function barShare(d: number, unit: number): { readonly share: number; rea
  * figure, stands at the bar's outer end on its own side of the middle line (at the line itself where there is no bar); the bars then leave
  * room for it at both ends, so the longest one's figure stays inside the row.
  */
-export function DiffBar({ d, unit, children }: { readonly d: number; readonly unit: number; readonly children?: ReactNode }) {
+export function DiffBar({ d, unit, children }: { readonly d: number; readonly unit: number; readonly children?: ReactNode }): ReactElement {
   // the same amount where fmt writes it as 0 ₪: under half a shekel either way (fmt rounds a half away from zero)
   const zero = Math.abs(d) < 0.5;
   const { share, cut } = barShare(d, unit);
@@ -46,7 +46,7 @@ export function DiffBar({ d, unit, children }: { readonly d: number; readonly un
 }
 
 /** The bar column's heading: "less money" to the left of the middle line, "more money" to the right. "money" drops on a phone. */
-function BarHead({ less, more, money }: { readonly less: string; readonly more: string; readonly money: string }) {
+function BarHead({ less, more, money }: { readonly less: string; readonly more: string; readonly money: string }): ReactElement {
   return (
     <span className="relative block h-5 [direction:ltr] text-xs-flow">
       <i className="absolute inset-y-0 left-1/2 w-[1.5px] -ml-[0.75px] bg-chart-marker" />
@@ -62,7 +62,7 @@ function BarHead({ less, more, money }: { readonly less: string; readonly more: 
   );
 }
 
-export function DiffHead({ name, left, versus, less, more, money }: { readonly name: string; readonly left: string; readonly versus: string; readonly less: string; readonly more: string; readonly money: string }) {
+export function DiffHead({ name, left, versus, less, more, money }: { readonly name: string; readonly left: string; readonly versus: string; readonly less: string; readonly more: string; readonly money: string }): ReactElement {
   return (
     <div className={cx("grid items-center gap-x-2.5 min-h-[26px] px-1.5 text-xs-flow text-muted-foreground", COLS)}>
       <span>{name}</span>
@@ -75,7 +75,7 @@ export function DiffHead({ name, left, versus, less, more, money }: { readonly n
 
 /** "עוד 4,875 ₪", "פחות 1,524 ₪" or "אותו סכום": the figure (a `Num` of the size, no sign) after a word of fixed width; on a phone the
  *  word stands over the figure, in the row's two lines. */
-export function DiffFigure({ d, words, figure }: { readonly d: number; readonly words: { readonly more: string; readonly fewer: string; readonly same: string }; readonly figure: ReactNode }) {
+export function DiffFigure({ d, words, figure }: { readonly d: number; readonly words: { readonly more: string; readonly fewer: string; readonly same: string }; readonly figure: ReactNode }): ReactElement {
   if (Math.abs(d) < 0.5) return <span className="text-muted-foreground">{words.same}</span>;
   return (
     <span className={cx("flex items-baseline gap-1.5 whitespace-nowrap tabular-nums font-medium max-md:flex-col max-md:items-start max-md:gap-0", d < 0 && "text-muted-foreground font-normal")}>
@@ -105,7 +105,7 @@ export interface DiffRowProps {
   readonly kind?: ReactNode;
 }
 
-export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, kind }: DiffRowProps) {
+export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, kind }: DiffRowProps): ReactElement {
   return (
     <div className={cx("group relative grid items-center gap-x-2.5 min-h-[44px] md:min-h-9 px-1.5 py-0.5 text-sm hover:bg-accent", turn === true ? "border-t-2 border-chart-axis" : "border-t border-border", COLS)}>
       <button type="button" aria-label={label} onClick={onTake} className="absolute inset-0 w-full cursor-pointer rounded-none" />
@@ -124,7 +124,7 @@ export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, k
 }
 
 /** The grey lines under a list: the choices with no price, grouped by why. `why` may be a tappable word (a `Term`) that opens the reasons. */
-export function GreyLine({ why, children }: { readonly why: ReactNode; readonly children: ReactNode }) {
+export function GreyLine({ why, children }: { readonly why: ReactNode; readonly children: ReactNode }): ReactElement {
   return (
     <p className="border-t border-border px-1.5 py-1.5 text-xs leading-normal text-muted-foreground">
       {/* a tappable reason wraps like the words around it: a term keeps itself on one line elsewhere, and a reason that names a fund

@@ -1,7 +1,7 @@
 // The graph card of a guide page (design-spec 2, "מה זה"): headline, legend, chart, assumption chips (phone), readout, table (each figure
 // opens the rules its run used); the values sheet (phone) or panel (PC) beside it. Every amount is in today's money, with the inflation the
 // reader sets: a reader who wants none sets it to 0.
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { paidInAsEntered, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord } from "@finance-tool/schema";
 import { buttons, computedInputs as ci, flagCard, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
@@ -64,11 +64,11 @@ const PHONE_ONLY: Record<NonNullable<TimelineProps["variant"]>, string> = { wide
  * typed is kept on the device, so other fields try the run again, and the notice offers to put them back to the site's example, which a
  * reload alone would not.
  */
-export function Timeline(props: TimelineProps) {
+export function Timeline(props: TimelineProps): ReactElement {
   const { state, resetAll } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const cashId = props.cash?.id;
-  const reset = () => {
+  const reset = (): void => {
     resetAll();
     if (cashId !== undefined && cashId !== "") setOwnRate(cashId, undefined);
   };
@@ -79,7 +79,7 @@ export function Timeline(props: TimelineProps) {
   );
 }
 
-function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, ceiling = null, variant = "wide" }: TimelineProps) {
+function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, ceiling = null, variant = "wide" }: TimelineProps): ReactElement {
   const { state, ready, resetAll: resetInputs } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const ownRate = cash ? ownRates[cash.id] : undefined;
@@ -96,7 +96,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     const { "A-01": _return, cash_rate: _rate, ...rest } = entered;
     return ownRate === undefined ? rest : { ...rest, cash_rate: ownRate };
   }, [cash, lumpSum, state.entered, ownRate]);
-  const resetAll = () => {
+  const resetAll = (): void => {
     resetInputs();
     if (cash) setOwnRate(cash.id, undefined);
   };
@@ -261,14 +261,14 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     if (year !== null && year > 0 && year <= timeline.horizon && !markers.some((m) => m.year === year && m.label === copy.markers.free)) markers.push({ year, label: copy.markers.free });
   }
 
-  const openSheet = (field: P05Input | "all") => {
+  const openSheet = (field: P05Input | "all"): void => {
     setFocusField(field);
     headlineRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
     setSheetOpen(true);
   };
   // a number the reader sets, in the example sentence: plain, at its own width; the fields beside the graph (on a phone, the chips under
   // it) are where it changes
-  const slot = (_field: P05Input, value: ReactNode) => <InputSlot>{value}</InputSlot>;
+  const slot = (_field: P05Input, value: ReactNode): ReactElement => <InputSlot>{value}</InputSlot>;
   // a monthly deposit entered on another page is not part of a lump-sum run, so it alone does not bring the reset button
   const anyEntered = Object.keys(state.entered).some((k) => !(lumpSum && k === "monthly_deposit")) || ownRate !== undefined;
   const horizonValue = inputValue("horizon_years");
@@ -450,7 +450,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   );
 }
 
-function ResetAll({ onReset }: { readonly onReset: () => void }) {
+function ResetAll({ onReset }: { readonly onReset: () => void }): ReactElement {
   return (
     <Button variant="quiet" className="mt-3 -ms-2 text-sm" onClick={onReset}>
       <IconReset size={16} /> {buttons.resetAll}
@@ -480,13 +480,13 @@ function labelOf(key: P05Input): string {
 }
 
 /** The product terms the run read (flows 6.5): each a provenance number, in the order of the label table; not editable. */
-function TermsList({ bundle }: { readonly bundle: Bundle }) {
+function TermsList({ bundle }: { readonly bundle: Bundle }): ReactElement | null {
   const tiedCopy = guideBlocks.terms.pick.tied;
   const managerTied = guideBlocks.terms.pick.managerTied;
   const rows = Object.entries(guideBlocks.terms.labels).filter(([key]) => bundle.feeValues[key]);
   const employment = bundle.feeValues.employment;
   if (rows.length === 0 && !employment) return null;
-  const show = (key: string, v: SiteValue) => {
+  const show = (key: string, v: SiteValue): string | undefined => {
     if (key === "linkage") return guideBlocks.terms.linkage[String(v.value)] ?? undefined;
     if (v.unit === "months" && typeof v.value === "number") return fmt.months(v.value);
     // "שנתיים", never "2 שנים" (copy.md 1): the figure carries its own word, so no unit word follows it
@@ -500,7 +500,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
   const owners = [...new Set(Object.entries(bundle.feeValues).filter(([key]) => !bankRoute || key.startsWith("fund")).map(([, v]) => v.own).filter((n): n is string => Boolean(n)))];
   // years and months print their own word through fmt ("12 חודשים"), so no unit word follows them; a custody rate, and a bound
   // charged per period, take their period's word (F-14: the ledger charges per period, "0.03% ברבעון")
-  const unitWord = (key: string, v: SiteValue) =>
+  const unitWord = (key: string, v: SiteValue): string =>
     v.unit === "years" || v.unit === "months" ? "" : (custodyPeriodWord(bundle, key, v) ?? (provCopy.unit as Record<string, string>)[v.unit] ?? "");
   // folded: open, the provident fund's terms made the PC aside about 1,770 px beside a 970 px chart card,
   // and the page about 1,000 px longer; a block that replaces nothing starts folded (former ground rule 1)
@@ -592,7 +592,7 @@ export function cashRateCheck(p05: ParameterRecord, kind: CashRateRange): (n: nu
 }
 
 /** The fields, in the order of design-spec 4; used both in the phone sheet and the PC panel. */
-function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { readonly bundle: Bundle; readonly focusField: P05Input | "all"; readonly employment: boolean; readonly showAge: boolean; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ readonly depositsHint: boolean; readonly ownRate: number | undefined; readonly setOwnRate: (n: number | null) => void }) {
+function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { readonly bundle: Bundle; readonly focusField: P05Input | "all"; readonly employment: boolean; readonly showAge: boolean; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ readonly depositsHint: boolean; readonly ownRate: number | undefined; readonly setOwnRate: (n: number | null) => void }): ReactElement {
   const { state, ready, setEntered, setAge, setEmployment } = useInputs();
   const p05 = bundle.p05;
   const monthly = p05Range(p05, "sliders", "monthly_deposit");
@@ -602,7 +602,7 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, d
   const yearsScale = rangeScale(years ?? { min: 1, max: 40, step: 1 });
   const ageRange = p05Range(p05, "ranges", "age");
   const pctRange = p05Range(p05, "ranges", "pct");
-  const current = (key: P05Input) => (key === "cash_rate" ? ownRate : state.entered[key]) ?? p05Number(p05, key);
+  const current = (key: P05Input): number => (key === "cash_rate" ? ownRate : state.entered[key]) ?? p05Number(p05, key);
   const isEntered = (key: P05Input) => (key === "cash_rate" ? ownRate !== undefined : state.entered[key] !== undefined);
   const cashBase = p05Value(p05, "cash_rate");
   const commit = (key: P05Input) => (n: number) => setEntered(key, n === p05Number(p05, key) ? null : n);

@@ -6,7 +6,7 @@
 // The keys are TabStrip's: the arrows move between tabs, Home and End to the ends. The row is one column on a phone, two on a tablet and
 // the cards side by side, equal widths, from 1024 px. The chart and layout checks find the row by `data-tab-cards` and open each tab,
 // since a closed tab's panel is not in the page.
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type ReactElement } from "react";
 import { cx } from "./cx";
 import { panelId, tabId, tabKeys } from "./tab-strip";
 
@@ -28,7 +28,7 @@ export interface TabCard {
 /** How a held answer and its panel are dimmed: the opacity another index's figures take while the next index's are worked out (`useSwapGlide`). */
 const HELD = "opacity-40";
 
-export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord, children }: { readonly tabs: readonly TabCard[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; /** On the open card below 1024 px, where no pointer joins it to the panel ("פתוח למטה"). */ readonly openWord: string; /** The open tab's panel. */ readonly children: ReactNode }) {
+export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord, children }: { readonly tabs: readonly TabCard[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; /** On the open card below 1024 px, where no pointer joins it to the panel ("פתוח למטה"). */ readonly openWord: string; /** The open tab's panel. */ readonly children: ReactNode }): ReactElement {
   const uid = useId();
   const keys = tabKeys(tabs, current, onChange, idBase);
   return (
@@ -91,7 +91,7 @@ export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord,
  * headline take the panel's whole width, so a sentence the founder wants on one line keeps to one where the width allows (the holding
  * chart's, 2026-11-23).
  */
-export function PanelHead({ kicker, end, sub, wideSub, children }: { readonly kicker: ReactNode; readonly end?: ReactNode; readonly sub?: ReactNode; readonly wideSub?: boolean; /** The conclusion. */ readonly children?: ReactNode }) {
+export function PanelHead({ kicker, end, sub, wideSub, children }: { readonly kicker: ReactNode; readonly end?: ReactNode; readonly sub?: ReactNode; readonly wideSub?: boolean; /** The conclusion. */ readonly children?: ReactNode }): ReactElement {
   if (sub !== undefined)
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-y-1 [grid-template-areas:'kicker'_'head'_'sub'_'end'] md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-3 md:[grid-template-areas:'kicker_end'_'head_head'_'sub_sub']">

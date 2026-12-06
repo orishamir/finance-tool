@@ -8,13 +8,14 @@ import { fmt } from "../../lib/format";
 import { IconDrillIn } from "../icons";
 import { chipsEveryFundCarries, isChip } from "../../lib/labels";
 import { FeeFigure, FundFeesHead, FundFeesPhoneHelp, LabelRow, LabelSheetHost, MixedName, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, TextLink, type ProductColumn } from "../kit";
+import type { ReactElement } from "react";
 
 const c = copy.funds;
 /** The row's fee each promotion lowers. */
 const PROMOTED = { fixed_management: "fixed", variable_management: "variable", trustee: "trustee" } as const;
 
 /** The three fees, each with its word: in the table one under the other, on the phone in one line; one the fund does not have, or one not collected, says so. */
-function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boolean }) {
+function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boolean }): ReactElement {
   const lines: readonly { readonly id: string; readonly v: SiteValue | null; readonly absent?: boolean; readonly word: string }[] = [
     { id: "fixed", v: f.fixed, word: c.feeWords.fixed },
     { id: "variable", v: f.variable, absent: f.noVariable, word: c.feeWords.variable },
@@ -29,12 +30,12 @@ function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boole
 }
 
 /** The fund's number, as the link to its page on Maya. */
-function NumberLink({ f }: { readonly f: BrandFundRow }) {
+function NumberLink({ f }: { readonly f: BrandFundRow }): ReactElement | null {
   return f.number !== null && f.number !== "" ? <ProductIdLink id={f.number} href={f.mayaHref} label={c.mayaLink(f.number)} /> : null;
 }
 
 /** What the fund follows: the index's name (a link inside the site: the chevron), or a money-market fund's kind. */
-function Follows({ f, phone }: { readonly f: BrandFundRow; readonly phone?: boolean }) {
+function Follows({ f, phone }: { readonly f: BrandFundRow; readonly phone?: boolean }): ReactElement | null {
   if (!f.follows) return null;
   return (
     // a line high, with a 44 px tap area (tap-area), so the row keeps its height
@@ -46,7 +47,7 @@ function Follows({ f, phone }: { readonly f: BrandFundRow; readonly phone?: bool
   );
 }
 
-export function BrandFundList({ funds, kind }: { readonly funds: readonly BrandFundRow[]; readonly kind: FundKind }) {
+export function BrandFundList({ funds, kind }: { readonly funds: readonly BrandFundRow[]; readonly kind: FundKind }): ReactElement {
   const followsHead = kind === "money-market" ? c.columns.kind : c.columns.index;
   const columns: readonly ProductColumn[] = [
     // at least as wide as the widest label chip, which does not wrap: "חשיפה לדולר ולמטבעות נוספים" with its icon and the cell's padding, 13.92 rem

@@ -44,7 +44,7 @@ import { defined } from "@finance-tool/schema";
  */
 const dealsMenuOrName = () => document.querySelector<HTMLElement>("[data-deals-menu] button") ?? document.querySelector<HTMLElement>("[data-deal-bar] input");
 
-function Head() {
+function Head(): ReactElement {
   return <PageHead title={copy.title} lede={copy.lede} crumb={<Breadcrumb parent={{ href: "/", label: "" }} current={copy.crumb} />} />;
 }
 
@@ -65,7 +65,7 @@ export function DealPanel({ resetKey, onSetAside, children }: { readonly resetKe
 }
 
 /** The page: the head at once; the bar and the columns once the data and the device's deals are read. */
-export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; readonly failed: boolean }) {
+export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; readonly failed: boolean }): ReactElement {
   const store = dealStore.use();
   // each saved deal with what its house's list fills that it has not had (`withLaterFills`)
   const saved = useMemo(() => withLaterFillsAll(store.value, data), [store.value, data]);
@@ -92,7 +92,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
   }, [data, today]);
   // a deal that cannot be drawn is set aside: the deal is drawn afresh (`opened`, its key) from a new deal, as from a link to one
   const [opened, setOpened] = useState(0);
-  const setAside = () => {
+  const setAside = (): void => {
     setAddress(asideAddress());
     setOpened((n) => n + 1);
   };
@@ -157,7 +157,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
   const navigate = useNavigate();
   useEffect(() => {
     let on = true;
-    const onHash = () => {
+    const onHash = (): void => {
       if (!new URLSearchParams(window.location.hash.replace(/^#/, "")).has("d")) return;
       void dealOfAddress("", window.location.hash, data, today).then((a) => {
         if (!on || !a) return;

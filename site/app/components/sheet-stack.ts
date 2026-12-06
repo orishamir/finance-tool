@@ -32,7 +32,7 @@ export interface StackedSheet {
 const layers: StackedSheet[] = [];
 const watchers = new Set<() => void>();
 
-const emit = () => {
+const emit = (): void => {
   for (const w of watchers) w();
 };
 

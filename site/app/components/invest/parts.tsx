@@ -8,6 +8,7 @@ import type { Reason } from "../../lib/invest";
 import type { NotComparable } from "../../lib/providers";
 import { LabelChip } from "../kit";
 import { assertNever, defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------- labels
 
@@ -15,7 +16,7 @@ import { assertNever, defined } from "@finance-tool/schema";
  * The type tag of a fund (the type is a byproduct of the cheapest way, not a choice): one short tag from the
  * option, opening what the option's two labels say (where it is held, how it trades) with their rules.
  */
-export function OptionTag({ option }: { readonly option: OptionId }) {
+export function OptionTag({ option }: { readonly option: OptionId }): ReactElement {
   const parts = optionLabels(option);
   const first = defined(parts[0], "parts has a first item");
   const rules = [...new Set(parts.flatMap((l) => l.rests.rules))];

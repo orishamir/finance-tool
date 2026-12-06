@@ -4,7 +4,7 @@
 // distribution fee its list prints, which the deal holds no price for, with who pays it. A company page shows it as it is; the indices
 // page's popup stands its tiles and plan around it and adds what the plan charges to each fee's head (`feeHead`). Not a kit piece: it is
 // the deal editor, which the kit does not hold, laid out for a house's terms.
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode, type ReactElement } from "react";
 import { r4catalogue, feeDeal } from "../../copy";
 import type { FeesData, TermsFeesData, TermsHouse } from "../../lib/fee-page-data";
 import type { Fee, FeeDeal } from "../../lib/fee-deal/model";
@@ -35,7 +35,7 @@ export function withFeesData(page: ProvenanceData, data: Pick<TermsFeesData, "ru
  * in place of the list's own (the popup's, with the price it leaves out on the plan's fund); `feeHead` is what the host adds to each fee's head;
  * `average`, the host's own average under a fee's name in place of every column of its kind (the popup's, for what the plan buys).
  */
-export function HouseTerms({ data, today, first, house: template, leftOut, feeHead, average }: { readonly data: FeesData; readonly today: string; readonly first: FeeDeal; readonly house: TermsHouse | undefined; readonly leftOut?: LeftOutView | null; readonly feeHead?: (fee: Fee) => FeeSlot | undefined; readonly average?: (fee: Fee) => ReactNode }) {
+export function HouseTerms({ data, today, first, house: template, leftOut, feeHead, average }: { readonly data: FeesData; readonly today: string; readonly first: FeeDeal; readonly house: TermsHouse | undefined; readonly leftOut?: LeftOutView | null; readonly feeHead?: (fee: Fee) => FeeSlot | undefined; readonly average?: (fee: Fee) => ReactNode }): ReactElement {
   const fold = leftOut === undefined ? (template?.leftOut ?? null) : leftOut;
   return (
     <ReadOnly>
@@ -49,7 +49,7 @@ export function HouseTerms({ data, today, first, house: template, leftOut, feeHe
 }
 
 /** The editor's columns on the deal, each fee's head the host's with an average under it: the host's, else the house's every column of its kind. */
-function TermsColumns({ data, today, first, template, feeHead, average }: { readonly data: FeesData; readonly today: string; readonly first: FeeDeal; readonly template: TermsHouse | undefined; readonly feeHead: ((fee: Fee) => FeeSlot | undefined) | undefined; readonly average: ((fee: Fee) => ReactNode) | undefined }) {
+function TermsColumns({ data, today, first, template, feeHead, average }: { readonly data: FeesData; readonly today: string; readonly first: FeeDeal; readonly template: TermsHouse | undefined; readonly feeHead: ((fee: Fee) => FeeSlot | undefined) | undefined; readonly average: ((fee: Fee) => ReactNode) | undefined }): ReactElement {
   const name = template ? gershayim(shortName(template.id, template.name)) : "";
   const everyColumn = (fee: Fee): ReactNode => {
     const of = template?.everyColumn?.columns.filter((c) => c.column.fee === fee.kind) ?? [];
@@ -71,7 +71,7 @@ const NONE: readonly FeeDeal[] = [];
  * The list's distribution fee (MF-24), a card as a fee's: its name with a "?" saying who pays it, from the regulations, with the chip of
  * the rules; at a bank, that it may charge the reader without an agreement (MF-26) under the name, in sight; then each type of fund's price.
  */
-function DistributionFee({ prices, bank, today }: { readonly prices: readonly DistributionPrice[]; readonly bank: boolean; readonly today: string }) {
+function DistributionFee({ prices, bank, today }: { readonly prices: readonly DistributionPrice[]; readonly bank: boolean; readonly today: string }): ReactElement {
   const d = r4catalogue.card.distribution;
   const shown = useMemo(() => prices.map((p) => ({ ...p, value: figure(p.rate, heldRateUnit(p.per), today) })), [prices, today]);
   return (

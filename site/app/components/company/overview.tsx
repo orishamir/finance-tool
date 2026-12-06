@@ -4,7 +4,7 @@
 // arrow, under the list's groups; what the fee range is and the date of the money stand in the heads (a muted line under each), and in a
 // note under the table on a phone, which has no heads. What the site has not collected follows as quiet lines, then whatever the page adds after it (the documents about
 // none of its products, the names not yet matched).
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { Link } from "react-router";
 import { companyPage as w } from "../../copy";
 import { OpenRow, ProductPhoneRow, ProductTable, RowArrow, RowList, Section, SortNote, TextLink, type ProductColumn, type ProductGroup } from "../kit";
@@ -20,7 +20,7 @@ export interface OverviewRow {
   readonly label: string;
 }
 
-export function Overview({ heading, rows, table, quiet, children }: { readonly heading: string; readonly rows?: readonly OverviewRow[]; /** In place of rows: the manager's table. */ readonly table?: ReactNode; /** A line each for what the site has not collected. */ readonly quiet?: readonly ReactNode[]; readonly children?: ReactNode }) {
+export function Overview({ heading, rows, table, quiet, children }: { readonly heading: string; readonly rows?: readonly OverviewRow[]; /** In place of rows: the manager's table. */ readonly table?: ReactNode; /** A line each for what the site has not collected. */ readonly quiet?: readonly ReactNode[]; readonly children?: ReactNode }): ReactElement {
   return (
     <div className="flex flex-col gap-section">
       <Section title={heading}>
@@ -59,7 +59,7 @@ const cols = w.overviewTable.cols;
 /** The money column: as wide as its longest figure ("151.85 מיליארד ₪") and its head with the date under it. */
 const ASSETS_REM = 10;
 
-function Assets({ a }: { readonly a: OverviewTableRow["assets"] }) {
+function Assets({ a }: { readonly a: OverviewTableRow["assets"] }): ReactElement {
   if (!a) return <span className="text-muted-foreground">—</span>;
   return <span className="whitespace-nowrap">{a}</span>;
 }
@@ -71,7 +71,7 @@ export interface OverviewHeads {
 }
 
 /** A manager's products as one table: under the list's groups when it has them, each row's name and arrow opening the product. */
-export function OverviewTable({ groups, heads, note }: { readonly groups: readonly { readonly key: string; readonly label?: string; readonly rows: readonly OverviewTableRow[] }[]; /** Where the table holds tracks: what their figures are, in the heads. */ readonly heads?: OverviewHeads; /** Under the table on a phone, whose rows have no heads: what the heads say. */ readonly note?: ReactNode }) {
+export function OverviewTable({ groups, heads, note }: { readonly groups: readonly { readonly key: string; readonly label?: string; readonly rows: readonly OverviewTableRow[] }[]; /** Where the table holds tracks: what their figures are, in the heads. */ readonly heads?: OverviewHeads; /** Under the table on a phone, whose rows have no heads: what the heads say. */ readonly note?: ReactNode }): ReactElement {
   const columns: readonly ProductColumn[] = [
     { id: "name", head: cols.product },
     { id: "count", head: cols.count, width: 7.5 },

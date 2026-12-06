@@ -9,7 +9,7 @@
 // changes the one on screen; opened from the builder's track step it sets the track on the deal on screen (`pickTrack`).
 // Under the builder's strip, which names the template, the deal a template filled says what its price leaves out (`TemplateNote`): what the
 // house's record says (D106), and each line the template left out, by its name, under why, in a sheet.
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { dealCases, feeDeal as copy } from "../../copy";
 import { countPhrase, formatValue } from "../../lib/format";
 import { matching, rowTitle, templateSource, type LeftOut, type TemplateOption } from "../../lib/fee-deal/templates";
@@ -57,7 +57,7 @@ export function TemplateList({ options, left, focus, words, onPick }: {
   focus: boolean;
   words: TemplateListWords;
   onPick: (id: string) => void;
-}) {
+}): ReactElement {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -68,7 +68,7 @@ export function TemplateList({ options, left, focus, words, onPick }: {
     return () => cancelAnimationFrame(t);
   }, [focus]);
   // the arrow keys: down from the box to the first row, then row to row; up from the first row back to the box
-  const step = (e: KeyboardEvent<HTMLElement>) => {
+  const step = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const all = [...(rows.current?.querySelectorAll<HTMLElement>("li > button") ?? [])];
     const at = all.indexOf(document.activeElement as HTMLElement);
@@ -123,7 +123,7 @@ export function TemplatePicker({ open, onClose, anchor, options, left, newDeal, 
   /** The deal's product, as the site names it: the tracks' head says them. */
   product: string | null;
   onPick: (id: string) => void;
-}) {
+}): ReactElement | null {
   const headId = useId();
   const tracks = options.some((o) => o.source === "track");
   const head = tracks ? w.track : w.house;
@@ -178,7 +178,7 @@ export function leftParts(left: readonly LeftOut[]): SheetPart[] {
  * not charge by rule or the regulator's data has no figure for; then the words that open what the house charged on average (F-122). The
  * template's name is the strip's step, not said here.
  */
-export function TemplateNote({ template, left, leftOut = null, averages }: { template: { id: string; name: string }; left: readonly LeftOut[]; leftOut?: LeftOutView | null; /** What the house charged on average (F-122), for reference only. */ averages?: HouseAverages }) {
+export function TemplateNote({ template, left, leftOut = null, averages }: { template: { id: string; name: string }; left: readonly LeftOut[]; leftOut?: LeftOutView | null; /** What the house charged on average (F-122), for reference only. */ averages?: HouseAverages }): ReactElement | null {
   const source = templateSource(template.id);
   const parts = leftParts(left);
   const name = gershayim(template.name);

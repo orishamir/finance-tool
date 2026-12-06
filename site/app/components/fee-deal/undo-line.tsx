@@ -6,7 +6,7 @@
 // the screen (`standAt`), whatever grew above it, so a second press of a double-click lands on the line. The line is one strip; where it
 // stands in for a card taken away (`height`), the card's room stays a moment, for that second press, then closes up to the strip, gliding
 // unless the device asks for less motion.
-import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import { Button, Card, cx } from "../kit";
@@ -36,7 +36,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
   readonly standAt?: number;
   readonly as?: "li" | "div";
   readonly className?: string;
-}) {
+}): ReactElement {
   const line = useRef<HTMLElement>(null);
   const strip = useRef<HTMLElement>(null);
   // the room of the card taken away, until it closes
@@ -51,7 +51,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
   const undone = useRef(false);
   const latest = useRef({ onHold, refocus, refocusOnUndo });
   latest.current = { onHold, refocus, refocusOnUndo };
-  const report = () => latest.current.onHold(focus.current || pointer.current);
+  const report = (): void => latest.current.onHold(focus.current || pointer.current);
   // a layout effect: its cleanup runs before the line leaves the page, while the focus is still in it
   useIsoLayoutEffect(() => {
     const el = line.current;

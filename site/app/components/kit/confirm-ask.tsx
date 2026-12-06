@@ -1,13 +1,13 @@
 // A question before something is taken away for good (design-system 11): on a computer a card where it stands, its question, one line on
 // what follows, and its two buttons, the one that takes it away filled in the danger colour first and "ביטול" outlined beside it; on a
 // phone a sheet from the foot of the screen, its buttons the screen's width and 44 px tall. Its host keeps whether it is open.
-import { useId } from "react";
+import { useId, type ReactElement } from "react";
 import { MQ, useMedia } from "../../lib/hooks";
 import { Sheet } from "../Sheet";
 import { Button } from "./button";
 import { Card } from "./card";
 
-export function ConfirmAsk({ open, question, body, yes, no, onYes, onNo }: { readonly open: boolean; readonly question: string; /** What follows, one sentence. */ readonly body: string; readonly yes: string; readonly no: string; readonly onYes: () => void; readonly onNo: () => void }) {
+export function ConfirmAsk({ open, question, body, yes, no, onYes, onNo }: { readonly open: boolean; readonly question: string; /** What follows, one sentence. */ readonly body: string; readonly yes: string; readonly no: string; readonly onYes: () => void; readonly onNo: () => void }): ReactElement {
   const wide = useMedia(MQ.md);
   const id = useId();
   return (

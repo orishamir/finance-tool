@@ -4,7 +4,7 @@
 // two heads, the plus under a row that opens the toolbox on every case of it, the ✕ at a part line's end, and a closed fee card's corner
 // actions. Where it stands alone its press reaches 44 px both ways (`wide`); beside other controls, 44 px tall. It carries no transition
 // of its own: where it is drawn only on hover, app.css fades it in after the pointer rests (`--hover-rest`). Read-only, it is not drawn.
-import type { ComponentType, MouseEvent } from "react";
+import type { ComponentType, MouseEvent, ReactElement } from "react";
 import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 
@@ -30,7 +30,7 @@ export function KnobButton({
   readonly wide?: boolean;
   readonly tabIndex?: number;
   readonly className?: string;
-} & Data) {
+} & Data): ReactElement | null {
   // every knob changes what it stands on: read-only (`ReadOnly`), none is drawn
   if (useReadOnly()) return null;
   return (

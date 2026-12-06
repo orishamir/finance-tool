@@ -23,6 +23,7 @@ import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
 import { countPhrase } from "../../../lib/count";
 import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const groupTitle: Readonly<Record<string, string>> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
@@ -43,7 +44,7 @@ export function BankProduct({ g, known }: { readonly g: ProductGroup; readonly k
 
 type Notes = { readonly advertising: readonly AdvertisingEntry[]; readonly groups: FeesSnapshot["groups"] | null };
 
-export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<InstitutionPageData, "tariff"> & { readonly tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ readonly fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ readonly notes?: Notes }) {
+export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<InstitutionPageData, "tariff"> & { readonly tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ readonly fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ readonly notes?: Notes }): ReactElement {
   const known = new Set(Object.keys(data.rules));
   const isBank = data.kind === "bank";
   const tariff = data.tariff;

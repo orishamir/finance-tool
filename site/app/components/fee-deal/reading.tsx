@@ -4,7 +4,7 @@
 // layers, the crossover, the drops, the reader's amount under the pointer and the range they set), and side by side, what changes and when
 // (F-110, F-126, F-127) and what the law says of each fee with a cap line (F-113). The views are worked out in lib/fee-deal/charts.ts and
 // the headlines' choices in lib/fee-deal/reading-heads.ts; this file words and draws them.
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { feeDeal as copy, values as valuesCopy } from "../../copy";
 import type { FxSnapshot } from "../../lib/fx";
 import type { SiteValue } from "../../lib/value";
@@ -29,9 +29,9 @@ const w = copy.read;
 /** A figure as a plain string, as `Fig` shows it: for a chart's words, which are drawn, not read as values. */
 const textOf = (v: SiteValue): string => sumDisplay(v)?.(v.value as number) ?? formatValue(v.value, v.unit, v.state);
 /** A word of an action's tab, by the tab's key where it has its own ("trade:sell"), else by its action. */
-const tabWord = (table: Record<string, string>, tab: { key: string; action: string }) => table[tab.key] ?? table[tab.action] ?? "";
+const tabWord = (table: Record<string, string>, tab: { key: string; action: string }): string => table[tab.key] ?? table[tab.action] ?? "";
 /** A period's first month in words with its lead ("מינואר 2027"), as a plain string for a control's option. */
-const fromText = (m: MonthKey) => `${joinLead(w.periods.from, fmt.period(m))}${fmt.period(m)}`;
+const fromText = (m: MonthKey): string => `${joinLead(w.periods.from, fmt.period(m))}${fmt.period(m)}`;
 const colourOf = (f: ChartFee) => feeColour(f.ref.kind, f.ref.house);
 /** A list in words: "א, ב ו־ג", with the words before the last item given. */
 function joined(items: ReactNode[], sep: string, and: string): ReactNode {
@@ -62,7 +62,7 @@ const splitLead = (lead: string): [string, string] => {
   const i = lead.trimEnd().lastIndexOf(" ");
   return i < 0 ? ["", lead] : [lead.slice(0, i + 1), lead.slice(i + 1)];
 };
-function FigAfter({ lead, ...rest }: { lead: string } & Omit<Parameters<typeof Fig>[0], "prefix">) {
+function FigAfter({ lead, ...rest }: { lead: string } & Omit<Parameters<typeof Fig>[0], "prefix">): ReactElement {
   const [free, held] = splitLead(lead);
   return (
     <>
@@ -71,7 +71,7 @@ function FigAfter({ lead, ...rest }: { lead: string } & Omit<Parameters<typeof F
     </>
   );
 }
-function NumAfter({ lead, ...rest }: { lead: string } & Omit<Parameters<typeof Num>[0], "prefix">) {
+function NumAfter({ lead, ...rest }: { lead: string } & Omit<Parameters<typeof Num>[0], "prefix">): ReactElement {
   const [free, held] = splitLead(lead);
   return (
     <>
@@ -122,7 +122,7 @@ function laneOf(l: Lane, saved: boolean): AmountLane {
 // ---------------------------------------------------------------- around a chart
 
 /** The line beside a chart, or one number (`one`), with a sum in another currency: the rate of F-84 it is worked out at, and its day. */
-function RateLine({ currency, rate, fx, one = false }: { currency: string; rate: SiteValue; fx: FxSnapshot | null; one?: boolean }) {
+function RateLine({ currency, rate, fx, one = false }: { currency: string; rate: SiteValue; fx: FxSnapshot | null; one?: boolean }): ReactElement {
   const r = w.chart.rate;
   return (
     <p>
@@ -138,7 +138,7 @@ function RateLine({ currency, rate, fx, one = false }: { currency: string; rate:
  * The unit's price a chart of a price per unit needs (F-112), a chart's field: a plain number that starts empty, in the currency the reading
  * asks it in; beside it, why the chart needs it. Until it is given the chart is not drawn.
  */
-function UnitPriceField({ unit, fee, value, onChange }: { unit: NonNullable<Reading["unitPrice"]>; fee: string; value: number | null; onChange: (n: number | null) => void }) {
+function UnitPriceField({ unit, fee, value, onChange }: { unit: NonNullable<Reading["unitPrice"]>; fee: string; value: number | null; onChange: (n: number | null) => void }): ReactElement {
   const c = w.chart;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -155,7 +155,7 @@ function UnitPriceField({ unit, fee, value, onChange }: { unit: NonNullable<Read
  * A part of a price the reading states without computing (method §10.6, "What the page states and does not compute"), on the fee it is
  * printed with; one that makes the action cost more than the chart shows is marked as a warning.
  */
-function StatedLine({ part }: { part: StatedPart }) {
+function StatedLine({ part }: { part: StatedPart }): ReactElement {
   const x = part.words;
   return (
     <li className="flex items-baseline gap-2">
@@ -172,8 +172,8 @@ function StatedLine({ part }: { part: StatedPart }) {
   );
 }
 
-const dealFee = (f: FeeRef) => f.of ?? f.fee;
-const sameWords = (a: StatedPart, b: StatedPart) => dealFee(a.fee) === dealFee(b.fee) && a.part === b.part && (a.words.figure?.value ?? null) === (b.words.figure?.value ?? null);
+const dealFee = (f: FeeRef): string => f.of ?? f.fee;
+const sameWords = (a: StatedPart, b: StatedPart): boolean => dealFee(a.fee) === dealFee(b.fee) && a.part === b.part && (a.words.figure?.value ?? null) === (b.words.figure?.value ?? null);
 /**
  * The stated parts under a chart: those of its fees, an offset fee's among them (beside its fee, in every period it is charged), each said
  * once where a size's steps print the same words on each step, then under the deal fee's own name.
@@ -184,7 +184,7 @@ function statedOf(parts: readonly StatedPart[], fees: readonly ChartFee[]): Stat
 }
 
 /** Where nothing in a chart varies, its headline: one number in its place (charts.md), or that nothing is charged. */
-function OneHeadline({ one, noun, held }: { one: OneView; noun: string; held: boolean }) {
+function OneHeadline({ one, noun, held }: { one: OneView; noun: string; held: boolean }): ReactElement {
   const words = held ? w.held.one : w.action.one;
   if (!one.one) return <>{one.prices.length === 0 ? w.held.free : held ? w.held.kicker : noun}</>;
   return (
@@ -196,7 +196,7 @@ function OneHeadline({ one, noun, held }: { one: OneView; noun: string; held: bo
 }
 
 /** Each fee's price under a one-number panel, and the rate a sum in another currency is worked out at. */
-function OnePrices({ one, saved, fx }: { one: OneView; saved: boolean; fx: FxSnapshot | null }) {
+function OnePrices({ one, saved, fx }: { one: OneView; saved: boolean; fx: FxSnapshot | null }): ReactElement | null {
   if (one.prices.length === 0) return null;
   return (
     <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -215,7 +215,7 @@ function OnePrices({ one, saved, fx }: { one: OneView; saved: boolean; fx: FxSna
   );
 }
 
-function Undrawn({ view }: { view: UndrawnView }) {
+function Undrawn({ view }: { view: UndrawnView }): ReactElement | null {
   return view.why === "rate" ? <p className="text-sm text-muted-foreground">{w.chart.undrawn(copy.panel.currencies[view.currency] ?? view.currency)}</p> : null;
 }
 
@@ -223,7 +223,7 @@ function Undrawn({ view }: { view: UndrawnView }) {
  * An action whose every fee is left out for a price not given, in place of its chart (`UnpricedView`): that it is not worked out yet, what
  * each fee's price is missing and where, and the button that opens the first fee's case missing it, as the fee's own note does.
  */
-function UnpricedBody({ view, tab }: { view: UnpricedView; tab: ActionTab }) {
+function UnpricedBody({ view, tab }: { view: UnpricedView; tab: ActionTab }): ReactElement {
   const links = useFeeLinks();
   const u = copy.unpriced;
   const first = defined(view.fees[0], "view.fees has a first item");
@@ -243,14 +243,14 @@ const leftBut = (left: LeftOut | undefined, view: UnpricedView): LeftOut | undef
   left && { ...left, unpriced: left.unpriced.filter((f) => !view.fees.some((x) => x.fee.fee === f.fee)) };
 
 /** The choice of period where a chart differs by period: "היום" for the one today is in, the others by their first month. */
-function PeriodChoice({ periods, reading, value, onChange }: { periods: MonthKey[]; reading: Reading; value: number; onChange: (k: number) => void }) {
+function PeriodChoice({ periods, reading, value, onChange }: { periods: MonthKey[]; reading: Reading; value: number; onChange: (k: number) => void }): ReactElement {
   const label = (m: MonthKey) => ((reading.periods.find((p) => p.from === m)?.current) === true ? w.held.today : fromText(m));
   return <SegmentedControl fit="always" label={w.held.periodsName} options={periods.map((m, k) => ({ value: String(k), label: label(m) }))} value={String(value)} onChange={(v) => onChange(Number(v))} />;
 }
 
 // ---------------------------------------------------------------- what an action costs
 
-function ActionHeadline({ view, tab }: { view: ActionView; tab: ActionTab }) {
+function ActionHeadline({ view, tab }: { view: ActionView; tab: ActionTab }): ReactElement {
   const h = view.head;
   const a = w.action;
   if (h.kind === "below") {
@@ -289,7 +289,7 @@ function ActionHeadline({ view, tab }: { view: ActionView; tab: ActionTab }) {
 }
 
 /** The sub of an action's headline: the fees its rate adds up from, where several; a maximum; and the sale. */
-function ActionSub({ view, tab }: { view: ActionView; tab: ActionTab }) {
+function ActionSub({ view, tab }: { view: ActionView; tab: ActionTab }): ReactElement | null {
   const h = view.head;
   const a = w.action;
   const sale = tab.action === "trade" && view.sameSale ? a.sameSale : "";
@@ -339,7 +339,7 @@ function ActionSub({ view, tab }: { view: ActionView; tab: ActionTab }) {
  * Why a fee's part costs what it does at the reader's amount: "המינימום מוסיף 9 ₪: לפי 0.3% זה היה 30 ₪.", by the rate of the step the
  * amount is in; "המינימום, 39 $, קובע" where that is not known; or the fee's share where its rate decides, its third party's with it.
  */
-function WhyLine({ part, share }: { part: ActionReading["parts"][number]; share: string }) {
+function WhyLine({ part, share }: { part: ActionReading["parts"][number]; share: string }): ReactElement | null {
   const a = w.action;
   const p = part.part;
   if (!p) return null;
@@ -373,7 +373,7 @@ function WhyLine({ part, share }: { part: ActionReading["parts"][number]; share:
 }
 
 /** A stretch the axis does not reach, in words under the chart (F-112): the fee, where the stretch ends, and the part that decides it. */
-function UnderLine({ fee, part }: { fee: ChartFee; part: LanePart }) {
+function UnderLine({ fee, part }: { fee: ChartFee; part: LanePart }): ReactElement {
   const a = w.action;
   return (
     <li>
@@ -406,7 +406,7 @@ const largestFirst = (parts: ActionReading["parts"]) => [...parts].toSorted((p, 
  * The reading at the reader's amount, beside the chart: the amount, the total and its share, the parts as a bar and as rows (largest
  * first), and the notes. A fee set apart (`strong`) is bold here as in the lanes; the others stay as they are.
  */
-function ActionCard({ read, tab, strong, onStrong, notes }: { read: ActionReading; tab: ActionTab; strong: string | null; onStrong: (id: string | null) => void; notes: ReactNode }) {
+function ActionCard({ read, tab, strong, onStrong, notes }: { read: ActionReading; tab: ActionTab; strong: string | null; onStrong: (id: string | null) => void; notes: ReactNode }): ReactElement {
   const a = w.action;
   const share = tabWord(a.share, tab);
   const total = read.total.value as number;
@@ -459,7 +459,7 @@ function ActionCard({ read, tab, strong, onStrong, notes }: { read: ActionReadin
 }
 
 /** The reading at the point on one line, over the chart where the card stands under it (below 1024 px): "קנייה של 18,650 ₪ (5,714 $): 144 ₪, 0.77% מהקנייה". */
-function ActionLine({ read, tab }: { read: ActionReading; tab: ActionTab }) {
+function ActionLine({ read, tab }: { read: ActionReading; tab: ActionTab }): ReactElement {
   const a = w.action;
   return (
     <p className="text-muted-foreground lg:hidden">
@@ -481,7 +481,7 @@ function ActionLine({ read, tab }: { read: ActionReading; tab: ActionTab }) {
   );
 }
 
-function ActionChart({ view, tab, stated, fx, left }: { view: ActionView; tab: ActionTab; stated: StatedPart[]; fx: FxSnapshot | null; left: LeftOut | undefined }) {
+function ActionChart({ view, tab, stated, fx, left }: { view: ActionView; tab: ActionTab; stated: StatedPart[]; fx: FxSnapshot | null; left: LeftOut | undefined }): ReactElement {
   const [held, setAt] = useState(view.start);
   const [strong, setStrong] = useState<string | null>(null);
   const range = view.range;
@@ -498,7 +498,7 @@ function ActionChart({ view, tab, stated, fx, left }: { view: ActionView; tab: A
   const over = points[0] && points[0].share > yTop ? w.action.over(points[0].share >= 10 ? fmt.unsignedPct(points[0].share, { upTo: 1 }, { isolate: false }) : fmt.pct(points[0].share), fmt.nisWhole(range.lo)) : undefined;
   const share = read.share.value as number;
   const marks: ShareMark[] = view.marks.filter((m) => Math.abs(Math.log(m.at / at)) > 0.01).map((m, k) => ({ id: String(k), at: m.at, label: textOf(m.label) }));
-  const move = (a: number) => setAt(Math.max(range.lo, Math.min(range.hi, roundAmount(a))));
+  const move = (a: number): void => setAt(Math.max(range.lo, Math.min(range.hi, roundAmount(a))));
   const notes = (
     <ul className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
       {view.below.map((b) => (
@@ -551,7 +551,7 @@ function unitFeeOf(reading: Reading, tab: ActionTab): string | null {
 }
 
 /** The fees a panel leaves out, under a view that draws no chart (one number, or none). */
-function LeftNotes({ left }: { left: LeftOut | undefined }) {
+function LeftNotes({ left }: { left: LeftOut | undefined }): ReactElement | null {
   return left ? (
     <ul className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-muted-foreground empty:hidden">
       <LeftOutNotes left={left} />
@@ -559,7 +559,7 @@ function LeftNotes({ left }: { left: LeftOut | undefined }) {
   ) : null;
 }
 
-function ActionPanel({ reading, fx, saved, unitPrice, onUnitPrice, left }: { reading: Reading; fx: FxSnapshot | null; saved: boolean; unitPrice: number | null; onUnitPrice: (n: number | null) => void; left: Record<string, LeftOut> }) {
+function ActionPanel({ reading, fx, saved, unitPrice, onUnitPrice, left }: { reading: Reading; fx: FxSnapshot | null; saved: boolean; unitPrice: number | null; onUnitPrice: (n: number | null) => void; left: Record<string, LeftOut> }): ReactElement {
   const tabs = reading.panels.actions;
   const [key, setKey] = useState(defined(tabs[0], "tabs has a first item").key);
   const [k, setK] = useState(0);
@@ -607,7 +607,7 @@ function ActionPanel({ reading, fx, saved, unitPrice, onUnitPrice, left }: { rea
 
 // ---------------------------------------------------------------- what holding costs
 
-function HeldHeadline({ view, later, from }: { view: HeldView; later: boolean; from: MonthKey }) {
+function HeldHeadline({ view, later, from }: { view: HeldView; later: boolean; from: MonthKey }): ReactElement {
   const h = view.head;
   const c = w.held.cross;
   if (h.kind === "marks") return <>{countPhrase(h.n, w.action.marks)}</>;
@@ -627,7 +627,7 @@ function HeldHeadline({ view, later, from }: { view: HeldView; later: boolean; f
 }
 
 /** A price that changed at a later period's start, in a sentence after the fee's name: its new price, or that it stops. */
-export function HeldChange({ row, saved }: { row: PeriodRow; saved: boolean }) {
+export function HeldChange({ row, saved }: { row: PeriodRow; saved: boolean }): ReactElement {
   const p = w.periods;
   const form = formOf(row);
   if (row.change === "ends")
@@ -648,7 +648,7 @@ export function HeldChange({ row, saved }: { row: PeriodRow; saved: boolean }) {
 }
 
 /** The sub: in a later period, what changed in it; else how the share falls, and its bands. */
-function HeldSub({ view, saved }: { view: HeldView; saved: boolean }) {
+function HeldSub({ view, saved }: { view: HeldView; saved: boolean }): ReactElement {
   const b = w.held.bands;
   if (view.changes.length > 0)
     return (
@@ -689,7 +689,7 @@ function HeldSub({ view, saved }: { view: HeldView; saved: boolean }) {
  * where it holds two or more, a fee held to its minimum or maximum there saying so, each row of the fee set apart (`strong`, the fee's id)
  * bolder.
  */
-export function HeldBox({ read, strong, saved }: { read: HeldReading; strong: string | null; saved: boolean }) {
+export function HeldBox({ read, strong, saved }: { read: HeldReading; strong: string | null; saved: boolean }): ReactElement {
   const x = w.held.box;
   return (
     <div className="flex min-w-48 flex-col gap-1 text-xs">
@@ -733,9 +733,9 @@ export function HeldBox({ read, strong, saved }: { read: HeldReading; strong: st
 /** A drop's first line, by what the fee whose step ends there does over it (F-125). */
 const dropLead = (what: DropKind): string => (what.kind === "share" ? w.held.drop.share : fill(w.held.drop[what.kind], { name: refName(what.fee) }));
 
-const sameRange = (a: AmountRange, b: AmountRange) => Math.abs(a.lo - b.lo) < 1e-6 * a.lo && Math.abs(a.hi - b.hi) < 1e-6 * a.hi;
+const sameRange = (a: AmountRange, b: AmountRange): boolean => Math.abs(a.lo - b.lo) < 1e-6 * a.lo && Math.abs(a.hi - b.hi) < 1e-6 * a.hi;
 
-function HeldChart({ view, stated, saved, left }: { view: HeldView; stated: StatedPart[]; saved: boolean; left: LeftOut | undefined }) {
+function HeldChart({ view, stated, saved, left }: { view: HeldView; stated: StatedPart[]; saved: boolean; left: LeftOut | undefined }): ReactElement {
   // the reader's own range, or none: then the view's, which follows an edit to the deal
   const [own, setRange] = useState<AmountRange | null>(null);
   const range = own ?? view.range;
@@ -757,7 +757,7 @@ function HeldChart({ view, stated, saved, left }: { view: HeldView; stated: Stat
       ...(d ? { note: [dropLead(d.what), `${textOf(d.over.value)}${w.held.drop.costs}${textOf(d.over.cost)}${w.held.drop.year}${textOf(d.under.value)}${w.held.drop.costs}${textOf(d.under.cost)}`] } : {}),
     };
   });
-  const setFrom = (lo: number, hi: number) => setRange(settleRange(lo, hi, view.range));
+  const setFrom = (lo: number, hi: number): void => setRange(settleRange(lo, hi, view.range));
   const r = w.held.range;
   const notes = statedOf(stated, view.fees);
   return (
@@ -815,7 +815,7 @@ function HeldChart({ view, stated, saved, left }: { view: HeldView; stated: Stat
   );
 }
 
-function HeldPanel({ reading, saved, fx, left }: { reading: Reading; saved: boolean; fx: FxSnapshot | null; left: LeftOut | undefined }) {
+function HeldPanel({ reading, saved, fx, left }: { reading: Reading; saved: boolean; fx: FxSnapshot | null; left: LeftOut | undefined }): ReactElement {
   const views = reading.panels.held;
   const [chosen, setK] = useState(0);
   // an edit can join the periods under the one chosen: the last one left stands
@@ -841,7 +841,7 @@ function HeldPanel({ reading, saved, fx, left }: { reading: Reading; saved: bool
 
 // ---------------------------------------------------------------- what changes and when
 
-function PeriodsHeadline({ head }: { head: PeriodsHead }) {
+function PeriodsHeadline({ head }: { head: PeriodsHead }): ReactElement {
   const p = w.periods;
   switch (head.kind) {
     case "one": {
@@ -888,7 +888,7 @@ function PeriodsHeadline({ head }: { head: PeriodsHead }) {
 }
 
 /** A period's title and its end: "היום · אתם כאן" and "עד ינואר 2027, עוד חודשיים", or its first month ("מינואר 2027") and "בלי סוף". */
-function StopHead({ period }: { period: PeriodCard }) {
+function StopHead({ period }: { period: PeriodCard }): ReactElement {
   const p = w.periods;
   return (
     <div className="flex flex-col gap-0.5">
@@ -911,7 +911,7 @@ function StopHead({ period }: { period: PeriodCard }) {
  * A price that changed at a period's start: "{fee}: חינם ← 20 ₪ בחודש", the old price struck through and the new one underlined, and the
  * action that covers it where it is offset (F-127).
  */
-function ChangeRow({ row, before, covers, saved }: { row: PeriodRow; before: PeriodRow | undefined; covers: TimelinePeriod["covers"]; saved: boolean }) {
+function ChangeRow({ row, before, covers, saved }: { row: PeriodRow; before: PeriodRow | undefined; covers: TimelinePeriod["covers"]; saved: boolean }): ReactElement {
   const t = w.timeline;
   return (
     <li className="flex flex-col gap-1">
@@ -964,7 +964,7 @@ function ChangeRow({ row, before, covers, saved }: { row: PeriodRow; before: Per
 const changedRows = (stop: TimelinePeriod, before: TimelinePeriod | undefined) => (before ? stop.card.rows.filter((r) => r.change || r.sale?.change) : []);
 
 /** A period's column: under 768 px its own stop on the line (`track`) over it, as the columns stand one under the other there. */
-function TimelineStop({ stop, before, saved, track }: { stop: TimelinePeriod; before: TimelinePeriod | undefined; saved: boolean; track: ReactNode }) {
+function TimelineStop({ stop, before, saved, track }: { stop: TimelinePeriod; before: TimelinePeriod | undefined; saved: boolean; track: ReactNode }): ReactElement {
   const t = w.timeline;
   const changed = changedRows(stop, before);
   const idle = stop.idle;
@@ -1003,7 +1003,7 @@ function TimelineStop({ stop, before, saved, track }: { stop: TimelinePeriod; be
   );
 }
 
-function TimelineCard({ reading, saved }: { reading: Reading; saved: boolean }) {
+function TimelineCard({ reading, saved }: { reading: Reading; saved: boolean }): ReactElement {
   const head = periodsHead(reading.periods);
   const stops = reading.timeline;
   const current = Math.max(0, stops.findIndex((s) => s.card.current));
@@ -1036,7 +1036,7 @@ function TimelineCard({ reading, saved }: { reading: Reading; saved: boolean }) 
 
 // ---------------------------------------------------------------- the law
 
-function LawHeadline({ rows }: { rows: readonly LawRow[] }) {
+function LawHeadline({ rows }: { rows: readonly LawRow[] }): ReactElement | null {
   const head = lawHead(rows);
   const l = w.law;
   if (!head) return null;
@@ -1061,9 +1061,9 @@ function LawHeadline({ rows }: { rows: readonly LawRow[] }) {
  * The law card: each fee with a cap as its block, a fee banned here or with a caveat on its line, and the fees the law sets no cap for
  * by name under one heading, each name opening the source of that claim.
  */
-function LawCard({ reading, saved }: { reading: Reading; saved: boolean }) {
+function LawCard({ reading, saved }: { reading: Reading; saved: boolean }): ReactElement {
   const rows = reading.law.filter((r) => r.cap.state !== "absent");
-  const plain = (r: LawRow) => r.cap.state === "none" && !r.cap.caveat;
+  const plain = (r: LawRow): boolean => r.cap.state === "none" && !r.cap.caveat;
   // a fee read across sizes has a row a step; the law sets no cap for it once
   const none = rows.filter(plain).filter((r, k, all) => all.findIndex((x) => dealFee(x) === dealFee(r)) === k);
   const named = rows.filter((r) => !plain(r));
@@ -1123,7 +1123,7 @@ type CardsProps = Parameters<typeof ReadingCards>[0];
  * its place, and leaves the editor standing, so the deal can be changed; a change to the deal or to the unit's price reads it again. Where
  * a unit's price is typed, the notice offers to clear it, since the field stands inside the reading the notice replaces.
  */
-export function DealReading({ input, ...cards }: { input: ReadingInput } & Omit<CardsProps, "reading">) {
+export function DealReading({ input, ...cards }: { input: ReadingInput } & Omit<CardsProps, "reading">): ReactElement {
   const { onUnitPrice } = cards;
   return (
     <ToolBoundary resetKey={JSON.stringify([input.read.deal, input.unitPrice])} words={copy.readFailed} {...(input.unitPrice !== null && onUnitPrice ? { onReset: () => onUnitPrice(null) } : {})}>
@@ -1132,7 +1132,7 @@ export function DealReading({ input, ...cards }: { input: ReadingInput } & Omit<
   );
 }
 
-function ReadOf({ input, fx, ...cards }: { input: ReadingInput } & Omit<CardsProps, "reading">) {
+function ReadOf({ input, fx, ...cards }: { input: ReadingInput } & Omit<CardsProps, "reading">): ReactElement {
   const reading = useMemo(() => ({ ...readingOf(input.read, fx, input.unitPrice, input.cap), picks: input.picks }), [input, fx]);
   return <ReadingCards reading={reading} fx={fx} {...cards} />;
 }
@@ -1148,7 +1148,7 @@ export function ReadingCards({ reading, saved, fx, left, foreign = false, none =
   /** The unit's price typed beside a chart of a price per unit (`readingOf`'s), and what typing it does. */
   unitPrice?: number | null;
   onUnitPrice?: (n: number | null) => void;
-}) {
+}): ReactElement {
   const read = none === null;
   const timeline = read && reading.timeline.length >= 2;
   const law = read && reading.law.some((r) => r.cap.state !== "absent");

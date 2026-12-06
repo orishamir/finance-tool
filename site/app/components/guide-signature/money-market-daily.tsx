@@ -10,10 +10,11 @@ import { fact, ladderRows, slowerPayNoMore, speedOrder, type LadderRow, type Spe
 import { Num, Ruled, Term } from "../provenance";
 import { ChartLegend, CompareTable, NoteList, Sentence, StepTag, Swatch, Tag, TextLink, ValueBar } from "../kit";
 import { CommonRateLine, SigView, type VisualProps } from "./kit";
+import type { ReactElement } from "react";
 
 const icons: Readonly<Record<Speed, React.ReactNode>> = { "any-time": <Zap aria-hidden="true" />, "trading-day": <CalendarCheck aria-hidden="true" />, "fixed-dates": <CalendarDays aria-hidden="true" />, "at-maturity": <Lock aria-hidden="true" /> };
 
-export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
+export function MoneyMarketDailyVisual({ data, question }: VisualProps): ReactElement {
   const rows = ladderRows(data);
   // the rate column's scale: the next whole percent above the highest rate, the same in every row
   const scale = Math.max(1, Math.ceil(Math.max(...rows.map((r) => Number(r.rate.value) || 0)) + 1e-9));
@@ -127,7 +128,7 @@ export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
  * of a daily fund (MF-34, MF-10, MF-74); the longest wait between fixed dates, whose figure opens MF-08 and whose words open a
  * renewable fund's rule (MF-35).
  */
-function WhenNote({ speed, interval }: { readonly speed: Speed; readonly interval: ReturnType<typeof fact> }) {
+function WhenNote({ speed, interval }: { readonly speed: Speed; readonly interval: ReturnType<typeof fact> }): ReactElement | null {
   if (speed === "trading-day")
     return (
       <span className="text-sm text-muted-foreground">
@@ -145,7 +146,7 @@ function WhenNote({ speed, interval }: { readonly speed: Speed; readonly interva
 }
 
 /** A row's product, with the bank's name when its rate is one bank's own published figure (D30, D31): never a bank's rate as the product's. */
-function RowName({ row }: { readonly row: LadderRow }) {
+function RowName({ row }: { readonly row: LadderRow }): ReactElement {
   const name = copy.ladder.rows[row.id] ?? row.id;
   return row.rate.own !== undefined && row.rate.own !== "" ? (
     <>

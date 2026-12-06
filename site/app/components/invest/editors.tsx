@@ -1,6 +1,6 @@
 // What the index page's fund panel shares (D44): the panel's state and the world its preview prices in, reached by the button and the rows
 // under it through a context. Kept apart from the panel so the rows can read it without importing it.
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState, type ReactElement } from "react";
 import { invest as root } from "../../copy";
 import { Button } from "../kit";
 import type { BuyAt, CountryAnswer, FundWait, SavedFund } from "../../lib/custom-entries";
@@ -57,12 +57,12 @@ export const useEditors = () => useContext(EditorsContext);
 export function useDraft<T>(start: () => T) {
   const [draft, setDraft] = useState<T>(start);
   const now = useRef(draft);
-  const set = <K extends keyof T>(k: K, v: T[K]) => {
+  const set = <K extends keyof T>(k: K, v: T[K]): void => {
     now.current = { ...now.current, [k]: v };
     setDraft(now.current);
   };
   /** Several fields at once, in one change. */
-  const setMany = (patch: Partial<T>) => {
+  const setMany = (patch: Partial<T>): void => {
     now.current = { ...now.current, ...patch };
     setDraft(now.current);
   };
@@ -70,7 +70,7 @@ export function useDraft<T>(start: () => T) {
 }
 
 /** Whether a field in the form holds a wrong text, as typed (`data-wrong`, at once, before its error shows) or as shown (`aria-invalid`). */
-export const isInvalid = (form: HTMLElement | null) => Boolean(form?.querySelector('[data-wrong], [aria-invalid="true"]'));
+export const isInvalid = (form: HTMLElement | null): boolean => Boolean(form?.querySelector('[data-wrong], [aria-invalid="true"]'));
 
 const c = root.customEntries;
 
@@ -78,7 +78,7 @@ const c = root.customEntries;
  * The panel's actions, one under the other: the save, an optional second save (`again`, which saves and starts another), the way out, and on
  * a saved entry its removal, which asks first. `saveIn` "bar": the save stands in the panel's foot (`NeedBar`), not here.
  */
-export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { readonly entry: boolean; readonly name: string; readonly writable: boolean; readonly saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ readonly held?: boolean; readonly onSave: () => void; readonly again?: { readonly label: string; readonly onClick: () => void }; readonly onCancel: () => void; readonly onRemove: () => void }) {
+export function Actions({ entry, name, writable, saveIn = "here", held = false, onSave, again, onCancel, onRemove }: { readonly entry: boolean; readonly name: string; readonly writable: boolean; readonly saveIn?: "here" | "bar"; /** The save can't act: what is typed can't be saved at all, said in the form. */ readonly held?: boolean; readonly onSave: () => void; readonly again?: { readonly label: string; readonly onClick: () => void }; readonly onCancel: () => void; readonly onRemove: () => void }): ReactElement {
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-col gap-2 pt-1">

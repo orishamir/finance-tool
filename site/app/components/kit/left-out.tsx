@@ -3,7 +3,7 @@
 // or, where the host has its own view of the house's terms, that view. And a fold inside that view, one line while folded: opened, each
 // thing that can change the price with its reason and document, two side by side where the fold is wide, and the rest by name in a
 // second fold. Nothing on hover alone.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { leftOut as c } from "../../copy";
 import { sheetOf, type LeftOutView } from "../../lib/left-out";
 import { IconAlert } from "../icons";
@@ -19,7 +19,7 @@ const countWords = (view: LeftOutView): string => (view.changes.length > 0 ? c.c
  * "לא נכלל במחיר: 2 דברים שיכולים לשנות אותו" (or, where the record marks nothing so, "7 דברים מהמסמכים"); `more`, after a dot, is another
  * thing the price leaves out (the deal's lines a price list did not fill). Its words open the sheet. Null with nothing left out.
  */
-export function LeftOutLine({ view, house, more, className }: { readonly view: LeftOutView | null; readonly house: string; readonly more?: ReactNode; readonly className?: string }) {
+export function LeftOutLine({ view, house, more, className }: { readonly view: LeftOutView | null; readonly house: string; readonly more?: ReactNode; readonly className?: string }): ReactElement | null {
   if (!view && !more) return null;
   return (
     // the words wrap as the line does: a term keeps itself on one line elsewhere
@@ -37,7 +37,7 @@ export function LeftOutLine({ view, house, more, className }: { readonly view: L
 }
 
 /** The things not counted in the price, by their names, one under the other. */
-function Names({ names }: { readonly names: readonly string[] }) {
+function Names({ names }: { readonly names: readonly string[] }): ReactElement {
   return (
     <ul className="flex flex-col gap-1 pb-3 text-sm text-muted-foreground">
       {/* the record's order, which never changes while it is shown: a place is a stable key, where two things may share a name */}
@@ -54,7 +54,7 @@ function Names({ names }: { readonly names: readonly string[] }) {
  * reason and its document, two side by side where the fold is 40 rem wide or more; then the rest by name, folded again ("עוד 8 דברים
  * שבמסמכים ולא בחישוב"), or, where nothing can change the price, listed at once. `defaultOpen`: it opens open (the gallery shows it so).
  */
-export function LeftOutFold({ view, defaultOpen }: { readonly view: LeftOutView; readonly defaultOpen?: boolean }) {
+export function LeftOutFold({ view, defaultOpen }: { readonly view: LeftOutView; readonly defaultOpen?: boolean }): ReactElement {
   const warn = view.changes.length > 0;
   return (
     <Disclosure

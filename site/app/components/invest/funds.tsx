@@ -9,6 +9,7 @@ import { ownBy, type SiteValue } from "../../lib/value";
 import { fundPromotions } from "../../lib/fund-promotions";
 import { fmt } from "../../lib/format";
 import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const b = brands.funds;
 
@@ -63,6 +64,6 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { reado
 }
 
 /** The fees in a line, or one under the other in a table cell (also the index page's fund slot). */
-export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }) {
+export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }): ReactElement {
   return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today !== undefined && today !== "" ? { today } : {}) })} inline={inline} />;
 }

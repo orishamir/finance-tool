@@ -18,7 +18,7 @@ export function useTemplatePicker({ deal, data, today, onTrack, onNew }: { reado
   };
   // each house's plans are its ways to buy what the deal holds
   const options = useMemo(() => templateOptions(deal.kind, data, today), [deal.kind, data, today]);
-  const onPick = (id: string) => {
+  const onPick = (id: string): void => {
     setAnchor(null);
     if (from === "track") {
       const next = pickTrack(deal, id, data, today);
@@ -57,6 +57,6 @@ export function useTemplatePicker({ deal, data, today, onTrack, onNew }: { reado
     /** Opens the price lists from the button tapped, where a house has plans for the deal's kind; null where none has. */
     onTemplates: options.some((o) => o.source === "house") ? open("new") : null,
     onPick,
-    onClose: () => setAnchor(null),
+    onClose: (): void => setAnchor(null),
   };
 }

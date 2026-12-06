@@ -5,7 +5,7 @@
 // whose record doubts its rate carries the caution mark. Each cell is one button: it picks its term and brings the bank's rows of the list
 // into view, where each rate opens its source. On a phone, two halves
 // of four terms each.
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { depositBrowser as t, numbers } from "../../copy";
 import { TERMS, cellOf, columnBest, scaleTop, sheetNames, type DbCell, type DbData, type DbOffer, type RateKind, type TermId } from "../../lib/deposit-browser";
 import { fmt } from "../../lib/format";
@@ -14,11 +14,11 @@ import { HelpMark, MixedName, cx } from "../kit";
 import { defined } from "@finance-tool/schema";
 
 /** The shade's strength for a rate on the scale `0..top`: never so faint a low rate disappears into the card. */
-const strength = (rate: number, top: number) => 0.14 + 0.76 * Math.min(1, Math.max(0, rate / top));
+const strength = (rate: number, top: number): number => 0.14 + 0.76 * Math.min(1, Math.max(0, rate / top));
 /** Over a shade this strong the figure is dark, else light (charts.md: white or near-black, whichever reads). */
 const DARK_TEXT_FROM = 0.58;
 
-function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell: DbCell; readonly kind: RateKind; readonly top: number; readonly best: boolean; readonly bankName: string; readonly canGo: boolean; readonly onGo: () => void }) {
+function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell: DbCell; readonly kind: RateKind; readonly top: number; readonly best: boolean; readonly bankName: string; readonly canGo: boolean; readonly onGo: () => void }): ReactElement {
   const frame = cx("relative w-full min-h-12 rounded-md flex flex-col items-center justify-center text-center px-0.5 py-1", best && "ring-2 ring-foreground ring-inset");
   const rate = cell.rate ? Number(cell.rate.value) : null;
   const words = rate === null ? (cell.gap === "none" ? t.grid.gap.none : cell.gap === "otherKind" ? t.grid.gap.otherKind[kind] : cell.gap === "otherOffers" ? t.grid.gap.otherOffers : t.grid.gap[defined(cell.gap, "cell.gap is set here")]) : null;
@@ -57,7 +57,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell:
   );
 }
 
-function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { readonly terms: readonly TermId[]; readonly rows: readonly { readonly bank: string; readonly name: string; readonly cells: readonly DbCell[] }[]; readonly kind: RateKind; readonly top: number; readonly best: Readonly<Record<string, string | null>>; readonly onCell: (bank: string, t: TermId) => void; readonly hasRows: (bank: string, t: TermId) => boolean; readonly className?: string }) {
+function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { readonly terms: readonly TermId[]; readonly rows: readonly { readonly bank: string; readonly name: string; readonly cells: readonly DbCell[] }[]; readonly kind: RateKind; readonly top: number; readonly best: Readonly<Record<string, string | null>>; readonly onCell: (bank: string, t: TermId) => void; readonly hasRows: (bank: string, t: TermId) => boolean; readonly className?: string }): ReactElement {
   // the bank's column has a fixed width: one that may grow (minmax) takes its most before the terms get any, and at 320 px left a term 40 px
   // (chart-check); on a phone's half it is as wide as the longest short name, a two-word one wrapping
   const cols = { gridTemplateColumns: `${terms.length > 4 ? "7rem" : "4.25rem"} repeat(${terms.length}, minmax(0, 1fr))` };
@@ -91,7 +91,7 @@ function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { r
   );
 }
 
-export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbData; readonly kind: RateKind; readonly amount: number | null; readonly onCell: (bank: string, t: TermId) => void }) {
+export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbData; readonly kind: RateKind; readonly amount: number | null; readonly onCell: (bank: string, t: TermId) => void }): ReactElement | null {
   const names = useMemo(() => sheetNames(data), [data]);
   const rows = useMemo(
     () => data.banks.map((b) => ({ bank: b.id, name: b.name, cells: TERMS.map((x) => cellOf(data, b.id, x, kind, amount ?? 0, (o: DbOffer) => names.get(o.id) ?? o.name)) })),
@@ -100,7 +100,7 @@ export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbD
   const { top } = useMemo(() => scaleTop(data, kind), [data, kind]);
   const best = Object.fromEntries(TERMS.map((x, i) => [x, columnBest(rows.map((r) => defined(r.cells[i], "i is inside r.cells")))?.bank ?? null]));
   // a cell scrolls only where the list has the bank's rows of the term in this kind that the amount opens
-  const hasRows = (bank: string, x: TermId) => amount !== null && data.offers.some((o) => o.bank === bank && o.term === x && o.kind === kind);
+  const hasRows = (bank: string, x: TermId): boolean => amount !== null && data.offers.some((o) => o.bank === bank && o.term === x && o.kind === kind);
   const halves = [TERMS.slice(0, 4), TERMS.slice(4)] as const;
   const props = { rows, kind, top, best, onCell, hasRows };
   if (amount === null) return null;
@@ -133,7 +133,7 @@ export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbD
 }
 
 /** The scale under the title: the shade from no interest to the highest rate of the kind, with its two ends. */
-function Scale({ top }: { readonly top: number }) {
+function Scale({ top }: { readonly top: number }): ReactElement {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label={t.grid.scale.aria}>
       <span className="tabular-nums">0%</span>

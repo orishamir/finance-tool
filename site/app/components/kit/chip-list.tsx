@@ -3,7 +3,7 @@
 // its words, and a pencil (rename in place) and a bin (delete, after a "are you sure" popover) beside it when the item is editable; a
 // chip is dragged sideways to reorder; the last chip adds one (the kit's OtherChip). A chip with `href` is a link (a page per item),
 // otherwise a button calling `onSelect`.
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { GripVertical, Pencil } from "lucide-react";
@@ -120,11 +120,11 @@ export function dropOrder(order: readonly string[], id: string, x: number, y: nu
 
 const ic = { strokeWidth: 1.75, "aria-hidden": true } as const;
 
-export function ChipList({ heading, headingHidden, headingId, note, items, value, words, onSelect, onFollow, onRename, onDelete, canRemove, onMove, renameInitial, renamePlaceholder, add, footer }: ChipListProps) {
+export function ChipList({ heading, headingHidden, headingId, note, items, value, words, onSelect, onFollow, onRename, onDelete, canRemove, onMove, renameInitial, renamePlaceholder, add, footer }: ChipListProps): ReactElement {
   const [drag, setDragState] = useState<Drag | null>(null);
   /** The drag as the pointer handlers last left it (they can run before React renders the previous move). */
   const live = useRef<Drag | null>(null);
-  const setDrag = (d: Drag | null) => {
+  const setDrag = (d: Drag | null): void => {
     live.current = d;
     setDragState(d);
   };
@@ -137,7 +137,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
 
   useEffect(() => {
     if (!(drag?.active === true)) return;
-    const esc = (e: KeyboardEvent) => {
+    const esc = (e: KeyboardEvent): void => {
       if (e.key !== "Escape") return;
       live.current = null;
       setDragState(null);
@@ -158,11 +158,11 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   // The drop preview reorders the chips with CSS `order` only: moving the dragged chip's node in the page would make the
   // browser drop its pointer capture, and the drop would never arrive.
   const slot = drag?.active === true ? new Map(drag.order.map((id, i) => [id, i])) : null;
-  const canEdit = (i: ChipItem) => i.id === value && i.editable;
-  const hasRename = (i: ChipItem) => canEdit(i) && Boolean(onRename);
-  const hasBin = (i: ChipItem) => canEdit(i) && Boolean(onDelete) && (canRemove ? canRemove(i.id) : true);
+  const canEdit = (i: ChipItem): boolean | undefined => i.id === value && i.editable;
+  const hasRename = (i: ChipItem): boolean | undefined => canEdit(i) && Boolean(onRename);
+  const hasBin = (i: ChipItem): boolean | undefined => canEdit(i) && Boolean(onDelete) && (canRemove ? canRemove(i.id) : true);
 
-  const press = (e: ReactPointerEvent<HTMLButtonElement>, i: ChipItem) => {
+  const press = (e: ReactPointerEvent<HTMLButtonElement>, i: ChipItem): void => {
     dragged.current = false;
     const li = pills.current.get(i.id);
     if (!movable || !(i.movable === true) || e.button !== 0 || !li) return;
@@ -171,7 +171,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
     const layer = layerOf(li);
     setDrag({ id: i.id, order: items.map((x) => x.id), startX: e.clientX, startY: e.clientY, grabX: e.clientX - r.left, grabY: e.clientY - r.top, width: r.width, x: e.clientX, y: e.clientY, active: false, layer, origin: fixedOrigin(layer) });
   };
-  const follow = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const follow = (e: ReactPointerEvent<HTMLButtonElement>): void => {
     const d = live.current;
     const { clientX: x, clientY: y } = e;
     if (!d || !(d.active || Math.hypot(x - d.startX, y - d.startY) > DRAG_START)) return;
@@ -179,7 +179,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
     setDrag({ ...d, active: true, x, y, order: dropOrder(d.order, d.id, x, y, rects, rtl) });
   };
-  const release = () => {
+  const release = (): void => {
     const d = live.current;
     if (d?.active === true) {
       dragged.current = true;
@@ -187,7 +187,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
     }
     setDrag(null);
   };
-  const askDelete = (i: ChipItem) => {
+  const askDelete = (i: ChipItem): void => {
     if (confirm?.id === i.id) return setConfirm(null);
     const el = pills.current.get(i.id);
     const r = el?.getBoundingClientRect();
@@ -196,13 +196,13 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
     const room = r ? (rtl === true ? r.right : window.innerWidth - r.left) : Infinity;
     setConfirm({ id: i.id, edge: room >= CONFIRM_WIDTH + 16 ? "start" : "end" });
   };
-  const finishRename = (i: ChipItem, name: string | null) => {
+  const finishRename = (i: ChipItem, name: string | null): void => {
     if (name !== null) onRename?.(i.id, name);
     setRenaming(null);
     requestAnimationFrame(() => pills.current.get(i.id)?.querySelector<HTMLElement>("[data-chip-face]")?.focus());
   };
 
-  const faceClass = (i: ChipItem, lifted: boolean) => cx("sec-chip gap-1.5 min-w-0 max-w-full", ((movable && i.movable) || i.id === value) && "ps-2.5", movable && i.movable && "touch-pan-y", movable && i.movable && (lifted ? "cursor-grabbing" : "cursor-grab"), i.id === value && "sec-chip-on");
+  const faceClass = (i: ChipItem, lifted: boolean): string => cx("sec-chip gap-1.5 min-w-0 max-w-full", ((movable && i.movable) || i.id === value) && "ps-2.5", movable && i.movable && "touch-pan-y", movable && i.movable && (lifted ? "cursor-grabbing" : "cursor-grab"), i.id === value && "sec-chip-on");
   const inside = (i: ChipItem) => (
     <>
       {movable && i.movable === true && <GripVertical size={14} className="opacity-60 shrink-0" {...ic} />}
@@ -347,7 +347,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
 }
 
 /** The chip's name as a field: Enter or leaving the field keeps it, Escape goes back. */
-export function RenameInput({ initial, placeholder, label, onDone }: { readonly initial: string; readonly placeholder: string; readonly label: string; readonly onDone: (name: string | null) => void }) {
+export function RenameInput({ initial, placeholder, label, onDone }: { readonly initial: string; readonly placeholder: string; readonly label: string; readonly onDone: (name: string | null) => void }): ReactElement {
   const [value, setValue] = useState(initial);
   const ref = useRef<HTMLInputElement>(null);
   const cancelled = useRef(false);

@@ -2,7 +2,7 @@
 // left to right; the value axis labels sit at the plot's left edge above their gridlines (one rule shared by
 // the three SVG charts: the kit's AxisLabels); bands bottom-up are what is left, tax and fees, with a neutral
 // contributions line over them.
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type ReactElement } from "react";
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
 import { guide as copy } from "../../copy";
@@ -43,7 +43,7 @@ const BOTTOM = 26;
 
 const ROW_KEYS = ["net", "tax", "fees", "contributions"] as const;
 
-export function TimelineChart({ points, hover, onHover, markers = [], blocked, enteredReturn, ariaLabel, dimmed, highlight }: TimelineChartProps) {
+export function TimelineChart({ points, hover, onHover, markers = [], blocked, enteredReturn, ariaLabel, dimmed, highlight }: TimelineChartProps): ReactElement {
   const [box, size] = useBox(200, 160);
 
   const shown = useGlidingRows(points, ROW_KEYS);

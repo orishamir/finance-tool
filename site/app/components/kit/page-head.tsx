@@ -1,6 +1,6 @@
 // A page's head: its title, the lede under it, and what stands above or beside them. Every page's head has the same top padding and
 // the same title and lede sizes, so pages read as one site; a section of a page under it is `Section`.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 
 export function PageHead({ title, lede, crumb, tabs, marks, aside, pickerHost, rule, children, className }: {
@@ -24,7 +24,7 @@ export function PageHead({ title, lede, crumb, tabs, marks, aside, pickerHost, r
   readonly children?: ReactNode;
   /** Places the head or hides it (`hidden` while a view covers it), never restyles it. */
   readonly className?: string;
-}) {
+}): ReactElement {
   const beside = given(aside);
   return (
     <header className={cx("flex flex-col gap-5 lg:gap-6 pt-2 lg:pt-8", rule && "pb-5 border-b border-border", className)}>

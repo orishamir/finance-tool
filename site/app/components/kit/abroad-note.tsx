@@ -4,7 +4,7 @@
 // beside the text where the box is 56 rem wide or more (a computer), rows under it in a narrower box (a phone, a laptop's narrow column).
 // A country with no such product keeps its chip, dashed and muted; choosing it says so, with the day it was looked for. The note holds
 // the height of its longest country, so choosing one moves nothing below the box.
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ReactElement } from "react";
 import { abroad as copy } from "../../copy";
 import { Card } from "./card";
 import { ChoiceChips } from "./choice";
@@ -33,7 +33,7 @@ export interface AbroadPlace {
   readonly checked: string;
 }
 
-function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly heads: readonly string[] }) {
+function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly heads: readonly string[] }): ReactElement {
   return (
     <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:items-end @4xl:gap-x-8">
       <div className="flex min-w-0 flex-col gap-2">
@@ -66,7 +66,7 @@ function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly hea
 }
 
 /** `places` in the one order of the countries; `start`, the id of the closest match, which the note opens on. */
-export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }) {
+export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }): ReactElement {
   const [at, setAt] = useState(start);
   const shown = places.find((p) => p.id === at) ?? defined(places[0], "places has a first item");
   const fade = useSoftSwap<HTMLDivElement>(shown.id);

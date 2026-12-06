@@ -5,7 +5,7 @@
 // fold under the row, as on its own page. An offer only some customers may open ranks among the rest with its tag; linked offers follow
 // the rest under one line. The reader's bank is tinted. Every rate and
 // amount goes through the provenance component, as the record's own figure; the interest as a computed one.
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode, type ReactElement } from "react";
 import { companyPath } from "../../lib/site-paths";
 import { Link } from "react-router";
 import { companyPage, depositBrowser as t, r4catalogue } from "../../copy";
@@ -22,12 +22,12 @@ import { defined } from "@finance-tool/schema";
 const muted = "text-sm text-muted-foreground";
 
 /** The record's doubt about a field that is no figure here (`DbOffer.doubt`), as a caution mark beside that field that opens the doubt. */
-function DoubtMark({ o, on, about }: { readonly o: DbOffer | undefined; readonly on: readonly NonNullable<DbOffer["doubt"]>["on"][]; readonly about: string }) {
+function DoubtMark({ o, on, about }: { readonly o: DbOffer | undefined; readonly on: readonly NonNullable<DbOffer["doubt"]>["on"][]; readonly about: string }): ReactElement | null {
   return o?.doubt && on.includes(o.doubt.on) ? <HelpMark tone="caution" note about={about} text={o.doubt.text} /> : null;
 }
 
 /** How the money can come out before the end: a teal chip for exit points, a neutral one for a break, muted words for neither; a doubt about them beside. */
-function Access({ o, plain, only }: { readonly o: DbOffer; /** The phone's words, without chips. */ readonly plain?: boolean; /** On an offer's line under the first of its name: only what differs from it. */ readonly only?: RowSplit }) {
+function Access({ o, plain, only }: { readonly o: DbOffer; /** The phone's words, without chips. */ readonly plain?: boolean; /** On an offer's line under the first of its name: only what differs from it. */ readonly only?: RowSplit }): ReactElement {
   const all = accessOf(o).filter((a) => !only || (a.kind === "exits" ? only.exits : a.kind === "break" ? only.break : only.exits || only.break));
   const doubt = <DoubtMark o={o} on={["exits", "break"]} about={t.columns.access} />;
   if (plain === true)
@@ -62,7 +62,7 @@ function Access({ o, plain, only }: { readonly o: DbOffer; /** The phone's words
 const conditionOf = (l: Label): Label => (l.id === "deposit-new-customers" ? { ...l, tone: "caution", icon: "lock" } : l);
 
 /** What the row carries under its name: a condition, a linkage, and a doubt about the linkage or the term beside them. */
-function Tags({ row }: { readonly row: DbRow }) {
+function Tags({ row }: { readonly row: DbRow }): ReactElement | null {
   const first = defined(row.offers[0], "row.offers has a first item");
   const conditions = first.limited ? row.labels.filter((l) => l.id === "deposit-new-customers" || l.id === "deposit-closed-system") : [];
   const linked = isLinked(first);
@@ -108,7 +108,7 @@ function rowConditions(row: DbRow): { readonly body: ReactNode; readonly marks: 
 }
 
 /** The kinds that say how the deposit works ("מבצע", "ריבית במהלך התקופה"), as words after its name; each opens its meaning. */
-function OfferName({ row }: { readonly row: DbRow }) {
+function OfferName({ row }: { readonly row: DbRow }): ReactElement {
   const notes = row.labels.filter((l) => l.id !== "deposit-new-customers" && l.id !== "deposit-closed-system");
   return (
     <span className="text-base text-muted-foreground whitespace-normal">
@@ -123,7 +123,7 @@ function OfferName({ row }: { readonly row: DbRow }) {
   );
 }
 
-function BankName({ bank }: { readonly bank: DbBank | undefined }) {
+function BankName({ bank }: { readonly bank: DbBank | undefined }): ReactElement | null {
   if (!bank) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -149,7 +149,7 @@ export interface ListContext {
   readonly lit: string | null;
 }
 
-function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListContext; readonly small?: boolean }) {
+function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListContext; readonly small?: boolean }): ReactElement | null {
   if (!ctx.amount) return null;
   const v = interestOn(o, ctx.amount.n, ctx.amount.value, ctx.today);
   if (!v)
@@ -201,7 +201,7 @@ function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
   };
 }
 
-function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolean; readonly ctx: ListContext }) {
+function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolean; readonly ctx: ListContext }): ReactElement {
   const bank = ctx.banks.find((b) => b.id === row.bank);
   const first = defined(row.offers[0], "row.offers has a first item");
   const detail = rowConditions(row);
@@ -253,10 +253,10 @@ function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolea
   );
 }
 
-export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { readonly ranked: readonly ListRow[]; readonly linked: readonly ListRow[]; readonly ctx: ListContext; readonly sort: SortState | null; readonly onSort?: (id: SortId) => void; readonly foot?: (place: "phone" | "table") => ReactNode }) {
+export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { readonly ranked: readonly ListRow[]; readonly linked: readonly ListRow[]; readonly ctx: ListContext; readonly sort: SortState | null; readonly onSort?: (id: SortId) => void; readonly foot?: (place: "phone" | "table") => ReactNode }): ReactElement {
   const state = (id: SortId) => (sort?.id === id ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
   const head = (id: SortId, label: string) => (onSort ? <SortHead label={label} state={state(id)} onPress={() => onSort(id)} /> : <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>);
-  const plain = (label: ReactNode) => <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>;
+  const plain = (label: ReactNode): ReactElement => <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>;
   const columns: ProductColumn[] = [
     { id: "name", head: plain(t.columns.bank) },
     {
@@ -308,7 +308,7 @@ export function DepositList({ ranked, linked, ctx, sort, onSort, foot }: { reado
 }
 
 /** The list's last row: "עוד 15 הצעות", and "להציג פחות" once open. */
-export function FoldFoot({ open, more, onToggle }: { readonly open: boolean; readonly more: string; readonly onToggle: () => void }) {
+export function FoldFoot({ open, more, onToggle }: { readonly open: boolean; readonly more: string; readonly onToggle: () => void }): ReactElement {
   return (
     <button type="button" aria-expanded={open} onClick={onToggle} className="w-full flex items-center justify-between gap-3 min-h-14 px-4 md:px-6 border-t border-border text-link font-semibold hover:bg-accent cursor-pointer">
       <span>{open ? t.fold.less : more}</span>

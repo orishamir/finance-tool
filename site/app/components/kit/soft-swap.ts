@@ -52,7 +52,7 @@ export function useSwapGlide<T extends HTMLElement>(key: string, wanted: string)
     const ms = tokenMs("--duration-fold");
     if (ms > 0 && el.animate) el.animate([{ opacity: Math.min(Number(from) || DIM, DIM) }, { opacity: 1 }], { duration: ms, easing: "cubic-bezier(0.2, 0, 0, 1)" });
   }, [key, wanted]);
-  const begin = (go: () => void) => {
+  const begin = (go: () => void): void => {
     const el = ref.current;
     if (!el) return go();
     const ms = tokenMs("--duration-fast");

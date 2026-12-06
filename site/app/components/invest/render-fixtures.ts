@@ -38,10 +38,10 @@ export const FIXED_AVERAGES: HouseAverages = {
   columns: [column("trade", "il_shares_bonds", 0.07, 0.08), column("trade", "il_makam", 0.05, 0.05), column("trade", "foreign", 0.12, 0.28), column("custody", "il", 0.02, 0.02)],
 };
 /** What the reader sees: the page's text without the unseen longest cases that only hold a block's height (LongestCase). */
-export const shown = (out: string) => out.replace(/<div aria-hidden="true" class="invisible">[\s\S]*?<\/div>/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+export const shown = (out: string): string => out.replace(/<div aria-hidden="true" class="invisible">[\s\S]*?<\/div>/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 /** A fund list row's own markup as the reader sees it, without the unseen cases laid out beside it. */
-export const fundRow = (out: string, key: string) => { const a = out.indexOf(`data-pick-key="${key}"`); if (a < 0) return ""; const rest = out.slice(a + 1); const b = rest.search(/data-pick-key=|data-case-of=/); return shown(b < 0 ? rest : rest.slice(0, b)); };
-export const html = (el: React.ReactElement) => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
+export const fundRow = (out: string, key: string): string => { const a = out.indexOf(`data-pick-key="${key}"`); if (a < 0) return ""; const rest = out.slice(a + 1); const b = rest.search(/data-pick-key=|data-case-of=/); return shown(b < 0 ? rest : rest.slice(0, b)); };
+export const html = (el: React.ReactElement): string => renderToString(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(LabelSheetHost, null, el) })));
 /** The whole shekels in a piece of markup's text: "1,043 ₪" is 1043, a minus sign negative. */
 export function nisIn(markup: string): number {
   const m = /(−|-)?\s*([\d,]+)/.exec(shown(markup).replace(/[\u2066-\u2069\u200e\u200f]/g, ""));
@@ -67,7 +67,7 @@ export const inHost = (el: React.ReactElement) =>
   createElement(DealAccountsHost, { data: null, onWant: () => undefined, failed: false, saved: [], writable: false, today: t, world: null, opening: null, onOpened: () => undefined, onOpenChange: () => undefined, onDeleted: () => undefined, left: [] }, el);
 
 /** The two linked lists as the page shows them, with the heading block above them: the page's own pair unless `chosen`. */
-export function lists(view: InvestView, b: IndicesBundle, p: WorkbenchInputs, pick: Pick, more: Partial<ListsProps> = {}) {
+export function lists(view: InvestView, b: IndicesBundle, p: WorkbenchInputs, pick: Pick, more: Partial<ListsProps> = {}): string {
   return html(createElement(PairLists, { view, bundle: b, plan: p, livePlan: p, today: t, pick, chosen: false, onPick: () => undefined, moved: null, ...more }));
 }
 

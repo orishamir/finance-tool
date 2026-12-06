@@ -2,7 +2,7 @@
 // the fees' list ends elsewhere. Each fee is one card: its colour dot, its name, and one line on what it charges and when, in the page's
 // own words for it ("על כל קנייה או מכירה"). A tap adds it, and the page opens it; with a fine pointer it can also be dragged onto the
 // fees' list (`useDragSource`, `DropZone`). The usual fees first in full ink, the rarer after them muted.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { Plus } from "lucide-react";
 import { useDragSource } from "./lift";
 import { cx } from "./cx";
@@ -17,7 +17,7 @@ export interface PaletteItem {
   readonly drag?: string | null;
 }
 
-function PaletteCard({ item, onAdd }: { readonly item: PaletteItem; readonly onAdd: (id: string) => void }) {
+function PaletteCard({ item, onAdd }: { readonly item: PaletteItem; readonly onAdd: (id: string) => void }): ReactElement {
   const drag = useDragSource(item.drag ?? null);
   return (
     <li>
@@ -45,7 +45,7 @@ function PaletteCard({ item, onAdd }: { readonly item: PaletteItem; readonly onA
  * The palette: its heading (`title`, an `h2` heading a column of its own, `h3` under the fees), a hint under it (`hint`), and a card per
  * fee (`items`); `onAdd` adds the fee tapped.
  */
-export function FeePalette({ title, hint, items, onAdd, heading = "h2", more }: { readonly title: ReactNode; readonly hint?: ReactNode; readonly items: readonly PaletteItem[]; readonly onAdd: (id: string) => void; readonly heading?: "h2" | "h3"; /** What stands after the cards: another way to add a fee (a fee copied from a price list). */ readonly more?: ReactNode }) {
+export function FeePalette({ title, hint, items, onAdd, heading = "h2", more }: { readonly title: ReactNode; readonly hint?: ReactNode; readonly items: readonly PaletteItem[]; readonly onAdd: (id: string) => void; readonly heading?: "h2" | "h3"; /** What stands after the cards: another way to add a fee (a fee copied from a price list). */ readonly more?: ReactNode }): ReactElement | null {
   if (items.length === 0 && !more) return null;
   const H = heading;
   return (

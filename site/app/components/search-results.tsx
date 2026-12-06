@@ -1,7 +1,7 @@
 // The search's matching and its results (flows 6.3, architecture 3.5): a script of its own, fetched while the page hydrates or when a
 // search opens (search.tsx `preloadSearch`), so it stays out of what a page needs to show itself.
 import { writeClipboard } from "../lib/edge";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ReactElement } from "react";
 import { Link } from "react-router";
 import { buttons, search as searchCopy, searchMore, site } from "../copy";
 import { formatValue } from "../lib/format";
@@ -78,7 +78,7 @@ function Marked({ text, query }: { text: string; query: string }): ReactNode {
  * One result, in every list of the search (the groups, and an empty answer's "maybe" and "near" rows): the whole row is the link, the name
  * with the query's words marked and a lock on an open rule, the line the match gives, the other names it matched by, and the arrow.
  */
-function HitRow({ hit, found, text }: { hit: SearchHit; found: Found; text: string }) {
+function HitRow({ hit, found, text }: { hit: SearchHit; found: Found; text: string }): ReactElement {
   const { entry: r, also } = hit;
   return (
     <li>
@@ -104,7 +104,7 @@ function HitRow({ hit, found, text }: { hit: SearchHit; found: Found; text: stri
 }
 
 /** The hint, the grouped results or the "not on the site yet" answer. A name is kept on the device only when its copy button is pressed. */
-export function SearchBody({ text, setText, found }: { text: string; setText: (t: string) => void; found: Found }) {
+export function SearchBody({ text, setText, found }: { text: string; setText: (t: string) => void; found: Found }): ReactElement {
   const { q, hits, nothing, analysis, maybe } = found;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
@@ -202,7 +202,7 @@ export function SearchBody({ text, setText, found }: { text: string; setText: (t
 }
 
 /** An empty answer's "maybe" and "near" lists, under their heading, in the rows every result list draws. */
-function MaybeRows({ rows, found, text, heading }: { rows: SearchHit[]; found: Found; text: string; heading: string }) {
+function MaybeRows({ rows, found, text, heading }: { rows: SearchHit[]; found: Found; text: string; heading: string }): ReactElement {
   return (
     <div className="flex flex-col gap-1">
       <h4 className="text-sm text-muted-foreground">{heading}</h4>

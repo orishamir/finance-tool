@@ -3,7 +3,7 @@
 // their kind. What every row shares is said once over the table (kit SharedFacts); what only some rows have stays in them. Where every deposit
 // has the same amount ranges, each range is a rate column, and "כמה מפקידים" keeps one lit and dims the others in place; where the ranges
 // differ, each row lists its amounts as lines, as the deposits page does. A phone shows a row per deposit, its rates as small tiles.
-import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useId, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { guidePath } from "../../lib/site-paths";
 import { companyPage as w, r4catalogue as copy } from "../../copy";
 import { kindGroups, lineAt, rangeKey, saidByStart, sharedBands, sharedFacts, tableRows, taxPerLinkage, type AmountBand, type Shared, type TableRow } from "../../lib/bank-table";
@@ -29,7 +29,7 @@ const RATE_REM = { deposits: 8.5, savings: 9 } as const;
 const rangeText = (b: AmountBand, fromOnly?: boolean): string => amountRangeText(numberOf(b.min), numberOf(b.max), fromOnly, b.edges);
 
 /** A rate, its anchor and spread under it in the short form ("פריים פחות 4.73"); `inline`, after it on its line (a phone's list of amounts). */
-function Rate({ p, inline }: { readonly p: ProductRowData; readonly inline?: boolean }) {
+function Rate({ p, inline }: { readonly p: ProductRowData; readonly inline?: boolean }): ReactElement {
   return (
     <span className={inline === true ? "inline-flex flex-wrap items-baseline justify-end gap-x-1.5" : "flex flex-col gap-0.5 leading-snug"}>
       <Num value={p.rate} size="cell" />
@@ -38,24 +38,24 @@ function Rate({ p, inline }: { readonly p: ProductRowData; readonly inline?: boo
   );
 }
 
-const exitsOf = (p: ProductRowData) => exitsText(p.exitPoints, p.conditions);
+const exitsOf = (p: ProductRowData): string => exitsText(p.exitPoints, p.conditions);
 /** A row's exits: where the shared box says only that no deposit can be broken (not all have exits), a deposit with exits says too that its
  *  money comes out only at them, as the box says it when every deposit has exits ("אין אפשרות שבירה" alone read as locked money). */
-const rowExits = (p: ProductRowData, shared: Shared) =>
+const rowExits = (p: ProductRowData, shared: Shared): string =>
   shared.breakTerms && !shared.breakAtExits && onlyAtExits(p.breakTerms.penalty, p.exitPoints.exists) ? `${exitsOf(p)}. ${copy.onlyAtExits}.` : exitsOf(p);
 
 /** A savings plan's term: its figure, or "ללא תקופה" where it has none. */
-const PlanTerm = ({ p }: { readonly p: ProductRowData }) => {
+const PlanTerm = ({ p }: { readonly p: ProductRowData }): ReactElement => {
   const said = termWords(p.term);
   return said !== null && said !== "" ? <Num value={p.term} display={said} /> : <>{copy.term.none}</>;
 };
 
-function RateType({ p }: { readonly p: ProductRowData }) {
+function RateType({ p }: { readonly p: ProductRowData }): ReactElement {
   return <Tag tone="outline">{p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed}</Tag>;
 }
 
 /** The row's first cell: the bank's name for the deposit and its kinds' labels, then a quiet line, "דגם 401/0 · צמוד למדד" (the designer's mocks: the period is the kind's heading and the name's). */
-function NameCell({ row, known }: { readonly row: TableRow; readonly known: ReadonlySet<string> }) {
+function NameCell({ row, known }: { readonly row: TableRow; readonly known: ReadonlySet<string> }): ReactElement {
   const p = defined(row.lines[0], "row.lines has a first item");
   const tags = p.variant.length > 0;
   const linked = p.linkage !== "none" ? copy.linkage[p.linkage] : null;
@@ -163,7 +163,7 @@ export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<stri
 }
 
 /** "הבנק כותב: ״אין אפשרות שבירה״": the bank's own words about a break. */
-function BankWords({ quotes }: { readonly quotes: readonly string[] }) {
+function BankWords({ quotes }: { readonly quotes: readonly string[] }): ReactElement {
   return (
     <span className="flex flex-col gap-1">
       <span className="text-muted-foreground">{copy.breakDisclosure}</span>
@@ -178,7 +178,7 @@ function BankWords({ quotes }: { readonly quotes: readonly string[] }) {
  * they state, and the tax's figure its own (D116). What the rate figure is (nominal, yearly, before tax) is the "?" of the rate's head
  * from md, and stays here on a phone.
  */
-function SharedBox({ products, shared, known, deposits, one }: { readonly products: readonly ProductRowData[]; readonly shared: Shared; readonly known: ReadonlySet<string>; readonly deposits: boolean; /** The table has one row: the box speaks of the one deposit or plan. */ readonly one: boolean }) {
+function SharedBox({ products, shared, known, deposits, one }: { readonly products: readonly ProductRowData[]; readonly shared: Shared; readonly known: ReadonlySet<string>; readonly deposits: boolean; /** The table has one row: the box speaks of the one deposit or plan. */ readonly one: boolean }): ReactElement | null {
   const p = products[0];
   if (!p) return null;
   const say = w.deposits.say;
@@ -223,7 +223,7 @@ function SharedBox({ products, shared, known, deposits, one }: { readonly produc
 /** A rate column's head, or the caption over the rate columns, with a "?" that opens what the figure is: over a deposits table, above the
  *  card of the published rate (the card of the deposits page's "?" beside its rate); over a savings-plans table, that sentence alone, since
  *  the card speaks of a deposit. */
-function RateHead({ label, deposits }: { readonly label: string; readonly deposits: boolean }) {
+function RateHead({ label, deposits }: { readonly label: string; readonly deposits: boolean }): ReactElement {
   const say = w.deposits.say;
   return (
     <span className="inline-flex items-center gap-1">
@@ -234,7 +234,7 @@ function RateHead({ label, deposits }: { readonly label: string; readonly deposi
 }
 
 /** "מס על הריבית: בפיקדון לא צמוד, המס של ריבית לא צמודה; בפיקדון צמוד למדד, המס של ריבית צמודה. השיעורים בעמוד המדריך." */
-function TaxByLinkage({ products }: { readonly products: readonly ProductRowData[] }) {
+function TaxByLinkage({ products }: { readonly products: readonly ProductRowData[] }): ReactElement {
   const each = taxPerLinkage(products) ?? [];
   return (
     <>
@@ -250,7 +250,7 @@ function TaxByLinkage({ products }: { readonly products: readonly ProductRowData
   );
 }
 
-function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { readonly row: TableRow; readonly shared: Shared; readonly known: ReadonlySet<string>; readonly bands: readonly AmountBand[] | null; readonly amount: string; readonly fromOnly: boolean; readonly deposits: boolean }) {
+function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { readonly row: TableRow; readonly shared: Shared; readonly known: ReadonlySet<string>; readonly bands: readonly AmountBand[] | null; readonly amount: string; readonly fromOnly: boolean; readonly deposits: boolean }): ReactElement {
   const p = defined(row.lines[0], "row.lines has a first item");
   const [open, setOpen] = useState(false);
   const detail = rowDetail(row, shared, known);
@@ -301,7 +301,7 @@ export function tableModel(products: readonly ProductRowData[]): { readonly rows
 }
 
 /** One bank's deposits or savings plans as one table. */
-export function BankTable({ kind, products, known, asOf }: { readonly kind: "deposits" | "savings"; readonly products: readonly ProductRowData[]; readonly known: ReadonlySet<string>; /** The oldest and the newest as-of date of the table's records, for the line under the heading. */ readonly asOf: DateSpan<SiteValue> | null }) {
+export function BankTable({ kind, products, known, asOf }: { readonly kind: "deposits" | "savings"; readonly products: readonly ProductRowData[]; readonly known: ReadonlySet<string>; /** The oldest and the newest as-of date of the table's records, for the line under the heading. */ readonly asOf: DateSpan<SiteValue> | null }): ReactElement {
   const { rows, shared, bands } = useMemo(() => tableModel(products), [products]);
   const deposits = kind === "deposits";
   const [amount, setAmount] = useState(ALL);
@@ -341,7 +341,7 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
       ...(many ? { lines: { columns: [...(amountColumn ? ["amount"] : []), "rate"], rows: row.lines.map((x) => ({ key: x.id, cells: [...(amountColumn ? [<AmountRange min={x.amountMin} max={x.amountMax} edges={x.amountEdges} />] : []), <Rate p={x} />] })) } } : {}),
     };
   };
-  const countWords = (n: number) => (deposits ? w.units.deposits : w.units.plans)(n);
+  const countWords = (n: number): string => (deposits ? w.units.deposits : w.units.plans)(n);
   return (
     <LabelSheetHost>
       <div className="flex flex-col gap-4">
@@ -378,7 +378,7 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
 }
 
 /** Under a bank product's table: the same product at every bank, and what it is and how its interest is taxed (its guide page). */
-export function BankLinks({ wrapperId, wrapperName, compare }: { readonly wrapperId: string; readonly wrapperName: string; /** The page that sets this product side by side at every bank, when the site has one. */ readonly compare?: { readonly to: string; readonly label: string } }) {
+export function BankLinks({ wrapperId, wrapperName, compare }: { readonly wrapperId: string; readonly wrapperName: string; /** The page that sets this product side by side at every bank, when the site has one. */ readonly compare?: { readonly to: string; readonly label: string } }): ReactElement {
   return (
     <p className="flex flex-wrap gap-x-6">
       {compare && <GoLink to={compare.to}>{compare.label}</GoLink>}

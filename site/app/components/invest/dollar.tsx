@@ -1,7 +1,7 @@
 // "Hedged or not: what happened" (F-95; option A of 8dd1f013:research/specs/2026-10-31-hedged), a tab of the index page: the bottom line
 // first, then what the dollar did each year and what each kind of fund did in the same years, from the funds' own reports, and one sentence
 // on the plan in a box. No forecast, no ranking.
-import { useMemo } from "react";
+import { useMemo, type ReactElement } from "react";
 import { kindGapCounted, kindRecord, stretchRange, yearlyChanges, type GapYear, type Spread, type Stretch } from "@finance-tool/engine";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -17,9 +17,9 @@ import { providerName } from "./sections";
 import { defined } from "@finance-tool/schema";
 
 /** A percent isolated for a Hebrew sentence whose words already say up or down: "18.5%", without its sign. */
-const bare = (x: number) => fmt.unsignedPct(x, 1);
+const bare = (x: number): string => fmt.unsignedPct(x, 1);
 /** A bar's figure and the axis's ticks: a chart's text, already its own left-to-right element. */
-const barLabel = (v: number) => fmt.signedNumber(v, Number.isInteger(v) ? 0 : 1, { isolate: false });
+const barLabel = (v: number): string => fmt.signedNumber(v, Number.isInteger(v) ? 0 : 1, { isolate: false });
 
 /** What the hedged-or-not panel rests on, read whether or not its panel is open (its tab's answer is the plan's sentence): null where the
  * page has nothing to show, a fund of one kind missing, no exchange rates, or no compared year of a kind (no gap to say). */
@@ -40,11 +40,11 @@ export function useDollarCase(view: InvestView | null, bundle: IndicesBundle, pl
     [bundle, view?.index, plan, pairs?.unhedged.fund, pairs?.unhedged.house, pairs?.hedged.fund, pairs?.hedged.house],
   );
   if (!view || !rec || !pairs || !history || !rec.gaps.unhedged || !rec.gaps.hedged) return null;
-  const houseOf = (id: string) => {
+  const houseOf = (id: string): string => {
     const info = providerName(view, id);
     return info?.custom === true ? `${info.short} (${c.customEntries.enteredWord})` : (info?.short ?? id);
   };
-  const nameOf = (p: Pick) => c.dollar.pairName(funds.find((f) => f.rec.id === p.fund)?.name ?? p.fund, houseOf(p.house));
+  const nameOf = (p: Pick): string => c.dollar.pairName(funds.find((f) => f.rec.id === p.fund)?.name ?? p.fund, houseOf(p.house));
   const uMore = money ? money.unhedged - money.hedged : 0;
   // what the pair of one kind leaves more than the other's, worked out from the two pairs' values left, each with what its run reads (F-95)
   const more = money
@@ -65,7 +65,7 @@ export function dollarSwing(d: DollarCase) {
   return { lo: fmt.signedPct(Math.min(...pcts), 1), hi: fmt.signedPct(Math.max(...pcts), 1), from: d.years[0]?.year ?? 0, to: d.years[d.years.length - 1]?.year ?? 0 };
 }
 
-export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; d: DollarCase }) {
+export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; d: DollarCase }): ReactElement {
   const today = bundle.today;
   const { funds, history, years, reporting, rec, gaps, pairs, money, uMore, houseOf, nameOf } = d;
   const h = Math.round(plan.years);
@@ -104,12 +104,12 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
     return f && t && y ? { [c.kinds.gapInputBenchmark(t.benchmark.name, year)]: reportFigure(f.rec, y.tracking_pct, t.page) } : {};
   };
   const fig = (x: number, about: string, formula: string, inputs: Record<string, SiteValue>) => computed(Math.round(x * 100) / 100, "pct", formula, inputs, { today, about });
-  const num = (x: number, about: string, formula: string, inputs: Record<string, SiteValue>) => <Num value={fig(x, about, formula, inputs)} display={fmt.signedPct(x, 1)} />;
+  const num = (x: number, about: string, formula: string, inputs: Record<string, SiteValue>): ReactElement => <Num value={fig(x, about, formula, inputs)} display={fmt.signedPct(x, 1)} />;
   // a change of the dollar (F-93) is computed from shekels per dollar at two month ends, each from the ECB's two end-of-month rates (F-84)
   const dollarOf = (year: number, pct: number) => dollarYearChange(history, year, pct, today, c.dollar.inputDollar(year));
   // the stretch is h whole years, the engine's (`stretchRange`), so the line's H is that number, not the plan's years as typed
   const yearsInput = [c.planInputs.years, h] as const;
-  const stretchNum = (s: Stretch<FxHistory["points"][number]>, pct: number, about: string) => <Num value={dollarStretchChange(history, s, pct, yearsInput, today, about)} display={fmt.signedPct(pct, 1)} />;
+  const stretchNum = (s: Stretch<FxHistory["points"][number]>, pct: number, about: string): ReactElement => <Num value={dollarStretchChange(history, s, pct, yearsInput, today, about)} display={fmt.signedPct(pct, 1)} />;
   // each year's dollar and index; the years together compound them (F-95), so their sheet lists each year's
   const yearFigs = new Map(rec.years.map((y) => [y.year, { dollar: dollarOf(y.year, y.dollar), index: fig(y.index, c.dollar.colIndex, "F-95", indexInputs(y.year)) }]));
   const range = (s: Spread, about: string, inputs: Record<string, SiteValue>, note?: string) => (
@@ -150,8 +150,8 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   }
 
   // a figure in a sentence whose words say up or down: no sign, and its sheet (each one opens, as in the table)
-  const word = (x: number, about: string, inputs: Record<string, SiteValue>) => <Num value={fig(x, about, "F-95", inputs)} display={bare(x)} />;
-  const hedgedPhrase = (s: Spread, up: boolean, year: number) => {
+  const word = (x: number, about: string, inputs: Record<string, SiteValue>): ReactElement => <Num value={fig(x, about, "F-95", inputs)} display={bare(x)} />;
+  const hedgedPhrase = (s: Spread, up: boolean, year: number): ReactElement => {
     const ins = inputsOf("hedged", [year]);
     return s.low === s.high ? (
       <Tpl t={up ? c.dollar.oneRose : c.dollar.oneFell} vars={{ x: word(s.low, c.dollar.colHedged, ins) }} />
@@ -160,7 +160,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
     );
   };
   // the year the index fell as the dollar rose, or rose as it fell: each figure the table's own for that year
-  const yearStory = (y: NonNullable<typeof rec.fell>, t: string, up: boolean) => {
+  const yearStory = (y: NonNullable<typeof rec.fell>, t: string, up: boolean): ReactElement => {
     const f = defined(yearFigs.get(y.year), "yearFigs has an entry for y.year");
     const u = inputsOf("unhedged", [y.year]);
     return (
@@ -205,7 +205,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const fell = rec.fell, rose = rec.rose;
   // each year's middle of each kind, as the bars draw them; the chart's title counts the years the hedged bar is the taller
   const fundBars = rec.years.map((y) => ({ year: y.year, a: (y.unhedged.low + y.unhedged.high) / 2, b: (y.hedged.low + y.hedged.high) / 2 }));
-  const round100 = (n: number) => Math.round(n / 100) * 100;
+  const round100 = (n: number): number => Math.round(n / 100) * 100;
   // the sentence's figures are worked out from the two pairs' values left, each with what its run reads (F-95)
   const worthV = (m: NonNullable<typeof money>, n: number) => {
     const u = c.pair.input(nameOf(pairs.unhedged), c.pair.colLeft), hd = c.pair.input(nameOf(pairs.hedged), c.pair.colLeft);
@@ -214,7 +214,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   };
   // the cases: every fund of the index in each of the two places, beside the longest pair in the other, at the longest account name, with
   // both kinds' words; a name's length in letters does not say how it wraps, so each name is laid out, not only the longest
-  const longestOf = (xs: string[]) => xs.reduce((a, b) => (b.length > a.length ? b : a), "");
+  const longestOf = (xs: string[]): string => xs.reduce((a, b) => (b.length > a.length ? b : a), "");
   const longestHouse = longestOf(view.providers.map((p) => houseOf(p.id)));
   const longestPair = c.dollar.pairName(longestOf(funds.map((f) => f.name)), longestHouse);
   // laid out unseen, for the line's longest case only

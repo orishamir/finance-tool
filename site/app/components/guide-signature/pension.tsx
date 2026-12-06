@@ -5,7 +5,7 @@
 // person enters, A-17), and what the deposits grow to (the engine's pension ledger). The pension itself needs conversion factors the site
 // does not hold (PEN OQ7, G-03): "not computed yet", never a number. There is no nearest alternative: it is required for salaried people.
 // The assumptions line says what the balance assumes: deposits flat in shekels, and no insurance until it is entered.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fact } from "../../lib/guide-signature";
@@ -19,7 +19,7 @@ import { figure, Gap, inputSite, SigView, SigYearsField, termInputs, useSigInput
 import { mergedRules } from "@finance-tool/engine";
 import { rulesOfRun, withoutSalaryTax } from "../../lib/run-rules";
 
-export function PensionVisual(props: VisualProps) {
+export function PensionVisual(props: VisualProps): ReactElement {
   const bundle = props.data.bundles[props.data.id];
   if (!bundle)
     return (
@@ -30,7 +30,7 @@ export function PensionVisual(props: VisualProps) {
   return <Inner {...props} bundle={bundle} />;
 }
 
-function Inner({ data, today, question, bundle }: VisualProps & { readonly bundle: Bundle }) {
+function Inner({ data, today, question, bundle }: VisualProps & { readonly bundle: Bundle }): ReactElement {
   const id = data.id;
   const inputs = useSigInputs(bundle);
   const { state } = useInputs();
@@ -125,7 +125,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { readonly bundl
     // the balance carries its runs' flags and labels, each flag with its line (copy.ts `flags`)
     balance: model.balance ? computed(model.balance.real, "nis", "F-67", balanceIn, { today, about: copy.pension.about.balance, rules: rulesOfRun(withoutSalaryTax(mergedRules([{ rules: model.used }, { rules: model.balance.rules }])), "all"), flags: model.balance.flags, labels: model.balance.labels }) : null,
   };
-  const share = (n: number) => `${(n / model.total) * 100}%`;
+  const share = (n: number): string => `${(n / model.total) * 100}%`;
   const parts = [
     { key: "you", label: copy.pension.parts.you, value: v.you, bar: "bg-chart-value", n: model.you },
     { key: "employer", label: copy.pension.parts.employer, value: v.employer, bar: "bg-chart-alt", n: model.employer },

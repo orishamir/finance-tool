@@ -7,7 +7,7 @@
 // the controls' layer, out of the Tab order (the keyboard has Delete, or the grip's menu), and its press is its own alone. A ✕ closes
 // something (a panel, a sheet, a menu), or takes one part line out of a table's cell, standing at that line's end; anything else is taken
 // away by this bin. Read-only (`ReadOnly`), nothing is taken away and no bin is drawn.
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactElement } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "./button";
 import { cx } from "./cx";
@@ -15,7 +15,7 @@ import { KnobButton } from "./knob-button";
 import { useReadOnly } from "./read-only";
 
 /** The bin's icon, for a picture of the control that is not itself a button (a chip drawn under the pointer while it is dragged). */
-export const BinIcon = () => <Trash2 size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />;
+export const BinIcon = (): ReactElement => <Trash2 size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />;
 
 export function RemoveButton({ label, onRemove, expanded, knob, cell, keepsFocus, tabIndex = -1, className }: {
   readonly label: string;
@@ -34,7 +34,7 @@ export function RemoveButton({ label, onRemove, expanded, knob, cell, keepsFocus
   /** A knob's place in the Tab order: none, by default. */
   readonly tabIndex?: number;
   readonly className?: string;
-}) {
+}): ReactElement | null {
   if (useReadOnly()) return null;
   if (knob === true)
     return (

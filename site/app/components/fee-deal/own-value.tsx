@@ -1,7 +1,7 @@
 // A value of the person's own typed into a list of a thing to change by (method §10.6, F-114), the one form for it wherever a list takes
 // one: the question of a thing being added (ask-thing.tsx) and a slot's menu in the open case (open-case.tsx). For what is bought or held,
 // the value also says where it is bought and its currency, which the reading takes it by.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { BOUND_CURRENCIES, NAME_MAX, NEW_PLACE, type BoundCurrency, type OwnPlace } from "../../lib/fee-deal/model";
 import { Button, InlineSelect, TextField } from "../kit";
@@ -22,7 +22,7 @@ export const NEW_OWN: OwnTyped = { name: "", place: NEW_PLACE.place, currency: N
  * is bought and its currency. `value` is the value being typed, which the caller holds (`onChange`). It opens with the focus in the name,
  * and Enter there adds it. A name the list has already (`taken`, its spaces trimmed) is refused, and said under the field.
  */
-export function OwnValueForm({ value, nameLabel, place, add, onChange, onAdd, taken }: { readonly value: OwnTyped; readonly nameLabel: string; readonly place: boolean; readonly add: string; readonly onChange: (v: OwnTyped) => void; readonly onAdd: () => void; readonly taken?: (name: string) => boolean }) {
+export function OwnValueForm({ value, nameLabel, place, add, onChange, onAdd, taken }: { readonly value: OwnTyped; readonly nameLabel: string; readonly place: boolean; readonly add: string; readonly onChange: (v: OwnTyped) => void; readonly onAdd: () => void; readonly taken?: (name: string) => boolean }): ReactElement {
   const s = copy.cases.slot;
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => root.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }), []);

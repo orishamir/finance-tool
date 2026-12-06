@@ -1,5 +1,5 @@
 // What a block shows in place of its result when the reader's numbers leave nothing to show (design-system 3.9, "Empty state").
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { Button } from "./button";
 import { Card } from "./card";
 
@@ -19,7 +19,7 @@ export function EmptyState({ icon, title, children, action, level = 3, inPanel }
   readonly action: { readonly label: ReactNode; readonly onClick: () => void };
   readonly level?: 2 | 3 | 4;
   readonly inPanel?: boolean;
-}) {
+}): ReactElement {
   const Head = `h${level}` as const;
   if (inPanel === true)
     return (

@@ -7,7 +7,7 @@
 // (`WorthFactRow`): it carries its own content, every figure in it through `Num`, and is listed after the rule rows.
 //
 // `abroad`, the note on how the product works in other countries (D114), closes the section, after the cards, at the cards' full width.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import type { RuleRecord } from "@finance-tool/schema";
 import { guideWorth as copy, provenance as provCopy } from "../../copy";
 import { figurePeriod, ruleFigure, type FigurePeriod, type SiteValue } from "../../lib/value";
@@ -42,10 +42,10 @@ export interface WorthFactRow {
  * A figure name that is a legal cap, shown with "עד": its name holds `cap` as a word (`balance_cap`, `deposit_cap_after_21`),
  * but not a minimum (`min_market_cap_usd`) nor a market capitalisation (`market_cap_coverage`), which are no ceiling on what is charged.
  */
-export const isCapName = (name: string) => /(^|_)cap(_|$)/.test(name) && !/(^|_)min(_|$)/.test(name) && !/(^|_)market_cap(_|$)/.test(name);
+export const isCapName = (name: string): boolean => /(^|_)cap(_|$)/.test(name) && !/(^|_)min(_|$)/.test(name) && !/(^|_)market_cap(_|$)/.test(name);
 
 /** A figure name that is the amount written in the law before indexation (`base_ceiling`, KGL-02): never the amount in force, so a row does not show it. */
-export const isBaseName = (name: string) => name.startsWith("base_");
+export const isBaseName = (name: string): boolean => name.startsWith("base_");
 
 export function worthRows(ids: readonly string[] | undefined, rules: Record<string, RuleRecord>, today: string): readonly WorthRow[] {
   const rows: WorthRow[] = [];
@@ -69,7 +69,7 @@ export function worthRows(ids: readonly string[] | undefined, rules: Record<stri
   return rows;
 }
 
-export function WorthKnowing({ rows, facts = [], abroad }: { readonly rows: readonly WorthRow[]; readonly facts?: readonly WorthFactRow[]; readonly abroad?: ReactNode }) {
+export function WorthKnowing({ rows, facts = [], abroad }: { readonly rows: readonly WorthRow[]; readonly facts?: readonly WorthFactRow[]; readonly abroad?: ReactNode }): ReactElement | null {
   if (rows.length === 0 && facts.length === 0 && !abroad) return null;
   return (
     <GuideSection id="worth" title={copy.title}>

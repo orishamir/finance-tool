@@ -32,12 +32,12 @@ function scrollingBox(el: HTMLElement): HTMLElement | null {
  * page under the site's header; in a box that scrolls by itself, under the box's `--toolbox-top` (what the box keeps at its top, measured by
  * `useStuckRoom`), or at its top where it keeps nothing there. A sticky offset counts from inside the box's padding.
  */
-export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boolean) {
+export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boolean): void {
   useEffect(() => {
     const el = column.current;
     if (!on || !el) return;
     const box = scrollingBox(el);
-    const place = () => {
+    const place = (): void => {
       if (box) {
         const s = getComputedStyle(box);
         const inner = box.clientHeight - Number.parseFloat(s.paddingTop) - Number.parseFloat(s.paddingBottom);
@@ -53,8 +53,8 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
       el.style.overflowY = "auto";
       el.style.overscrollBehavior = "contain";
     };
-    const mark = () => el.toggleAttribute("data-more-below", el.scrollTop + el.clientHeight < el.scrollHeight - 1);
-    const placeAndMark = () => {
+    const mark = (): boolean => el.toggleAttribute("data-more-below", el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    const placeAndMark = (): void => {
       place();
       mark();
     };
@@ -78,7 +78,7 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
 }
 
 /** Sets a held chart's sticky offset for the window and the header as they are now (`useStickyChart`). */
-function holdChart(el: HTMLElement) {
+function holdChart(el: HTMLElement): void {
   const under = headerHeight();
   const tall = el.getBoundingClientRect().height;
   const spare = window.innerHeight - under - tall;
@@ -98,7 +98,7 @@ function outOfRoom(target: Element): number {
  * Holds `el` (a held chart) so `target`, the element in it that has the keyboard's focus, shows: as `holdChart` where it shows so, otherwise
  * moved by as much as it is out of view. Its column's ends can stop it short (`useStickyChart` scrolls the page the rest).
  */
-function holdChartShowing(el: HTMLElement, target: Element) {
+function holdChartShowing(el: HTMLElement, target: Element): void {
   holdChart(el);
   const by = outOfRoom(target);
   if (by) el.style.top = `${el.getBoundingClientRect().top + by}px`;
@@ -112,7 +112,7 @@ function holdChartShowing(el: HTMLElement, target: Element) {
  * While the keyboard's focus is in it, it is held so the focused element shows, never above the window or under the header: a chart held by
  * its foot has its title's buttons and its controls up there.
  */
-export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean) {
+export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean): void {
   useEffect(() => {
     const el = chart.current;
     if (!on || !el) return;
@@ -120,7 +120,7 @@ export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean
     // the element in the chart that has the keyboard's focus, or null (a press of the mouse focuses what it pressed, already in view)
     let focused: Element | null = null;
     const place = () => (focused ? holdChartShowing(el, focused) : holdChart(el));
-    const focusIn = (e: FocusEvent) => {
+    const focusIn = (e: FocusEvent): void => {
       const target = e.target as Element;
       focused = target.matches(":focus-visible") ? target : null;
       place();
@@ -133,7 +133,7 @@ export function useStickyChart(chart: RefObject<HTMLElement | null>, on: boolean
       const stay = window.scrollY;
       requestAnimationFrame(() => window.scrollTo({ top: stay, behavior: "instant" }));
     };
-    const focusOut = (e: FocusEvent) => {
+    const focusOut = (e: FocusEvent): void => {
       if (e.relatedTarget instanceof Node && el.contains(e.relatedTarget)) return;
       focused = null;
       place();
@@ -170,7 +170,7 @@ export function useStuckRoom(el: RefObject<HTMLElement | null>, on: boolean, key
       setRoom(null);
       return;
     }
-    const read = () => setRoom(top.offsetHeight - Number.parseFloat(getComputedStyle(box).paddingTop) + BOX_ROOM);
+    const read = (): void => setRoom(top.offsetHeight - Number.parseFloat(getComputedStyle(box).paddingTop) + BOX_ROOM);
     read();
     const grows = new ResizeObserver(read);
     grows.observe(top);

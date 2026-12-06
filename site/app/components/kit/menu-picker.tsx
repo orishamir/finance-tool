@@ -9,7 +9,7 @@
 // list (a Tab past its last row) closes it. In a heading, the button stays in the heading's words and the list is drawn in `listHost`, an
 // element after the heading, placed under the button: a heading holds no list of controls, and the Tab order still runs from the button
 // into the list.
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { Pencil, Plus } from "lucide-react";
@@ -58,7 +58,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   /** Where the list is drawn when the button stands inside a heading: a positioned element right after the heading (the list is placed
    *  under the button); without it the list is drawn under the button, inside the picker. */
   readonly listHost?: HTMLElement | null;
-}) {
+}): ReactElement {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   const [at, setAt] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
     if (!open || !listHost) return;
-    const place = () => {
+    const place = (): void => {
       const b = button.current?.getBoundingClientRect();
       if (!b) return;
       const h = listHost.getBoundingClientRect();
@@ -103,7 +103,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     return () => window.removeEventListener("resize", place);
   }, [open, listHost]);
 
-  const close = (focus = true) => {
+  const close = (focus = true): void => {
     setOpen(false);
     setRenaming(null);
     setConfirm(null);
@@ -113,14 +113,14 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   usePressAway(open, [root, list], () => close(false));
 
   const faces = () => [...(list.current?.querySelectorAll<HTMLElement>("[data-menu-face]") ?? [])];
-  const move = (by: number | "first" | "last") => {
+  const move = (by: number | "first" | "last"): void => {
     const all = faces();
     if (all.length === 0) return;
     const at = all.indexOf(document.activeElement as HTMLElement);
     const next = by === "first" ? 0 : by === "last" ? all.length - 1 : (at + by + all.length) % all.length;
     defined(all[next], "next is inside all").focus();
   };
-  const onListKey = (e: KeyboardEvent) => {
+  const onListKey = (e: KeyboardEvent): void => {
     if (renaming !== null && renaming !== "") return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -133,7 +133,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
       move(e.key === "Home" ? "first" : "last");
     }
   };
-  const onButtonKey = (e: KeyboardEvent) => {
+  const onButtonKey = (e: KeyboardEvent): void => {
     // a list opened by a press leaves the focus on the button: Escape there closes the list, and only the list
     if (e.key === "Escape" && open) {
       e.preventDefault();
@@ -145,7 +145,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     setOpen(true);
     requestAnimationFrame(() => move("first"));
   };
-  const finishRename = (item: MenuItem, next: string | null) => {
+  const finishRename = (item: MenuItem, next: string | null): void => {
     if (next !== null) onRename?.(item.id, next);
     setRenaming(null);
     requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-menu-id="${CSS.escape(item.id)}"] [data-menu-face]`)?.focus());
@@ -153,7 +153,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   // the focus leaving the list for another control but the button (a Tab past its last row, a Shift+Tab before its first) closes it;
   // read after the frame, where the focus has landed: a row's own control that goes (the rename field, the delete question) leaves it on
   // the page's body for a moment, and the rename gives it back to its row
-  const onListBlur = () =>
+  const onListBlur = (): number =>
     requestAnimationFrame(() => {
       const a = document.activeElement;
       if (!open || !a || a === document.body || list.current?.contains(a) === true || a === button.current) return;

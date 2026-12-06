@@ -10,7 +10,7 @@ export function useUnitPrice(read: DealRead, dealId: string): { readonly unitPri
   const [unitPrices, setUnitPrices] = useState<Readonly<Record<string, { readonly n: number; readonly currency: string }>>>({});
   const askedIn = useMemo(() => unitCurrency(read), [read]);
   const typed = unitPrices[dealId];
-  const drop = (id: string) =>
+  const drop = (id: string): void =>
     setUnitPrices((all) => {
       const { [id]: _was, ...rest } = all;
       return rest;
@@ -18,7 +18,7 @@ export function useUnitPrice(read: DealRead, dealId: string): { readonly unitPri
   useEffect(() => {
     if (typed && typed.currency !== askedIn) drop(dealId);
   }, [typed, askedIn, dealId]);
-  const onUnitPrice = (n: number | null) => {
+  const onUnitPrice = (n: number | null): void => {
     if (n === null || askedIn === null) drop(dealId);
     else setUnitPrices((all) => ({ ...all, [dealId]: { n, currency: askedIn } }));
   };

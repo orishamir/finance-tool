@@ -51,7 +51,7 @@ export function useLetGo(holding: boolean, letGo: (refocus: boolean) => void): v
   }, [holding, carrying]);
   useEffect(() => {
     if (!holding) return;
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented) return;
       const ring = [...document.querySelectorAll<HTMLElement>(HOLD_RING)];
       const k = holdKey(e.key, e.shiftKey, ring.length, ring.indexOf(document.activeElement as HTMLElement));
@@ -61,7 +61,7 @@ export function useLetGo(holding: boolean, letGo: (refocus: boolean) => void): v
       e.stopPropagation();
       hand.current(true);
     };
-    const onClick = (e: MouseEvent) => {
+    const onClick = (e: MouseEvent): void => {
       const at = e.target as Element | null;
       const c = holdClick(at && typeof at.closest === "function" ? at : null);
       if (c !== "keep") hand.current(c === "refocus");

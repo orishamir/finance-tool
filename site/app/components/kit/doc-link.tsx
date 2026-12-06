@@ -6,7 +6,7 @@
 // its height, and a 44 px tap area round it. `look="compact"` is for links side by side in a table cell (a document's pages in the rules page's search): 44 px each on a
 // phone, where they stand one under the other, and from `lg`, where they share a line, 28 px with a 44 px tap area, so a row with several
 // links stays low.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { sourceHref, type CitedPlace } from "../../lib/sources";
 import { IconExternal } from "../icons";
 import { cx } from "./cx";
@@ -16,7 +16,7 @@ type Target = { readonly source: CitedPlace; readonly href?: never } | { readonl
 
 const HEIGHT = { line: "min-h-target", inline: "tap-area", compact: "min-h-target lg:min-h-7 lg:tap-area" } as const;
 
-export function DocLink({ children, className, look = "line", ...to }: Target & { readonly children: ReactNode; readonly className?: string; readonly look?: keyof typeof HEIGHT }) {
+export function DocLink({ children, className, look = "line", ...to }: Target & { readonly children: ReactNode; readonly className?: string; readonly look?: keyof typeof HEIGHT }): ReactElement {
   const href = to.source ? sourceHref(to.source) : to.href;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cx("text-link hover:underline inline-flex items-center gap-1 [overflow-wrap:anywhere]", HEIGHT[look], className)}>
