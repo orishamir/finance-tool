@@ -146,3 +146,11 @@ describe("the number box opens an Israeli ISIN's Tel Aviv page, since justETF li
     expect(taseNumberOf(readFundNumber(""))).toBeNull();
   });
 });
+
+describe("an Israeli ISIN gets no justETF link, since justETF lists no Israeli fund", () => {
+  it("opens nothing under a question whose help names justETF alone", () => {
+    const where: Where = { about: "", text: "", pages: ["justetf"] };
+    expect(whereUrl(where.pages, readFundNumber("IL0051392822"), { country: "IL", buyAt: null })).toBeNull();
+    expect(whereUrl(where.pages, readFundNumber("IE00B5BMR087"), { country: "IE", buyAt: null })?.site).toBe("justetf");
+  });
+});

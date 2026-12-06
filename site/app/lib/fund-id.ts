@@ -185,7 +185,8 @@ export function whereUrl(pages: readonly WherePage[], read: FundNumber, place: F
   if (israeli) return israeliFundPage(israeli.kind, israeli.number);
   switch (read.kind) {
     case "isin":
-      return pages.includes("justetf") ? { site: "justetf", href: justEtfUrl(read.isin) } : null;
+      // justETF lists no Israeli fund: an Israeli ISIN, which holds a Tel Aviv number, gets no justETF link
+      return pages.includes("justetf") && taseNumberOfIsin(read.isin) === null ? { site: "justetf", href: justEtfUrl(read.isin) } : null;
     case "tase":
       return pages.includes("tase-market") ? { site: "tase-market", href: taseSecurityHref(read.number) } : null;
     case "not-isin":
