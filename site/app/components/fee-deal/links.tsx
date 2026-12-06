@@ -2,7 +2,7 @@
 // focus in the reading's list of fees left out marks its card in the builder, and a card marks the fee's lines there; pressing a fee's name
 // in the reading chooses it and brings its card and panel into view; a fee's standing tag on its card brings its row of the reading's law
 // card into view. Each column reads the page's `FeeLinks` from here.
-import { createContext, useContext, type HTMLAttributes, type ReactNode } from "react";
+import { createContext, useContext, type HTMLAttributes, type ReactNode, type ReactElement } from "react";
 import type { FeeRef, StandingView } from "../../lib/fee-deal/deal-read";
 import { cx } from "../kit";
 import { feeDeal as copy } from "../../copy";
@@ -25,7 +25,7 @@ const FeeLinksCtx = createContext<FeeLinks | null>(null);
 /** The page's `FeeLinks`; null outside the page (a test drawing one column). */
 export const useFeeLinks = (): FeeLinks | null => useContext(FeeLinksCtx);
 
-export function FeeLinksProvider({ value, children }: { readonly value: FeeLinks; readonly children: ReactNode }) {
+export function FeeLinksProvider({ value, children }: { readonly value: FeeLinks; readonly children: ReactNode }): ReactElement {
   return <FeeLinksCtx.Provider value={value}>{children}</FeeLinksCtx.Provider>;
 }
 
@@ -50,13 +50,13 @@ export function useFeeMark(feeId: string): { readonly marked: boolean; readonly 
 }
 
 /** The look of a line another column marks: the quiet fill of a row under the pointer, as a card under it is drawn. */
-export const markedLine = (marked: boolean) => cx("-mx-1.5 rounded-md px-1.5 transition-colors duration-(--duration-fast)", marked && "bg-accent/60");
+export const markedLine = (marked: boolean): string => cx("-mx-1.5 rounded-md px-1.5 transition-colors duration-(--duration-fast)", marked && "bg-accent/60");
 
 /**
  * A fee's name that chooses the fee (its swatch and name, as `FeeName` draws them), on the page; plain words outside it. `before` and
  * `after` are held to the name as `FeeName` holds them.
  */
-export function FeeOpen({ fee, className, before, after, inLine = false }: { readonly fee: FeeRef; readonly className?: string; readonly before?: string; readonly after?: string; /** The name runs on into words on its line that may wrap: its target's height takes no room from that line, so the line under it keeps its usual spacing. */ readonly inLine?: boolean }) {
+export function FeeOpen({ fee, className, before, after, inLine = false }: { readonly fee: FeeRef; readonly className?: string; readonly before?: string; readonly after?: string; /** The name runs on into words on its line that may wrap: its target's height takes no room from that line, so the line under it keeps its usual spacing. */ readonly inLine?: boolean }): ReactElement {
   const links = useContext(FeeLinksCtx);
   if (!links) return <FeeName fee={fee} className={className} before={before} after={after} />;
   return (
@@ -72,7 +72,7 @@ export function FeeOpen({ fee, className, before, after, inLine = false }: { rea
  * A fee's standing tag (`StandingTag`) that brings the fee's row of the law card into view, on the page; the plain tag outside it, or
  * where nothing is judged. `fee`: the fee's id.
  */
-export function LawTag({ fee, standing }: { readonly fee: string; readonly standing: StandingView }) {
+export function LawTag({ fee, standing }: { readonly fee: string; readonly standing: StandingView }): ReactElement {
   const links = useContext(FeeLinksCtx);
   const tag = <StandingTag standing={standing} />;
   if (!links || !standing.standing.judged) return tag;

@@ -6,7 +6,7 @@ let copied: Clip | null = null;
 
 export const clipboard = {
   get: (): Clip | null => copied,
-  set: (c: Clip) => {
+  set: (c: Clip): void => {
     copied = c;
   },
 };

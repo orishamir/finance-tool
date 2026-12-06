@@ -27,10 +27,10 @@ export function dropRoom(button: { readonly top: number; readonly bottom: number
 }
 
 /** While `open`, a press outside every element of `inside` calls `onAway`; the focus stays where the press put it. */
-export function usePressAway(open: boolean, inside: readonly RefObject<HTMLElement | null>[], onAway: () => void) {
+export function usePressAway(open: boolean, inside: readonly RefObject<HTMLElement | null>[], onAway: () => void): void {
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => {
+    const away = (e: PointerEvent): void => {
       if (!inside.some((r) => r.current?.contains(e.target as Node))) onAway();
     };
     document.addEventListener("pointerdown", away);

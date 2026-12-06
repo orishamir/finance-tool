@@ -4,7 +4,7 @@
 // beside what did), its name saying which. Drawn in HTML so a long Hebrew name wraps under its bar; the chart check finds it by
 // `data-chart` and reads its zero line (`data-zero`) and bars (`data-mark`). When the values change, the bars glide to their new heights
 // (the chart glide of chart-glide.tsx), and the figures are the caller's (`Num`, which counts by itself).
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { useGlidingNumbers } from "./chart-glide";
 import { cx } from "./cx";
 
@@ -27,11 +27,11 @@ const PLOT = 200;
 /** Room above the tallest bar for its figure. */
 const FIGURE_ROOM = 28;
 
-export function StepBars({ bars }: { readonly bars: readonly StepBar[] }) {
+export function StepBars({ bars }: { readonly bars: readonly StepBar[] }): ReactElement {
   const shown = useGlidingNumbers(bars.map((b) => Math.max(0, b.value)));
   // the scale's top is the larger of where each bar stands and where it is going, so a tallest bar on its way down never overshoots the plot
   const top = Math.max(0, ...bars.map((b, i) => Math.max(b.value, shown[i] ?? b.value))) || 1;
-  const height = (v: number) => (Math.max(0, v) / top) * (PLOT - FIGURE_ROOM);
+  const height = (v: number): number => (Math.max(0, v) / top) * (PLOT - FIGURE_ROOM);
   const cols = { gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` };
   return (
     <div className="flex w-full min-w-0 flex-col gap-2" data-chart="step-bars">

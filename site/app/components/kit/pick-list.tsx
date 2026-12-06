@@ -1,11 +1,12 @@
 // A list to choose one row from (the index page's two lists beside the ruler): every row is a radio, the chosen one marked; or the same
 // one-line rows with nothing to choose (`read`: the lists of an index with no fund). The rows' cells are the caller's, on a grid the caller
 // names, and a head row can name the columns.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type ReactElement } from "react";
 import { MQ } from "../../lib/hooks";
 import { useFlip } from "./chart-glide";
 import { cx } from "./cx";
 import { foldShown, heldFoldHeight, type FoldOrder } from "./pick-list-hold";
+import { defined } from "@finance-tool/schema";
 
 /** A row of a list, chosen from or not. */
 export interface ListedRow {
@@ -63,7 +64,7 @@ export const figureFit = (v: number, kind: "list" | "tile" = "list") => {
 };
 
 /** A click on a control inside a row (a figure's sheet, a link, a label) is that control's, not a pick. */
-const inControl = (target: EventTarget, row: HTMLElement) => {
+const inControl = (target: EventTarget, row: HTMLElement): boolean => {
   // a fold under a row (a house's group prices): its line opens it and a tap on what it shows is reading, not a pick
   const hit = (target as Element).closest?.("a, button, input, select, textarea, summary, details, [role=button], [role=link]");
   return Boolean(hit) && hit !== row && row.contains(hit);
@@ -85,7 +86,7 @@ const holdOf = (key: string, el: HTMLElement): Hold => ({ key, top: el.getBoundi
  * `read` (the same rows, `ListedRow`s, with nothing to choose).
  * `anchor`: the name the list's rows are found by (`data-anchor`, `StretchChart`'s anchors).
  */
-export function PickList({ label, columns, phoneColumns, head, phoneLimit, more, orders, tone = "primary", anchor: anchorName, ...choice }: { readonly anchor?: string; readonly label: string; readonly columns: string; readonly phoneColumns?: string; readonly head?: ReactNode; readonly phoneLimit?: number; readonly more?: (hidden: number) => string; readonly orders?: readonly FoldOrder[]; /** `line`: the chosen row's colour, the role of what the list chooses (`account`, `fund`). */ readonly tone?: "primary" | "account" | "fund" } & Choice) {
+export function PickList({ label, columns, phoneColumns, head, phoneLimit, more, orders, tone = "primary", anchor: anchorName, ...choice }: { readonly anchor?: string; readonly label: string; readonly columns: string; readonly phoneColumns?: string; readonly head?: ReactNode; readonly phoneLimit?: number; readonly more?: (hidden: number) => string; readonly orders?: readonly FoldOrder[]; /** `line`: the chosen row's colour, the role of what the list chooses (`account`, `fund`). */ readonly tone?: "primary" | "account" | "fund" } & Choice): ReactElement {
   const look = choice.look ?? "tinted";
   const read = choice.look === "read";
   const rows: readonly PickRow[] = choice.look === "read" ? choice.rows.map(unchosen) : choice.rows;
@@ -99,7 +100,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
   const root = useFlip<HTMLDivElement>(rows.map((r) => r.key).join(), () => live(anchor.current));
   // the person's own scroll ends a hold: a render after it must not take the page back (a key is not watched: Enter on a row starts one)
   useEffect(() => {
-    const end = () => {
+    const end = (): void => {
       anchor.current = null;
     };
     const opts = { passive: true } as const;
@@ -116,7 +117,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
     const a = anchor.current;
     if (!a || !root.current) return;
     const list = root.current;
-    const hold = () => {
+    const hold = (): void => {
       const el = [...list.querySelectorAll<HTMLElement>("[data-pick-key]")].find((x) => x.dataset.pickKey === a.key);
       const moved = el ? el.getBoundingClientRect().top - a.top : 0;
       if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
@@ -125,8 +126,8 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
     // once more after the browser's own layout pass (its scroll anchoring can move the page again)
     requestAnimationFrame(hold);
   });
-  const choose = (r: PickRow, el: HTMLElement) => {
-    if (r.disabled) return;
+  const choose = (r: PickRow, el: HTMLElement): void => {
+    if (r.disabled === true) return;
     anchor.current = holdOf(r.key, el);
     r.onSelect();
   };
@@ -145,10 +146,10 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
   // the rows the fold shows: the first N, the chosen one among them (further down, it takes the last place, so the count never changes);
   // a row that opens a group stays, so a group's heading is never hidden behind the fold, and the person's own rows stay
   const shownInFold = folds ? foldShown(rows.map((r) => ({ heading: Boolean(r.heading), keep: Boolean(r.keep), selected: r.selected })), phoneLimit) : new Set<number>();
-  const folded = (i: number) => folds && !shownInFold.has(i);
+  const folded = (i: number): boolean => folds && !shownInFold.has(i);
   // what the button counts: the things behind the fold, each once, and none already shown above it ("עוד 15 קרנות" counted rows, the
   // same fund in Tel Aviv and abroad twice)
-  const unit = (r: PickRow) => r.countAs ?? r.key;
+  const unit = (r: PickRow): string => r.countAs ?? r.key;
   const above = new Set(rows.filter((_, i) => !folded(i)).map(unit));
   const hiddenRows = rows.filter((_, i) => folded(i)).length;
   const hidden = new Set(rows.filter((r, i) => folded(i) && !above.has(unit(r))).map(unit)).size || hiddenRows;
@@ -157,19 +158,19 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
   useLayoutEffect(() => {
     const list = root.current;
     if (!list) return;
-    const fit = () => {
+    const fit = (): void => {
       list.style.minHeight = "";
-      const h = (el: Element) => el.getBoundingClientRect().height;
+      const h = (el: Element): number => el.getBoundingClientRect().height;
       const rowEls = [...list.querySelectorAll<HTMLElement>(":scope > [data-pick-key]")];
       const inFlow = rowEls.filter((el) => el.dataset.folded === undefined || window.matchMedia(MQ.md).matches);
       const now = inFlow.reduce((a, el) => a + h(el), 0);
       let most = now;
       if (folds && !window.matchMedia(MQ.md).matches) {
         // a row's height, folded rows included (laid out unseen): the fold holds the tallest rows it can show
-        const byKey = new Map(rowEls.map((el) => [el.dataset.pickKey!, h(el)]));
-        const height = (k: string) => byKey.get(k) ?? 0;
+        const byKey = new Map(rowEls.map((el) => [defined(el.dataset.pickKey, "el.dataset.pickKey is set here"), h(el)]));
+        const height = (k: string): number => byKey.get(k) ?? 0;
         // without the orders, the tallest N of the list's other rows, beside the person's own (always shown)
-        const free = rows.filter((r) => !r.keep).map((r) => r.key).toSorted((a, b) => height(b) - height(a));
+        const free = rows.filter((r) => !(r.keep === true)).map((r) => r.key).toSorted((a, b) => height(b) - height(a));
         const keepNow = rows.filter((r) => r.keep).reduce((a, r) => a + height(r.key), 0);
         most = Math.max(most, orders?.length ? heldFoldHeight(orders, phoneLimit, height) : heldFoldHeight([{ keys: free, headings: new Set(), choosable: new Set() }], phoneLimit, height) + keepNow);
       }
@@ -194,11 +195,11 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
         <Fragment key={r.key}>
         {r.heading && <div className={cx(line ? "px-2.5 pt-3 pb-1 text-xs" : "px-4 py-2 bg-popover border-b border-border text-sm font-semibold", folded(i) && "max-md:hidden")}>{r.heading}</div>}
         <div
-          {...(read ? {} : { role: "radio", "aria-checked": r.selected, tabIndex: r.selected ? 0 : -1, ...(r.disabled ? { "aria-disabled": true } : {}) })}
+          {...(read ? {} : { role: "radio", "aria-checked": r.selected, tabIndex: r.selected ? 0 : -1, ...(r.disabled === true ? { "aria-disabled": true } : {}) })}
           data-pick-key={r.key}
           data-flip={r.key}
           {...(folded(i) ? { "data-folded": "" } : {})}
-          {...(r.keep ? { "data-keep": "" } : {})}
+          {...(r.keep === true ? { "data-keep": "" } : {})}
           onClick={(e) => {
             if (!read && !inControl(e.target, e.currentTarget)) choose(r, e.currentTarget);
           }}
@@ -218,7 +219,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
           className={cx(
             rowClass,
             // a row that can be chosen shows it on a computer: the pointer, and a light on hover
-            !r.disabled && "cursor-pointer hover:bg-muted/60",
+            !(r.disabled === true) && "cursor-pointer hover:bg-muted/60",
             cellsClass,
             gridClass,
             // a folded row is laid out unseen and out of the flow, so its height can be read (the fold holds its tallest rows)

@@ -16,7 +16,7 @@
 // left them. A tap on a grip opens its menu (`GripMenu`), which does the same by keyboard, the things
 // moving there the same way. A knob (↔, `SpanKnob`), a strip along a cell's whole edge, stretches the cell over its neighbours or back, its
 // edge following the pointer. Every grip and knob takes a 44 px press and no room of its own: it stands over the start of what it lifts.
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject, type ReactElement } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { GripVertical, MoveHorizontal, MoveVertical } from "lucide-react";
 import { dealCases as copy } from "../../copy";
@@ -29,6 +29,7 @@ import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 import { BinIcon } from "./remove-button";
 import { fixedOrigin, layerOf } from "./carry-layer";
+import { defined } from "@finance-tool/schema";
 
 /** How far a mouse moves before a press lifts; how long a finger holds before it lifts, and how far it may stray meanwhile. */
 const MOUSE_SLOP = 4;
@@ -48,58 +49,58 @@ const LIST_MARGIN = 28;
  * (`fixed`, a phone's bin); `depth`, how many places stand around it; `over`, it is laid over the page (a computer's bin).
  */
 interface Frozen {
-  hands: Zone;
-  takes: boolean;
-  box: Box;
-  depth: number;
-  fixed: boolean;
-  over: boolean;
+  readonly hands: Zone;
+  readonly takes: boolean;
+  readonly box: Box;
+  readonly depth: number;
+  readonly fixed: boolean;
+  readonly over: boolean;
 }
 /** A sortable list as it stood when the thing was lifted: its members in reading order, the carried thing's place among them, its area. */
 interface List {
-  axis: Axis;
-  keys: (string | null)[];
-  boxes: Box[];
-  source: number | null;
-  area: Box;
+  readonly axis: Axis;
+  readonly keys: readonly (string | null)[];
+  readonly boxes: readonly Box[];
+  readonly source: number | null;
+  readonly area: Box;
   /** Members that slide by themselves (liftable things side by side): their elements, which take the shifts; none for a declared list, whose page draws the move. */
-  slide?: HTMLElement[];
+  readonly slide?: readonly HTMLElement[];
 }
 /** Where the carried thing would land now: a place by its key (null: back where it was), and the list and its landing, where in one. */
 interface Target {
-  key: string | null;
-  list?: number;
-  at?: number;
+  readonly key: string | null;
+  readonly list?: number;
+  readonly at?: number;
 }
 
 interface Lifting {
-  item: string;
-  name: string | null;
-  from: HTMLElement;
-  ghost: HTMLElement;
-  note: HTMLElement;
+  readonly item: string;
+  readonly name: string | null;
+  readonly from: HTMLElement;
+  readonly ghost: HTMLElement;
+  readonly note: HTMLElement;
   /** Where on the screen the ghost and the note stand at 0,0 in the layer they are drawn in (`fixedOrigin`). */
-  origin: { x: number; y: number };
-  dx: number;
-  dy: number;
+  readonly origin: { x: number; y: number };
+  readonly dx: number;
+  readonly dy: number;
   x: number;
   y: number;
   lastY: number;
   frame: number;
-  zones: Map<string, Frozen>;
-  lists: List[];
+  readonly zones: ReadonlyMap<string, Frozen>;
+  readonly lists: readonly List[];
   target: Target | null;
   copy: boolean;
   /** The edge the pointer has moved toward inside its band, which arms the scroll. */
   armed: "up" | "down" | null;
   /** A thing carried by its head: its place's height as it was, put back when it lands. */
-  collapsed: string | null;
+  readonly collapsed: string | null;
   /** The elements marked as the gap now. */
-  gaps: HTMLElement[];
+  gaps: readonly HTMLElement[];
   /** Lets go of the blocks held at their height (`holdBlocks`). */
-  release: () => void;
+  readonly release: () => void;
   /** What scrolls under the carry (`scrollerOf`). */
-  scroller: Scroller;
+  readonly scroller: Scroller;
 }
 let lifting: Lifting | null = null;
 
@@ -127,7 +128,7 @@ const pointIn = (s: Scroller, x: number, y: number) => {
   return { x: x + d.x, y: y + d.y };
 };
 /** The band of the screen `s` shows, from its top to its foot. */
-function viewOf(s: Scroller): { top: number; bottom: number } {
+function viewOf(s: Scroller): { readonly top: number; readonly bottom: number } {
   if (!(s instanceof HTMLElement)) return { top: 0, bottom: window.innerHeight };
   const r = s.getBoundingClientRect();
   return { top: Math.max(0, r.top), bottom: Math.min(window.innerHeight, r.bottom) };
@@ -136,7 +137,7 @@ function viewOf(s: Scroller): { top: number; bottom: number } {
 /** The nearest element around all of `els` that draws a box of its own (a row drawn as `contents` has none). */
 function commonAncestor(els: readonly Element[]): Element | null {
   let up: Element | null = els[0] ?? null;
-  while (up && (!els.every((e) => up!.contains(e)) || getComputedStyle(up).display === "contents")) up = up.parentElement;
+  while (up && (!els.every((e) => defined(up, "up is set here").contains(e)) || getComputedStyle(up).display === "contents")) up = up.parentElement;
   return up;
 }
 
@@ -158,7 +159,7 @@ function pictureOf(el: HTMLElement, width: number): HTMLElement {
 }
 
 /** The elements that draw the carried thing now: its grip's thing (the page may have drawn it again elsewhere, a preview), else, at rest, where it was lifted from. */
-function markGap(l: Lifting, previewing: boolean) {
+function markGap(l: Lifting, previewing: boolean): void {
   for (const el of l.gaps) el.removeAttribute("data-lifted");
   const grips = [...document.querySelectorAll<HTMLElement>(`[data-lift-item="${CSS.escape(l.item)}"]`)].filter((g) => !l.ghost.contains(g));
   const found = grips.map((g) => g.closest<HTMLElement>("[data-liftable]")).filter((x): x is HTMLElement => Boolean(x));
@@ -184,24 +185,24 @@ function listTarget(l: Lifting, x: number, y: number): Target | null {
     if (!inside(s.area, p, LIST_MARGIN)) continue;
     const at = landing(s.boxes, s.source, p, s.axis);
     const key = at === s.source ? null : (s.keys[at] ?? null);
-    return { key: key && l.zones.get(key)?.takes ? key : null, list: k, at };
+    return { key: key !== null && key !== "" && l.zones.get(key)?.takes === true ? key : null, list: k, at };
   }
   return null;
 }
 
-const sameTarget = (a: Target | null, b: Target | null) => a === b || (!!a && !!b && a.key === b.key && a.list === b.list && a.at === b.at);
+const sameTarget = (a: Target | null, b: Target | null): boolean => a === b || (!!a && !!b && a.key === b.key && a.list === b.list && a.at === b.at);
 
 /** Moves the members of a list that slide by themselves to open the gap at `at` (`shifts`), or back where they stood. */
-function slide(s: List, at: number | null) {
+function slide(s: List, at: number | null): void {
   if (!s.slide || s.source === null) return;
   const by = at === null ? s.boxes.map(() => 0) : shifts(s.boxes, s.source, at, s.axis);
   s.slide.forEach((el, i) => {
     el.style.transition = `transform ${motionMs()}ms ${easing()}`;
-    el.style.transform = by[i] ? (s.axis === "y" ? `translateY(${by[i]}px)` : `translateX(${by[i]}px)`) : "";
+    el.style.transform = by[i] !== undefined && by[i] !== 0 && !Number.isNaN(by[i]) ? (s.axis === "y" ? `translateY(${by[i]}px)` : `translateX(${by[i]}px)`) : "";
   });
 }
 
-function aim(l: Lifting, t: Target | null) {
+function aim(l: Lifting, t: Target | null): void {
   const was = l.target;
   if (sameTarget(was, t)) return;
   l.target = t;
@@ -222,7 +223,7 @@ function aim(l: Lifting, t: Target | null) {
   l.ghost.toggleAttribute("data-over-bin", bin);
 }
 
-function moveGhost(x: number, y: number) {
+function moveGhost(x: number, y: number): void {
   const l = lifting;
   if (!l) return;
   l.x = x;
@@ -231,16 +232,16 @@ function moveGhost(x: number, y: number) {
   l.note.style.transform = `translate(${x + 12 - l.origin.x}px, ${y + 16 - l.origin.y}px)`;
   // where it would land follows the pointer alone, over the page as it stood when the thing was lifted (`plainAt`, `listTarget`)
   const plain = plainAt(l, x, y);
-  const t = plain ? { key: plain } : listTarget(l, x, y);
+  const t = plain !== null && plain !== "" ? { key: plain } : listTarget(l, x, y);
   aim(l, t);
   // over a place that does not take it and says why, the why stands under the pointer
   const why = t ? null : (document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-why]")?.dataset.dropWhy ?? null);
   l.note.textContent = why ?? "";
-  l.note.hidden = !why;
+  l.note.hidden = !(why !== null && why !== "");
 }
 
 /** The ghost settles on where the thing now stands (`to`), or fades where it went away; then it goes. `origin`: as `Lifting`'s. */
-function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLElement | null, away: boolean) {
+function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLElement | null, away: boolean): void {
   const ms = motionMs();
   if (ms <= 0 || (!to && !away)) return ghost.remove();
   const r = to?.getBoundingClientRect();
@@ -250,7 +251,7 @@ function settle(ghost: HTMLElement, origin: { x: number; y: number }, to: HTMLEl
   a.oncancel = () => ghost.remove();
 }
 
-function endLift(drop: boolean) {
+function endLift(drop: boolean): void {
   const l = lifting;
   if (!l) return;
   lifting = null;
@@ -266,8 +267,8 @@ function endLift(drop: boolean) {
   window.removeEventListener("scroll", onScroll, true);
   l.note.remove();
   const key = drop ? (l.target?.key ?? null) : null;
-  const z = key ? l.zones.get(key) : undefined;
-  const bin = !!key && !!zoneElement(key)?.querySelector("[data-drop-bin]");
+  const z = key !== null && key !== "" ? l.zones.get(key) : undefined;
+  const bin = !!(key !== null && key !== "") && !!zoneElement(key)?.querySelector("[data-drop-bin]");
   const how: DropHow = { copy: l.copy };
   const shown = l.target?.key ? l.zones.get(l.target.key) : undefined;
   // what slid and the gap measured where they stand on the screen, then put back and the drop made: each slides from there to its place
@@ -290,7 +291,7 @@ function endLift(drop: boolean) {
   settle(l.ghost, l.origin, bin ? null : (landed ?? (l.from.isConnected ? l.from : null)), bin || (Boolean(z) && !landed));
 }
 
-const onMove = (e: PointerEvent) => {
+const onMove = (e: PointerEvent): void => {
   if (!lifting) return;
   e.preventDefault();
   const sel = getSelection();
@@ -305,21 +306,21 @@ const onMove = (e: PointerEvent) => {
   setCopy(e.altKey || e.ctrlKey || e.metaKey);
   moveGhost(e.clientX, e.clientY);
 };
-const onUp = () => endLift(true);
+const onUp = (): void => endLift(true);
 /** A scroll while the thing is carried (the edge's or the wheel's) moves the places under a still pointer: where it would land follows. */
-const onScroll = () => lifting && moveGhost(lifting.x, lifting.y);
-const onCancel = () => endLift(false);
+const onScroll = (): void | null => lifting && moveGhost(lifting.x, lifting.y);
+const onCancel = (): void => endLift(false);
 /** While a thing is carried by a finger, the page does not scroll under it (the scroll would cancel the carry). */
 const noScroll = (e: TouchEvent) => e.cancelable && e.preventDefault();
-const onKey = (e: globalThis.KeyboardEvent) => {
+const onKey = (e: globalThis.KeyboardEvent): void => {
   if (e.key === "Escape") {
     e.preventDefault();
     e.stopPropagation();
     endLift(false);
   } else onModifier(e);
 };
-const onModifier = (e: globalThis.KeyboardEvent) => setCopy(e.altKey || e.ctrlKey || e.metaKey);
-function setCopy(on: boolean) {
+const onModifier = (e: globalThis.KeyboardEvent): void => setCopy(e.altKey || e.ctrlKey || e.metaKey);
+function setCopy(on: boolean): void {
   if (!lifting || lifting.copy === on) return;
   lifting.copy = on;
   lifting.ghost.toggleAttribute("data-copy", on);
@@ -329,7 +330,7 @@ function setCopy(on: boolean) {
  * Near the top or foot of what scrolls under the carry (the screen's, or a sheet's body's), once the pointer moved that way, it scrolls under
  * the carried thing, faster the nearer the edge; the scroll moves where it would land (`onScroll`).
  */
-function edgeScroll() {
+function edgeScroll(): void {
   const l = lifting;
   if (!l) return;
   const v = viewOf(l.scroller);
@@ -358,7 +359,7 @@ function countAround(el: Element): number {
  * Every place on the page as it stands now, and the lists its members make (declared, `sort`, or liftable things side by side). A thing in
  * an open dialog (a sheet) lands only in that dialog: the page under a dialog shown modally is covered and inert.
  */
-function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: Map<string, Frozen>; lists: List[] } {
+function freeze(item: string, from: HTMLElement, scroller: Scroller): { readonly zones: ReadonlyMap<string, Frozen>; readonly lists: readonly List[] } {
   const box = (el: Element) => boxIn(scroller, el);
   const zones = new Map<string, Frozen>();
   const els = new Map<string, HTMLElement>();
@@ -374,35 +375,35 @@ function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: M
     els.set(key, el);
   }
   const lists: List[] = [];
-  const byList = new Map<string, string[]>();
+  const byList = new Map<string, readonly string[]>();
   for (const [key, f] of zones) if (f.hands.sort) byList.set(f.hands.sort.list, [...(byList.get(f.hands.sort.list) ?? []), key]);
   let inList = false;
   for (const keys of byList.values()) {
     const axis = zones.get(keys[0]!)!.hands.sort!.axis;
     // a list's members in what scrolls under the carry, as the pointer is read in it (`listTarget`)
-    const raw = keys.map((k) => box(els.get(k)!));
+    const raw = keys.map((k) => box(defined(els.get(k), "els has an entry for k")));
     const order = readingOrder(raw, axis);
-    const sorted = order.map((i) => keys[i]!);
+    const sorted = order.map((i) => defined(keys[i], "i is inside keys"));
     // the member the thing was lifted from: the place around it (a list inside the thing, a fee's columns, is not its list)
-    const source = sorted.findIndex((k) => els.get(k)!.contains(from));
+    const source = sorted.findIndex((k) => defined(els.get(k), "els has an entry for k").contains(from));
     if (source >= 0) inList = true;
-    if (!sorted.some((k, i) => i !== source && zones.get(k)!.takes)) continue;
-    const boxes = order.map((i) => raw[i]!);
-    const common = commonAncestor(sorted.map((k) => els.get(k)!));
+    if (!sorted.some((k, i) => i !== source && defined(zones.get(k), "zones has an entry for k").takes)) continue;
+    const boxes = order.map((i) => defined(raw[i], "i is inside raw"));
+    const common = commonAncestor(sorted.map((k) => defined(els.get(k), "els has an entry for k")));
     lists.push({ axis, keys: sorted, boxes, source: source >= 0 ? source : null, area: around(common ? [...boxes, box(common)] : boxes) });
   }
   // liftable things side by side, each with a place that takes the thing: a list that slides by itself
   if (!inList && from.parentElement) {
     const sibs = [...from.parentElement.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-liftable"));
-    const keyIn = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => z.dataset.dropKey!).find((k) => zones.get(k)?.takes) ?? null;
+    const keyIn = (el: HTMLElement): string | null => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => defined(z.dataset.dropKey, "z.dataset.dropKey is set here")).find((k) => zones.get(k)?.takes) ?? null;
     const keys = sibs.map((el) => (el === from ? null : keyIn(el)));
     if (keys.some((k) => k !== null)) {
       const raw = sibs.map(box);
-      const axis: Axis = raw.length > 1 && Math.abs(raw[1]!.top - raw[0]!.top) > Math.abs(raw[1]!.left - raw[0]!.left) ? "y" : "x";
+      const axis: Axis = raw.length > 1 && Math.abs(defined(raw[1], "1 is inside raw").top - defined(raw[0], "raw has a first item").top) > Math.abs(defined(raw[1], "1 is inside raw").left - defined(raw[0], "raw has a first item").left) ? "y" : "x";
       const order = readingOrder(raw, axis);
-      const members = order.map((i) => sibs[i]!);
-      const boxes = order.map((i) => raw[i]!);
-      lists.push({ axis, keys: order.map((i) => keys[i]!), boxes, source: members.indexOf(from), area: around([...boxes, box(from.parentElement)]), slide: members });
+      const members = order.map((i) => defined(sibs[i], "i is inside sibs"));
+      const boxes = order.map((i) => defined(raw[i], "i is inside raw"));
+      lists.push({ axis, keys: order.map((i) => defined(keys[i], "i is inside keys")), boxes, source: members.indexOf(from), area: around([...boxes, box(from.parentElement)]), slide: members });
     }
   }
   return { zones, lists };
@@ -421,15 +422,15 @@ function holdBlocks(): () => void {
   const heights = els.map((el) => getComputedStyle(el).height);
   const was = els.map((el) => el.style.height);
   const letFloorsGo = holdFloors();
-  els.forEach((el, i) => (el.style.height = heights[i]!));
+  els.forEach((el, i) => (el.style.height = defined(heights[i], "i is inside heights")));
   return () => {
-    els.forEach((el, i) => (el.style.height = was[i]!));
+    els.forEach((el, i) => (el.style.height = defined(was[i], "i is inside was")));
     letFloorsGo();
   };
 }
 
 /** The floors held now, each block with the height it had before, and how many holds keep them (`holdFloors`). */
-let floors: { blocks: { el: HTMLElement; was: string }[]; holds: number } | null = null;
+let floors: { readonly blocks: { readonly el: HTMLElement; readonly was: string }[]; holds: number } | null = null;
 
 /**
  * Keeps every block marked `data-carry-floor` (a price of the open case, where a toolbox card's landing copy stands in for what the card
@@ -458,8 +459,8 @@ export function holdFloors(): () => void {
 
 /** What the page tells `lift` about the thing: its words, for the bin to say what goes; `keep`, it stays where it was (a chip, which adds a copy of itself). */
 export interface LiftAbout {
-  name?: string;
-  keep?: boolean;
+  readonly name?: string;
+  readonly keep?: boolean;
 }
 
 /** Lifts `item` from element `from` at a point (the pointer's, on the screen): its picture follows the pointer until it lands (`endLift`). */
@@ -485,7 +486,7 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
     Object.assign(from.style, { height: `${Math.round(box.height)}px`, overflow: "hidden" });
     from.setAttribute("data-lifted", "");
     play(before);
-  } else if (!about.keep) from.setAttribute("data-lifted", "");
+  } else if (!(about.keep === true)) from.setAttribute("data-lifted", "");
   // the blocks are held at their height at rest, before the carry draws anything (a toolbox card's landing copies) that could move them
   const release = holdBlocks();
   flushSync(() => carry(item, null, about.name ?? null));
@@ -493,7 +494,7 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
   const { zones, lists } = atRest(() => freeze(item, from, scroller));
   // the members of a list that slides by itself are places of their own (a fee's card): they draw no frame, the gap shows where it lands
   flushSync(() => listMembers(lists.flatMap((s) => (s.slide ? s.keys.filter((k): k is string => k !== null) : []))));
-  lifting = { item, name: about.name ?? null, from, ghost, note, origin, dx: x - box.left, dy: Math.max(0, Math.min(y - box.top, box.height)), x, y, lastY: y, frame: 0, zones, lists, target: null, copy: false, armed: null, collapsed, gaps: about.keep ? [] : [from], release, scroller };
+  lifting = { item, name: about.name ?? null, from, ghost, note, origin, dx: x - box.left, dy: Math.max(0, Math.min(y - box.top, box.height)), x, y, lastY: y, frame: 0, zones, lists, target: null, copy: false, armed: null, collapsed, gaps: about.keep === true ? [] : [from], release, scroller };
   moveGhost(x, y);
   // while a thing is carried no words are selected, wherever the pointer passes: the press that began the carry had begun a selection
   // (a chip's own words), which the browser would stretch over the pointer's way through the popup and the page under it
@@ -514,13 +515,13 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
  * release are a click on it). Held until that click comes, however long the carry took or after an Escape while the button is still down,
  * and let go at the next press or key, so a carry that ends in no click (a finger's) never swallows a later one.
  */
-const swallowClick = () => {
-  const swallow = (e: Event) => {
+const swallowClick = (): void => {
+  const swallow = (e: Event): void => {
     e.preventDefault();
     e.stopPropagation();
     done();
   };
-  const done = () => {
+  const done = (): void => {
     window.removeEventListener("click", swallow, { capture: true });
     window.removeEventListener("pointerdown", done, { capture: true });
     window.removeEventListener("keydown", done, { capture: true });
@@ -539,19 +540,19 @@ const swallowClick = () => {
 function bodyPress(e: PointerEvent, item: string, from: HTMLElement, name: string | undefined): () => void {
   const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
   let lifted = false;
-  const noDrag = (d: DragEvent) => d.preventDefault();
-  const move = (m: PointerEvent) => {
+  const noDrag = (d: DragEvent): void => d.preventDefault();
+  const move = (m: PointerEvent): void => {
     if (lifted || m.pointerId !== id || Math.hypot(m.clientX - x0, m.clientY - y0) <= MOUSE_SLOP) return;
     lifted = true;
-    lift(item, from, m.clientX, m.clientY, { ...(name ? { name } : {}) });
+    lift(item, from, m.clientX, m.clientY, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
-  const stop = () => {
+  const stop = (): void => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", stop);
     window.removeEventListener("dragstart", noDrag, true);
   };
-  const up = () => stop();
+  const up = (): void => stop();
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", stop);
@@ -561,7 +562,7 @@ function bodyPress(e: PointerEvent, item: string, from: HTMLElement, name: strin
 }
 
 /** What a chip that can be carried spreads on its element: nothing where the pointer is coarse or `item` is null (a chip that can't be). */
-export type DragSourceProps = { "data-drag-source"?: ""; onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void };
+export type DragSourceProps = { readonly "data-drag-source"?: ""; readonly onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void };
 
 /**
  * What a chip carriable as `item` spreads on its element: pressed and moved a few pixels, it is carried as itself (`lift`), its words its
@@ -574,12 +575,12 @@ export function dragSource(item: string): Required<DragSourceProps> {
       if (e.button !== 0 || e.pointerType === "touch") return;
       const el = e.currentTarget;
       const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
-      const move = (m: PointerEvent) => {
+      const move = (m: PointerEvent): void => {
         if (m.pointerId !== id || Math.hypot(m.clientX - x0, m.clientY - y0) <= MOUSE_SLOP) return;
         stop();
         lift(item, el, m.clientX, m.clientY, { name: el.textContent?.trim() ?? "", keep: true });
       };
-      const stop = () => {
+      const stop = (): void => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", stop);
         window.removeEventListener("pointercancel", stop);
@@ -602,12 +603,12 @@ export const useCanDrag = (): boolean => useMedia("(pointer: fine)");
 
 /** What a grip's menu offers: each action's words, and what it does; or, with `then`, the choices it opens in its place. */
 export interface GripAction {
-  label: string;
-  onPick: () => void;
+  readonly label: string;
+  readonly onPick: () => void;
   /** The action takes something away: in the danger colour. */
-  danger?: boolean;
+  readonly danger?: boolean;
   /** Chosen, the menu shows these in its place (the parts a row may take), the focus on the first. */
-  then?: GripAction[];
+  readonly then?: readonly GripAction[];
 }
 
 /**
@@ -624,13 +625,13 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
     if (!from || !lifts) return;
     const body = from.hasAttribute("data-lift-body");
     if (body) from.setAttribute("data-lift-grab", "");
-    let hold: { x: number; y: number; id: number; timer: number } | null = null;
+    let hold: { x: number; y: number; readonly id: number; readonly timer: number } | null = null;
     let press: (() => void) | null = null;
-    const stop = () => {
+    const stop = (): void => {
       if (hold) clearTimeout(hold.timer);
       hold = null;
     };
-    const down = (e: PointerEvent) => {
+    const down = (e: PointerEvent): void => {
       const t = e.target as Element;
       if (t.closest("[data-liftable]") !== from) return;
       if (e.pointerType === "mouse") {
@@ -648,7 +649,7 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
         id: e.pointerId,
         timer: window.setTimeout(() => {
           hold = null;
-          lift(item, from, x, y, { ...(name ? { name } : {}) });
+          lift(item, from, x, y, { ...(name !== undefined && name !== "" ? { name } : {}) });
         }, HOLD_MS),
       };
     };
@@ -678,39 +679,39 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
  * it, over the room between it and its neighbour (`outside`, a table's cell, a fee's name). It is drawn while what it lifts
  * is under a fine pointer or has the focus; on touch only inside the open fee, where what it stands over makes room for it.
  */
-export function Grip(props: GripProps) {
+export function Grip(props: GripProps): ReactElement | null {
   return useReadOnly() ? null : <LiveGrip {...props} />;
 }
 
-type GripProps = { item: string; name?: string; label: string; actions?: GripAction[]; onRemove?: () => void; fixed?: boolean; place?: "inside" | "outside"; className?: string };
+type GripProps = { readonly item: string; readonly name?: string; readonly label: string; readonly actions?: readonly GripAction[]; readonly onRemove?: () => void; readonly fixed?: boolean; readonly place?: "inside" | "outside"; readonly className?: string };
 
-function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "inside", className }: GripProps) {
-  const press = useRef<{ x: number; y: number; id: number; timer: number; touch: boolean } | null>(null);
+function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "inside", className }: GripProps): ReactElement {
+  const press = useRef<{ x: number; y: number; readonly id: number; readonly timer: number; readonly touch: boolean } | null>(null);
   const lifted = useRef(false);
   const btn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
-  const clear = () => {
+  const clear = (): void => {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
   };
-  const start = (x: number, y: number) => {
+  const start = (x: number, y: number): void => {
     const from = btn.current?.closest<HTMLElement>("[data-liftable]");
     clear();
-    if (!from || fixed) return;
+    if (!from || fixed === true) return;
     lifted.current = true;
     setMenu(false);
-    lift(item, from, x, y, { ...(name ? { name } : {}) });
+    lift(item, from, x, y, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
-  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>): void => {
     if (e.button !== 0) return;
     const touch = e.pointerType === "touch";
     lifted.current = false;
     // the moves that follow come here even once the pointer leaves the grip, so a quick drag still lifts
     e.currentTarget.setPointerCapture(e.pointerId);
     const x = e.clientX, y = e.clientY;
-    press.current = { x, y, id: e.pointerId, touch, timer: touch && !fixed ? window.setTimeout(() => start(x, y), HOLD_MS) : 0 };
+    press.current = { x, y, id: e.pointerId, touch, timer: touch && !(fixed === true) ? window.setTimeout(() => start(x, y), HOLD_MS) : 0 };
   };
-  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>): void => {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
     const far = Math.hypot(e.clientX - p.x, e.clientY - p.y);
@@ -719,7 +720,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
     } else if (far > MOUSE_SLOP) start(e.clientX, e.clientY);
   };
   useLiftFrom(() => btn.current?.closest<HTMLElement>("[data-liftable]") ?? null, item, name, fixed);
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>): void => {
     if ((e.key === "Delete" || e.key === "Backspace") && onRemove) {
       e.preventDefault();
       onRemove();
@@ -747,7 +748,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
           if (actions.length) setMenu((m) => !m);
         }}
         onKeyDown={onKeyDown}
-        className={cx("tap-wide inline-flex h-7 w-5 shrink-0 touch-none select-none items-center justify-center rounded border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", fixed ? "cursor-pointer" : "cursor-grab active:cursor-grabbing")}
+        className={cx("tap-wide inline-flex h-7 w-5 shrink-0 touch-none select-none items-center justify-center rounded border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", fixed === true ? "cursor-pointer" : "cursor-grab active:cursor-grabbing")}
       >
         <GripVertical size={14} strokeWidth={1.75} aria-hidden />
       </button>
@@ -766,20 +767,20 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
  * Esc, a press outside, the control leaving the screen or an action closes it, the focus back on the control; an action that moves things
  * moves them as a drag does (`flip`); an action with `then` shows its choices in its place.
  */
-export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; onClose: () => void; back: RefObject<HTMLElement | null> }) {
+export function ActionMenu({ actions, onClose, back }: { readonly actions: readonly GripAction[]; readonly onClose: () => void; readonly back: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState(actions);
   // the dialog the control stands in, which the menu is drawn in; none: the page's body
   const [host] = useState<HTMLDialogElement | null>(() => back.current?.closest<HTMLDialogElement>("dialog[open]") ?? null);
   // where it stands, `top` and `left` in its containing box (the screen, or the dialog it is drawn in); hidden until its size is known
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  const close = (focus = true) => {
+  const [at, setAt] = useState<{ readonly top: number; readonly left: number } | null>(null);
+  const close = (focus = true): void => {
     onClose();
     if (focus) back.current?.focus({ preventScroll: true });
   };
   const closeRef = useRef(close);
   closeRef.current = close;
-  const place = () => {
+  const place = (): void => {
     const control = back.current;
     const g = control?.getBoundingClientRect();
     if (!control || !g || !box.current) return;
@@ -796,8 +797,8 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
   useLayoutEffect(() => {
     place();
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true }));
-    const away = (e: globalThis.PointerEvent) => !box.current?.contains(e.target as Node) && !back.current?.contains(e.target as Node) && closeRef.current(box.current?.contains(document.activeElement) ?? false);
-    const moved = () => place();
+    const away = (e: globalThis.PointerEvent) => !((box.current?.contains(e.target as Node)) === true) && !((back.current?.contains(e.target as Node)) === true) && closeRef.current(box.current?.contains(document.activeElement) ?? false);
+    const moved = (): void => place();
     window.addEventListener("pointerdown", away);
     window.addEventListener("scroll", moved, true);
     window.addEventListener("resize", moved);
@@ -860,12 +861,12 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
  * screen has no room under it; its start edge under the control's start edge (the right one on a page read right to left), or, where that
  * runs off the screen, its end edge under the control's end edge; never closer than 8 px to a side of the screen.
  */
-export function menuSpot(g: { top: number; bottom: number; left: number; right: number }, size: { width: number; height: number }, screen: { width: number; height: number }, rtl: boolean): { top: number; left: number } {
+export function menuSpot(g: { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }, size: { readonly width: number; readonly height: number }, screen: { readonly width: number; readonly height: number }, rtl: boolean): { readonly top: number; readonly left: number } {
   const below = g.bottom + 4;
   const top = below + size.height > screen.height - 8 && g.top - 4 - size.height >= 8 ? g.top - 4 - size.height : below;
   const atStart = rtl ? g.right - size.width : g.left;
   const atEnd = rtl ? g.left : g.right - size.width;
-  const fits = (x: number) => x >= 8 && x + size.width <= screen.width - 8;
+  const fits = (x: number): boolean => x >= 8 && x + size.width <= screen.width - 8;
   const left = fits(atStart) ? atStart : fits(atEnd) ? atEnd : Math.max(8, Math.min(atStart, screen.width - size.width - 8));
   return { top, left };
 }
@@ -878,20 +879,20 @@ export function menuSpot(g: { top: number; bottom: number; left: number; right: 
  * המקרה בסניף", the thing's words from its grip); "גוררים לכאן כדי למחוק" before that. It stands on the card's fill, so it reads
  * over what it is laid on.
  */
-export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) => boolean; onDrop: (item: string) => void; phone?: boolean }) {
+export function DropBin({ accepts, onDrop, phone }: { readonly accepts: (item: string) => boolean; readonly onDrop: (item: string) => void; readonly phone?: boolean }): ReactElement | null {
   const item = useCarried();
   const name = useCarriedName();
   const still = useReadOnly();
   if (still || item === null || !accepts(item)) return null;
   return (
-    <DropZone accepts={accepts} onDrop={(it) => onDrop(it)} tone="danger" rounded="rounded-md" className={cx("come-in z-(--z-carry-over) bg-card shadow-lg", phone ? "fixed inset-x-3 bottom-3" : "absolute inset-x-0 top-full mt-2")}>
+    <DropZone accepts={accepts} onDrop={(it) => onDrop(it)} tone="danger" rounded="rounded-md" className={cx("come-in z-(--z-carry-over) bg-card shadow-lg", phone === true ? "fixed inset-x-3 bottom-3" : "absolute inset-x-0 top-full mt-2")}>
       <BinWords name={name} />
     </DropZone>
   );
 }
 
 /** The bin's words: where to drag, or, the thing over it, what goes. */
-function BinWords({ name }: { name: string | null }) {
+function BinWords({ name }: { readonly name: string | null }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => setKey(ref.current?.closest<HTMLElement>("[data-drop-key]")?.dataset.dropKey ?? null), []);
@@ -899,7 +900,7 @@ function BinWords({ name }: { name: string | null }) {
   return (
     <div ref={ref} data-drop-bin="" className={cx("flex min-h-target items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-destructive", over && "bg-destructive/15 font-medium")}>
       <BinIcon />
-      {over && name ? copy.lift.binOver.replace("{what}", name) : copy.lift.bin}
+      {over && name !== null && name !== "" ? copy.lift.binOver.replace("{what}", name) : copy.lift.bin}
     </div>
   );
 }
@@ -913,17 +914,17 @@ function BinWords({ name }: { name: string | null }) {
  * pressed (`done` true). `valueText` says the reach ("חל על 2 מתוך 3 גדלים"). The columns are found across from the pointer by their heads'
  * `data-col` (their index) inside the nearest `data-span-table`.
  */
-export function SpanKnob(props: SpanKnobProps) {
+export function SpanKnob(props: SpanKnobProps): ReactElement | null {
   return useReadOnly() ? null : <LiveSpanKnob {...props} />;
 }
 
-type SpanKnobProps = { edge: "before" | "after"; from: number; to: number; min: number; max: number; label: string; valueText: string; onReach: (from: number, to: number, done: boolean) => void; /** Across the columns (`x`), or down the rows of a grid (`y`: its edges above and below the cell, found by the rows' `data-rowpos`). */ axis?: "x" | "y" };
+type SpanKnobProps = { readonly edge: "before" | "after"; readonly from: number; readonly to: number; readonly min: number; readonly max: number; readonly label: string; readonly valueText: string; readonly onReach: (from: number, to: number, done: boolean) => void; /** Across the columns (`x`), or down the rows of a grid (`y`: its edges above and below the cell, found by the rows' `data-rowpos`). */ readonly axis?: "x" | "y" };
 
-function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axis = "x" }: SpanKnobProps) {
-  const drag = useRef<{ id: number; reach: [number, number]; frame: HTMLElement; origin: { x: number; y: number }; cell: DOMRect } | null>(null);
-  const reachTo = (col: number): [number, number] => (edge === "after" ? [from, Math.max(from, Math.min(max, col))] : [Math.min(to, Math.max(min, col)), to]);
+function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axis = "x" }: SpanKnobProps): ReactElement {
+  const drag = useRef<{ readonly id: number; reach: readonly [number, number]; frame: HTMLElement; readonly origin: { x: number; y: number }; readonly cell: DOMRect } | null>(null);
+  const reachTo = (col: number): readonly [number, number] => (edge === "after" ? [from, Math.max(from, Math.min(max, col))] : [Math.min(to, Math.max(min, col)), to]);
   const heads = (el: HTMLElement) => [...(el.closest("[data-span-table]")?.querySelectorAll<HTMLElement>(axis === "x" ? "[data-col]" : "[data-rowpos]") ?? [])];
-  const index = (h: HTMLElement) => Number(axis === "x" ? h.dataset.col : h.dataset.rowpos);
+  const index = (h: HTMLElement): number => Number(axis === "x" ? h.dataset.col : h.dataset.rowpos);
   // the column whose head stands over the pointer, across (the knob may be dragged along any row); down, the row whose head stands beside it
   const colAt = (el: HTMLElement, x: number, y: number): number | null => {
     const hit = heads(el).find((h) => {
@@ -933,7 +934,7 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
     return hit ? index(hit) : null;
   };
   // the cell's moving edge follows the pointer, held within the columns it may reach
-  const frameTo = (el: HTMLElement, x: number, y: number) => {
+  const frameTo = (el: HTMLElement, x: number, y: number): void => {
     const d = drag.current;
     if (!d) return;
     const hs = heads(el);
@@ -953,11 +954,11 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
     }
     Object.assign(d.frame.style, { left: `${left - d.origin.x}px`, top: `${top - d.origin.y}px`, width: `${right - left}px`, height: `${bottom - top}px` });
   };
-  const step = (by: number) => {
+  const step = (by: number): void => {
     const [a, b] = edge === "after" ? [from, Math.max(from, Math.min(max, to + by))] : [Math.min(to, Math.max(min, from - by)), to];
     if (a !== from || b !== to) onReach(a, b, true);
   };
-  const stop = () => {
+  const stop = (): void => {
     drag.current?.frame.remove();
     drag.current = null;
   };
@@ -989,7 +990,7 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
           e.preventDefault();
           e.stopPropagation();
           e.currentTarget.setPointerCapture(e.pointerId);
-          const cell = (e.currentTarget.closest("[role=gridcell]") ?? e.currentTarget.closest("[data-liftable]") ?? e.currentTarget.parentElement!).getBoundingClientRect();
+          const cell = (e.currentTarget.closest("[role=gridcell]") ?? e.currentTarget.closest("[data-liftable]") ?? defined(e.currentTarget.parentElement, "e.currentTarget.parentElement is set here")).getBoundingClientRect();
           const frame = document.createElement("div");
           frame.setAttribute("data-reach-frame", "");
           frame.setAttribute("aria-hidden", "true");

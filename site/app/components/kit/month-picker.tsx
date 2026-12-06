@@ -7,11 +7,12 @@
 //
 // Keys, in the grid: the arrows move between months (right to left, the right arrow goes to the month before), Page Up and Page Down a
 // year back and on, Home and End to January and December, Enter or Space choose, Escape closes it and gives the focus back to the box.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject, type ReactElement } from "react";
 import { kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { IconBack, IconDrillIn } from "../icons";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 /** The months a box takes from its picker, as `YYYY-MM` keys, both ends included; either may be open; `taken`, months between them it refuses. */
 export interface MonthBounds {
@@ -24,8 +25,8 @@ export interface MonthBounds {
 const COLS = 3;
 const FIRST = 1 * 12;
 const LAST = 9999 * 12 + 11;
-const pad = (n: number) => String(n).padStart(2, "0");
-const count = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
+const pad = (n: number): string => String(n).padStart(2, "0");
+const count = (key: string): number => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 
 /** The month `by` months after `key` (before it where `by` is negative), within the years a month's box can hold (1 to 9999). */
 export function shiftMonth(key: string, by: number): string {
@@ -33,10 +34,10 @@ export function shiftMonth(key: string, by: number): string {
   return `${String(Math.floor(t / 12)).padStart(4, "0")}-${pad((t % 12) + 1)}`;
 }
 
-export const yearOf = (key: string) => Number(key.slice(0, 4));
+export const yearOf = (key: string): number => Number(key.slice(0, 4));
 
 /** Whether the picker offers `key`: on or after the earliest and on or before the latest, where the box has them, and not taken. */
-export const offered = (key: string, b: MonthBounds) => (b.earliest === undefined || key >= b.earliest) && (b.latest === undefined || key <= b.latest) && !b.taken?.includes(key);
+export const offered = (key: string, b: MonthBounds): boolean => (b.earliest === undefined || key >= b.earliest) && (b.latest === undefined || key <= b.latest) && !(b.taken?.includes(key) === true);
 
 /** A year's twelve months, in order, each with whether the picker offers it. */
 export function yearMonths(year: number, b: MonthBounds): readonly { readonly key: string; readonly offered: boolean }[] {
@@ -47,11 +48,11 @@ export function yearMonths(year: number, b: MonthBounds): readonly { readonly ke
 }
 
 /** Whether the year control can go to `year`: it offers at least one of its months. */
-export const yearOffered = (year: number, b: MonthBounds) => year >= 1 && year <= 9999 && yearMonths(year, b).some((m) => m.offered);
+export const yearOffered = (year: number, b: MonthBounds): boolean => year >= 1 && year <= 9999 && yearMonths(year, b).some((m) => m.offered);
 
 /** The month the picker opens on: the one the box holds, else today's, brought inside the earliest and latest. */
 export function startMonth(chosen: string | null, today: string, b: MonthBounds): string {
-  if (chosen) return chosen;
+  if (chosen !== null && chosen !== "") return chosen;
   if (b.earliest !== undefined && today < b.earliest) return b.earliest;
   if (b.latest !== undefined && today > b.latest) return b.latest;
   return today;
@@ -108,18 +109,18 @@ export function floatAt(box: { readonly top: number; readonly bottom: number; re
 }
 
 /** Puts a floating picker by its box, in the browser's top layer, again when the page, a box around it or the visible window scrolls or changes size. */
-function useFloat(surface: RefObject<HTMLDivElement | null>, anchor: RefObject<HTMLElement | null> | undefined) {
+function useFloat(surface: RefObject<HTMLDivElement | null>, anchor: RefObject<HTMLElement | null> | undefined): void {
   useLayoutEffect(() => {
     const el = surface.current;
     if (!anchor || !el) return;
     if (typeof el.showPopover === "function" && !el.matches(":popover-open")) el.showPopover();
-    const place = () => {
+    const place = (): void => {
       const box = anchor.current?.getBoundingClientRect();
       if (!box) return;
       const vv = window.visualViewport;
       const view = { top: vv?.offsetTop ?? 0, bottom: vv ? vv.offsetTop + vv.height : window.innerHeight, width: document.documentElement.clientWidth };
       const ceiling = Math.max(0, document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0);
-      const at = floatAt(box, { w: el.offsetWidth, h: el.offsetHeight }, view, ceiling, getComputedStyle(anchor.current!).direction === "rtl");
+      const at = floatAt(box, { w: el.offsetWidth, h: el.offsetHeight }, view, ceiling, getComputedStyle(defined(anchor.current, "anchor.current is set here")).direction === "rtl");
       el.style.top = `${at.top}px`;
       el.style.left = `${at.left}px`;
     };
@@ -151,7 +152,7 @@ export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, o
   readonly onPick: (month: string) => void;
   readonly onClose?: () => void;
   readonly className?: string;
-}) {
+}): ReactElement {
   const ownId = useId();
   const id = givenId ?? ownId;
   const surface = useRef<HTMLDivElement>(null);
@@ -165,14 +166,14 @@ export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, o
     if (today !== null) return;
     const now = thisMonth();
     setToday(now);
-    if (!chosen) setCursor(startMonth(null, now, bounds));
+    if (!(chosen !== null && chosen !== "")) setCursor(startMonth(null, now, bounds));
   }, []);
   const takeFocus = useRef(false);
   // a month chosen or typed moves the grid to it, in the same render
   const [follows, setFollows] = useState(chosen);
   if (follows !== chosen) {
     setFollows(chosen);
-    if (chosen) setCursor(chosen);
+    if (chosen !== null && chosen !== "") setCursor(chosen);
   }
   useLayoutEffect(() => {
     if (!takeFocus.current) return;
@@ -184,7 +185,7 @@ export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, o
   const year = yearOf(cursor);
   const months = yearMonths(year, bounds);
   const rows = Array.from({ length: 12 / COLS }, (_, r) => months.slice(r * COLS, r * COLS + COLS));
-  const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onGridKey = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -198,7 +199,7 @@ export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, o
     takeFocus.current = true;
     setCursor(next);
   };
-  const toYear = (by: number) => setCursor((c) => shiftMonth(c, by * 12));
+  const toYear = (by: number): void => setCursor((c) => shiftMonth(c, by * 12));
   const yearButton = "inline-flex size-target items-center justify-center rounded-md text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent";
   const back = yearOffered(year - 1, bounds), on = yearOffered(year + 1, bounds);
   return (

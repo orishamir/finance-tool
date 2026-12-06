@@ -36,6 +36,7 @@ import { useOpenedDeal } from "./use-deal-document";
 import { feeName } from "./words";
 import { todayLocal } from "../../lib/today";
 import { ToolBoundary } from "../tool-boundary";
+import { defined } from "@finance-tool/schema";
 
 /**
  * Where the focus goes from a saved deal's undo line, after "ביטול" or when it goes: the saved deals' menu, else (no deal saved, so no
@@ -43,7 +44,7 @@ import { ToolBoundary } from "../tool-boundary";
  */
 const dealsMenuOrName = () => document.querySelector<HTMLElement>("[data-deals-menu] button") ?? document.querySelector<HTMLElement>("[data-deal-bar] input");
 
-function Head() {
+function Head(): ReactElement {
   return <PageHead title={copy.title} lede={copy.lede} crumb={<Breadcrumb parent={{ href: "/", label: "" }} current={copy.crumb} />} />;
 }
 
@@ -64,7 +65,7 @@ export function DealPanel({ resetKey, onSetAside, children }: { readonly resetKe
 }
 
 /** The page: the head at once; the bar and the columns once the data and the device's deals are read. */
-export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; readonly failed: boolean }) {
+export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; readonly failed: boolean }): ReactElement {
   const store = dealStore.use();
   // each saved deal with what its house's list fills that it has not had (`withLaterFills`)
   const saved = useMemo(() => withLaterFillsAll(store.value, data), [store.value, data]);
@@ -75,7 +76,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
   const { search, hash } = useLocation();
   const [address, setAddress] = useState<AddressDeal | null | undefined>(undefined);
   useEffect(() => {
-    if (!data || !today || address !== undefined) return;
+    if (!data || !(today !== null && today !== "") || address !== undefined) return;
     let on = true;
     // a link that cannot be read at all (the browser's decompression refused it) is a broken link, said as any other is
     dealOfAddress(search, hash, data, today).then(
@@ -91,7 +92,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
   }, [data, today]);
   // a deal that cannot be drawn is set aside: the deal is drawn afresh (`opened`, its key) from a new deal, as from a link to one
   const [opened, setOpened] = useState(0);
-  const setAside = () => {
+  const setAside = (): void => {
     setAddress(asideAddress());
     setOpened((n) => n + 1);
   };
@@ -100,7 +101,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
       <Head />
       {failed ? (
         <Callout tone="caution">{copy.failed}</Callout>
-      ) : data && today && store.ready && address !== undefined ? (
+      ) : data && today !== null && today !== "" && store.ready && address !== undefined ? (
         <DealPanel onSetAside={setAside}>
           <Deal key={opened} data={data} today={today} saved={saved} writable={store.writable} address={address} />
         </DealPanel>
@@ -118,7 +119,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
 /** What a link that did not open whole says: why it failed, else the fees it carried that did not open, each with why; null where it opened whole. */
 function linkWords(a: AddressDeal | null): string | null {
   if (!a) return null;
-  if (a.failed) return copy.end.failed + copy.end.failedWhy[a.failed]!;
+  if (a.failed) return copy.end.failed + defined(copy.end.failedWhy[a.failed], "a.failed is inside copy.end.failedWhy");
   if (a.left.length === 0) return null;
   const w = copy.end.left;
   const what = a.left.map((l) => (l.kind === null ? w.kind : feeName(l.kind) + (l.why === "prices" ? w.prices : ""))).join("; ");
@@ -156,7 +157,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
   const navigate = useNavigate();
   useEffect(() => {
     let on = true;
-    const onHash = () => {
+    const onHash = (): void => {
       if (!new URLSearchParams(window.location.hash.replace(/^#/, "")).has("d")) return;
       void dealOfAddress("", window.location.hash, data, today).then((a) => {
         if (!on || !a) return;
@@ -176,7 +177,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
   // the lines that stand under the bar until closed or no longer true
   const unread = unreadDeals();
   const notices: readonly NoticeLine[] = [
-    ...(linkNote ? [{ key: "link", text: linkNote, onClose: () => setLinkNote(null) }] : []),
+    ...(linkNote !== null && linkNote !== "" ? [{ key: "link", text: linkNote, onClose: () => setLinkNote(null) }] : []),
     ...(doc.deletedElsewhere ? [{ key: "deleted", text: copy.end.deletedElsewhere, action: { label: copy.end.keepAnyway, onClick: doc.keepAnyway } }] : []),
     ...(unread > 0 && !unreadClosed ? [{ key: "unread", text: copy.end.unread(unread), onClose: () => setUnreadClosed(true) }] : []),
     ...(link.tooLong ? [{ key: "too-long", text: copy.end.tooLong, onClose: link.closeBlocked }] : []),
@@ -213,7 +214,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
         lines={notices}
         undoLine={
           lines.deal && (
-            <UndoLine key={`undo:deal:${(shown as DealUndo).deal.id}`} as="div" onUndo={onUndo} onHold={doc.undo.setHolding} take={doc.undo.take(shown!)} refocusOnUndo refocus={dealsMenuOrName}>
+            <UndoLine key={`undo:deal:${(shown as DealUndo).deal.id}`} as="div" onUndo={onUndo} onHold={doc.undo.setHolding} take={doc.undo.take(defined(shown, "shown is set here"))} refocusOnUndo refocus={dealsMenuOrName}>
               {lines.deal}
             </UndoLine>
           )

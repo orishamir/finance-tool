@@ -7,7 +7,8 @@ import type { OptionId } from "../../lib/invest";
 import type { Reason } from "../../lib/invest";
 import type { NotComparable } from "../../lib/providers";
 import { LabelChip } from "../kit";
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------- labels
 
@@ -15,11 +16,11 @@ import { assertNever } from "@finance-tool/schema";
  * The type tag of a fund (the type is a byproduct of the cheapest way, not a choice): one short tag from the
  * option, opening what the option's two labels say (where it is held, how it trades) with their rules.
  */
-export function OptionTag({ option }: { readonly option: OptionId }) {
+export function OptionTag({ option }: { readonly option: OptionId }): ReactElement {
   const parts = optionLabels(option);
-  const first = parts[0]!;
+  const first = defined(parts[0], "parts has a first item");
   const rules = [...new Set(parts.flatMap((l) => l.rests.rules))];
-  return <LabelChip label={{ ...first, text: c.typeTags[option]!, explain: parts.map((l) => l.explain).join(" "), rests: { rules } }} />;
+  return <LabelChip label={{ ...first, text: defined(c.typeTags[option], "option is inside c.typeTags"), explain: parts.map((l) => l.explain).join(" "), rests: { rules } }} />;
 }
 
 // ---------------------------------------------------------------- reasons
@@ -84,10 +85,10 @@ export function reasonSentence(r: NotComparable, instrumentClass: string, channe
     case "other-venue":
       return n.otherVenue(r.venue, r.fundVenue);
     case "rule-open":
-      return (r.question ? c.reasons.ruleOpen[r.question] : undefined) ?? c.reasons.ruleOpen[r.ruleId] ?? c.reasons.ruleOpenOther;
+      return (r.question !== undefined && r.question !== "" ? c.reasons.ruleOpen[r.question] : undefined) ?? c.reasons.ruleOpen[r.ruleId] ?? c.reasons.ruleOpenOther;
     case "deal-unpriced":
       // the deal's own reading says what it lacks, by its fee's name (lib/deal-account)
-      return r.missing ? (c.dealAccount.missing[r.missing.why] ?? c.dealAccount.missing.price!)(feeNameOf(r.missing.kind, r.missing.name)) : c.dealAccount.missing.price!("");
+      return r.missing ? (c.dealAccount.missing[r.missing.why] ?? defined(c.dealAccount.missing.price, "c.dealAccount.missing.price is set here"))(feeNameOf(r.missing.kind, r.missing.name)) : defined(c.dealAccount.missing.price, "c.dealAccount.missing.price is set here")("");
     default:
       return assertNever(r);
   }

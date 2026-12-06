@@ -2,7 +2,7 @@
 // left to right; the value axis labels sit at the plot's left edge above their gridlines (one rule shared by
 // the three SVG charts: the kit's AxisLabels); bands bottom-up are what is left, tax and fees, with a neutral
 // contributions line over them.
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type ReactElement } from "react";
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
 import { guide as copy } from "../../copy";
@@ -43,7 +43,7 @@ const BOTTOM = 26;
 
 const ROW_KEYS = ["net", "tax", "fees", "contributions"] as const;
 
-export function TimelineChart({ points, hover, onHover, markers = [], blocked, enteredReturn, ariaLabel, dimmed, highlight }: TimelineChartProps) {
+export function TimelineChart({ points, hover, onHover, markers = [], blocked, enteredReturn, ariaLabel, dimmed, highlight }: TimelineChartProps): ReactElement {
   const [box, size] = useBox(200, 160);
 
   const shown = useGlidingRows(points, ROW_KEYS);
@@ -103,9 +103,9 @@ export function TimelineChart({ points, hover, onHover, markers = [], blocked, e
             <path d={bandTax(shown) ?? ""} className={cx("fill-chart-tax", pickDim(highlight, "tax"))} />
             <path d={bandFees(shown) ?? ""} className={cx("fill-chart-fee", pickDim(highlight, "fees"))} />
           </g>
-          {enteredReturn && <path d={topLine(shown) ?? ""} fill="none" className="stroke-chart-entered" strokeWidth="2" strokeDasharray="6 4" />}
+          {enteredReturn === true && <path d={topLine(shown) ?? ""} fill="none" className="stroke-chart-entered" strokeWidth="2" strokeDasharray="6 4" />}
           <path d={contribLine(shown) ?? ""} fill="none" className={cx("stroke-chart-contributions", pickDim(highlight, "contributions"))} strokeWidth="1.5" />
-          <path d={netLine(shown) ?? ""} fill="none" className={cx(enteredReturn ? "stroke-chart-entered" : "stroke-chart-net", pickDim(highlight, "net"))} strokeWidth="2" strokeDasharray={enteredReturn ? "6 4" : undefined} />
+          <path d={netLine(shown) ?? ""} fill="none" className={cx(enteredReturn === true ? "stroke-chart-entered" : "stroke-chart-net", pickDim(highlight, "net"))} strokeWidth="2" strokeDasharray={enteredReturn === true ? "6 4" : undefined} />
         </g>
         {/* after the lines, with the card-colour halo, so no line runs through a value label */}
         <AxisLabels ticks={ticks} y={y} />
@@ -121,7 +121,7 @@ export function TimelineChart({ points, hover, onHover, markers = [], blocked, e
         {hovered && (
           <g>
             <line x1={x(hovered.year)} x2={x(hovered.year)} y1={TOP} y2={height - BOTTOM} className="stroke-chart-crosshair" strokeWidth="1" />
-            <circle cx={x(hovered.year)} cy={y(hovered.net)} r="4" className={cx("stroke-card", enteredReturn ? "fill-chart-entered" : "fill-chart-net")} strokeWidth="2" />
+            <circle cx={x(hovered.year)} cy={y(hovered.net)} r="4" className={cx("stroke-card", enteredReturn === true ? "fill-chart-entered" : "fill-chart-net")} strokeWidth="2" />
           </g>
         )}
         <ZoomBrush brush={zoom.brush} top={TOP} bottom={height - BOTTOM} />

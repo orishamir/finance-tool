@@ -1,7 +1,7 @@
 // A lead and the names it is about, each a link to its page or a button that opens it: "תלוי בחברה: הראל, אלטשולר שחם" where a property is
 // each company's own (D30), "לכל מה שמצאנו אצל: …" under a company's term, the saved funds that lack an answer, each opening its panel.
 // Inline, so it can close a sentence or stand as its own line.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { Link } from "react-router";
 import { Button } from "./button";
 import { cx } from "./cx";
@@ -15,7 +15,7 @@ export type NameListItem = { readonly name: string; readonly href: string } | { 
  * line (`sm` under a paragraph, `xs` in a checklist row or a card's foot). `end` closes a line that is a sentence ("."). Nothing renders
  * without names.
  */
-export function NameList({ lead, items, size = "sm", end, className }: { readonly lead: ReactNode; readonly items: readonly NameListItem[]; readonly size?: "sm" | "xs"; readonly end?: string; readonly className?: string }) {
+export function NameList({ lead, items, size = "sm", end, className }: { readonly lead: ReactNode; readonly items: readonly NameListItem[]; readonly size?: "sm" | "xs"; readonly end?: string; readonly className?: string }): ReactElement | null {
   if (items.length === 0) return null;
   return (
     <span className={cx(size === "xs" ? "text-xs" : "text-sm", "text-muted-foreground", className)}>

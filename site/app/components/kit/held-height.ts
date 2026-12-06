@@ -14,7 +14,7 @@ export function useHeldHeight<T extends HTMLElement>(key: string) {
       held.current = { key, width, height: 0 };
       el.style.minHeight = "";
     }
-    const hold = () => {
+    const hold = (): void => {
       const height = el.getBoundingClientRect().height;
       if (height > held.current.height) {
         held.current.height = height;

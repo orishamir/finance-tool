@@ -2,7 +2,7 @@
 // goods (as the consumer price index weighs them); each row's part of the index's change is a bar from the middle line, a rise to the
 // right and a fall to the left (kit `DiffBar`); under the rows, the index's change in percent, in points and its value after, from a
 // starting value. The rows start at the method's worked examples, round numbers and not real data, which the card says.
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { indexMove } from "@finance-tool/engine";
 import { buttons, ideaGuide } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -52,13 +52,13 @@ const changeCheck = percentCheck({ min: -100, max: 1000 });
 const startCheck = (n: number) => (n > 0 ? null : copy.startError);
 
 /** A row's part, the bar's label: the sign always, two decimals, as the result above it is written. */
-const partText = (a: number) => fmt.signedPct(a, 2);
+const partText = (a: number): string => fmt.signedPct(a, 2);
 
-export function IndexMoveCard({ today }: { readonly today: string }) {
+export function IndexMoveCard({ today }: { readonly today: string }): ReactElement {
   const [kind, setKind] = useState<Kind>("shares");
   const [rows, setRows] = useState<readonly Row[]>(() => rowsOf("shares"));
   const [start, setStart] = useState(START);
-  const reset = () => {
+  const reset = (): void => {
     setRows(rowsOf(kind));
     setStart(START);
   };
@@ -83,7 +83,7 @@ export function IndexMoveCard({ today }: { readonly today: string }) {
   );
 }
 
-function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }: { readonly kind: Kind; readonly rows: readonly Row[]; readonly start: number; readonly today: string; readonly onKind: (k: Kind) => void; readonly onRow: (id: string, patch: Partial<Omit<Row, "id">>) => void; readonly onStart: (n: number) => void; readonly onReset: () => void }) {
+function IndexMove({ kind, rows, start, today, onKind, onRow, onStart, onReset }: { readonly kind: Kind; readonly rows: readonly Row[]; readonly start: number; readonly today: string; readonly onKind: (k: Kind) => void; readonly onRow: (id: string, patch: Partial<Omit<Row, "id">>) => void; readonly onStart: (n: number) => void; readonly onReset: () => void }): ReactElement {
   const move = indexMove(
     rows.map((r) => ({ weightPct: r.weight, changePct: r.change })),
     start,

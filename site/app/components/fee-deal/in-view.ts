@@ -20,7 +20,7 @@ function room(): { readonly top: number; readonly bottom: number } {
  * in it, or its first line where it has none), so a press never moves what it pressed to show what is already in sight; and it never
  * scrolls so far that `keep` leaves the room.
  */
-export function bringIntoView(el: Element | null | undefined, keep?: Element | null) {
+export function bringIntoView(el: Element | null | undefined, keep?: Element | null): void {
   if (!el) return;
   const r = el.getBoundingClientRect();
   const { top, bottom } = room();

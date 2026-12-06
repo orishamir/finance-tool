@@ -4,7 +4,7 @@
 // brokerage account, child savings, IRA study fund, IRA provident). A beginner guide (D122) shows its visual alone, as its one chart
 // (`SignatureCard`), with no alternative and no timeline.
 // Builder G2 adds its visuals to `signatureRegistry` (and its data builders to `builders` in lib/guide-signature.server.ts).
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType, ReactNode, ReactElement } from "react";
 import { guidePath } from "../../lib/site-paths";
 import { guideSignature as copy } from "../../copy";
 import type { SignatureData } from "../../lib/guide-signature";
@@ -19,6 +19,7 @@ import { MoneyMarketDailyVisual } from "./money-market-daily";
 import { SavingsPlanVisual } from "./savings-plan";
 import { ToolBoundary } from "../tool-boundary";
 import { useInputs } from "../../lib/inputs";
+import { defined } from "@finance-tool/schema";
 
 export const signatureRegistry: Readonly<Record<string, ComponentType<VisualProps>>> = {
   "current-account": CurrentAccountVisual,
@@ -34,13 +35,13 @@ export const signatureRegistry: Readonly<Record<string, ComponentType<VisualProp
 export const hasSignatureVisual = (id: string, data: SignatureData | null): data is SignatureData => Boolean(data) && id in signatureRegistry && id in copy.pages;
 
 /** Title of the section, "מה מייחד …". */
-export const signatureTitle = (id: string) => `${copy.titleBefore} ${copy.pages[id]!.name}`;
+export const signatureTitle = (id: string): string => `${copy.titleBefore} ${defined(copy.pages[id], "id is inside copy.pages").name}`;
 
 /**
  * A guide's visual in its card, with its own error boundary: the same card on a product guide and a beginner guide. The question is the
  * card's title, which the visual draws with the catches its figures share (`SigView`); the boundary keeps it above its notice.
  */
-export function SignatureCard({ id, data, today }: { readonly id: string; readonly data: SignatureData; readonly today: string }) {
+export function SignatureCard({ id, data, today }: { readonly id: string; readonly data: SignatureData; readonly today: string }): ReactElement {
   const Visual = signatureRegistry[id];
   const page = copy.pages[id];
   if (!Visual || !page) throw new Error(`guide ${id} has no visual in signatureRegistry or no words in guideSignature.pages`);
@@ -55,8 +56,8 @@ export function SignatureCard({ id, data, today }: { readonly id: string; readon
   );
 }
 
-export function SignatureFrame({ id, data, today, timeline }: { readonly id: string; readonly data: SignatureData; readonly today: string; readonly timeline: ReactNode }) {
-  const page = copy.pages[id]!;
+export function SignatureFrame({ id, data, today, timeline }: { readonly id: string; readonly data: SignatureData; readonly today: string; readonly timeline: ReactNode }): ReactElement {
+  const page = defined(copy.pages[id], "id is inside copy.pages");
   return (
     <>
       {/* the question is the card's title: outside the card it read as a second heading under the section's on a phone */}

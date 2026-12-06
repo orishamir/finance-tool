@@ -1,7 +1,7 @@
 // A fund's labels (design-system 2.8; in the kit because the company page's fund table is their second page):
 // a chip of an icon and two or three words, a row of them, and the one sheet per page that a tap opens with the label's meaning
 // and its rules. The words and the rules come from lib/labels.ts.
-import { createContext, useContext, useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, type ReactNode, type ReactElement } from "react";
 import { Activity, ArrowRightLeft, BadgePercent, Blend, Building2, CalendarClock, ChartLine, Coins, Currency, DollarSign, Euro, EyeOff, FileCheck, FileClock, FilePen, FileSignature, Gavel, Globe, HandCoins, House, JapaneseYen, Landmark, Lock, Megaphone, Percent, Package, PiggyBank, PoundSterling, ReceiptText, Scale, ScrollText, ShieldCheck, SwissFranc, TrendingUpDown, Unlink, UserPlus, type LucideProps } from "lucide-react";
 import { invest as c } from "../../copy";
 import type { Label, LabelIconKey } from "../../lib/labels";
@@ -51,7 +51,7 @@ const icons: Readonly<Record<LabelIconKey, React.ComponentType<LucideProps>>> = 
   chartLine: ChartLine,
 };
 
-export function LabelIcon({ name, size = 14 }: { readonly name: LabelIconKey; readonly size?: number }) {
+export function LabelIcon({ name, size = 14 }: { readonly name: LabelIconKey; readonly size?: number }): ReactElement {
   const Icon = icons[name];
   return <Icon size={size} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />;
 }
@@ -59,7 +59,7 @@ export function LabelIcon({ name, size = 14 }: { readonly name: LabelIconKey; re
 const OpenCtx = createContext<(l: Label, el: HTMLElement) => void>(() => {});
 
 /** One sheet for the whole page: a tap on any label opens it with that label's meaning and rules. The page loads those rules. */
-export function LabelSheetHost({ children }: { readonly children: ReactNode }) {
+export function LabelSheetHost({ children }: { readonly children: ReactNode }): ReactElement {
   const [open, setOpen] = useState<{ readonly label: Label; readonly anchor: HTMLElement } | null>(null);
   const id = useId();
   return (
@@ -82,7 +82,7 @@ export function LabelSheetHost({ children }: { readonly children: ReactNode }) {
 }
 
 /** What the sheet says a label rests on: its rules, and the document under them, or the fund's statement's document at its page. */
-function SheetRests({ label }: { readonly label: Label }) {
+function SheetRests({ label }: { readonly label: Label }): ReactElement {
   const rules = labelRules(label);
   const doc = labelDoc(label);
   return (
@@ -126,7 +126,7 @@ export const chipShape = "inline-flex items-center gap-[5px] text-xs leading-[18
 
 /** A label: an icon and two or three words; colour never alone (the icon and the words carry it; the open tone also has the lock). Its tap area
  *  reaches 44 px high, beyond the drawn chip, so a row of chips keeps its height. */
-export function LabelChip({ label, still = false, words = false }: { readonly label: Label; /** Drawn only, not a button: a preview of a row that is not on the page yet (the own fund's panel), whose sheet has nothing to rest on. */ readonly still?: boolean; /** Words only, in the line's own colour, no chip: a kind that follows a product's name ("קבועה לשנה, מבצע"); a tap still opens its meaning. */ readonly words?: boolean }) {
+export function LabelChip({ label, still = false, words = false }: { readonly label: Label; /** Drawn only, not a button: a preview of a row that is not on the page yet (the own fund's panel), whose sheet has nothing to rest on. */ readonly still?: boolean; /** Words only, in the line's own colour, no chip: a kind that follows a product's name ("קבועה לשנה, מבצע"); a tap still opens its meaning. */ readonly words?: boolean }): ReactElement {
   const open = useContext(OpenCtx);
   if (words)
     return (
@@ -154,7 +154,7 @@ export function LabelChip({ label, still = false, words = false }: { readonly la
  * per line, its reason after it in the muted ink, and none where its reason is null, a label why goes without saying for. Where that is
  * true of every label, a `LabelRow` is enough.
  */
-export function LabelReasons({ items, still, className }: { readonly items: readonly { readonly label: Label; readonly reason: string | null }[]; /** See LabelChip. */ readonly still?: boolean; readonly className?: string }) {
+export function LabelReasons({ items, still, className }: { readonly items: readonly { readonly label: Label; readonly reason: string | null }[]; /** See LabelChip. */ readonly still?: boolean; readonly className?: string }): ReactElement | null {
   if (items.length === 0) return null;
   return (
     <ul className={cx("flex flex-col gap-1.5", className)}>
@@ -169,7 +169,7 @@ export function LabelReasons({ items, still, className }: { readonly items: read
 }
 
 /** A row of labels. `lead`: words before them, in the muted line's ink, for a row said once for many products (a line under a list). */
-export function LabelRow({ labels, className, still, lead }: { readonly labels: readonly Label[]; readonly className?: string; /** See LabelChip. */ readonly still?: boolean; readonly lead?: string }) {
+export function LabelRow({ labels, className, still, lead }: { readonly labels: readonly Label[]; readonly className?: string; /** See LabelChip. */ readonly still?: boolean; readonly lead?: string }): ReactElement | null {
   if (labels.length === 0) return null;
   return (
     <span className={cx("flex flex-wrap gap-1.5", lead && "items-center", className)}>

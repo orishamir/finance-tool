@@ -38,7 +38,7 @@ export function movedView(start: PlaneView, from: Share, to: Share, f: number, l
 
 /** Whether two views show the same part of the plane, to a millionth of their width and height. */
 export function sameView(a: PlaneView, b: PlaneView): boolean {
-  const near = (p: Span, q: Span) => Math.abs(p[0] - q[0]) <= 1e-6 * (p[1] - p[0]) && Math.abs(p[1] - q[1]) <= 1e-6 * (p[1] - p[0]);
+  const near = (p: Span, q: Span): boolean => Math.abs(p[0] - q[0]) <= 1e-6 * (p[1] - p[0]) && Math.abs(p[1] - q[1]) <= 1e-6 * (p[1] - p[0]);
   return near(a.x, b.x) && near(a.y, b.y);
 }
 
@@ -50,7 +50,7 @@ export function viewBetween(a: PlaneView, b: PlaneView, t: number): PlaneView {
 
 /** Whether a zoom by `f` would change the view at all: zooming in, past the least on some axis; out, short of the limits on some axis. */
 export function canZoom(v: PlaneView, f: number, limits: PlaneLimits): boolean {
-  const span = (s: Span) => s[1] - s[0];
+  const span = (s: Span): number => s[1] - s[0];
   const room = (s: Span, [min, max]: Span, least: number) => (f < 1 ? span(s) > least * (1 + 1e-9) : span(s) < (max - min) * (1 - 1e-9));
   return room(v.x, limits.x, limits.least.x) || room(v.y, limits.y, limits.least.y);
 }

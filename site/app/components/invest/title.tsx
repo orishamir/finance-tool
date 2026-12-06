@@ -1,6 +1,6 @@
 // The index page's title row: the page's title with the index picker inside it ("איפה ואיך הכי זול להשקיע במדד [S&P 500 ⌄] לאורך זמן",
 // nothing preselected, D27), one line under it about the index chosen, and "מדד אחר", which opens the form of a new index.
-import { useId, useState } from "react";
+import { useId, useState, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import type { CustomIndex, IndexRef } from "../../lib/invest";
 import { customIndexPath, indexPath } from "../../lib/site-paths";
@@ -17,7 +17,7 @@ export const pillName = (name: string): string => name.replace(new RegExp(`^${c.
  * The line under the title for one index: its tag, what it is and how it is held, and that the choice is the person's; on an index the
  * person added, the way to its form (outside the fund panel's host, as in a test of the title alone, it is not drawn).
  */
-function IndexLine({ index }: { readonly index: IndexRef | null }) {
+function IndexLine({ index }: { readonly index: IndexRef | null }): ReactElement {
   const editors = useEditors();
   if (!index) return <p className="text-sm text-muted-foreground max-w-measure">{c.sub}</p>;
   // an index the person added says nothing of how it is held: each fund on it says whether the index is in shekels
@@ -74,7 +74,7 @@ export function TitleRow({ known, customs, index, others, bundle, writable, onRe
   readonly onRename: (id: string, name: string) => void;
   readonly onSave: (c: CustomIndex) => void;
   readonly onGo: (path: string) => void;
-}) {
+}): ReactElement {
   const [adding, setAdding] = useState(false);
   const headId = useId();
   const editors = useEditors();

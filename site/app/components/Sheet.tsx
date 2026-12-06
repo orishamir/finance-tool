@@ -5,7 +5,7 @@
 // opened a sheet when it closes (sheet-stack.ts). It is a modal dialog, so Escape on a computer and the phone's Back reach the top one as
 // the browser's close request, with no history entry of its own; its owner's state follows the dialog's own close. A page the router opens
 // from inside it (a link, a search) leaves it closed. Its first thing to act on, marked `data-autofocus`, takes the focus as it opens.
-import { createContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type ReactElement } from "react";
 import { useLocation } from "react-router";
 import { site } from "../copy";
 import { IconArrowBack, IconChevronDown, IconClose } from "./icons";
@@ -59,7 +59,7 @@ export interface SheetProps {
  * More of the body lies below what the sheet shows (a gap sheet's third year sat under the edge with nothing
  * saying more followed). A pixel's slack for a fractional scroll position.
  */
-export const moreBelow = (el: { readonly scrollHeight: number; readonly scrollTop: number; readonly clientHeight: number }) => el.scrollHeight - el.scrollTop - el.clientHeight > 1;
+export const moreBelow = (el: { readonly scrollHeight: number; readonly scrollTop: number; readonly clientHeight: number }): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 1;
 
 /** The few parts of an element and of the window the sign reads; a test hands in its own. */
 export interface MoreEnv {
@@ -74,10 +74,10 @@ type Body = { readonly scrollHeight: number; readonly scrollTop: number; readonl
  * cleanup.
  */
 export function watchMoreBelow(body: Body, set: (more: boolean) => void, env: MoreEnv = globalThis): () => void {
-  const check = () => set(moreBelow(body));
+  const check = (): void => set(moreBelow(body));
   body.addEventListener("scroll", check, { passive: true });
   const sizes = env.ResizeObserver ? new env.ResizeObserver(check) : null;
-  const observe = () => {
+  const observe = (): void => {
     if (!sizes) return;
     sizes.observe(body as unknown as Element);
     for (const c of Array.from(body.children)) sizes.observe(c);
@@ -94,10 +94,10 @@ export function watchMoreBelow(body: Body, set: (more: boolean) => void, env: Mo
 }
 
 let locks = 0;
-function lockScroll() {
+function lockScroll(): void {
   if (locks++ === 0) document.documentElement.style.overflow = "hidden";
 }
-function unlockScroll() {
+function unlockScroll(): void {
   if (--locks === 0) document.documentElement.style.overflow = "";
 }
 
@@ -105,7 +105,7 @@ function unlockScroll() {
 /** The share of the window's height a popover card may take. */
 const POPOVER_SHARE = 0.6;
 
-export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labelledBy, describedBy, onBack, view, focusAfter, kind = "sheet", children, className }: SheetProps) {
+export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labelledBy, describedBy, onBack, view, focusAfter, kind = "sheet", children, className }: SheetProps): ReactElement {
   const ref = useRef<HTMLDialogElement>(null);
   const closing = useRef<number | null>(null);
   // Many sheets drop their content when they close: what was in it stays until the sheet has finished leaving.
@@ -142,8 +142,8 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
 
   // the sheet's closing is over (played out, or cut short by the browser closing its dialog): it leaves the stack, and the sheet it covered
   // comes back
-  function left() {
-    if (closing.current) window.clearTimeout(closing.current);
+  function left(): void {
+    if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) window.clearTimeout(closing.current);
     closing.current = null;
     ref.current?.removeAttribute("data-closing");
     const s = stacked.current;
@@ -162,7 +162,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       if (wasOpen.current && lastView.current !== view && dialog.open && !dialog.contains(document.activeElement)) {
         (dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog.querySelector<HTMLElement>(".sheet-body button, .sheet-body a[href], .sheet-body input"))?.focus({ preventScroll: true });
       }
-      if (closing.current) {
+      if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) {
         window.clearTimeout(closing.current);
         closing.current = null;
         dialog.removeAttribute("data-closing");
@@ -196,7 +196,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
         // hidden under another sheet, or closed by the browser: it leaves at once
         stacked.current = null;
         dropSheet(s);
-      } else if (!closing.current) {
+      } else if (!(closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current))) {
         dialog.setAttribute("data-closing", "");
         const ms = cssMs(getComputedStyle(document.documentElement).getPropertyValue("--duration-base"));
         closing.current = window.setTimeout(() => {
@@ -215,7 +215,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
   // a sheet that leaves the page while open leaves the stack too
   useEffect(
     () => () => {
-      if (closing.current) window.clearTimeout(closing.current);
+      if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) window.clearTimeout(closing.current);
       closing.current = null;
       if (stacked.current) dropSheet(stacked.current);
       stacked.current = null;
@@ -235,7 +235,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
 
   useEffect(() => {
     if (!open) return;
-    const onResize = () => ref.current && place(ref.current, anchor ?? null, pc, wide, POPOVER_SHARE, windowUnder(stacked.current));
+    const onResize = (): void | null => ref.current && place(ref.current, anchor ?? null, pc, wide, POPOVER_SHARE, windowUnder(stacked.current));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [open, anchor, pc, wide]);
@@ -288,7 +288,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return;
-        if (closeFollows.current && closing.current) {
+        if (closeFollows.current && closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) {
           // the browser closed the leaving sheet itself, after a close request the page could not refuse: nothing of it shows, so it
           // leaves at once and the sheet under it comes back now, not when its closing would have played out
           closeFollows.current = false;
@@ -332,7 +332,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
           </Button>
         </div>
         <StaleSaidCtx.Provider value={false}>
-          <CatchesSaidCtx.Provider value={NONE_SAID}>{open || !ref.current?.open ? children : kept.current}</CatchesSaidCtx.Provider>
+          <CatchesSaidCtx.Provider value={NONE_SAID}>{open || !(ref.current?.open === true) ? children : kept.current}</CatchesSaidCtx.Provider>
         </StaleSaidCtx.Provider>
       </div>
       {open && !covered && <FailureNotice where="sheet" />}
@@ -354,7 +354,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
  * window only a few hundred pixels tall), the page first scrolls the anchor up to just under the header, so the card opens below it. Over a
  * window the person works in (`within`, the deal editor), the room starts at that window's top, since the header is under it, and nothing
  * is scrolled: the page under the window does not move what is in it. */
-function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popover" | "center", isPc: boolean, share: number, within: HTMLDialogElement | null) {
+function place(dialog: HTMLDialogElement, anchor: HTMLElement | null, pc: "popover" | "center", isPc: boolean, share: number, within: HTMLDialogElement | null): void {
   dialog.style.top = "";
   dialog.style.left = "";
   dialog.style.maxHeight = "";

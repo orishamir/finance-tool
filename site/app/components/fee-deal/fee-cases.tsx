@@ -24,7 +24,7 @@
 // the parts said once for every case or a grid row's head, which does what its tap does with the toolbox on those cases; a thing to
 // change by, on a case's head, splits that case alone.
 // Ctrl+C copies a cell and Ctrl+V pastes it on another cell, a head or the fee's head (paste.ts).
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type ReactElement } from "react";
 import { X } from "lucide-react";
 import { dealCases, feeDeal as copy } from "../../copy";
 import type { CaseRow as CaseRowView, FeeBlock as BlockView } from "../../lib/fee-deal/rows";
@@ -58,6 +58,7 @@ import { clipboard } from "./clipboard";
 import { ROW_OF } from "../../lib/fee-deal/part-rows";
 import { EditHere, PartFig } from "./edit-here";
 import type { BlockActions, HeadApply, OpenHere, ZoneOf } from "./fee-block";
+import { defined } from "@finance-tool/schema";
 
 const sep = copy.cases.sep;
 /** The place every case of the fee is named by among the places the toolbox adds to several cases at once (a key no grid row has). */
@@ -68,7 +69,7 @@ export const caseText = (when: readonly WhenWords[]): string => when.map(whenTex
 
 /** A ladder's step as plain words, its range: "עד 100,000 ₪", "100,000 עד 500,000 ₪", "מעל 500,000 ₪". */
 const stepText = (b: StepBounds): string =>
-  !b.from ? `${copy.cases.upTo}${numText(b.to!)}` : !b.to ? `${copy.cases.over}${numText(b.from)}` : `${fmt.number(b.from.value as number)}${copy.cases.stepBetween}${numText(b.to)}`;
+  !b.from ? `${copy.cases.upTo}${numText(defined(b.to, "b.to is set here"))}` : !b.to ? `${copy.cases.over}${numText(b.from)}` : `${fmt.number(b.from.value as number)}${copy.cases.stepBetween}${numText(b.to)}`;
 
 /**
  * A case's value for each thing as a band row says it: the person's track marked "שלכם", a range's step with the range's icon, read as its
@@ -84,7 +85,7 @@ export const caseWords = (when: readonly WhenWords[], mine: boolean, things: rea
  * A price's standing against the cap now, after its parts (a slim fee's, or a case's): the share of the cap or the standing's tag; a tag
  * leads to the fee's row of the law card; a share is a calculated figure. Nothing for a price not given yet.
  */
-export function RowStanding({ fee, priced, standing }: { readonly fee: string; readonly priced: boolean; readonly standing: StandingView }) {
+export function RowStanding({ fee, priced, standing }: { readonly fee: string; readonly priced: boolean; readonly standing: StandingView }): ReactElement | null {
   if (!priced) return null;
   const now = standing.standing;
   if (now.judged && now.standing === "below" && standing.share)
@@ -103,7 +104,7 @@ export function RowStanding({ fee, priced, standing }: { readonly fee: string; r
  * later price starts, a line across the whole width with the month centred on it (`WhenRule`), the earlier price's parts before it and the
  * later's after it.
  */
-export function RestPart({ part }: { readonly part: SlimPart }) {
+export function RestPart({ part }: { readonly part: SlimPart }): ReactElement {
   const w = part.words;
   if (part.kind === "when") return <WhenRule>{w.lead}</WhenRule>;
   const tail = [w.tail, w.quiet].filter(Boolean).join("").trim();
@@ -118,11 +119,11 @@ export function RestPart({ part }: { readonly part: SlimPart }) {
 }
 
 /** A part as words in a table's cell or a line said once: its first word (left out under a head that says it, `bare`), its figures, its tail. */
-function PartText({ part, bare }: { readonly part: SlimPart; readonly bare?: boolean }) {
+function PartText({ part, bare }: { readonly part: SlimPart; readonly bare?: boolean }): ReactElement {
   const w = part.words;
   return (
     <span>
-      {!bare && w.lead}
+      {!(bare === true) && w.lead}
       {(w.figure || w.missing) && <PartFig part={part} n={0} value={w.figure ?? null} />}
       {w.mid}
       {w.second && <PartFig part={part} n={1} value={w.second} />}
@@ -140,7 +141,7 @@ function PartText({ part, bare }: { readonly part: SlimPart; readonly bare?: boo
  */
 const missingSaid = (parts: readonly SlimPart[]): { readonly missing?: string } => {
   const m = parts.find((p) => p.words.missing)?.words.missing;
-  return m ? { missing: copy.unpriced.line(copy.unpriced.missing[m]!) } : {};
+  return m ? { missing: copy.unpriced.line(defined(copy.unpriced.missing[m], "m is inside copy.unpriced.missing")) } : {};
 };
 
 /** What the ✕ at a part line's end does: its spoken name and title, and the part taken away. */
@@ -153,7 +154,7 @@ type PartOff = { readonly label: string; readonly onOff: () => void };
  * end, drawn only after a fine pointer has rested on that line a while and gone at once when it leaves (app.css, `data-part-line`), on
  * a zero-wide place after its words, so it moves nothing and takes no room.
  */
-function Joined({ parts, bare, lines, off }: { readonly parts: readonly SlimPart[]; readonly bare?: boolean; readonly lines?: boolean; readonly off?: (p: SlimPart) => PartOff | null }) {
+function Joined({ parts, bare, lines, off }: { readonly parts: readonly SlimPart[]; readonly bare?: boolean; readonly lines?: boolean; readonly off?: (p: SlimPart) => PartOff | null }): ReactElement {
   return (
     <>
       {parts.map((p, k) => {
@@ -166,9 +167,9 @@ function Joined({ parts, bare, lines, off }: { readonly parts: readonly SlimPart
           );
         const x = off?.(p) ?? null;
         return (
-          <span key={`${p.stage ?? 0}:${p.id}`} {...(x ? { "data-part-line": "" } : {})} className={lines ? "basis-full" : undefined}>
+          <span key={`${p.stage ?? 0}:${p.id}`} {...(x ? { "data-part-line": "" } : {})} className={lines === true ? "basis-full" : undefined}>
             {k > 0 && <span className="sr-only">{sep}</span>}
-            <KindDot kind={p.kind} after={k > 0 && !lines} />
+            <KindDot kind={p.kind} after={k > 0 && !(lines === true)} />
             <PartText part={p} bare={bare} />
             {x && (
               <span data-part-off="" className="relative inline-block h-[1lh] w-0 align-top">
@@ -249,7 +250,7 @@ export function FeeCases({
   readonly caseMark?: ((caseId: string) => ReactNode) | undefined;
   /** The fee's card around its cases (`cases`: the parts every case holds alike, then the cases' band, under the fee's name's line). */
   readonly children: (cases: ReactNode) => ReactNode;
-}) {
+}): ReactNode {
   const { onOpen, onSlot, onThing, onRemoveCase, lift } = actions;
   const isOpen = open.fee === fee.id;
   const openCase = isOpen ? open.case : null;
@@ -278,21 +279,21 @@ export function FeeCases({
   const c = copy.cases;
   const lw = c.lifted;
 
-  const partsOf = (caseId: string, row: PartRow) => partsByRow(byCase.get(caseId)!.parts).get(row) ?? [];
+  const partsOf = (caseId: string, row: PartRow) => partsByRow(defined(byCase.get(caseId), "byCase has an entry for caseId").parts).get(row) ?? [];
   /** The parts a case's row shows, read as rows (a band); a grid's cell, what no part cell under its row holds (`cellParts`). */
-  const shownParts = (caseId: string) => inTime(layout.shows[caseId]!.flatMap((row) => partsOf(caseId, row as PartRow)));
-  const cellParts = (caseId: string) => (layout.shape === "grid" ? layout.cellShows[caseId]! : []).flatMap((row) => partsOf(caseId, row as PartRow));
+  const shownParts = (caseId: string) => inTime(defined(layout.shows[caseId], "caseId is inside layout.shows").flatMap((row) => partsOf(caseId, row as PartRow)));
+  const cellParts = (caseId: string) => (layout.shape === "grid" ? defined(layout.cellShows[caseId], "caseId is inside layout.cellShows") : []).flatMap((row) => partsOf(caseId, row as PartRow));
   /** Of several cases, each one's value of the first thing they differ by, in words: what tells them apart in a cell over them all. */
   const namedAmong = (cases: readonly string[]) => (id: string) => {
-    const at = byCase.get(id)!.when;
-    const t = at.findIndex((_, k) => cases.some((o) => JSON.stringify(byCase.get(o)!.when[k]) !== JSON.stringify(at[k])));
-    return whenText(at[t < 0 ? 0 : t]!);
+    const at = defined(byCase.get(id), "byCase has an entry for id").when;
+    const t = at.findIndex((_, k) => cases.some((o) => JSON.stringify(defined(byCase.get(o), "byCase has an entry for o").when[k]) !== JSON.stringify(at[k])));
+    return whenText(defined(at[t < 0 ? 0 : t], "t < 0 ? 0 : t is inside at"));
   };
   /**
    * Figures drawn inside are edited in place for these cases (`EditHere`), and carried on to the later prices that held them alike; a
    * figure the cases hold from different places names each case by what tells it apart.
    */
-  const here = (cases: readonly string[], el: ReactNode) => <EditHere.Provider value={{ fee, cases, onFee, carry: true, named: namedAmong(cases) }}>{el}</EditHere.Provider>;
+  const here = (cases: readonly string[], el: ReactNode): ReactElement => <EditHere.Provider value={{ fee, cases, onFee, carry: true, named: namedAmong(cases) }}>{el}</EditHere.Provider>;
   /** The parts said once for many cases, each edited for all of them. */
   const saidJoined = (said: readonly Shared[]) => (
     <>
@@ -304,11 +305,11 @@ export function FeeCases({
       ))}
     </>
   );
-  const label = (r: CaseRowView) => `${c.openCase}${caseText(r.when)}`;
+  const label = (r: CaseRowView): string => `${c.openCase}${caseText(r.when)}`;
   /** What the person tapped to open the case: only that is outlined, not every cell and line its price stands in. */
   const [picked, setPicked] = useState<{ readonly key: string; readonly case: string } | null>(null);
   const openIt = (caseId: string, key?: string) => () => {
-    setPicked(key ? { key, case: caseId } : null);
+    setPicked(key !== undefined && key !== "" ? { key, case: caseId } : null);
     onOpen(fee.id, caseId, "pointer");
   };
   /**
@@ -316,11 +317,11 @@ export function FeeCases({
    * cell; while the toolbox adds to a grid row's cases at once, each of their own cells (adding to every case of the fee, none: the
    * toolbox's line says so, and every case outlined would only repeat it).
    */
-  const shownOpen = (cases: readonly string[], key: string | null) =>
-    (!!openCase && cases.includes(openCase) && (picked?.case === openCase ? picked.key === key : key === null)) ||
-    (key === null && !!open.several && isOpen && open.several.target.row !== undefined && cases.length > 0 && cases.every((id) => open.several!.target.cases.includes(id)));
+  const shownOpen = (cases: readonly string[], key: string | null): boolean =>
+    (!!(openCase !== null && openCase !== "") && cases.includes(openCase) && (picked?.case === openCase ? picked.key === key : key === null)) ||
+    (key === null && !!open.several && isOpen && open.several.target.row !== undefined && cases.length > 0 && cases.every((id) => defined(open.several, "open.several is set here").target.cases.includes(id)));
   // a case or a step added opens: the first case the fee did not have
-  const addAndOpen = (next: Fee) => {
+  const addAndOpen = (next: Fee): void => {
     onFee(next);
     const fresh = next.cases?.find((x) => !fee.cases.some((o) => o.id === x.id));
     if (fresh) onOpen(fee.id, fresh.id, "pointer");
@@ -332,10 +333,10 @@ export function FeeCases({
   /** A head's value where it names one alone, by its key (`valueKey`); null for several values, any value or a range's step. */
   const soleValue = (key: string): string | null => {
     const w = JSON.parse(key) as When;
-    return Array.isArray(w) && w.length === 1 ? w[0]! : null;
+    return Array.isArray(w) && w.length === 1 ? defined(w[0], "w has a first item") : null;
   };
   /** Whether head `key` of thing `t` may be renamed: one value, in the person's words (`canRename`). */
-  const renamable = (t: number, key: string) => {
+  const renamable = (t: number, key: string): boolean => {
     const v = soleValue(key);
     return v !== null && !!fee.by[t] && canRename(fee.by[t], v);
   };
@@ -352,7 +353,7 @@ export function FeeCases({
         label={c.renameLabel.replace("{name}", words)}
         onDone={(name) => {
           setRenaming(null);
-          if (name && name !== words)
+          if (name !== null && name !== "" && name !== words)
             lift.onResult((d) => {
               const next = renameValueIn(d, fee.id, t, v, name);
               return next === d ? null : { deal: next };
@@ -369,15 +370,15 @@ export function FeeCases({
   const addNow = (t: number, place: Place) => () => {
     const v = nextValue(fee, t);
     if (v === null) return;
-    const b = fee.by[t]!;
+    const b = defined(fee.by[t], "t is inside fee.by");
     const own = namesPlaces(b) && !LIST_IDS[b.kind].includes(v) ? [{ name: v, ...NEW_PLACE }] : [];
     const next = addValuesAt(fee, t, [v], own, place.before);
     if (next === fee || !hasCases(next)) return;
     onFee(next);
-    if (canRename(next.by[t]!, v)) setRenaming({ t, key: valueKey([v]) });
+    if (canRename(defined(next.by[t], "t is inside next.by"), v)) setRenaming({ t, key: valueKey([v]) });
   };
-  const askedHere = (t: number, where: string) => asking?.thing === t && asking.where === where;
-  const asked = (added: boolean) => {
+  const askedHere = (t: number, where: string): boolean => asking?.thing === t && asking.where === where;
+  const asked = (added: boolean): void => {
     setAsking(null);
     if (!added) requestAnimationFrame(() => slot.current?.isConnected && slot.current.focus());
   };
@@ -386,11 +387,11 @@ export function FeeCases({
   /** The add that asks a ladder's new boundary (`AskStep`), at the end or at `place`. */
   const stepSlot = (t: number, place: Place = { where: "end" }): AddSpec => ({ label: c.addKnob.step, onAdd: ask(t, place), expanded: askedHere(t, place.where) });
   /** The add that adds a value of list thing `t` at once (`addNow`), at the end or at `place`. */
-  const valuesSlot = (t: number, place: Place = { where: "end" }, words = c.addKnob.value[fee.by[t]!.kind] ?? c.addKnob.value.own!): AddSpec => ({ label: words, onAdd: addNow(t, place) });
+  const valuesSlot = (t: number, place: Place = { where: "end" }, words = c.addKnob.value[defined(fee.by[t], "t is inside fee.by").kind] ?? defined(c.addKnob.value.own, "c.addKnob.value.own is set here")): AddSpec => ({ label: words, onAdd: addNow(t, place) });
   const slotOf = (t: number, range: boolean) => (range ? stepSlot(t) : valuesSlot(t));
   /** An add read as rows, where it stands as a row of its own: its words after the plus ("+ מקרה", "+ מדרגה", "+ הערוץ"). */
   const asRow = (add: AddSpec, words: string): AddSpec => ({ ...add, label: words });
-  const rowWords = (t: number, range: boolean) => (range ? c.addSlot.step : thingName(fee.kind, fee.by[t]!));
+  const rowWords = (t: number, range: boolean) => (range ? c.addSlot.step : thingName(fee.kind, defined(fee.by[t], "t is inside fee.by")));
   /**
    * Place `k` among heads of thing `t` (before head `k`; `k` = their count, the end), the heads given by their keys and, for a range, each
    * step's bounds: a value added there stands before head `k`; a step's boundary falls between head `k - 1`'s bottom and head `k`'s top.
@@ -398,9 +399,9 @@ export function FeeCases({
   const placeAt = (t: number, k: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null }[]): Place | null => {
     const n = heads.length;
     if (k >= n) return { where: "end" };
-    if (!isRange(fee.by[t]!)) return { where: `at:${k}`, before: heads[k]!.key };
-    const prev = k > 0 ? heads[k - 1]!.bounds : null;
-    const next = heads[k]!.bounds;
+    if (!isRange(defined(fee.by[t], "t is inside fee.by"))) return { where: `at:${k}`, before: defined(heads[k], "k is inside heads").key };
+    const prev = k > 0 ? defined(heads[k - 1], "k - 1 is inside heads").bounds : null;
+    const next = defined(heads[k], "k is inside heads").bounds;
     if ((k > 0 && !prev) || !next) return null;
     return { where: `at:${k}`, within: { low: (prev?.from?.value as number | undefined) ?? 0, high: (next.to?.value as number | undefined) ?? null } };
   };
@@ -408,28 +409,28 @@ export function FeeCases({
   const insertAt = (t: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null; readonly words: string }[]) => (k: number): AddSpec | null => {
     const place = placeAt(t, k, heads);
     if (!place) return null;
-    const add = isRange(fee.by[t]!) ? stepSlot(t, place) : valuesSlot(t, place);
-    return { ...add, spoken: c.addKnob.between.replace("{add}", add.label).replace("{a}", heads[k - 1]!.words).replace("{b}", heads[k]!.words) };
+    const add = isRange(defined(fee.by[t], "t is inside fee.by")) ? stepSlot(t, place) : valuesSlot(t, place);
+    return { ...add, spoken: c.addKnob.between.replace("{add}", add.label).replace("{a}", defined(heads[k - 1], "k - 1 is inside heads").words).replace("{b}", defined(heads[k], "k is inside heads").words) };
   };
   /** A head's menu inserts, before it and after it (keyboard and touch: what the plus between heads does). */
   const insertActions = (t: number, k: number, heads: readonly { readonly key: string; readonly bounds: StepBounds | null }[]): readonly GripAction[] =>
     [k, k + 1].flatMap((p, i) => {
       const place = placeAt(t, p, heads);
       if (!place) return [];
-      return [{ label: i === 0 ? c.insertMenu.before : c.insertMenu.after, onPick: () => (isRange(fee.by[t]!) ? ask(t, place) : addNow(t, place))(null) }];
+      return [{ label: i === 0 ? c.insertMenu.before : c.insertMenu.after, onPick: () => (isRange(defined(fee.by[t], "t is inside fee.by")) ? ask(t, place) : addNow(t, place))(null) }];
     });
 
   // ---------------------------------------------------------------- grips: what each lifts, its menu, and what its bin takes
   /** A cell's own bin's spoken name: "למחוק: מקסימום · מק״מ". */
-  const binWords = (where: string) => lw.binCell.replace("{where}", where);
+  const binWords = (where: string): string => lw.binCell.replace("{where}", where);
   const removeAction = (l: Lifted): readonly GripAction[] => (lift.binTakes(l) ? [{ label: lw.menu.remove, danger: true, onPick: () => lift.onBin(l) }] : []);
   /**
    * A grip that lifts `l`: its spoken name, its menu's other actions, the thing's own words (the bin says them), where it stands
    * (`outside`: just before a table's cell), and `fixed` where nothing would take the thing (its menu alone).
    */
-  const grip = (l: Lifted, spoken: string, more: readonly GripAction[] = [], o: { readonly name?: string; readonly place?: "inside" | "outside"; readonly fixed?: boolean } = {}) => {
+  const grip = (l: Lifted, spoken: string, more: readonly GripAction[] = [], o: { readonly name?: string; readonly place?: "inside" | "outside"; readonly fixed?: boolean } = {}): ReactElement => {
     const actions = [...more, ...removeAction(l)];
-    return <Grip item={liftId(l)} label={spoken} actions={actions} {...(o.name ? { name: o.name } : {})} {...(o.place ? { place: o.place } : {})} {...(o.fixed ? { fixed: true } : {})} {...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l) } : {})} />;
+    return <Grip item={liftId(l)} label={spoken} actions={actions} {...(o.name !== undefined && o.name !== "" ? { name: o.name } : {})} {...(o.place ? { place: o.place } : {})} {...(o.fixed === true ? { fixed: true } : {})} {...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l) } : {})} />;
   };
   /** The sortable lists of this fee's places: a table's columns, a grid's rows and columns, the cases read as rows. */
   const list = (name: string, axis: "x" | "y") => ({ list: `${name}:${fee.id}`, axis });
@@ -440,8 +441,8 @@ export function FeeCases({
   const valueActions = (t: number, key: string, words: string, keys: readonly string[], down: boolean): readonly GripAction[] => {
     const out: GripAction[] = [];
     const k = keys.indexOf(key);
-    if (k > 0) out.push({ label: down ? lw.menu.up : lw.menu.before, onPick: () => onFee(moveValue(fee, t, key, keys[k - 1]!)) });
-    if (k >= 0 && k < keys.length - 1) out.push({ label: down ? lw.menu.down : lw.menu.after, onPick: () => onFee(moveValue(fee, t, key, keys[k + 1]!)) });
+    if (k > 0) out.push({ label: down ? lw.menu.up : lw.menu.before, onPick: () => onFee(moveValue(fee, t, key, defined(keys[k - 1], "k - 1 is inside keys"))) });
+    if (k >= 0 && k < keys.length - 1) out.push({ label: down ? lw.menu.down : lw.menu.after, onPick: () => onFee(moveValue(fee, t, key, defined(keys[k + 1], "k + 1 is inside keys"))) });
     out.push({ label: down ? lw.menu.duplicateRow : lw.menu.duplicateColumn, onPick: () => addAndOpen(duplicateValue(fee, t, key, copyName(words))) });
     if (renamable(t, key)) out.push({ label: c.renameValue, onPick: () => setRenaming({ t, key }) });
     return [...out, ...placeActions(t, key)];
@@ -451,7 +452,7 @@ export function FeeCases({
    * the one it has now; none for any other value.
    */
   const placeActions = (t: number, key: string): readonly GripAction[] => {
-    const b = fee.by[t]!;
+    const b = defined(fee.by[t], "t is inside fee.by");
     const v = soleValue(key);
     const own = v !== null && namesPlaces(b) ? b.own?.find((o) => o.name === v) : undefined;
     if (!own) return [];
@@ -463,20 +464,20 @@ export function FeeCases({
     ];
   };
   /** A copy's name, "<value> (עותק)", its value cut first so the whole is no longer than a name may be. */
-  const copyName = (words: string) => lw.copyName.replace("{name}", words.slice(0, NAME_MAX - (lw.copyName.length - "{name}".length)).trim());
-  const stepName = (r: CaseRowView, t: number) => (r.bounds[t] ? stepText(r.bounds[t]) : whenText(r.when[t]!));
+  const copyName = (words: string): string => lw.copyName.replace("{name}", words.slice(0, NAME_MAX - (lw.copyName.length - "{name}".length)).trim());
+  const stepName = (r: CaseRowView, t: number) => (r.bounds[t] ? stepText(r.bounds[t]) : whenText(defined(r.when[t], "t is inside r.when")));
   /** A head's value of thing `t` in words: its first case's, or, for a value no case names, the thing's own (`unnamed`). */
-  const headWhen = (h: Head, t: number): WhenWords => (h.cases[0] ? byCase.get(h.cases[0])!.when[t]! : band.unnamed[t]![h.key]!);
+  const headWhen = (h: Head, t: number): WhenWords => (h.cases[0] !== undefined && h.cases[0] !== "" ? byCase.get(h.cases[0])!.when[t]! : band.unnamed[t]![h.key]!);
   /** A head's value as plain words: a range's step as its bounds, any other value as its words. */
-  const headName = (h: Head, t: number): string => (h.cases[0] ? stepName(byCase.get(h.cases[0])!, t) : whenText(headWhen(h, t)));
+  const headName = (h: Head, t: number): string => (h.cases[0] !== undefined && h.cases[0] !== "" ? stepName(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : whenText(headWhen(h, t)));
   /** What a head's grip lifts: a range's step (to its bin alone), else a value of a list thing; nothing for a range's value on any size. */
   const headLifted = (h: Head, t: number): Lifted | null => {
     const words = headName(h, t);
-    if (isRange(fee.by[t]!)) return typeof h.when === "number" ? { k: "step", fee: fee.id, t, step: h.when, name: words } : null;
+    if (isRange(defined(fee.by[t], "t is inside fee.by"))) return typeof h.when === "number" ? { k: "step", fee: fee.id, t, step: h.when, name: words } : null;
     return { k: "value", fee: fee.id, t, key: h.key, name: words };
   };
   /** A head's grip: a range's step (its bin alone), else a value of a list thing (moved, duplicated, removed); `more`, its row's other actions. */
-  const headGrip = (h: Head, t: number, heads: readonly Head[], more: readonly GripAction[] = []) => {
+  const headGrip = (h: Head, t: number, heads: readonly Head[], more: readonly GripAction[] = []): ReactElement | null => {
     const l = headLifted(h, t);
     if (!l) return null;
     const words = headName(h, t);
@@ -485,7 +486,7 @@ export function FeeCases({
     if (l.k === "step") return grip(l, `${lw.grip.step}${words}`, more, { name: stepWords(words), place, fixed: !lift.binTakes(l) });
     return grip(l, `${t === 0 ? lw.grip.row : lw.grip.column}${words}`, [...valueActions(t, h.key, words, heads.map((x) => x.key), t === 0), ...more], { name: (t === 0 ? lw.name.row : lw.name.column).replace("{name}", words), place });
   };
-  const stepWords = (words: string) => lw.name.step.replace("{name}", words);
+  const stepWords = (words: string): string => lw.name.step.replace("{name}", words);
   /** The item a head's grip lifts, for its cells to stand as its gap while it is carried. */
   const headItem = (h: Head, t: number) => {
     const l = headLifted(h, t);
@@ -498,7 +499,7 @@ export function FeeCases({
   /** The toolbox opened on the cases of a grid's row `key` (`inRow`), or, with no row, on every case of the fee. */
   const targetOf = (cases: readonly string[], along: number, row?: string): CasesTarget => ({ fee: fee.id, cases: [...cases], along, ...(row !== undefined ? { row } : {}) });
   /** Whether the toolbox adds to the cases of grid row `row` (none: every case of the fee) now. */
-  const targetOpen = (row?: string) => !!several && several.target.row === row;
+  const targetOpen = (row?: string): boolean => !!several && several.target.row === row;
   /** The add that opens the toolbox on `target`: a quiet button or a row's knob, marked while the toolbox adds there. */
   const addOn = (target: CasesTarget, label: string, spoken: string): AddSpec => ({ label, spoken, expanded: targetOpen(target.row), onAdd: () => actions.cases.onOpen(target) });
   /**
@@ -562,7 +563,7 @@ export function FeeCases({
    * whole (a sale priced apart), nor where the cell shows one part (its bin does it).
    */
   const partOff = (cases: readonly string[], shown: number) => (p: SlimPart): PartOff | null => {
-    if (shown < 2 || p.id === "free" || p.stage || PARTS[p.id].apply.on !== "price") return null;
+    if (shown < 2 || p.id === "free" || p.stage !== undefined && p.stage !== 0 && !Number.isNaN(p.stage) || PARTS[p.id].apply.on !== "price") return null;
     const row = ROW_OF[p.id];
     const name = row === "notes" ? [p.words.lead, p.words.tail].filter(Boolean).join("").trim() : (c.rowHeads[row] ?? p.id);
     return {
@@ -577,8 +578,8 @@ export function FeeCases({
   /** A cell registered by its key (`copyKey`): it can be copied and pasted on. */
   const copyable = (key: string, l: Extract<Lifted, { readonly k: "cell" }>) => {
     // a cell of one case is named by the case's values, so the undo line says where it replaced
-    const one = l.cases.length === 1 ? byCase.get(l.cases[0]!) : undefined;
-    const place = (one ? { ...headCases(l.cases, l.along), names: { [l.cases[0]!]: caseText(one.when) } } : headCases(l.cases, l.along)) as PastePlace;
+    const one = l.cases.length === 1 ? byCase.get(defined(l.cases[0], "l.cases has a first item")) : undefined;
+    const place = (one ? { ...headCases(l.cases, l.along), names: { [defined(l.cases[0], "l.cases has a first item")]: caseText(one.when) } } : headCases(l.cases, l.along)) as PastePlace;
     cellsByKey.set(key, { l, place });
     return { copyKey: key };
   };
@@ -588,7 +589,7 @@ export function FeeCases({
    * The keys of copy and paste, outside a field: Ctrl+C copies the cell that has the focus; Ctrl+V pastes the copy on the cell or the head
    * that has it, as one change with its undo line.
    */
-  const onKeys = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKeys = (e: KeyboardEvent<HTMLDivElement>): void => {
     const t = e.target as HTMLElement;
     if (t.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
@@ -611,7 +612,7 @@ export function FeeCases({
   };
 
   // ---------------------------------------------------------------- knobs: a cell stretched over its neighbours, or back
-  const plural = (t: number) => lw.things[fee.by[t]!.kind] ?? lw.things.own!;
+  const plural = (t: number): string => lw.things[defined(fee.by[t], "t is inside fee.by").kind] ?? defined(lw.things.own, "lw.things.own is set here");
   /**
    * The knobs of a cell over columns `from` to `from + span - 1` of a line whose places are `cases`, in part row `row` (or the whole case)
    * along thing `t`: one on each edge that can move (reach.ts), toward a case, which takes the cell's content in place of what it held there
@@ -624,8 +625,8 @@ export function FeeCases({
     const to = from + span - 1;
     const { lo, hi } = reachOf(cases, from, span);
     const edges = knobEdges(cases, from, span);
-    const own = (cases[from] as { own: string }).own;
-    const onReach = (a: number, b: number, done: boolean) => {
+    const own = (cases[from] as { readonly own: string }).own;
+    const onReach = (a: number, b: number, done: boolean): void => {
       if (!done) return setReach({ row: rowKey, base: from, from: a, to: b, fill: content });
       setReach(null);
       const { over, replaced, places, off } = reachEdits(cases, from, to, a, b);
@@ -658,18 +659,18 @@ export function FeeCases({
     const src = fee.cases.find((x) => x.id === own);
     if (!src || row === WHOLE) return [];
     return over.flatMap((id) => {
-      const clash = currencyClash(fee.kind, src, fee.cases.find((x) => x.id === id)!, row);
+      const clash = currencyClash(fee.kind, src, defined(fee.cases.find((x) => x.id === id), "the find over fee.cases matches an item"), row);
       return clash ? [lw.currency.leftOut.replace("{where}", namedAmong([own, ...over])(id)).replace("{why}", clashWords(clash))] : [];
     });
   };
   /** The undo line of a cell stretched back: where it left, and what it took there ("מניות בלונדון · בסניף: המקרה הוסר."). */
-  const shrunk = (off: readonly string[], row: PartRow | typeof WHOLE) =>
-    lw.shrunk.replace("{where}", off.map((id) => caseText(byCase.get(id)!.when)).join(", ")).replace("{what}", row === WHOLE ? c.caseRemoved : lw.part[row]);
-  const lit = (rowKey: string, from: number, span: number) => !!reach && reach.row === rowKey && from + span - 1 >= reach.from && from <= reach.to;
+  const shrunk = (off: readonly string[], row: PartRow | typeof WHOLE): string =>
+    lw.shrunk.replace("{where}", off.map((id) => caseText(defined(byCase.get(id), "byCase has an entry for id").when)).join(", ")).replace("{what}", row === WHOLE ? c.caseRemoved : lw.part[row]);
+  const lit = (rowKey: string, from: number, span: number): boolean => !!reach && reach.row === rowKey && from + span - 1 >= reach.from && from <= reach.to;
   /** While a knob is pulled over a cell that is not its own: lit, with the price it would take there. */
-  const fillAt = (rowKey: string, from: number, span: number) => (lit(rowKey, from, span) && reach!.base !== from ? { lit: true, fill: reach!.fill } : {});
+  const fillAt = (rowKey: string, from: number, span: number) => (lit(rowKey, from, span) && defined(reach, "reach is set here").base !== from ? { lit: true, fill: defined(reach, "reach is set here").fill } : {});
   /** The words under a cell over every column of its row: "בכל ערוץ", "בכל גודל". */
-  const wholeWords = (span: number, n: number, t: number) => (n > 1 && span === n ? (c.any[fee.by[t]!.kind] ?? null) : null);
+  const wholeWords = (span: number, n: number, t: number) => (n > 1 && span === n ? (c.any[defined(fee.by[t], "t is inside fee.by").kind] ?? null) : null);
 
   /** A value's words in a head: a range's step as its bounds, its top typed in place; any other value as its words. */
   const headOf = (r: CaseRowView, t: number): ReactNode => {
@@ -677,28 +678,28 @@ export function FeeCases({
     if (b) return <StepHead fee={fee} t={t} bounds={b} open={isOpen} onFee={onFee} />;
     return (
       <>
-        <WhenText words={r.when[t]!} />
-        {r.mine && fee.by[t]!.kind === "track" && <Tag tone="primary">{dealCases.mine}</Tag>}
+        <WhenText words={defined(r.when[t], "t is inside r.when")} />
+        {r.mine && defined(fee.by[t], "t is inside fee.by").kind === "track" && <Tag tone="primary">{dealCases.mine}</Tag>}
       </>
     );
   };
-  const headOfValue = (h: Head, t: number) => (h.cases[0] ? headOf(byCase.get(h.cases[0])!, t) : <WhenText words={headWhen(h, t)} />);
+  const headOfValue = (h: Head, t: number) => (h.cases[0] !== undefined && h.cases[0] !== "" ? headOf(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : <WhenText words={headWhen(h, t)} />);
   /**
    * The values of a new case at a place whose row or column no case names: the place's for the things the layout draws (`at`, by thing),
    * the value of a thing it does not draw as the switch shows it, or any value.
    */
-  const placeWhen = (at: Record<number, When>, switchOn?: When): readonly When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
+  const placeWhen = (at: Readonly<Record<number, When>>, switchOn?: When): readonly When[] => fee.by.map((_, j) => at[j] ?? (j === 2 && switchOn !== undefined ? switchOn : "any"));
   /**
    * A grid's place no case holds, in row `row` and column `col`: its spoken name, its add, and the place a case dropped there takes. In a
    * row with a case, the add copies the row's case (`addCaseAt`); in a row no case names, it adds a case whose price is not given yet
    * (`addBlankCase`), on the switch's value where the grid has a third thing.
    */
   const emptyPlace = (row: GridRow, col: Head): { readonly spoken: string; readonly onAdd: () => void; readonly target: LiftTarget } => {
-    const g = layout as Extract<FeeLayout, { shape: "grid" }>;
+    const g = layout as Extract<FeeLayout, { readonly shape: "grid" }>;
     const from = row.cells.find((x) => x.case)?.case ?? row.cases[0];
     const spoken = `${c.emptyPlace}${headName(row, 0)}${sep}${headName(col, 1)}`;
-    if (from) return { spoken, onAdd: () => addAndOpen(addCaseAt(fee, from, 1, col.when)), target: { k: "place", fee: fee.id, row: from, t: 1, when: col.when } };
-    const on = g.switch ? g.switch.values.find((v) => v.key === g.switch!.chosen)?.when : undefined;
+    if (from !== undefined && from !== "") return { spoken, onAdd: () => addAndOpen(addCaseAt(fee, from, 1, col.when)), target: { k: "place", fee: fee.id, row: from, t: 1, when: col.when } };
+    const on = g.switch ? g.switch.values.find((v) => v.key === defined(g.switch, "g.switch is set here").chosen)?.when : undefined;
     return { spoken, onAdd: () => addAndOpen(addBlankCase(fee, placeWhen({ 0: row.when, 1: col.when }, on))), target: { k: "place", fee: fee.id, row: "", t: 1, when: col.when, other: row.when } };
   };
 
@@ -729,8 +730,8 @@ export function FeeCases({
   /** A one-thing table read as rows: the parts one cell holds over every column, said once above the rows, led by the thing's any-words. */
   const onceLine = (once: readonly Shared[], t: number) => (once.length ? <SharedLine lead={onceLead(fee, t)}>{saidJoined(once)}</SharedLine> : null);
 
-  const openView = (r: CaseRowView) => {
-    const ov = open.view!;
+  const openView = (r: CaseRowView): ReactNode => {
+    const ov = defined(open.view, "open.view is set here");
     return zone(
       [caseTarget(r.case)],
       `open:${r.case}`,
@@ -748,19 +749,19 @@ export function FeeCases({
       </OpenCase>,
     );
   };
-  const openRow = openCase && open.view ? byCase.get(openCase) : undefined;
+  const openRow = openCase !== null && openCase !== "" && open.view ? byCase.get(openCase) : undefined;
 
   /**
    * A case as a band row: its grip (`fixed` where nothing would take it), its words (`when`), the parts it still shows, its standing; open,
    * in place. `sort`: the rows are a sortable list (a list thing's cases), so a row carried among them lands where the pointer stands.
    */
-  const bandRow = (r: CaseRowView, when: readonly CaseWord[], l: Lifted, spoken: string, o: { readonly more?: readonly GripAction[]; readonly also?: readonly LiftTarget[]; readonly name?: string; readonly fixed?: boolean; readonly sort?: SortOf } = {}) =>
+  const bandRow = (r: CaseRowView, when: readonly CaseWord[], l: Lifted, spoken: string, o: { readonly more?: readonly GripAction[]; readonly also?: readonly LiftTarget[]; readonly name?: string; readonly fixed?: boolean; readonly sort?: SortOf } = {}): ReactNode =>
     r.case === openCase && open.view
       ? openView(r)
       : zone(
           [...(o.also ?? []), caseTarget(r.case)],
           r.case,
-          <CaseRow when={when} label={label(r)} onOpen={openIt(r.case)} open={shownOpen([r.case], null)} mark={caseMark?.(r.case)} {...missingSaid(shownParts(r.case))} grip={grip(l, spoken, o.more ?? [], { ...(o.name ? { name: o.name } : {}), ...(o.fixed ? { fixed: true } : {}) })}>
+          <CaseRow when={when} label={label(r)} onOpen={openIt(r.case)} open={shownOpen([r.case], null)} mark={caseMark?.(r.case)} {...missingSaid(shownParts(r.case))} grip={grip(l, spoken, o.more ?? [], { ...(o.name !== undefined && o.name !== "" ? { name: o.name } : {}), ...(o.fixed === true ? { fixed: true } : {}) })}>
             {here(
               [r.case],
               shownParts(r.case).map((p) => <RestPart key={`${p.stage ?? 0}:${p.id}`} part={p} />),
@@ -829,21 +830,21 @@ export function FeeCases({
   if (wide && layout.shape === "table") {
     const t = layout.thing;
     const n = layout.columns.length;
-    const listThing = !layout.ladder && !isRange(fee.by[t]!);
+    const listThing = !layout.ladder && !isRange(defined(fee.by[t], "t is inside fee.by"));
     /** A column's value in words: its case's (a ladder's step as its bounds), or, with no case, its thing's own. */
-    const colWords = (col: (typeof layout.columns)[number]) => {
-      if (!col.case) return whenText(band.unnamed[t]![valueKey(col.when)]!);
-      const r = byCase.get(col.case)!;
+    const colWords = (col: (typeof layout.columns)[number]): string => {
+      if (!(col.case !== null && col.case !== "")) return whenText(band.unnamed[t]![valueKey(col.when)]!);
+      const r = defined(byCase.get(col.case), "byCase has an entry for col.case");
       return layout.ladder ? stepName(r, t) : caseText(r.when);
     };
     // the columns' heads as an insert between two of them reads them: a list's values, a ladder's steps
-    const heads = layout.columns.map((col) => ({ key: valueKey(col.when), bounds: col.case ? (byCase.get(col.case)!.bounds[t] ?? null) : null, words: colWords(col) }));
+    const heads = layout.columns.map((col) => ({ key: valueKey(col.when), bounds: col.case !== null && col.case !== "" ? (defined(byCase.get(col.case), "byCase has an entry for col.case").bounds[t] ?? null) : null, words: colWords(col) }));
     const inserts = listThing || layout.ladder;
     // a paste on a column's head goes into its case; on the fee's own head, into every case
     headPlace = (el) => {
       const col = el.closest<HTMLElement>("[role=columnheader]");
       const x = col ? layout.columns[Number(col.dataset.col)] : undefined;
-      if (x) return x.case ? (headCases([x.case], t) as PastePlace) : null;
+      if (x) return x.case !== null && x.case !== "" ? (headCases([x.case], t) as PastePlace) : null;
       return el.closest("[data-paste-head]") ? (everyCase as PastePlace) : null;
     };
     /**
@@ -851,7 +852,7 @@ export function FeeCases({
      * it, else its case.
      */
     const colLifted = (col: (typeof layout.columns)[number], words: string): Lifted | null =>
-      layout.ladder ? (typeof col.when === "number" ? { k: "step", fee: fee.id, t, step: col.when, name: words } : null) : t !== 0 || !col.case ? { k: "value", fee: fee.id, t, key: valueKey(col.when), name: words } : { k: "col", fee: fee.id, case: col.case };
+      layout.ladder ? (typeof col.when === "number" ? { k: "step", fee: fee.id, t, step: col.when, name: words } : null) : t !== 0 || !(col.case !== null && col.case !== "") ? { k: "value", fee: fee.id, t, key: valueKey(col.when), name: words } : { k: "col", fee: fee.id, case: col.case };
     // a column with no case: its values for a new case, the table's other thing as its cases name it (one value along the second) or any
     const otherWhen = t === 1 ? fee.cases[0]!.when[0]! : "any";
     body = (
@@ -867,9 +868,9 @@ export function FeeCases({
           const more = [...(listThing ? caseActions(k, layout.columns, words, t) : []), ...(inserts ? insertActions(t, k, heads) : [])];
           const fixed = !!l && !moves && !lift.binTakes(l);
           const spoken = layout.ladder ? `${lw.grip.step}${words}` : fixed ? `${lw.grip.colOnly}${words}` : `${lw.grip.col}${words}`;
-          const cg = l ? grip(l, spoken, more, { name: layout.ladder ? stepWords(words) : (col.case ? lw.name.case : lw.name.column).replace("{name}", words), fixed }) : null;
+          const cg = l ? grip(l, spoken, more, { name: layout.ladder ? stepWords(words) : (col.case !== null && col.case !== "" ? lw.name.case : lw.name.column).replace("{name}", words), fixed }) : null;
           const valueTarget: LiftTarget = { k: "value", fee: fee.id, t, key: valueKey(col.when) };
-          if (!col.case)
+          if (!(col.case !== null && col.case !== ""))
             return {
               id: `value:${valueKey(col.when)}`,
               head: named(t, valueKey(col.when), words, <WhenText words={band.unnamed[t]![valueKey(col.when)]!} />),
@@ -881,7 +882,7 @@ export function FeeCases({
               ...(l ? { liftItem: liftId(l) } : {}),
               zone: (h: ReactNode) => zone([valueTarget], `value:${valueKey(col.when)}`, h, listThing ? list("cols", "x") : undefined),
             };
-          const r = byCase.get(col.case)!;
+          const r = defined(byCase.get(col.case), "byCase has an entry for col.case");
           const target: LiftTarget = l?.k === "value" ? valueTarget : { k: "col", fee: fee.id, case: col.case };
           const caseCol = col.case;
           return {
@@ -902,9 +903,9 @@ export function FeeCases({
             // one row: each case's whole price in its cell, a part a line, its own words (no part row heads, no "בכל …")
             id: "price",
             cells: layout.columns.flatMap((col, k) => {
-              if (!col.case) return [];
+              if (!(col.case !== null && col.case !== "")) return [];
               const id = col.case;
-              const r = byCase.get(id)!;
+              const r = defined(byCase.get(id), "byCase has an entry for id");
               const parts = inTime(layout.rows.flatMap((row) => partsOf(id, row.row as PartRow)));
               const cl: Lifted = { k: "cell", fee: fee.id, cases: [id], row: WHOLE, along: t };
               return [
@@ -951,14 +952,14 @@ export function FeeCases({
               span: cell.span,
               open: shownOpen(cell.cases, `line:${lineKey}:${cell.from}`),
               ...missingSaid(shown),
-              onOpen: openIt(cell.cases[0]!, `line:${lineKey}:${cell.from}`),
+              onOpen: openIt(defined(cell.cases[0], "cell.cases has a first item"), `line:${lineKey}:${cell.from}`),
               content,
               grip: grip(l, `${lw.grip.cell}${words}`, applyActions(l, applyTo([[lw.menu.applyRow, row.cases, 1], allHead])), { name: words, place: "outside" }),
               ...knobsOf(lineKey, slots, cell.from, cell.span, pr, 1, "x", content),
               ...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l), removeLabel: binWords(`${words}${sep}${whenText(byCase.get(row.cases[0]!)!.when[0]!)}`) } : {}),
               ...fillAt(lineKey, cell.from, cell.span),
-              ...(ww ? { whole: ww } : {}),
-              zone: (el: ReactNode) => zone([l, caseTarget(cell.cases[0]!)], `${lineKey}:${cell.from}`, el),
+              ...(ww !== null && ww !== "" ? { whole: ww } : {}),
+              zone: (el: ReactNode) => zone([l, caseTarget(defined(cell.cases[0], "cell.cases has a first item"))], `${lineKey}:${cell.from}`, el),
               ...copyable(`${lineKey}:${cell.from}`, l),
             };
           }),
@@ -967,7 +968,7 @@ export function FeeCases({
     const downList = !g.down.range ? list("grows", "y") : undefined;
     const acrossList = !g.across.range ? list("gcols", "x") : undefined;
     // the heads of each side as an insert between two of them reads them
-    const headsOf = (hs: readonly Head[], t: number) => hs.map((h) => ({ key: h.key, bounds: h.cases[0] ? (byCase.get(h.cases[0])!.bounds[t] ?? null) : null, words: headName(h, t) }));
+    const headsOf = (hs: readonly Head[], t: number) => hs.map((h) => ({ key: h.key, bounds: h.cases[0] !== undefined && h.cases[0] !== "" ? (defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").bounds[t] ?? null) : null, words: headName(h, t) }));
     const colHeads = headsOf(g.columns, 1);
     const rowHeads = headsOf(g.rows, 0);
     /** The place a whole case dropped at row `j`, column `k` lands on: another case's cell (the two swap) or a place no case holds; none off the grid or under a cell spanning down over it. */
@@ -975,7 +976,7 @@ export function FeeCases({
       const row = g.rows[j];
       const x = row?.cells.find((c) => c.from <= k && k < c.from + c.span);
       if (!row || !x || x.covered) return null;
-      if (!x.case) return emptyPlace(row, g.columns[x.from]!).target;
+      if (!(x.case !== null && x.case !== "")) return emptyPlace(row, defined(g.columns[x.from], "x.from is inside g.columns")).target;
       return x.cases.length === 1 ? { k: "cell", fee: fee.id, cases: [x.case], row: WHOLE, along: 1 } : null;
     };
     /**
@@ -1008,21 +1009,21 @@ export function FeeCases({
         label={name}
         corner={{ across: thingWords(1), down: thingWords(0) }}
         steps={g.across.range}
-        above={g.switch && <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!h.cases[0] && byCase.get(h.cases[0])!.mine} onChange={setSwitchTo} />}
+        above={g.switch && <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!(h.cases[0] !== undefined && h.cases[0] !== "") && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />}
         columns={g.columns.map((col, k) => {
           const hg = headGrip(col, 1, g.columns, insertActions(1, k, colHeads));
           return { id: col.key, head: named(1, col.key, headName(col, 1), headOfValue(col, 1)), ...renameOn(1, col.key), ...(hg ? { grip: hg } : {}), ...headItem(col, 1), zone: (h: ReactNode) => zone([{ k: "value", fee: fee.id, t: 1, key: col.key }, headCases(col.cases, 0)], `col:${col.key}`, h, acrossList) };
         })}
         rows={g.rows.map((row, j) => {
           const rc = gridRowSlots(g, row);
-          const inRow = row.cells.filter((x) => x.case && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
+          const inRow = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
           const words = headName(row, 0);
           const rt = targetOf(inRow, 1, row.key);
           const strip = inRow.length ? addOn(rt, c.rowAdd.strip, `${lw.menu.addRow}${sep}${words}`) : undefined;
           const hg = headGrip(row, 0, g.rows, [...(strip ? [{ label: lw.menu.addRow, onPick: () => actions.cases.onOpen(rt) }] : []), ...insertActions(0, j, rowHeads)]);
           // a part the toolbox on the row's cases added that asks its amount asks it on a line of its own under the row, over the row's cases
           const asking = askAt(row.key);
-          const filled = row.cells.filter((x) => x.case && !x.covered);
+          const filled = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered);
           const askLine = asking && filled.length ? [{ id: "ask", cells: [{ from: Math.min(...filled.map((x) => x.from)), span: Math.max(...filled.map((x) => x.from + x.span)) - Math.min(...filled.map((x) => x.from)), content: asking }] }] : [];
           return {
             id: row.key,
@@ -1034,19 +1035,19 @@ export function FeeCases({
             ...(strip ? { addPart: strip } : {}),
             zone: (h: ReactNode) => zone([{ k: "value", fee: fee.id, t: 0, key: row.key }, headCases(row.cases, 1)], `row:${row.key}`, h, downList, inRow.length ? rt : undefined),
             cells: row.cells.filter((cell) => !cell.covered).map((cell) => {
-              const col = g.columns[cell.from]!;
-              if (!cell.case) {
+              const col = defined(g.columns[cell.from], "cell.from is inside g.columns");
+              if (!(cell.case !== null && cell.case !== "")) {
                 const p = emptyPlace(row, col);
                 const fill = fillAt(row.key, cell.from, 1);
                 return {
                   from: cell.from,
                   span: cell.span,
-                  ...(fill.lit ? fill : fillAt(`col:${col.key}`, j, 1)),
+                  ...(fill.lit === true ? fill : fillAt(`col:${col.key}`, j, 1)),
                   empty: { label: c.addSlot.case, spoken: p.spoken, onAdd: p.onAdd },
                   zone: (el: ReactNode) => zone([p.target], `place:${row.key}:${cell.from}`, el),
                 };
               }
-              const r = byCase.get(cell.case)!;
+              const r = defined(byCase.get(cell.case), "byCase has an entry for cell.case");
               const target: LiftTarget = { k: "cell", fee: fee.id, cases: cell.cases, row: WHOLE, along: 1 };
               const down = cell.down ?? 1;
               const ww = cell.whole ? null : (wholeWords(cell.span, n, 1) ?? wholeWords(down, g.rows.length, 0));
@@ -1072,7 +1073,7 @@ export function FeeCases({
                 mark: caseMark?.(cell.case),
                 content,
                 ...missingSaid(mergedParts(cell.cases, cellParts)),
-                ...(cell.whole ? { across: <WhenText words={r.when[1]!} /> } : {}),
+                ...(cell.whole ? { across: <WhenText words={defined(r.when[1], "1 is inside r.when")} /> } : {}),
                 grip: grip(cl, `${lw.grip.cell}${caseText(r.when)}`, cellMoves(cl, j, cell), { name: lw.name.case.replace("{name}", caseText(r.when)), place: "outside" }),
                 ...(acrossKnobs || downward
                   ? {
@@ -1086,10 +1087,10 @@ export function FeeCases({
                       ...(downward ? { onStretchDown: downward.onStretch } : {}),
                     }
                   : {}),
-                ...(fill.lit ? fill : fillAt(colKey, j, down)),
+                ...(fill.lit === true ? fill : fillAt(colKey, j, down)),
                 ...(lift.binTakes(cl) ? { onRemove: () => lift.onBin(cl), removeLabel: binWords(caseText(r.when)) } : {}),
-                ...(ww ? { whole: ww } : {}),
-                zone: (el: ReactNode) => zone([target, caseTarget(cell.case!)], cell.case!, el),
+                ...(ww !== null && ww !== "" ? { whole: ww } : {}),
+                zone: (el: ReactNode) => zone([target, caseTarget(defined(cell.case, "cell.case is set here"))], defined(cell.case, "cell.case is set here"), el),
                 ...copyable(`case:${cell.case}`, cl),
               };
             }),
@@ -1111,11 +1112,11 @@ export function FeeCases({
       <ConditionBand {...head}>
         {g.switch && (
           <div className="px-3 pt-1">
-            <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!h.cases[0] && byCase.get(h.cases[0])!.mine} onChange={setSwitchTo} />
+            <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!(h.cases[0] !== undefined && h.cases[0] !== "") && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />
           </div>
         )}
         {g.rows.map((row) => {
-          const inRow = row.cells.filter((x) => x.case && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
+          const inRow = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
           const words = headName(row, 0);
           const rt = targetOf(inRow, 1, row.key);
           const hg = headGrip(row, 0, g.rows, inRow.length ? [{ label: lw.menu.addRow, onPick: () => actions.cases.onOpen(rt) }] : []);
@@ -1130,14 +1131,14 @@ export function FeeCases({
           return (
             <CaseGroup key={row.key} head={named(0, row.key, words, headOfValue(row, 0))} {...(shared ? { shared } : {})} {...(hg ? { grip: hg } : {})} zone={(h) => zone([{ k: "value", fee: fee.id, t: 0, key: row.key }, headCases(row.cases, 1)], `row:${row.key}`, h, downList, inRow.length ? rt : undefined)}>
               {row.cells.flatMap((cell) => {
-                if (cell.case)
+                if (cell.case !== null && cell.case !== "")
                   return cell.cases.filter((id) => row.cases.includes(id)).map((id) => {
-                    const r = byCase.get(id)!;
+                    const r = defined(byCase.get(id), "byCase has an entry for id");
                     // a case carried onto another's row swaps with it, as on the grid
                     const cl: Lifted = { k: "cell", fee: fee.id, cases: [id], row: WHOLE, along: 1 };
-                    return <div key={id}>{bandRow(r, caseWords([r.when[1]!], r.mine, band.things, r.bounds), cl, `${lw.grip.cell}${caseText(r.when)}`, { name: lw.name.case.replace("{name}", caseText(r.when)), also: [cl] })}</div>;
+                    return <div key={id}>{bandRow(r, caseWords([defined(r.when[1], "1 is inside r.when")], r.mine, band.things, r.bounds), cl, `${lw.grip.cell}${caseText(r.when)}`, { name: lw.name.case.replace("{name}", caseText(r.when)), also: [cl] })}</div>;
                   });
-                const col = g.columns[cell.from]!;
+                const col = defined(g.columns[cell.from], "cell.from is inside g.columns");
                 const p = emptyPlace(row, col);
                 return [
                   <div key={`empty:${cell.from}`} className="px-3">
@@ -1160,7 +1161,7 @@ export function FeeCases({
     const t = layout.shape === "table" ? layout.thing : 0;
     const columns = layout.shape === "table" ? layout.columns : layout.cases.map((id) => ({ case: id as string | null, when: fee.cases.find((x) => x.id === id)!.when[0]! }));
     const ladder = layout.shape === "table" && layout.ladder;
-    const listThing = layout.shape === "table" && !layout.ladder && t === 0 && !isRange(fee.by[t]!);
+    const listThing = layout.shape === "table" && !layout.ladder && t === 0 && !isRange(defined(fee.by[t], "t is inside fee.by"));
     const add = asRow(ladder ? stepSlot(t) : listThing ? valuesSlot(t) : addOne, ladder ? c.addSlot.step : c.addSlot.case);
     // a column with no case: its values for a new case, the table's other thing as its cases name it (one value along the second) or any
     const otherWhen = t === 1 ? fee.cases[0]!.when[0]! : "any";
@@ -1181,9 +1182,9 @@ export function FeeCases({
               </div>
             );
           }
-          const r = byCase.get(id)!;
+          const r = defined(byCase.get(id), "byCase has an entry for id");
           const words = ladder ? stepName(r, t) : caseText(r.when);
-          const w = fee.cases.find((x) => x.id === id)!.when[t];
+          const w = defined(fee.cases.find((x) => x.id === id), "the find over fee.cases matches an item").when[t];
           const step = ladder && typeof w === "number" ? w : null;
           const l: Lifted = step !== null ? { k: "step", fee: fee.id, t, step, name: words } : { k: "col", fee: fee.id, case: id };
           const moves = listThing && columns.length > 1;
@@ -1222,19 +1223,19 @@ export function FeeCases({
    */
   function caseActions(k: number, columns: readonly { readonly case: string | null; readonly when: When }[], words: string, t: number): readonly GripAction[] {
     const out: GripAction[] = [];
-    const col = columns[k]!;
+    const col = defined(columns[k], "k is inside columns");
     const key = valueKey(col.when);
     const move = (to: { readonly case: string | null; readonly when: When }) => (t === 0 && fee.by.length === 1 && col.case && to.case ? moveCase(fee, col.case, to.case) : moveValue(fee, t, key, valueKey(to.when)));
-    if (k > 0) out.push({ label: lw.menu.before, onPick: () => onFee(move(columns[k - 1]!)) });
-    if (k < columns.length - 1) out.push({ label: lw.menu.after, onPick: () => onFee(move(columns[k + 1]!)) });
+    if (k > 0) out.push({ label: lw.menu.before, onPick: () => onFee(move(defined(columns[k - 1], "k - 1 is inside columns"))) });
+    if (k < columns.length - 1) out.push({ label: lw.menu.after, onPick: () => onFee(move(defined(columns[k + 1], "k + 1 is inside columns"))) });
     out.push({ label: lw.menu.duplicateColumn, onPick: () => addAndOpen(duplicateValue(fee, t, key, copyName(words))) });
     return [...out, ...placeActions(t, key)];
   }
 }
 
 /** The switch of a fee's third thing, above its grid: its values, the one shown pressed, the person's own track saying "שלכם". */
-function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { readonly fee: CasesFee; readonly values: readonly Head[]; readonly chosen: string; readonly words: (h: Head) => WhenWords; readonly mine: (h: Head) => boolean; readonly onChange: (key: string) => void }) {
-  return <SegmentedControl fit long label={`${copy.cases.switchLabel} ${thingName(fee.kind, fee.by[2]!)}`} options={values.map((v) => ({ value: v.key, label: `${whenText(words(v))}${mine(v) ? `${sep}${dealCases.mine}` : ""}` }))} value={chosen} onChange={onChange} />;
+function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { readonly fee: CasesFee; readonly values: readonly Head[]; readonly chosen: string; readonly words: (h: Head) => WhenWords; readonly mine: (h: Head) => boolean; readonly onChange: (key: string) => void }): ReactElement {
+  return <SegmentedControl fit long label={`${copy.cases.switchLabel} ${thingName(fee.kind, defined(fee.by[2], "2 is inside fee.by"))}`} options={values.map((v) => ({ value: v.key, label: `${whenText(words(v))}${mine(v) ? `${sep}${dealCases.mine}` : ""}` }))} value={chosen} onChange={onChange} />;
 }
 
 /**
@@ -1244,8 +1245,8 @@ function ThingSwitch({ fee, values, chosen, words, mine, onChange }: { readonly 
  * its sign inside it on the number's right, kept above the top before it and below the one after, and the bottom is plain words, the step
  * before's top, so moving that top moves it too and the steps keep no gap or overlap.
  */
-function StepHead({ fee, t, bounds, open, onFee }: { readonly fee: CasesFee; readonly t: number; readonly bounds: StepBounds; readonly open: boolean; readonly onFee: (f: Fee) => void }) {
-  const b = fee.by[t]!;
+function StepHead({ fee, t, bounds, open, onFee }: { readonly fee: CasesFee; readonly t: number; readonly bounds: StepBounds; readonly open: boolean; readonly onFee: (f: Fee) => void }): ReactElement | null {
+  const b = defined(fee.by[t], "t is inside fee.by");
   const c = copy.cases;
   if (!isRange(b)) return null;
   const sign = rangeSign(b.unit);
@@ -1253,7 +1254,7 @@ function StepHead({ fee, t, bounds, open, onFee }: { readonly fee: CasesFee; rea
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-x-1">
         <span className="whitespace-nowrap">{c.over.trim()}</span>
-        {open ? <bdi className="whitespace-nowrap">{numText(bounds.from!)}</bdi> : <span className="whitespace-nowrap"><Fig value={bounds.from!} /></span>}
+        {open ? <bdi className="whitespace-nowrap">{numText(defined(bounds.from, "bounds.from is set here"))}</bdi> : <span className="whitespace-nowrap"><Fig value={defined(bounds.from, "bounds.from is set here")} /></span>}
       </div>
     );
   const next = b.tops[bounds.step + 1]?.v ?? null;

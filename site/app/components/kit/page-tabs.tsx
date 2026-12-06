@@ -4,6 +4,7 @@
 // choosing another moves nothing.
 import { Link } from "react-router";
 import { cx } from "./cx";
+import type { ReactElement } from "react";
 
 export interface PageTab {
   readonly key: string;
@@ -11,7 +12,7 @@ export interface PageTab {
   readonly href: string;
 }
 
-export function PageTabs({ tabs, current, ariaLabel, className }: { readonly tabs: readonly PageTab[]; readonly current: string; readonly ariaLabel: string; readonly className?: string }) {
+export function PageTabs({ tabs, current, ariaLabel, className }: { readonly tabs: readonly PageTab[]; readonly current: string; readonly ariaLabel: string; readonly className?: string }): ReactElement {
   return (
     <nav aria-label={ariaLabel} className={cx("flex gap-6 border-b border-border", className)}>
       {tabs.map((t) => (

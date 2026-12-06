@@ -17,7 +17,7 @@
 // sheet, whose parts each start with their kind's chip (`KindChip`). A "?" is an outlined circle: it explains a word. A catch's mark is a
 // filled one, in its kind's fill and ink, the same as its chip's, so a mark that says a figure has a catch never reads as a word's "?".
 // Every mark has the same size and 44 px target (`.help-mark`), so the layout check keeps each beside its words.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { help as copy } from "../../copy";
 import { markOf, markOfKind, type ChipDate, type DatedKind, type MarkKind, type ReaderKind } from "../../lib/reader-kind";
 import { kindParts, useOpen, type Item } from "../provenance";
@@ -74,13 +74,13 @@ const catchMarks: Readonly<Record<MarkKind, { readonly glyph: () => ReactNode; r
 };
 
 /** A bare mark's look: the 44 px target around a small circle, in the muted or the caution role. */
-const markLook = (tone: "caution" | undefined) => cx("help-mark tap-wide inline-flex items-center justify-center align-middle shrink-0 rounded-full", tone === "caution" ? "text-caution hover:text-caution-foreground" : "text-muted-foreground hover:text-foreground");
+const markLook = (tone: "caution" | undefined): string => cx("help-mark tap-wide inline-flex items-center justify-center align-middle shrink-0 rounded-full", tone === "caution" ? "text-caution hover:text-caution-foreground" : "text-muted-foreground hover:text-foreground");
 
 /**
  * The drawn "?" that shows and hides a line of its own beside it (a chart's line under it), not a sheet: the mark's circle and target, in
  * the muted role. A press reaches only it: a press on it is never also one on what holds it.
  */
-export function ToggleMark({ onToggle }: { readonly onToggle: () => void }) {
+export function ToggleMark({ onToggle }: { readonly onToggle: () => void }): ReactElement {
   return (
     <button
       type="button"
@@ -97,16 +97,16 @@ export function ToggleMark({ onToggle }: { readonly onToggle: () => void }) {
   );
 }
 
-export function HelpMark({ term, about, lead, text, rules, words, tone, note, className }: { /** The glossary term's Hebrew name, as the page's provenance data keys it; several terms open one sheet of them all, titled `about` (a column of three fees). Leave it out for a text of its own (`text`). */ readonly term?: string | readonly string[]; /** With no term: the explanation the sheet shows under `about`. */ readonly text?: string; /** The rules behind the text (or the line under the terms): one chip at its end. */ readonly rules?: readonly string[]; /** What the mark explains, in the reader's words ("כסף מנוהל"): the button's spoken name. */ readonly about: string; /** With several terms, the line under the sheet's title. */ readonly lead?: string; /** Words shown before the mark, in the link colour; the spoken name starts with them. */ readonly words?: string; /** `caution`: the mark in the caution role, for a "?" that holds a catch about the figures it explains. */ readonly tone?: "caution"; /** "!" in place of "?": the sheet adds a fact about the figure rather than explaining the label. */ readonly note?: boolean; readonly className?: string }) {
+export function HelpMark({ term, about, lead, text, rules, words, tone, note, className }: { /** The glossary term's Hebrew name, as the page's provenance data keys it; several terms open one sheet of them all, titled `about` (a column of three fees). Leave it out for a text of its own (`text`). */ readonly term?: string | readonly string[]; /** With no term: the explanation the sheet shows under `about`. */ readonly text?: string; /** The rules behind the text (or the line under the terms): one chip at its end. */ readonly rules?: readonly string[]; /** What the mark explains, in the reader's words ("כסף מנוהל"): the button's spoken name. */ readonly about: string; /** With several terms, the line under the sheet's title. */ readonly lead?: string; /** Words shown before the mark, in the link colour; the spoken name starts with them. */ readonly words?: string; /** `caution`: the mark in the caution role, for a "?" that holds a catch about the figures it explains. */ readonly tone?: "caution"; /** "!" in place of "?": the sheet adds a fact about the figure rather than explaining the label. */ readonly note?: boolean; readonly className?: string }): ReactElement {
   const open = useOpen();
-  const mark = <MarkDot>{note ? "!" : "?"}</MarkDot>;
+  const mark = <MarkDot>{note === true ? "!" : "?"}</MarkDot>;
   return (
     <button
       type="button"
-      aria-label={(note ? copy.noteLabel : tone === "caution" ? copy.catchLabel : copy.markLabel).replace("{about}", about)}
+      aria-label={(note === true ? copy.noteLabel : tone === "caution" ? copy.catchLabel : copy.markLabel).replace("{about}", about)}
       onClick={(e) => open(typeof term === "string" ? { kind: "term", id: term } : { kind: "terms", ids: term ?? [], name: about, lead: term ? lead : text, ...(rules?.length ? { rules } : {}) }, e.currentTarget)}
       className={cx(
-        words ? "tap-area inline-flex items-center gap-1.5 shrink-0 rounded-md text-sm text-link hover:underline" : markLook(tone),
+        words !== undefined && words !== "" ? "tap-area inline-flex items-center gap-1.5 shrink-0 rounded-md text-sm text-link hover:underline" : markLook(tone),
         className,
       )}
     >
@@ -124,7 +124,7 @@ export function HelpMark({ term, about, lead, text, rules, words, tone, note, cl
  * provenance `ListCatchMark`). `data-catch` names the kinds of catch it opens, `data-kinds` their kinds for the reader, `data-catch-mark`
  * the mark drawn, and `data-catch-list` marks a list's, for the scripts that count them over the built pages.
  */
-export function CatchMark({ item, about, className }: { readonly item: Item; /** What the figure is (its `about`, else its text), or what the list's figures are: the button's spoken name. */ readonly about: string; readonly className?: string }) {
+export function CatchMark({ item, about, className }: { readonly item: Item; /** What the figure is (its `about`, else its text), or what the list's figures are: the button's spoken name. */ readonly about: string; readonly className?: string }): ReactElement {
   const open = useOpen();
   const catches = item.kind === "catch" || item.kind === "list-catch" ? item.catches : [];
   const kinds = [...new Set(catches.flatMap(kindParts).map((p) => p.kind))];
@@ -153,7 +153,7 @@ export function CatchMark({ item, about, className }: { readonly item: Item; /**
  * ink ("בהנחה ש…", "קריאה של האתר", "לא ידוע", a weak source's strength: "לפי החברה", "מקור משני"), or for a dated kind its date with the
  * words before it ("מ־", "לא עודכן מאז "), so the kind is said by a glyph and a word, never by colour alone.
  */
-export function KindChip(props: { readonly kind: Exclude<ReaderKind, DatedKind> } | { readonly kind: DatedKind; /** The date the chip says in place of a kind. */ readonly date: ChipDate }) {
+export function KindChip(props: { readonly kind: Exclude<ReaderKind, DatedKind> } | { readonly kind: DatedKind; /** The date the chip says in place of a kind. */ readonly date: ChipDate }): ReactElement {
   const mark = catchMarks[markOfKind(props.kind)];
   const Glyph = mark.glyph;
   return (
@@ -172,7 +172,7 @@ const BRACKET_HELD = 32;
 /** Words that end with a "?" (`mark`, a `HelpMark`): the last word and the mark on one line, so the mark never stands on a line of its own
  *  when the words wrap (a title, a label in a narrow column). Words that end with a short term in brackets ("(Currency hedged)") hold the
  *  whole term with the mark, so it never breaks across lines (390 px). */
-export function HeldMark({ words, mark }: { readonly words: string; readonly mark: ReactNode }) {
+export function HeldMark({ words, mark }: { readonly words: string; readonly mark: ReactNode }): ReactElement {
   const bracket = words.endsWith(")") ? words.lastIndexOf(" (") : -1;
   const cut = bracket >= 0 && words.length - bracket <= BRACKET_HELD ? bracket + 1 : words.lastIndexOf(" ") + 1;
   return (

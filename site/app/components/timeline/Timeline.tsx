@@ -1,7 +1,7 @@
 // The graph card of a guide page (design-spec 2, "מה זה"): headline, legend, chart, assumption chips (phone), readout, table (each figure
 // opens the rules its run used); the values sheet (phone) or panel (PC) beside it. Every amount is in today's money, with the inflation the
 // reader sets: a reader who wants none sets it to 0.
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { paidInAsEntered, type P05Input } from "@finance-tool/engine";
 import type { ParameterRecord } from "@finance-tool/schema";
 import { buttons, computedInputs as ci, flagCard, flags, guide as copy, guideBlocks, invest as investCopy, provenance as provCopy, system, values as valuesCopy } from "../../copy";
@@ -19,6 +19,7 @@ import { CatchesSaid, IdRef, ListCatchMark, Num, RuleRef, useViewCatches } from 
 import { Sheet } from "../Sheet";
 import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, cx, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
+import { defined } from "@finance-tool/schema";
 
 export interface TimelineProps {
   readonly bundle: Bundle;
@@ -56,29 +57,29 @@ export interface TimelineProps {
 }
 
 /** What only a phone's width shows in the `wide` card (the chips, the sheet, the hint under the headline); the `narrow` card shows it always. */
-const PHONE_ONLY: Record<NonNullable<TimelineProps["variant"]>, string> = { wide: "lg:hidden", narrow: "" };
+const PHONE_ONLY: Readonly<Record<NonNullable<TimelineProps["variant"]>, string>> = { wide: "lg:hidden", narrow: "" };
 
 /**
  * The timeline, inside its own error boundary: a run that throws on what was typed leaves the rest of the guide page standing. What was
  * typed is kept on the device, so other fields try the run again, and the notice offers to put them back to the site's example, which a
  * reload alone would not.
  */
-export function Timeline(props: TimelineProps) {
+export function Timeline(props: TimelineProps): ReactElement {
   const { state, resetAll } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const cashId = props.cash?.id;
-  const reset = () => {
+  const reset = (): void => {
     resetAll();
-    if (cashId) setOwnRate(cashId, undefined);
+    if (cashId !== undefined && cashId !== "") setOwnRate(cashId, undefined);
   };
   return (
-    <ToolBoundary resetKey={JSON.stringify([state, cashId ? (ownRates[cashId] ?? null) : null])} onReset={reset}>
+    <ToolBoundary resetKey={JSON.stringify([state, cashId !== undefined && cashId !== "" ? (ownRates[cashId] ?? null) : null])} onReset={reset}>
       <TimelineTool {...props} />
     </ToolBoundary>
   );
 }
 
-function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, ceiling = null, variant = "wide" }: TimelineProps) {
+function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, lock, employment = false, cash = null, lumpSum = null, ceiling = null, variant = "wide" }: TimelineProps): ReactElement {
   const { state, ready, resetAll: resetInputs } = useInputs();
   const [ownRates, setOwnRate] = useOwnRates("guide");
   const ownRate = cash ? ownRates[cash.id] : undefined;
@@ -95,7 +96,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     const { "A-01": _return, cash_rate: _rate, ...rest } = entered;
     return ownRate === undefined ? rest : { ...rest, cash_rate: ownRate };
   }, [cash, lumpSum, state.entered, ownRate]);
-  const resetAll = () => {
+  const resetAll = (): void => {
     resetInputs();
     if (cash) setOwnRate(cash.id, undefined);
   };
@@ -129,7 +130,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
 
   const values = useMemo(() => {
     if (timeline.kind !== "ok") return null;
-    const inputs: Record<string, SiteValue> = {
+    const inputs: Readonly<Record<string, SiteValue>> = {
       [ci.amountNow]: inputValue("amount_now"),
       ...(lumpSum ? {} : { [ci.monthly]: inputValue("monthly_deposit") }),
       [ci.years]: inputValue("horizon_years"),
@@ -145,7 +146,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       const v = bundle.feeValues[key];
       if (!v || typeof v.value !== "number") continue;
       const per = custodyPeriodWord(bundle, key, v);
-      const name = feeLabel(per ? `${termLabel(bundle, key, label)} ${per}` : termLabel(bundle, key, label), feeYear(v));
+      const name = feeLabel(per !== null && per !== "" ? `${termLabel(bundle, key, label)} ${per}` : termLabel(bundle, key, label), feeYear(v));
       feeInputs[name] = v;
       // a current account's interest, and so its tax, stops at the balance ceiling (F-26, BANK-09)
       if (key === "balanceCeiling") ceilingInput[name] = v;
@@ -159,18 +160,18 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // what was paid in, in today's money: each deposit deflated at its own month (F-06), which gives back the deposit as entered, so that
       // figure reads no inflation: F-106's sum in each year the run took every deposit as entered, else (a ceiling took part of one, and the
       // ceiling is in shekels of its year) the run's own sum, F-06, which rests on the inflation too
-      const paid: Record<string, SiteValue> = { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: enteredValue(p.year, "years", today) };
-      const asEntered = paidInAsEntered(Number(paid[ci.amountNow]!.value), lumpSum ? 0 : Number(paid[ci.monthly]!.value), p.year);
+      const paid: Readonly<Record<string, SiteValue>> = { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: enteredValue(p.year, "years", today) };
+      const asEntered = paidInAsEntered(Number(defined(paid[ci.amountNow], "ci.amountNow is inside paid").value), lumpSum ? 0 : Number(defined(paid[ci.monthly], "ci.monthly is inside paid").value), p.year);
       const whole = Math.abs(p.paidInReal - asEntered) < 0.5;
       // F-106's line, worked out with these values, where there is a monthly deposit to put in it
       const working = whole && !lumpSum ? { working: paidInWorking(ci.amountNow, ci.monthly, ci.years) } : {};
-      const contributions = computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: inputs[ci.inflation]! }, { today, about: `${ci.about.contributions} ${p.year}`, ...working });
+      const contributions = computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: defined(inputs[ci.inflation], "ci.inflation is inside inputs") }, { today, about: `${ci.about.contributions} ${p.year}`, ...working });
       // the fees by type over the years are a series of the run (F-67): a balance fee is a share of a balance the whole plan grows
       // each year is its own run of that many years (`runTimeline`), so its figures list that year, not the horizon
       const yearIn = p.year === horizonYears ? inputValue("horizon_years") : enteredValue(p.year, "years", today);
-      const yearInputs: Record<string, SiteValue> = { ...inputs, [ci.years]: yearIn };
+      const yearInputs: Readonly<Record<string, SiteValue>> = { ...inputs, [ci.years]: yearIn };
       // the age and the income the year's tax rested on (the age-60 brackets, F-42; the surtax, F-43): listed only where they changed it
-      const profile: Record<string, SiteValue> = {
+      const profile: Readonly<Record<string, SiteValue>> = {
         ...(p.profileUsed.includes("age") && state.age !== null ? { [investCopy.pair.ageInput]: enteredValue(state.age, "years", today, ci.age) } : {}),
         ...(p.profileUsed.includes("income") ? { [investCopy.pair.incomeInput]: inputValue("annual_income") } : {}),
       };
@@ -180,7 +181,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       const fees = computed(p.feesReal, "nis", "F-67", { ...yearInputs, ...feeInputs }, { today, rules: rulesOfRun(p.rules, ["fees"]), flags: timeline.flags.filter((f) => f === "G-14" || f === "PF-13"), about: `${bundle.terms.tariff ? ci.about.feesTariff : ci.about.fees} ${p.year}` });
       // the real gain is the run's own, deposit by deposit (F-44: after each deposit's fee, at a falling CPI at its amount; F-09: lot by lot,
       // after the spread and the fees the units sold paid): no two figures shown subtract to it, so its sheet lists what the run reads
-      const realGainInputs: Record<string, SiteValue> = { ...yearInputs, ...feeInputs };
+      const realGainInputs: Readonly<Record<string, SiteValue>> = { ...yearInputs, ...feeInputs };
       // the real gain by the record's own exit formula (F-44 the provident fund for investing, F-46 the study fund, F-50 child savings);
       // a security's is F-09's per-lot rule, which F-40 taxes
       const realGainFormula = bundle.record.tax_at_exit.formula === "F-40" ? "F-09" : bundle.record.tax_at_exit.formula;
@@ -191,10 +192,10 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // a cash-like page taxes the interest as it is paid (F-21, F-24, F-26): the tax rests on the amount, the deposits, the years and the
       // rate, and on the inflation only for a CPI-linked deposit, whose real interest is taxed
       if (cash && Object.keys(taxInputs).length === 0) {
-        Object.assign(taxInputs, { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: yearIn, [returnLabel]: inputs[returnLabel]! });
+        Object.assign(taxInputs, { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: yearIn, [returnLabel]: defined(inputs[returnLabel], "returnLabel is inside inputs") });
         Object.assign(taxInputs, ceilingInput);
         // in today's money each month's tax is deflated at its own month's index, so the figure reads the inflation too
-        taxInputs[ci.inflation] = inputs[ci.inflation]!;
+        taxInputs[ci.inflation] = defined(inputs[ci.inflation], "ci.inflation is inside inputs");
       }
       if (discountRate) taxInputs[ci.discountTaxRate] = discountRate;
       Object.assign(taxInputs, profile);
@@ -230,9 +231,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const tail = afterWhat ? `${afterWhat}, ${copy.headline.real}` : copy.headline.real;
 
   const readoutYear = hover ?? horizonYears;
-  const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? timeline.years[timeline.years.length - 1]!) : null;
+  const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? defined(timeline.years[timeline.years.length - 1], "timeline.years has a last item")) : null;
   const readout = values && readoutPoint ? values.yearValues(readoutPoint) : null;
-  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!) : null;
+  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(defined(timeline.years[timeline.years.length - 1], "timeline.years has a last item")) : null;
   const headline = atHorizon?.net ?? null;
   // the horizon's run holds every year's deposits, so it kept money out if any year did; under half a shekel no figure shows
   const keptOut = timeline.kind === "ok" && (timeline.years[timeline.years.length - 1]?.notCounted ?? 0) >= 0.5;
@@ -260,14 +261,14 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
     if (year !== null && year > 0 && year <= timeline.horizon && !markers.some((m) => m.year === year && m.label === copy.markers.free)) markers.push({ year, label: copy.markers.free });
   }
 
-  const openSheet = (field: P05Input | "all") => {
+  const openSheet = (field: P05Input | "all"): void => {
     setFocusField(field);
     headlineRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
     setSheetOpen(true);
   };
   // a number the reader sets, in the example sentence: plain, at its own width; the fields beside the graph (on a phone, the chips under
   // it) are where it changes
-  const slot = (_field: P05Input, value: ReactNode) => <InputSlot>{value}</InputSlot>;
+  const slot = (_field: P05Input, value: ReactNode): ReactElement => <InputSlot>{value}</InputSlot>;
   // a monthly deposit entered on another page is not part of a lump-sum run, so it alone does not bring the reset button
   const anyEntered = Object.keys(state.entered).some((k) => !(lumpSum && k === "monthly_deposit")) || ownRate !== undefined;
   const horizonValue = inputValue("horizon_years");
@@ -318,16 +319,16 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
             {values ? (
               <>
                 {/* each number the reader sets is a fixed-width blank, so the line does not jump as it changes */}
-                {copy.headlineExample.lead} {keptOut ? `${copy.headlineExample.counted} ` : null}{slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
+                {copy.headlineExample.lead} {keptOut ? `${copy.headlineExample.counted} ` : null}{slot("amount_now", <Num value={defined(values.inputs[ci.amountNow], "ci.amountNow is inside values.inputs")} />)}
                 {lumpSum ? (
                   <>, {cash ? copy.headlineExample.lumpCash : copy.headlineExample.lump}</>
                 ) : (
                   <>
                     {" "}
-                    {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={values.inputs[ci.monthly]!} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
+                    {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={defined(values.inputs[ci.monthly], "ci.monthly is inside values.inputs")} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
                   </>
                 )}{" "}
-                {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {keptOut ? copy.headlineExample.perYearCounted : copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
+                {slot(returnKey, <Num value={defined(values.inputs[returnLabel], "returnLabel is inside values.inputs")} />)} {keptOut ? copy.headlineExample.perYearCounted : copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
               </>
             ) : (
               <>
@@ -354,14 +355,14 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
         {timeline.kind === "ok" ? (
           <>
             <div className={cx(PHONE_ONLY[variant], "-mx-4 px-4 overflow-x-auto flex gap-2 pb-1 scrollbar-none")}>
-              {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as P05Input[]).map((key) => {
+              {(["amount_now", ...(lumpSum ? [] : ["monthly_deposit"]), "horizon_years", returnKey, "A-02"] as readonly P05Input[]).map((key) => {
                 const own = enteredOf(key);
                 const n = own ?? p05Number(bundle.p05, key);
                 const text = key === "horizon_years" ? fmt.years(n) : key.startsWith("A-") || key === "cash_rate" ? fmt.pct(n) : nisShown(n, own !== undefined ? "entered" : undefined, own === undefined);
                 return (
                   // what the reader typed looks the same as the default
                   <button key={key} type="button" onClick={() => openSheet(key)} className="a-chip">
-                    <span className="text-muted-foreground">{(copy.chips as Record<string, string>)[key]}</span>
+                    <span className="text-muted-foreground">{(copy.chips as Readonly<Record<string, string>>)[key]}</span>
                     <bdi dir="ltr" className="font-medium">{text}</bdi>
                   </button>
                 );
@@ -399,7 +400,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           </>
         ) : timeline.kind === "blocked" ? (
           <Callout tone="blocked">
-            {timeline.gap ? (
+            {timeline.gap !== undefined && timeline.gap !== "" ? (
               <>
                 {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[flagCard(timeline.gap)]?.text ?? ""}
               </>
@@ -416,7 +417,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           </Callout>
         ) : (
           <div className="flex flex-col gap-1">
-            <Callout tone="caution">{(timeline as { messageHe?: string }).messageHe || system.calcFailed}</Callout>
+            <Callout tone="caution">{(timeline as { readonly messageHe?: string }).messageHe || system.calcFailed}</Callout>
             <Button variant="quiet" className="self-start -ms-2 text-sm" onClick={resetAll}>
               <IconReset size={16} /> {buttons.resetEntered}
             </Button>
@@ -449,7 +450,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   );
 }
 
-function ResetAll({ onReset }: { readonly onReset: () => void }) {
+function ResetAll({ onReset }: { readonly onReset: () => void }): ReactElement {
   return (
     <Button variant="quiet" className="mt-3 -ms-2 text-sm" onClick={onReset}>
       <IconReset size={16} /> {buttons.resetAll}
@@ -464,7 +465,7 @@ function ResetAll({ onReset }: { readonly onReset: () => void }) {
  */
 export function custodyPeriodWord(bundle: Pick<Bundle, "terms">, key: string, v: Pick<SiteValue, "unit" | "value">): string | null {
   const every = bundle.terms.tariff?.custody?.everyMonths;
-  if (!every) return null;
+  if (!(every !== undefined && every !== 0 && !Number.isNaN(every))) return null;
   // a zero rate charges nothing whatever its period, and prints none (instruments.server)
   const perPeriod = (key === "custodyRate" && v.unit === "pct_of_balance_per_period" && v.value !== 0) || ((key === "custodyMin" || key === "custodyMax") && v.unit === "nis");
   return perPeriod ? (guideBlocks.terms.perPeriod[every] ?? null) : null;
@@ -475,17 +476,17 @@ function termLabel(bundle: Bundle, key: string, label: string): string {
 }
 
 function labelOf(key: P05Input): string {
-  return (valuesCopy.fields as Record<string, string>)[key] ?? key;
+  return (valuesCopy.fields as Readonly<Record<string, string>>)[key] ?? key;
 }
 
 /** The product terms the run read (flows 6.5): each a provenance number, in the order of the label table; not editable. */
-function TermsList({ bundle }: { readonly bundle: Bundle }) {
+function TermsList({ bundle }: { readonly bundle: Bundle }): ReactElement | null {
   const tiedCopy = guideBlocks.terms.pick.tied;
   const managerTied = guideBlocks.terms.pick.managerTied;
   const rows = Object.entries(guideBlocks.terms.labels).filter(([key]) => bundle.feeValues[key]);
   const employment = bundle.feeValues.employment;
   if (rows.length === 0 && !employment) return null;
-  const show = (key: string, v: SiteValue) => {
+  const show = (key: string, v: SiteValue): string | undefined => {
     if (key === "linkage") return guideBlocks.terms.linkage[String(v.value)] ?? undefined;
     if (v.unit === "months" && typeof v.value === "number") return fmt.months(v.value);
     // "שנתיים", never "2 שנים" (copy.md 1): the figure carries its own word, so no unit word follows it
@@ -499,8 +500,8 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
   const owners = [...new Set(Object.entries(bundle.feeValues).filter(([key]) => !bankRoute || key.startsWith("fund")).map(([, v]) => v.own).filter((n): n is string => Boolean(n)))];
   // years and months print their own word through fmt ("12 חודשים"), so no unit word follows them; a custody rate, and a bound
   // charged per period, take their period's word (F-14: the ledger charges per period, "0.03% ברבעון")
-  const unitWord = (key: string, v: SiteValue) =>
-    v.unit === "years" || v.unit === "months" ? "" : (custodyPeriodWord(bundle, key, v) ?? (provCopy.unit as Record<string, string>)[v.unit] ?? "");
+  const unitWord = (key: string, v: SiteValue): string =>
+    v.unit === "years" || v.unit === "months" ? "" : (custodyPeriodWord(bundle, key, v) ?? (provCopy.unit as Readonly<Record<string, string>>)[v.unit] ?? "");
   // folded: open, the provident fund's terms made the PC aside about 1,770 px beside a 970 px chart card,
   // and the page about 1,000 px longer; a block that replaces nothing starts folded (former ground rule 1)
   return (
@@ -524,7 +525,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
                     <MixedName>{name}</MixedName>{" "}
                   </span>
                 ))}
-                {managerTied.after} <MixedName>{bundle.pick.tied.names[0]!}</MixedName>. {managerTied.end}
+                {managerTied.after} <MixedName>{defined(bundle.pick.tied.names[0], "bundle.pick.tied.names has a first item")}</MixedName>. {managerTied.end}
               </>
             ) : bundle.pick.tied ? (
               <>
@@ -542,7 +543,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
                     , <Num value={bundle.pick.tied.theta} />
                   </>
                 )}
-                , {tiedCopy.after} <MixedName>{bundle.pick.tied.names[0]!}</MixedName>. {tiedCopy.end}
+                , {tiedCopy.after} <MixedName>{defined(bundle.pick.tied.names[0], "bundle.pick.tied.names has a first item")}</MixedName>. {tiedCopy.end}
               </>
             ) : (
               <>
@@ -557,7 +558,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
         )}
         <dl className="readout">
           {rows.map(([key, label]) => {
-            const v = bundle.feeValues[key]!;
+            const v = defined(bundle.feeValues[key], "key is inside bundle.feeValues");
             return (
               <div key={key} className="readout-row">
                 <dt>{feeLabel(termLabel(bundle, key, label), feeYear(v))}</dt>
@@ -571,7 +572,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
             <div className="readout-row">
               <dt>{valuesCopy.fields.employment}</dt>
               <dd>
-                <Num value={employment} display={(valuesCopy.employment as Record<string, string>)[String(employment.value)]} />
+                <Num value={employment} display={(valuesCopy.employment as Readonly<Record<string, string>>)[String(employment.value)]} />
               </dd>
             </div>
           )}
@@ -591,7 +592,7 @@ export function cashRateCheck(p05: ParameterRecord, kind: CashRateRange): (n: nu
 }
 
 /** The fields, in the order of design-spec 4; used both in the phone sheet and the PC panel. */
-function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { readonly bundle: Bundle; readonly focusField: P05Input | "all"; readonly employment: boolean; readonly showAge: boolean; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ readonly depositsHint: boolean; readonly ownRate: number | undefined; readonly setOwnRate: (n: number | null) => void }) {
+function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, depositsHint, ownRate, setOwnRate }: { readonly bundle: Bundle; readonly focusField: P05Input | "all"; readonly employment: boolean; readonly showAge: boolean; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean; /** The panel says why the deposits grow from `lg`, where it stands beside the chart; the narrow card says it under its headline. */ readonly depositsHint: boolean; readonly ownRate: number | undefined; readonly setOwnRate: (n: number | null) => void }): ReactElement {
   const { state, ready, setEntered, setAge, setEmployment } = useInputs();
   const p05 = bundle.p05;
   const monthly = p05Range(p05, "sliders", "monthly_deposit");
@@ -601,7 +602,7 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, d
   const yearsScale = rangeScale(years ?? { min: 1, max: 40, step: 1 });
   const ageRange = p05Range(p05, "ranges", "age");
   const pctRange = p05Range(p05, "ranges", "pct");
-  const current = (key: P05Input) => (key === "cash_rate" ? ownRate : state.entered[key]) ?? p05Number(p05, key);
+  const current = (key: P05Input): number => (key === "cash_rate" ? ownRate : state.entered[key]) ?? p05Number(p05, key);
   const isEntered = (key: P05Input) => (key === "cash_rate" ? ownRate !== undefined : state.entered[key] !== undefined);
   const cashBase = p05Value(p05, "cash_rate");
   const commit = (key: P05Input) => (n: number) => setEntered(key, n === p05Number(p05, key) ? null : n);
@@ -625,7 +626,7 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, d
           {valuesCopy.hints.cashCommon.before} <Num value={cashBase} />, <Num value={common.count} prefix={valuesCopy.hints.cashCommon.prefix} /> {valuesCopy.hints.cashCommon.of} <Num value={common.of} /> {valuesCopy.hints.cashCommon.after}
         </span>
       ) : (
-        <span>{publishedFrom ? `${valuesCopy.hints.cashPublished} ${valuesCopy.hints.asOf}${fmt.date(publishedFrom)}.` : valuesCopy.hints.cashAssumption}</span>
+        <span>{publishedFrom !== null && publishedFrom !== "" ? `${valuesCopy.hints.cashPublished} ${valuesCopy.hints.asOf}${fmt.date(publishedFrom)}.` : valuesCopy.hints.cashAssumption}</span>
       )}
       {renews}
       <span>{valuesCopy.returnNoteCash}</span>

@@ -1,7 +1,7 @@
 // The search's matching and its results (flows 6.3, architecture 3.5): a script of its own, fetched while the page hydrates or when a
 // search opens (search.tsx `preloadSearch`), so it stays out of what a page needs to show itself.
 import { writeClipboard } from "../lib/edge";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ReactElement } from "react";
 import { Link } from "react-router";
 import { buttons, search as searchCopy, searchMore, site } from "../copy";
 import { formatValue } from "../lib/format";
@@ -13,13 +13,13 @@ import { IconCopy, IconLock } from "./icons";
 import { Button, MixedName, RowArrow, TextLink, gershayim } from "./kit";
 
 export interface Found {
-  q: string;
-  hits: SearchHit[];
-  nothing: boolean;
-  analysis: Analysis;
-  texts: SearchTexts | null;
+  readonly q: string;
+  readonly hits: SearchHit[];
+  readonly nothing: boolean;
+  readonly analysis: Analysis;
+  readonly texts: SearchTexts | null;
   /** For an empty result: figures near the number, or the rules a relaxed pass would suggest. */
-  maybe: SearchHit[];
+  readonly maybe: SearchHit[];
 }
 
 /** What the text finds in the index (nothing before the index is in). */
@@ -34,10 +34,10 @@ export function findHits(index: SearchEntry[] | null, texts: SearchTexts | null,
 
 /** A group's heading; the guide group says so when a page that compares the product stands in it beside the guide. */
 const groupLabel = (kind: SearchKind, items: SearchHit[]): string =>
-  kind === "guide" && items.some((h) => h.entry.kind === "compare") ? searchCopy.guideAndCompare : ((searchMore.groups as Record<string, string>)[kind] ?? (searchCopy.groups as Record<string, string>)[kind] ?? "");
+  kind === "guide" && items.some((h) => h.entry.kind === "compare") ? searchCopy.guideAndCompare : ((searchMore.groups as Readonly<Record<string, string>>)[kind] ?? (searchCopy.groups as Readonly<Record<string, string>>)[kind] ?? "");
 
 /** Ids, codes and numbers inside a Hebrew line are isolated so bidi reordering cannot scramble them. */
-function Isolated({ text }: { text: string }): ReactNode {
+function Isolated({ text }: { readonly text: string }): ReactNode {
   return (
     <>
       {text.split(/([A-Za-z0-9₪][A-Za-z0-9\-.,&%₪]*)/).map((part, i) => (i % 2 === 1 ? <bdi key={i}>{part}</bdi> : part))}
@@ -46,22 +46,22 @@ function Isolated({ text }: { text: string }): ReactNode {
 }
 
 /** The second line of a row: the figure that matched, the words of the text that matched, or the entry's own line. */
-function RowLine({ hit, found, text }: { hit: SearchHit; found: Found; text: string }): ReactNode {
+function RowLine({ hit, found, text }: { readonly hit: SearchHit; readonly found: Found; readonly text: string }): ReactNode {
   const r = hit.entry;
   if (hit.fig) {
     const label = hit.fig.f ?? searchMore.figureLine;
     return <Isolated text={`${label} · ${formatValue(hit.fig.n, hit.fig.u)}`} />;
   }
-  if (hit.viaText && found.texts && r.key) {
+  if (hit.viaText === true && found.texts && r.key !== undefined && r.key !== "") {
     const raw = found.texts[r.key];
-    const snippet = raw ? snippetOf(raw, found.analysis) : null;
-    if (snippet) return <Marked text={snippet} query={text} />;
+    const snippet = raw !== undefined && raw !== "" ? snippetOf(raw, found.analysis) : null;
+    if (snippet !== null && snippet !== "") return <Marked text={snippet} query={text} />;
   }
   return <Isolated text={r.line} />;
 }
 
 /** `text` with the words of the query in weight 600, through deleted characters. */
-function Marked({ text, query }: { text: string; query: string }): ReactNode {
+function Marked({ text, query }: { readonly text: string; readonly query: string }): ReactNode {
   const ranges = highlightRanges(text, query);
   if (ranges.length === 0) return text;
   const out: ReactNode[] = [];
@@ -78,7 +78,7 @@ function Marked({ text, query }: { text: string; query: string }): ReactNode {
  * One result, in every list of the search (the groups, and an empty answer's "maybe" and "near" rows): the whole row is the link, the name
  * with the query's words marked and a lock on an open rule, the line the match gives, the other names it matched by, and the arrow.
  */
-function HitRow({ hit, found, text }: { hit: SearchHit; found: Found; text: string }) {
+function HitRow({ hit, found, text }: { readonly hit: SearchHit; readonly found: Found; readonly text: string }): ReactElement {
   const { entry: r, also } = hit;
   return (
     <li>
@@ -104,9 +104,9 @@ function HitRow({ hit, found, text }: { hit: SearchHit; found: Found; text: stri
 }
 
 /** The hint, the grouped results or the "not on the site yet" answer. A name is kept on the device only when its copy button is pressed. */
-export function SearchBody({ text, setText, found }: { text: string; setText: (t: string) => void; found: Found }) {
+export function SearchBody({ text, setText, found }: { readonly text: string; readonly setText: (t: string) => void; readonly found: Found }): ReactElement {
   const { q, hits, nothing, analysis, maybe } = found;
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   const groups = groupHits(hits);
   const copy = handler(async () => {
@@ -202,7 +202,7 @@ export function SearchBody({ text, setText, found }: { text: string; setText: (t
 }
 
 /** An empty answer's "maybe" and "near" lists, under their heading, in the rows every result list draws. */
-function MaybeRows({ rows, found, text, heading }: { rows: SearchHit[]; found: Found; text: string; heading: string }) {
+function MaybeRows({ rows, found, text, heading }: { readonly rows: readonly SearchHit[]; readonly found: Found; readonly text: string; readonly heading: string }): ReactElement {
   return (
     <div className="flex flex-col gap-1">
       <h4 className="text-sm text-muted-foreground">{heading}</h4>

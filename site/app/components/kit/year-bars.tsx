@@ -1,11 +1,12 @@
 // A value for each year as a bar from zero (the index page: the dollar's change against the shekel each year): years left to
 // right, the value axis at the left edge, each bar's figure at its end. One neutral hue: the bars are one series. Own SVG. Pointing at or
 // tapping a year reads it; on a computer a drag zooms to the years it covers, and a zoomed bar has room for its figure.
-import { useId, useState } from "react";
+import { useId, useState, type ReactElement } from "react";
 import { tickFade, ticksOn, useFadingTicks, useGlidingNumbers, useGlidingRows } from "./chart-glide";
 import { ChartTip, ZoomBar, ZoomBrush, useYearZoom } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 const H = 220;
 const TOP = 16;
@@ -15,7 +16,7 @@ const LEFT = 40;
 
 const VALUE = ["value"] as const;
 
-export function YearBars({ items: goal, format, tickStep, label, bright }: { readonly items: readonly { readonly year: number; readonly value: number }[]; readonly format: (v: number) => string; readonly tickStep: number; readonly label: string; /** The years to set apart: these are bright with their figure, the rest dim without one. */ readonly bright?: readonly number[] }) {
+export function YearBars({ items: goal, format, tickStep, label, bright }: { readonly items: readonly { readonly year: number; readonly value: number }[]; readonly format: (v: number) => string; readonly tickStep: number; readonly label: string; /** The years to set apart: these are bright with their figure, the rest dim without one. */ readonly bright?: readonly number[] }): ReactElement {
   const [ref, w] = useWidth(420);
   const [hover, setHover] = useState<number | null>(null);
   // only the bars glide: a bar's words write its year's value as given at once (`given`), never a height on the way to it
@@ -30,8 +31,8 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { rea
   const inView = items.filter((i) => zoom.has(i.year));
   const max = Math.max(tickStep, ...goal.filter((i) => zoom.seen(i.year)).map((i) => Math.abs(i.value)));
   const topGoal = Math.ceil(max / tickStep) * tickStep;
-  const top = useGlidingNumbers([topGoal])[0]!;
-  const y = (v: number) => TOP + ((top - v) / (2 * top)) * (H - TOP - BOTTOM);
+  const top = defined(useGlidingNumbers([topGoal])[0], "useGlidingNumbers([topGoal]) has a first item");
+  const y = (v: number): number => TOP + ((top - v) / (2 * top)) * (H - TOP - BOTTOM);
   const bw = plotW / Math.max(1, to - from);
   const ticks = ticksOn(useFadingTicks(Array.from({ length: (2 * topGoal) / tickStep + 1 }, (_, i) => -topGoal + i * tickStep)), y, [TOP, H - BOTTOM]);
   // year labels with at least 6 px between them (every second or fifth year on a phone); a bar keeps its figure when its neighbours' leave
@@ -41,7 +42,7 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { rea
   // among the bright years, only the highest and lowest carry a figure: the bars are too narrow for more
   const shown = goal.filter((i) => bright?.includes(i.year));
   const extreme = { lo: shown.reduce((a, i) => (i.value < (a?.value ?? Infinity) ? i : a), shown[0])?.year, hi: shown.reduce((a, i) => (i.value > (a?.value ?? -Infinity) ? i : a), shown[0])?.year };
-  const barX = (year: number) => LEFT + (year - from) * bw - bw / 2 + bw * 0.15;
+  const barX = (year: number): number => LEFT + (year - from) * bw - bw / 2 + bw * 0.15;
   const read = hover === null ? null : (goal.find((i) => i.year === hover) ?? null);
   return (
     <div className="flex flex-col gap-1">

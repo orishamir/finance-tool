@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MIN_SPAN, canZoomYears, domainOf, pickYear, viewFromDrag, viewFromWheel } from "./chart-zoom";
+import { defined } from "@finance-tool/schema";
 
 describe("domainOf", () => {
   it("is the whole range with no view", () => {
@@ -48,7 +49,7 @@ describe("viewFromDrag", () => {
 
 describe("viewFromWheel", () => {
   it("narrows around the year under the pointer", () => {
-    const v = viewFromWheel(null, 20, true, 0, 40)!;
+    const v = defined(viewFromWheel(null, 20, true, 0, 40), "viewFromWheel gives a value for these arguments");
     expect(v.hi - v.lo).toBe(32);
     expect(v.lo).toBe(4);
   });
@@ -57,7 +58,7 @@ describe("viewFromWheel", () => {
     expect(viewFromWheel({ lo: 2, hi: 4 }, 3, false, 0, 10)).not.toEqual({ lo: 2, hi: 4 });
   });
   it("stops at the narrowest view", () => {
-    const v = viewFromWheel({ lo: 2, hi: 2 + MIN_SPAN }, 3, true, 0, 10)!;
+    const v = defined(viewFromWheel({ lo: 2, hi: 2 + MIN_SPAN }, 3, true, 0, 10), "viewFromWheel gives a value for these arguments");
     expect(v.hi - v.lo).toBe(MIN_SPAN);
   });
   it("returns to the whole range when widened past it", () => {

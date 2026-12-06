@@ -1,10 +1,10 @@
 // A filter that is on or off, with the number of rows it would show (the rules page's filters). The number has a fixed
 // slot, so nothing moves when it changes; a chip that would show nothing dims and stays where it is.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { fmt } from "../../lib/format";
 import { cx } from "./cx";
 
-export function FilterChip({ on, onClick, count, children }: { readonly on: boolean; readonly onClick: () => void; readonly count?: number; readonly children: ReactNode }) {
+export function FilterChip({ on, onClick, count, children }: { readonly on: boolean; readonly onClick: () => void; readonly count?: number; readonly children: ReactNode }): ReactElement {
   return (
     <button
       type="button"

@@ -10,6 +10,7 @@ import { asAnswered, fundFromDraft, draftOf } from "../../lib/typed-fund-fixture
 import { PairReceipt } from "./receipt";
 import { reasonText } from "./parts";
 import { bundle, plan, html, lists, shown } from "./render-fixtures";
+import { defined } from "@finance-tool/schema";
 
 type Funds = typeof bundle.funds;
 type Snaps = typeof bundle.snapshots;
@@ -20,7 +21,7 @@ function withUnits(prices: Record<string, number | null>, byAmount: Record<strin
   const funds = bundle.funds.map((f) => {
     if (!(f.id in prices)) return f;
     const { share_price: _, ...rest } = f;
-    return prices[f.id] === null ? rest : { ...rest, share_price: price(prices[f.id]!, inShekels.includes(f.id) ? "nis" : "usd") };
+    return prices[f.id] === null ? rest : { ...rest, share_price: price(defined(prices[f.id], "f.id is inside prices"), inShekels.includes(f.id) ? "nis" : "usd") };
   }) as Funds;
   const snapshots = bundle.snapshots.map((s) => {
     if (!(s.id in byAmount)) return s;
@@ -29,9 +30,9 @@ function withUnits(prices: Record<string, number | null>, byAmount: Record<strin
   }) as Snaps;
   return { ...bundle, funds, snapshots };
 }
-const sp = indexById(bundle, "index-sp500")!;
+const sp = defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments");
 const fundsOf = (b: typeof bundle) => buildInvest({ bundle: b, index: sp, plan }).options.flatMap((o) => o.funds);
-const at = (b: typeof bundle, fund: string, house: string) => fundsOf(b).find((f) => f.rec.id === fund)!.byHouse[house] as WayPrice;
+const at = (b: typeof bundle, fund: string, house: string) => defined(fundsOf(b).find((f) => f.rec.id === fund), "the find over fundsOf(b) matches an item").byHouse[house] as WayPrice;
 const allIds = (b: typeof bundle) => b.funds.filter((f) => f.share_price).map((f) => f.id);
 const noPrices = (b: typeof bundle) => Object.fromEntries(allIds(b).map((id) => [id, null]));
 const noEntries = Object.fromEntries(bundle.snapshots.filter((s) => s.by_amount).map((s) => [s.id, null]));
@@ -39,7 +40,7 @@ const noEntries = Object.fromEntries(bundle.snapshots.filter((s) => s.by_amount)
 describe("whole units on the indices page (F-109, D94)", () => {
   const bare = withUnits(noPrices(bundle), noEntries);
   // an Israeli ETF on the index at a unit of 2,500 ₪ (a foreign fund's Tel Aviv line has no price while its tax is open, F-04)
-  const etfId = fundsOf(bare).find((f) => f.option === "il-etf" && f.best)!.rec.id;
+  const etfId = defined(fundsOf(bare).find((f) => f.option === "il-etf" && f.best), "the find over fundsOf(bare) matches an item").rec.id;
   const priced = withUnits({ ...noPrices(bundle), [etfId]: 2500, ie00b5bmr087: 814.9 }, noEntries, [etfId]);
   it("a fund with no unit price is priced by amount at every house, as before", () => {
     // on every index, so the count does not rest on which of one index's funds are ranked
@@ -50,7 +51,7 @@ describe("whole units on the indices page (F-109, D94)", () => {
   it("an ETF in Tel Aviv buys whole units at a bank: 400 ₪ a month waits most months for a unit of more than 2,000 ₪", () => {
     const w = at(priced, etfId, "leumi");
     expect(w.units).not.toBeNull();
-    expect(w.units!.skipped * 2).toBeGreaterThan(w.units!.monthly);
+    expect(defined(w.units, "the test checked w.units is not null above").skipped * 2).toBeGreaterThan(defined(w.units, "the test checked w.units is not null above").monthly);
     // the figure moves: the waiting cash earns nothing, and an order placed every few months pays the bank's minimum commission once
     // where 400 ₪ orders paid it every month, so here more is left than by amount
     expect(w.valueN).toBeGreaterThan(at(bare, etfId, "leumi").valueN);
@@ -84,12 +85,12 @@ describe("whole units on the indices page (F-109, D94)", () => {
     const funds = shown(lists(view, withTwin, plan, { house: "leumi", fund: etf.rec.id }, { today: priced.today }));
     expect(funds).toContain(invest.pair.unitPriceMissing);
     // the waiting cash is its own figure at a house that buys in whole units, apart from the account's fees and its remainder (F-109, F-91)
-    const pc = pairCosts({ bundle: priced, index: sp, plan, fundId: etfId, providerId: "leumi" })!;
+    const pc = defined(pairCosts({ bundle: priced, index: sp, plan, fundId: etfId, providerId: "leumi" }), "pairCosts gives a value for these arguments");
     expect(pc.units).not.toBeNull();
     expect(pc.waiting?.about).toBe(invest.pair.waitingAbout);
     expect(pc.remainder.about).toContain(invest.pair.remainder);
     expect(pc.accountFees + pc.waitingN).toBeCloseTo(pc.accountCost, 9);
-    const byAmount = pairCosts({ bundle: bare, index: sp, plan, fundId: etfId, providerId: "leumi" })!;
+    const byAmount = defined(pairCosts({ bundle: bare, index: sp, plan, fundId: etfId, providerId: "leumi" }), "pairCosts gives a value for these arguments");
     expect(byAmount.units).toBeNull();
     expect(byAmount.waiting).toBeNull();
     expect(byAmount.accountFees).toBe(byAmount.accountCost);
@@ -99,9 +100,9 @@ describe("whole units on the indices page (F-109, D94)", () => {
     const typed = (kind: string, buyAt: BuyAt, country: CountryAnswer) =>
       fundFromDraft(asAnswered({ ...draftOf(null, { buyAt, country }), buyAt, payout: "accumulating" as const, tracking: "physical" as const, hedged: false, name: kind, fixed: 0.1, variable: 0, trustee: 0 }), `custom-fund-${kind}`, "index-sp500", bundle.today);
     const b = withCustomEntries(bundle, [typed("abroad", "us-usd", "US"), typed("il-etf", "tase", "IL"), typed("il-tracking", "manager", "IL")], []);
-    const view = buildInvest({ bundle: b, index: indexById(b, "index-sp500")!, plan });
+    const view = buildInvest({ bundle: b, index: defined(indexById(b, "index-sp500"), "indexById gives a value for these arguments"), plan });
     const all = view.options.flatMap((o) => o.funds);
-    const of = (kind: string) => all.find((f) => f.rec.id === `custom-fund-${kind}`)!;
+    const of = (kind: string) => defined(all.find((f) => f.rec.id === `custom-fund-${kind}`), "the find over all matches an item");
     for (const kind of ["abroad", "il-etf"]) {
       expect(of(kind).reason, kind).toEqual({ code: "unit-price-unknown" });
       expect(Object.values(of(kind).byHouse).some((x) => "valueN" in x), kind).toBe(false);

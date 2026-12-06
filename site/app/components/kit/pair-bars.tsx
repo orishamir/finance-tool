@@ -11,6 +11,8 @@ import { ChartTip, pickDim, useChartPick } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
 import { MixedName } from "./name";
+import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const H = 250;
 /** Air above the highest figure. */
@@ -32,19 +34,19 @@ const GAP_X = 4;
 const MAX_BAR = 48;
 
 export interface PairBarYear {
-  year: number;
-  a: number;
-  b: number;
+  readonly year: number;
+  readonly a: number;
+  readonly b: number;
 }
 
 const PAIR = ["a", "b"] as const;
 
 export interface PairGeometry {
-  step: number;
-  bw: number;
+  readonly step: number;
+  readonly bw: number;
   /** The centre of year `i`, and the left edge of its bar `k` (0 for a, 1 for b). */
-  cx: (i: number) => number;
-  barX: (i: number, k: 0 | 1) => number;
+  readonly cx: (i: number) => number;
+  readonly barX: (i: number, k: 0 | 1) => number;
 }
 
 /** Where the years and bars go across `w` px, for figures at most `widest` px wide. */
@@ -55,7 +57,7 @@ export function pairGeometry(n: number, w: number, widest: number): PairGeometry
   // and never meet each other once they are this far apart
   const side = widest + GAP_X;
   const bw = Math.max(6, Math.min(MAX_BAR, Math.min(side, most) - GAP_IN));
-  const cx = (i: number) => i * step + step / 2;
+  const cx = (i: number): number => i * step + step / 2;
   return { step, bw, cx, barX: (i, k) => (k === 0 ? cx(i) - GAP_IN / 2 - bw : cx(i) + GAP_IN / 2) };
 }
 
@@ -68,12 +70,12 @@ export function pairScale(top: number, bottom: number, padTop: number, padBottom
 }
 
 export interface PairFigure {
-  text: string;
+  readonly text: string;
   /** Centre and baseline. */
-  x: number;
+  readonly x: number;
   y: number;
-  w: number;
-  up: boolean;
+  readonly w: number;
+  readonly up: boolean;
 }
 
 /**
@@ -95,8 +97,8 @@ export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (
     figs.forEach((f, k) => {
       const o = 1 - k;
       const left = g.barX(i, o as 0 | 1);
-      if (vs[o]! >= 0 !== f.up || f.x + f.w / 2 <= left - 1 || f.x - f.w / 2 >= left + g.bw + 1) return;
-      f.y = f.up ? Math.min(f.y, y(vs[o]!) - ABOVE) : Math.max(f.y, y(vs[o]!) + BELOW);
+      if (defined(vs[o], "o is inside vs") >= 0 !== f.up || f.x + f.w / 2 <= left - 1 || f.x - f.w / 2 >= left + g.bw + 1) return;
+      f.y = f.up ? Math.min(f.y, y(defined(vs[o], "o is inside vs")) - ABOVE) : Math.max(f.y, y(defined(vs[o], "o is inside vs")) + BELOW);
     });
     // two figures on the same side that meet: the one further from zero goes one line further out
     const [fa, fb] = figs;
@@ -111,10 +113,10 @@ export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (
 }
 
 /** The px to keep above the bars and under them so every figure stays inside the chart, the years' line included. */
-export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: number, bottom: number, format: (v: number) => string): [number, number] {
+export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: number, bottom: number, format: (v: number) => string): readonly [number, number] {
   const vs = items.flatMap((i) => [i.a, i.b]);
   const words = pairWords(items, format);
-  let pads: [number, number] = [vs.some((v) => v >= 0) ? ABOVE + ASC : 0, vs.some((v) => v < 0) ? BELOW + DESC : 0];
+  let pads: readonly [number, number] = [vs.some((v) => v >= 0) ? ABOVE + ASC : 0, vs.some((v) => v < 0) ? BELOW + DESC : 0];
   for (let pass = 0; pass < 4; pass++) {
     const figs = pairFigures(items, g, pairScale(top, bottom, ...pads), words).flat();
     const over = Math.max(0, ...figs.filter((f) => f.up).map((f) => TOP - (f.y - ASC)));
@@ -126,9 +128,9 @@ export function pairPads(items: readonly PairBarYear[], g: PairGeometry, top: nu
 }
 
 /** Each year's two values, written, by year. */
-export const pairWords = (items: readonly PairBarYear[], format: (v: number) => string): Map<number, readonly [string, string]> => new Map(items.map((it) => [it.year, [format(it.a), format(it.b)] as const]));
+export const pairWords = (items: readonly PairBarYear[], format: (v: number) => string): ReadonlyMap<number, readonly [string, string]> => new Map(items.map((it) => [it.year, [format(it.a), format(it.b)] as const]));
 
-export function PairBars({ items: goal, format, label, fillA, fillB, nameA, nameB, highlight }: { items: PairBarYear[]; format: (v: number) => string; label: string; fillA: string; fillB: string; nameA: string; nameB: string; /** The series set apart by the legend. */ highlight?: "a" | "b" | null }) {
+export function PairBars({ items: goal, format, label, fillA, fillB, nameA, nameB, highlight }: { readonly items: readonly PairBarYear[]; readonly format: (v: number) => string; readonly label: string; readonly fillA: string; readonly fillB: string; readonly nameA: string; readonly nameB: string; /** The series set apart by the legend. */ readonly highlight?: "a" | "b" | null }): ReactElement {
   const [ref, w] = useWidth(420);
   const pick = useChartPick<number>();
   // only the bars glide: a bar's figure writes its value as given at once (`words`), never a height on the way to it
@@ -141,7 +143,7 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
   const topGoal = Math.max(0, ...values);
   const bottomGoal = Math.max(0, ...values.map((v) => -v));
   const padsGoal = pairPads(goal, g, topGoal, bottomGoal, format);
-  const [top, bottom, padTop, padBottom] = useGlidingNumbers([topGoal, bottomGoal, ...padsGoal]) as [number, number, number, number];
+  const [top, bottom, padTop, padBottom] = useGlidingNumbers([topGoal, bottomGoal, ...padsGoal]) as readonly [number, number, number, number];
   const y = pairScale(top, bottom, padTop, padBottom);
   const figures = pairFigures(items, g, y, words);
   const bar = (i: number, k: 0 | 1, v: number, fill: string, f: PairFigure) => (
@@ -165,8 +167,8 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
           return (
             <g key={it.year} {...pick.bind(it.year)} className={pickDim(pick.active === null ? null : String(pick.active), String(it.year))} cursor="pointer">
               <rect x={cx - g.step / 2} y={0} width={g.step} height={H} fill="transparent" />
-              {bar(i, 0, it.a, fillA, figures[i]![0])}
-              {bar(i, 1, it.b, fillB, figures[i]![1])}
+              {bar(i, 0, it.a, fillA, defined(figures[i], "i is inside figures")[0])}
+              {bar(i, 1, it.b, fillB, defined(figures[i], "i is inside figures")[1])}
               <text x={cx} y={H - 6} textAnchor="middle" className="fill-chart-text text-xs tabular-nums">
                 {it.year}
               </text>

@@ -7,7 +7,7 @@ export const accountSectionIds = { fees: "account-fees", canBuy: "account-can-bu
 
 /** The parts the card shows, in its order, with their titles: its fee table and what can be bought there when the price list has them, what
  *  its advertising says when there is any, its group prices when its record says anything of them, and opening an account always. */
-export function accountSections(has: { readonly fees: boolean; readonly canBuy: boolean; readonly claims: boolean; readonly groups: boolean }): { id: string; title: string }[] {
+export function accountSections(has: { readonly fees: boolean; readonly canBuy: boolean; readonly claims: boolean; readonly groups: boolean }): { readonly id: string; readonly title: string }[] {
   return [
     ...(has.fees ? [{ id: accountSectionIds.fees, title: copy.card.linesTitle }] : []),
     ...(has.canBuy ? [{ id: accountSectionIds.canBuy, title: copy.card.canBuy.title }] : []),

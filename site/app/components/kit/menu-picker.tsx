@@ -9,7 +9,7 @@
 // list (a Tab past its last row) closes it. In a heading, the button stays in the heading's words and the list is drawn in `listHost`, an
 // element after the heading, placed under the button: a heading holds no list of controls, and the Tab order still runs from the button
 // into the list.
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { Pencil, Plus } from "lucide-react";
@@ -19,6 +19,7 @@ import { RenameInput, type ChipListWords } from "./chip-list";
 import { RemoveButton } from "./remove-button";
 import { cx } from "./cx";
 import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
+import { defined } from "@finance-tool/schema";
 
 export interface MenuItem {
   readonly id: string;
@@ -57,7 +58,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   /** Where the list is drawn when the button stands inside a heading: a positioned element right after the heading (the list is placed
    *  under the button); without it the list is drawn under the button, inside the picker. */
   readonly listHost?: HTMLElement | null;
-}) {
+}): ReactElement {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -90,7 +91,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   const [at, setAt] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
     if (!open || !listHost) return;
-    const place = () => {
+    const place = (): void => {
       const b = button.current?.getBoundingClientRect();
       if (!b) return;
       const h = listHost.getBoundingClientRect();
@@ -102,7 +103,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     return () => window.removeEventListener("resize", place);
   }, [open, listHost]);
 
-  const close = (focus = true) => {
+  const close = (focus = true): void => {
     setOpen(false);
     setRenaming(null);
     setConfirm(null);
@@ -112,15 +113,15 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   usePressAway(open, [root, list], () => close(false));
 
   const faces = () => [...(list.current?.querySelectorAll<HTMLElement>("[data-menu-face]") ?? [])];
-  const move = (by: number | "first" | "last") => {
+  const move = (by: number | "first" | "last"): void => {
     const all = faces();
     if (all.length === 0) return;
     const at = all.indexOf(document.activeElement as HTMLElement);
     const next = by === "first" ? 0 : by === "last" ? all.length - 1 : (at + by + all.length) % all.length;
-    all[next]!.focus();
+    defined(all[next], "next is inside all").focus();
   };
-  const onListKey = (e: KeyboardEvent) => {
-    if (renaming) return;
+  const onListKey = (e: KeyboardEvent): void => {
+    if (renaming !== null && renaming !== "") return;
     if (e.key === "Escape") {
       e.preventDefault();
       close();
@@ -132,7 +133,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
       move(e.key === "Home" ? "first" : "last");
     }
   };
-  const onButtonKey = (e: KeyboardEvent) => {
+  const onButtonKey = (e: KeyboardEvent): void => {
     // a list opened by a press leaves the focus on the button: Escape there closes the list, and only the list
     if (e.key === "Escape" && open) {
       e.preventDefault();
@@ -144,7 +145,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     setOpen(true);
     requestAnimationFrame(() => move("first"));
   };
-  const finishRename = (item: MenuItem, next: string | null) => {
+  const finishRename = (item: MenuItem, next: string | null): void => {
     if (next !== null) onRename?.(item.id, next);
     setRenaming(null);
     requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-menu-id="${CSS.escape(item.id)}"] [data-menu-face]`)?.focus());
@@ -152,10 +153,10 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   // the focus leaving the list for another control but the button (a Tab past its last row, a Shift+Tab before its first) closes it;
   // read after the frame, where the focus has landed: a row's own control that goes (the rename field, the delete question) leaves it on
   // the page's body for a moment, and the rename gives it back to its row
-  const onListBlur = () =>
+  const onListBlur = (): number =>
     requestAnimationFrame(() => {
       const a = document.activeElement;
-      if (!open || !a || a === document.body || list.current?.contains(a) || a === button.current) return;
+      if (!open || !a || a === document.body || list.current?.contains(a) === true || a === button.current) return;
       close(false);
     });
   const face = cx(DROP_ROW, "hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring");
@@ -179,7 +180,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
         const inner = (
           <>
             <IconCheck size={16} className={cx("shrink-0", !on && "invisible")} />
-            {item.meta ? (
+            {item.meta !== undefined && item.meta !== "" ? (
               <span className="flex min-w-0 flex-col py-1">
                 <bdi className={cx("min-w-0 truncate", on && "font-semibold")}>{item.label}</bdi>
                 <span className="text-sm text-muted-foreground">{item.meta}</span>
@@ -194,7 +195,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
             <span className="flex items-center gap-1">
               {renaming === item.id ? (
                 <RenameInput initial={item.label} placeholder={item.label} label={words?.renameField ?? ""} onDone={(n) => finishRename(item, n)} />
-              ) : item.href ? (
+              ) : item.href !== undefined && item.href !== "" ? (
                 <Link
                   to={item.href}
                   data-menu-face
@@ -206,7 +207,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
                     close();
                     if (!onFollow || on) return;
                     e.preventDefault();
-                    onFollow(item.href!);
+                    onFollow(defined(item.href, "item.href is set here"));
                   }}
                 >
                   {inner}
@@ -225,7 +226,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
                   {inner}
                 </button>
               )}
-              {item.editable && renaming !== item.id && (
+              {item.editable === true && renaming !== item.id && (
                 <>
                   {onRename && (
                     <Button variant="icon" className="size-9 tap-area rounded-full shrink-0" aria-label={`${words?.rename ?? ""}: ${item.label}`} title={words?.rename} onClick={() => setRenaming(item.id)}>

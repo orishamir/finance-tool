@@ -3,7 +3,7 @@
 // the lines that stand until they are closed or no longer hold (a link that did not open, fees a link carried that did not, saved deals
 // that do not open, the deal on screen deleted in another tab, a link too long to copy), each with its action where it has one; and the
 // link to copy by hand where the browser would not copy it.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { Button } from "../kit";
 import { UNDO_MS } from "./use-undo";
@@ -12,7 +12,7 @@ import { UNDO_MS } from "./use-undo";
 export function useSaid() {
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
-    if (!said) return;
+    if (!(said !== null && said !== "")) return;
     const t = window.setTimeout(() => setSaid(null), UNDO_MS);
     return () => window.clearTimeout(t);
   }, [said]);
@@ -28,7 +28,7 @@ export interface NoticeLine {
 }
 
 /** One standing line: its words, then its action and its close where it has them. The indices page's popup says its own lines with it. */
-export function NoticeRow({ line: l }: { readonly line: NoticeLine }) {
+export function NoticeRow({ line: l }: { readonly line: NoticeLine }): ReactElement {
   return (
     <p data-notice={l.key} className="flex flex-wrap items-center gap-x-3">
       <span>{l.text}</span>
@@ -50,14 +50,14 @@ export function NoticeRow({ line: l }: { readonly line: NoticeLine }) {
  * The notices: `status` the live region's words (the undo line's, else `said`, else that the link was copied), `undoLine` a saved deal's
  * undo line, `said` with its close (`onDismiss`), the standing `lines`, and `blocked` the link the browser would not copy.
  */
-export function DealNotices({ status, undoLine, said, lines = [], blocked, onDismiss }: { readonly status: string; readonly undoLine: ReactNode; readonly said: string | null; readonly lines?: readonly NoticeLine[]; readonly blocked: string | null; readonly onDismiss: () => void }) {
+export function DealNotices({ status, undoLine, said, lines = [], blocked, onDismiss }: { readonly status: string; readonly undoLine: ReactNode; readonly said: string | null; readonly lines?: readonly NoticeLine[]; readonly blocked: string | null; readonly onDismiss: () => void }): ReactElement {
   return (
     <>
       <p role="status" className="sr-only">
         {status}
       </p>
       {undoLine}
-      {(said || blocked || lines.length > 0) && (
+      {(said !== null && said !== "" || blocked !== null && blocked !== "" || lines.length > 0) && (
         <div className="come-in flex flex-col gap-1.5 text-sm">
           {lines.map((l) => (
             <NoticeRow key={l.key} line={l} />

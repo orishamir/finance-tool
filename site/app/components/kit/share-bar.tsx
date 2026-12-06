@@ -6,6 +6,7 @@
 // finds it by `data-chart` and reads its start (`data-zero`) and its parts (`data-mark`).
 import { cx } from "./cx";
 import { MixedName } from "./name";
+import type { ReactElement } from "react";
 
 export interface SharePart {
   readonly id: string;
@@ -18,9 +19,9 @@ export interface SharePart {
   readonly words?: string;
 }
 
-export function ShareBar({ parts, label, bare }: { readonly parts: readonly SharePart[]; /** The bar's spoken summary. */ readonly label: string; /** No key: the rows beside the bar name its parts (a reading's list, largest first as the bar runs), the parts run left to right from the largest, and the largest part's `words` are written inside it, 24 px tall. */ readonly bare?: boolean }) {
+export function ShareBar({ parts, label, bare }: { readonly parts: readonly SharePart[]; /** The bar's spoken summary. */ readonly label: string; /** No key: the rows beside the bar name its parts (a reading's list, largest first as the bar runs), the parts run left to right from the largest, and the largest part's `words` are written inside it, 24 px tall. */ readonly bare?: boolean }): ReactElement {
   const live = parts.filter((p) => p.share > 0);
-  if (bare) {
+  if (bare === true) {
     const sorted = [...live].toSorted((a, b) => b.share - a.share);
     const largest = sorted[0] ?? null;
     return (

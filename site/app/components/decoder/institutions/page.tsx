@@ -22,6 +22,8 @@ import { BankLinks, BankTable } from "../../company/bank-views";
 import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
 import { countPhrase } from "../../../lib/count";
+import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const groupTitle: Readonly<Record<string, string>> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
@@ -42,7 +44,7 @@ export function BankProduct({ g, known }: { readonly g: ProductGroup; readonly k
 
 type Notes = { readonly advertising: readonly AdvertisingEntry[]; readonly groups: FeesSnapshot["groups"] | null };
 
-export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<InstitutionPageData, "tariff"> & { readonly tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ readonly fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ readonly notes?: Notes }) {
+export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<InstitutionPageData, "tariff"> & { readonly tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ readonly fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ readonly notes?: Notes }): ReactElement {
   const known = new Set(Object.keys(data.rules));
   const isBank = data.kind === "bank";
   const tariff = data.tariff;
@@ -131,7 +133,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
     return {
       ...base,
       fact: { label: w.overviewFact.parts, value: hasAccount ? sections.map((s) => s.title).join(", ") : copy.missingTariff, words: true },
-      date: tariff?.published ? <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={tariff.published!} />} /> : tariff ? <NumAfter lead={copy.ledeTariff} value={tariff.snapshot} /> : undefined,
+      date: tariff?.published ? <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={defined(tariff.published, "tariff.published is set here")} />} /> : tariff ? <NumAfter lead={copy.ledeTariff} value={tariff.snapshot} /> : undefined,
     };
   });
   const notCollected = isBank && !data.hasDeposits ? (
@@ -172,7 +174,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
   );
 
   return (
-    <PageShell current="decoder" data={{ rules: data.rules, pointed: data.pointed, heads: data.heads, terms: data.helpTerms, dimensions: data.terms.dimensions, today: data.today, ...(data.terms.company ? { company: data.terms.company } : {}), pageCompanies: data.terms.pageCompanies }}>
+    <PageShell current="decoder" data={{ rules: data.rules, pointed: data.pointed, heads: data.heads, terms: data.helpTerms, dimensions: data.terms.dimensions, today: data.today, ...(data.terms.company !== null && data.terms.company !== "" ? { company: data.terms.company } : {}), pageCompanies: data.terms.pageCompanies }}>
       <CompanyTemplate
         pageId={data.id}
         name={name}

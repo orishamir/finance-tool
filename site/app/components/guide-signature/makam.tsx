@@ -4,7 +4,7 @@
 // an engine run of the makam ledger (F-24 with the tariff's commissions and the sale tax of TXI-12, or TXI-11 at redemption).
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fact, makamModel } from "../../lib/guide-signature";
@@ -14,15 +14,16 @@ import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, St
 import { Num, Ruled, Term } from "../provenance";
 import { blockedFigure, figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { onTaxFigure, rulesOfRun } from "../../lib/run-rules";
+import { defined } from "@finance-tool/schema";
 
 const HEIGHT = 230;
 const TOP = 24;
 const BOTTOM = 28;
 
-export function MakamVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["makam"]!;
+export function MakamVisual({ data, today, question }: VisualProps): ReactElement {
+  const bundle = defined(data.bundles["makam"], "makam is inside data.bundles");
   const inputs = useSigInputs(bundle);
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const discountRate = fact(data, "discountRate");
   const gainRate = fact(data, "gainRate");
   const depositLo = fact(data, "depositLo");
@@ -46,7 +47,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   // the line is the holding's worth in shekels, the price times what was paid over the purchase price: one scale, so it is drawn on the
   // prices, and only its labels are in shekels (what was paid, and the face value at redemption)
   const prices = model?.prices ?? [];
-  const lo = prices.length ? Math.floor(prices[0]! * 2) / 2 : 96;
+  const lo = prices.length ? Math.floor(defined(prices[0], "prices has a first item") * 2) / 2 : 96;
   const x = scaleLinear().domain([0, term]).range([0, plotW]);
   const y = scaleLinear().domain([lo, 100]).range([HEIGHT - BOTTOM, TOP]);
   const pts = prices.map((p, i) => ({ i, p }));
@@ -60,7 +61,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const priceIn: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
   // the run's own inputs: the amount, the yield, the sale month and every line of the tariff it ran on (termInputs); the tax rate only on the tax and what is left
   const runInputs: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, [copy.makam.marker]: sale, ...termInputs(bundle) };
-  const taxRate = model?.atRedemption ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
+  const taxRate = model?.atRedemption === true ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
   const taxInputs: Readonly<Record<string, SiteValue>> = { ...runInputs, ...taxRate };
   // each figure lists the rules that changed its part of the run (method §13): the gain before tax and fees none; the fees the fee lines;
   // the tax and its base the tax during the run and at the exit; the fees deducted from the gain only the rule that deducts them, where
@@ -103,14 +104,14 @@ export function MakamVisual({ data, today, question }: VisualProps) {
     custodyTerm
   );
   const trade = <Term id="עמלת קנייה ומכירה">{tb.kind.trade}</Term>;
-  const taxLine = (t: string, rate: NonNullable<typeof gainRate>) => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, slices: <Num value={v.slices} />, commissions: <Num value={v.commissions} />, trade, gain: <Term id="רווח הון">{copy.makam.taxSale.term}</Term>, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
+  const taxLine = (t: string, rate: NonNullable<typeof gainRate>): ReactElement | null => v && <Sentence size="sm" tone="muted" t={t} vars={{ rate: <Num value={rate} />, base: <Num value={v.base} />, slices: <Num value={v.slices} />, commissions: <Num value={v.commissions} />, trade, gain: <Term id="רווח הון">{copy.makam.taxSale.term}</Term>, fees: <Num value={v.taxedFees} />, kind, year: <Term prefix="ב" id="שנת המס">{copy.makam.taxBase.year}</Term> }} />;
   const saleText = (m: NonNullable<typeof model>) => {
     if (m.commissionsAboveGain) return tb.commissionsAbove;
     if (m.taxedCommissions > 0) return m.taxedFees > 0 ? tb.commissionsFees : tb.commissions;
     return m.taxedFees > 0 ? tb.fees : tb.sale;
   };
   const taxText = !model ? tb.sale : model.atRedemption ? (model.taxedSlices > 0 ? tb.redeemSlices : model.taxedFees > 0 ? tb.redeemFees : tb.redeem) : saleText(model);
-  const feesLine = (withCustody: boolean) =>
+  const feesLine = (withCustody: boolean): ReactElement | null =>
     v &&
     model && (
       <Sentence size="sm" tone="muted">
@@ -151,7 +152,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
           <div ref={box} className="relative w-full" dir="ltr" style={{ height: HEIGHT + 18 }}>
             <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={copy.makam.chart.aria} className="block select-none">
               <line x1={0} x2={plotW} y1={y(100)} y2={y(100)} className="stroke-chart-baseline" strokeWidth="1.5" strokeDasharray="5 4" />
-              <line x1={0} x2={plotW} y1={y(prices[0]!)} y2={y(prices[0]!)} className="stroke-chart-grid" strokeWidth="1" />
+              <line x1={0} x2={plotW} y1={y(defined(prices[0], "prices has a first item"))} y2={y(defined(prices[0], "prices has a first item"))} className="stroke-chart-grid" strokeWidth="1" />
               <path d={gain(pts.slice(0, m + 1)) ?? ""} className="fill-chart-net" fillOpacity="0.25" />
               <path d={curve(pts) ?? ""} fill="none" className="stroke-chart-net" strokeWidth="2.5" strokeLinejoin="round" />
               <line x1={0} x2={plotW} y1={HEIGHT - BOTTOM} y2={HEIGHT - BOTTOM} className="stroke-chart-axis" strokeWidth="1" />
@@ -160,13 +161,13 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                   {t}
                 </text>
               ))}
-              <circle cx={x(m)} cy={y(prices[m]!)} r="4.5" className="fill-chart-net stroke-card" strokeWidth="2" />
+              <circle cx={x(m)} cy={y(defined(prices[m], "m is inside prices"))} r="4.5" className="fill-chart-net stroke-card" strokeWidth="2" />
               <MarkerMark x={x(m)} y1={TOP - 6} y2={HEIGHT - BOTTOM + 2} />
             </svg>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(100) - 17 }}>
               {copy.makam.chart.face} <Num value={v.face} />
             </span>
-            <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(prices[0]!) - 19 }}>
+            <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(defined(prices[0], "prices has a first item")) - 19 }}>
               {copy.makam.chart.paid} <Num value={amountIn} />
             </span>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: HEIGHT }}>
@@ -205,7 +206,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                     <>
                       {" "}
                       <span className="whitespace-nowrap">
-                        (<Num value={(model.atRedemption ? discountRate : gainRate)!} />)
+                        (<Num value={defined(model.atRedemption ? discountRate : gainRate, "model.atRedemption ? discountRate... is set here")} />)
                       </span>
                     </>
                   )}

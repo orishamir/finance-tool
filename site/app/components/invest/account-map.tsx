@@ -5,7 +5,7 @@
 // point. Everything the panel reads is the fund and plan the map shown was worked out for, so a map still shown while the next is worked out
 // never reads another fund. Its words cover every case: one account cheapest everywhere, the plan clearly in one account's area or in the
 // band, a switch one way or both, up or down, a plan with nothing in it, and a fund no account is ranked with.
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import type { AccountMap, MapField, MapWindow, WindowMap } from "../../lib/account-map";
 import { fmt } from "../../lib/format";
@@ -25,17 +25,17 @@ import type { Pick } from "../../lib/pair-pick";
 const m = c.before.map;
 
 /** The map on the pair's fund, worked out in the page's worker on the plan as it last rested. */
-export function useAccountMap({ view, bundle, plan, pick }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick | null }) {
+export function useAccountMap({ view, bundle, plan, pick }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick | null }) {
   const index = view.index;
   const fund = pick?.fund;
-  const asked = useMemo(() => (fund ? { bundle, ask: { index, plan, fund } } : null), [bundle, index, plan, fund]);
+  const asked = useMemo(() => (fund !== undefined && fund !== "" ? { bundle, ask: { index, plan, fund } } : null), [bundle, index, plan, fund]);
   return useAccountMapRun(asked);
 }
 
 /** The words of the map's case: the card's answer and line, and the panel's headline. */
 export interface MapWords {
-  answer: string;
-  note: string;
+  readonly answer: string;
+  readonly note: string;
   head: string;
 }
 
@@ -59,7 +59,7 @@ export function mapWords(map: AccountMap, house: string, name: (id: string) => s
 }
 
 /** P-01 as the card says it, and as a figure that opens its source. */
-const thetaText = (bundle: IndicesBundle) => fmt.pct(tieShareOf(bundle) * 100);
+const thetaText = (bundle: IndicesBundle): string => fmt.pct(tieShareOf(bundle) * 100);
 const thetaValue = (bundle: IndicesBundle): SiteValue | null => {
   const v = bundle.p01.value;
   return v ? asParameter(bundle.p01, v) : null;
@@ -84,7 +84,7 @@ function planAt(plan: WorkbenchInputs, p: RegionPoint, today: string): Workbench
 
 /** The accounts at a point as the map ranks them (`rankByValue`, the houses' order for a tie), on the data, index and fund the map was
  *  worked out for: their prices, most left first. */
-function rankedWays(on: Asked<"map">, plan: WorkbenchInputs, houses?: readonly string[]): WayPrice[] {
+function rankedWays(on: Asked<"map">, plan: WorkbenchInputs, houses?: readonly string[]): readonly WayPrice[] {
   const { bundle } = on;
   const way = fundWayAt({ bundle, index: on.ask.index, plan, fundId: on.ask.fund, ...(houses ? { houses } : {}) });
   const ways = providersOfInvest(bundle).flatMap((s) => {
@@ -117,7 +117,7 @@ const windowOf = (v: PlaneView): MapWindow => ({ amount: v.x, monthly: v.y });
  * name where one such account shows and gathered under "אחרות" where more do. With each account's tone, and the field and the edge as the
  * areas' grids.
  */
-export function mapAreas(view: InvestView, map: Shown, order: readonly string[]): { areas: RegionArea[]; toneOf: (id: string) => RegionTone; field: RegionGrid & { window: PlaneView; from: number }; edge: RegionGrid | null } {
+export function mapAreas(view: InvestView, map: Shown, order: readonly string[]): { readonly areas: readonly RegionArea[]; readonly toneOf: (id: string) => RegionTone; readonly field: RegionGrid & { readonly window: PlaneView; readonly from: number }; readonly edge: RegionGrid | null } {
   const palette = regionTones(4);
   const fixed = (id: string): RegionTone => {
     const k = order.indexOf(id);
@@ -126,8 +126,8 @@ export function mapAreas(view: InvestView, map: Shown, order: readonly string[])
   const grey = map.accounts.filter((id) => fixed(id) === "other");
   const gather = grey.length > 1;
   const ids = [...map.accounts.filter((id) => !gather || fixed(id) !== "other"), ...(gather ? [OTHERS] : [])];
-  const areas: RegionArea[] = ids.map((id) => ({ id, name: shortOf(view, id), tone: id === OTHERS ? "other" : fixed(id) }));
-  const areaOf = (k: number) => {
+  const areas: readonly RegionArea[] = ids.map((id) => ({ id, name: shortOf(view, id), tone: id === OTHERS ? "other" : fixed(id) }));
+  const areaOf = (k: number): number => {
     const id = map.accounts[k] ?? "";
     const at = ids.indexOf(gather && fixed(id) === "other" ? OTHERS : id);
     return at;
@@ -145,7 +145,7 @@ function readerOf(view: InvestView, bundle: IndicesBundle, on: Asked<"map">, ton
   const { plan } = on.ask;
   const theta = tieShareOf(bundle);
   const thetaFig = thetaValue(bundle);
-  const swatch = (id: string) => <Swatch shape="box" className={regionSwatch(toneOf(id))} />;
+  const swatch = (id: string): ReactElement => <Swatch shape="box" className={regionSwatch(toneOf(id))} />;
   const kept = new Map<string, RegionReading>();
   return (p) => {
     const k = p ? `${p[0]}|${p[1]}` : "plan";
@@ -185,7 +185,7 @@ function readerOf(view: InvestView, bundle: IndicesBundle, on: Asked<"map">, ton
 }
 
 /** The panel before the first map comes: its question, and the room the map will take, so nothing under it moves when it comes. */
-export function MapWaitingPanel() {
+export function MapWaitingPanel(): ReactElement {
   return (
     <div className="flex min-h-[38rem] flex-col gap-4">
       <PanelHead kicker={m.question} />
@@ -194,7 +194,7 @@ export function MapWaitingPanel() {
 }
 
 /** The panel where there is no map: why. */
-export function NoMapPanel() {
+export function NoMapPanel(): ReactElement {
   return <PanelHead kicker={m.question} sub={<p className="text-sm text-muted-foreground">{m.unrankedWhy}.</p>}>{m.unranked}</PanelHead>;
 }
 
@@ -203,7 +203,7 @@ export function NoMapPanel() {
  * slider (the receipt's live figures), while the map and its words change only with a new map; a mark that changed would make the map
  * place its words again, a search over the plot.
  */
-export const AccountMapPanel = memo(function AccountMapPanel({ view, bundle, house, map, on }: { view: InvestView; bundle: IndicesBundle; house: string; map: AccountMap; on: Asked<"map"> }) {
+export const AccountMapPanel = memo(function AccountMapPanel({ view, bundle, house, map, on }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly house: string; readonly map: AccountMap; readonly on: Asked<"map"> }) {
   const { fund } = on.ask;
   const fundName = allFunds(view).find((f) => f.rec.id === fund)?.name ?? fund;
   const head = useMemo(() => mapWords(map, house, (id) => shortOf(view, id)).head, [view, house, map]);
@@ -237,7 +237,7 @@ const markOf = (map: AccountMap) => ({ at: [map.plan.amount, map.plan.monthly] a
  * the move comes to rest (lib/invest-run.ts, `useMapWindowRun`) and drawn where they lie while the next are worked out. The colours keep
  * to the plan's map's accounts, so a moved window does not paint an account another colour.
  */
-function PlanMap({ view, bundle, map, on }: { view: InvestView; bundle: IndicesBundle; map: AccountMap; on: Asked<"map"> }) {
+function PlanMap({ view, bundle, map, on }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly map: AccountMap; readonly on: Asked<"map"> }): ReactElement {
   const home = useMemo(() => viewOf(planShown(map).window), [map]);
   const [want, setWant] = useState<MapWindow | null>(null);
   const asked = useMemo(() => want && { bundle: on.bundle, ask: { ...on.ask, window: want } }, [want, on]);

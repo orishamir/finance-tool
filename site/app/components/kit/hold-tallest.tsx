@@ -2,11 +2,11 @@
 // stairs' lanes on the indices page: a lane lists every account, every kind or every fund from where the person stands, so it has as many
 // cases as there are starts). The cases are laid out unseen once, measured and dropped; they are laid out again only when `id` or the
 // block's width changes, never when a figure does, so a slider costs nothing here. The cases are a function, called only then.
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { cx } from "./cx";
 import { Unseen } from "./longest-case";
 
-export function HoldTallest({ id, cases, children, className }: { /** What the cases depend on (an index, a list): another id measures again. */ readonly id: string; readonly cases: () => readonly ReactNode[]; readonly children: ReactNode; readonly className?: string }) {
+export function HoldTallest({ id, cases, children, className }: { /** What the cases depend on (an index, a list): another id measures again. */ readonly id: string; readonly cases: () => readonly ReactNode[]; readonly children: ReactNode; readonly className?: string }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   const [held, setHeld] = useState<{ readonly id: string; readonly width: number; readonly height: number } | null>(null);
@@ -16,7 +16,7 @@ export function HoldTallest({ id, cases, children, className }: { /** What the c
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const check = () => {
+    const check = (): void => {
       const width = Math.round(el.getBoundingClientRect().width);
       if (width > 0 && (!held || held.id !== id || held.width !== width)) setMeasuring(true);
     };

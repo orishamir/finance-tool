@@ -1,11 +1,12 @@
 // A draggable marker on a chart axis, and the two-bar comparison with a bracket (guide visuals, D29).
-import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, type ReactElement } from "react";
 import type { SiteValue } from "../../lib/value";
 import { Num } from "../provenance";
 import { cx } from "./cx";
 import { clamp } from "./chart-zoom";
 import { Tpl } from "./sentence";
 import { useIsoLayoutEffect } from "../../lib/hooks";
+import { defined } from "@finance-tool/schema";
 
 
 /** The measured size of a box (the SVG plots are as wide as their card), `initialWidth` before the script runs. */
@@ -15,7 +16,7 @@ export function useBox(minWidth = 240, minHeight = 180, initialWidth = 326): rea
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => {
+    const measure = (): void => {
       const width = Math.max(minWidth, el.clientWidth);
       const height = Math.max(minHeight, el.clientHeight);
       setSize((p) => (p.width === width && p.height === height ? p : { width, height }));
@@ -58,26 +59,26 @@ export interface MarkerProps {
  * drag follows the finger or the mouse, and the arrow keys, Home, End, Page Up and Page Down move it (D29 rule 8). The parent draws
  * the marker itself from the same value. Vertical scrolling of the page is left to the browser (`touch-action: pan-y`).
  */
-export function Marker({ min, max, step, value, onChange, label, valueText, left, top, width, height, bands }: MarkerProps) {
+export function Marker({ min, max, step, value, onChange, label, valueText, left, top, width, height, bands }: MarkerProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const snap = useCallback((v: number) => clamp(Math.round((v - min) / step) * step + min, min, max), [min, max, step]);
-  const at = (clientX: number) => {
+  const at = (clientX: number): number => {
     const r = ref.current?.getBoundingClientRect();
     if (!r || r.width === 0) return value;
-    if (bands) {
+    if (bands === true) {
       const n = Math.round((max - min) / step) + 1;
       return min + clamp(Math.floor(((clientX - r.left) / r.width) * n), 0, n - 1) * step;
     }
     return snap(min + clamp((clientX - r.left) / r.width, 0, 1) * (max - min));
   };
-  const down = (e: PointerEvent<HTMLDivElement>) => {
+  const down = (e: PointerEvent<HTMLDivElement>): void => {
     e.currentTarget.setPointerCapture(e.pointerId);
     onChange(at(e.clientX));
   };
-  const move = (e: PointerEvent<HTMLDivElement>) => {
+  const move = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) onChange(at(e.clientX));
   };
-  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+  const key = (e: KeyboardEvent<HTMLDivElement>): void => {
     const big = Math.max(step, Math.round((max - min) / 10 / step) * step);
     const next = { ArrowRight: value + step, ArrowUp: value + step, ArrowLeft: value - step, ArrowDown: value - step, PageUp: value + big, PageDown: value - big, Home: min, End: max }[e.key];
     if (next === undefined) return;
@@ -105,7 +106,7 @@ export function Marker({ min, max, step, value, onChange, label, valueText, left
 }
 
 /** The marker as drawn in the plot's SVG: a line with a handle the size of a touch target. */
-export function MarkerMark({ x, y1, y2 }: { readonly x: number; readonly y1: number; readonly y2: number }) {
+export function MarkerMark({ x, y1, y2 }: { readonly x: number; readonly y1: number; readonly y2: number }): ReactElement {
   return (
     <g>
       <line x1={x} x2={x} y1={y1} y2={y2} className="stroke-chart-crosshair" strokeWidth="1.5" />
@@ -124,13 +125,13 @@ const MARKER_CLEAR = 13;
  * band's other end or beside the marker, and when it fits nowhere it fades out (the marker ran through the words on a phone).
  * In the row above a lane, where the marker's line does not reach, leave `markerX` out. The parent reads left to right, as the marker's does.
  */
-export function LaneLabel({ from, to, top, markerX, prefer = "start", children }: { readonly from: number; readonly to: number; readonly top: number; readonly markerX?: number; readonly prefer?: "start" | "end" | "center"; readonly children: ReactNode }) {
+export function LaneLabel({ from, to, top, markerX, prefer = "start", children }: { readonly from: number; readonly to: number; readonly top: number; readonly markerX?: number; readonly prefer?: "start" | "end" | "center"; readonly children: ReactNode }): ReactElement {
   const ref = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(0);
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setW(el.offsetWidth);
+    const measure = (): void => setW(el.offsetWidth);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -140,7 +141,7 @@ export function LaneLabel({ from, to, top, markerX, prefer = "start", children }
   const start = from + pad;
   const end = to - pad - w;
   const order = prefer === "end" ? [end, start] : prefer === "center" ? [(from + to) / 2 - w / 2, start, end] : [start, end];
-  const clear = (l: number) => markerX === undefined || l + w <= markerX - MARKER_CLEAR || l >= markerX + MARKER_CLEAR;
+  const clear = (l: number): boolean => markerX === undefined || l + w <= markerX - MARKER_CLEAR || l >= markerX + MARKER_CLEAR;
   const candidates = markerX === undefined ? order : [...order, markerX + MARKER_CLEAR, markerX - MARKER_CLEAR - w];
   // before the label is measured (the pre-rendered page) it stands at its preferred place
   const left = w === 0 ? order[0] : candidates.find((l) => l >= start - 0.5 && l <= end + 0.5 && clear(l));
@@ -166,7 +167,7 @@ export interface GainBar {
  * as the page writes them (`differenceOf`, method §13): where it is 0 there is no bracket, and `diffLabel` is a sentence that says the two
  * are the same, with no `{gap}`.
  */
-export function GainBars({ bars, diff, diffLabel }: { readonly bars: readonly GainBar[]; readonly diff: SiteValue | null; readonly diffLabel: string }) {
+export function GainBars({ bars, diff, diffLabel }: { readonly bars: readonly GainBar[]; readonly diff: SiteValue | null; readonly diffLabel: string }): ReactElement {
   const nums = bars.map((b) => Math.max(0, Number(b.value.value) || 0));
   const max = Math.max(1e-9, ...nums);
   const hi = Math.max(...nums);
@@ -178,7 +179,7 @@ export function GainBars({ bars, diff, diffLabel }: { readonly bars: readonly Ga
           <span className="text-sm text-muted-foreground">{b.label}</span>
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0 h-5 relative">
-              <div className={cx("h-full rounded-sm transition-[width] duration-(--duration-chart)", b.tone === "alt" ? "bg-chart-alt" : "bg-chart-value")} style={{ width: `${Math.max(0.5, (nums[i]! / max) * 100)}%` }} />
+              <div className={cx("h-full rounded-sm transition-[width] duration-(--duration-chart)", b.tone === "alt" ? "bg-chart-alt" : "bg-chart-value")} style={{ width: `${Math.max(0.5, (defined(nums[i], "i is inside nums") / max) * 100)}%` }} />
             </div>
             <span className="shrink-0 font-semibold w-28 text-end">
               <Num value={b.value} />

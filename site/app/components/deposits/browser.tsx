@@ -2,7 +2,7 @@
 // grid, both folded. The term, the amount, the kind of rate, the two "show also" chips, the reader's bank and the order are in the address
 // (`?term=y2&amount=100000&kind=variable&conditional=0&linked=1&bank=leumi&sort=min`; the defaults left out), read once the page is in the
 // browser: the page is pre-rendered without them. On a phone the controls fold into one line that says what is chosen.
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 import { depositBrowser as t } from "../../copy";
 import { MQ, useAddressParams, useMedia } from "../../lib/hooks";
 import { useAddressSort } from "../../lib/list-sort";
@@ -14,9 +14,10 @@ import { Num, Term } from "../provenance";
 import { HELP_TERMS } from "../../lib/deposit-browser";
 import { DepositGrid } from "./grid";
 import { DepositList, FoldFoot, type ListContext, type ListRow } from "./list";
+import { defined } from "@finance-tool/schema";
 
 /** An ISO day is its own day, for a span of the days the rows were read. */
-const isoDay = (d: string) => d;
+const isoDay = (d: string): string => d;
 
 /** The rows shown before "עוד N הצעות": eight on a computer, six on a phone. */
 const SHOWN = { table: 8, phone: 6 } as const;
@@ -35,7 +36,7 @@ export function amountFromAddress(param: string | null, data: Pick<DbData, "amou
   return readFieldText(param, depositAmountRules(data));
 }
 
-export function DepositBrowser({ data }: { readonly data: DbData }) {
+export function DepositBrowser({ data }: { readonly data: DbData }): ReactElement {
   const { params: sp, update } = useAddressParams();
   const termParam = sp.get("term");
   const term: TermId = (TERMS as readonly string[]).includes(termParam ?? "") ? (termParam as TermId) : START_TERM;
@@ -49,9 +50,9 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   const withConditional = sp.get("conditional") !== "0";
   const withLinked = sp.get("linked") === "1";
   const { chosen: sort, set: setSort, press } = useAddressSort(SORT_IDS, DEFAULT_SORT);
-  const setTerm = (x: TermId) => update({ term: x === START_TERM ? null : x });
-  const setAmount = (n: number | null) => update({ amount: n === null ? "none" : n === data.start ? null : String(n) });
-  const setKind = (k: RateKind) => update({ kind: k === START_KIND ? null : k });
+  const setTerm = (x: TermId): void => update({ term: x === START_TERM ? null : x });
+  const setAmount = (n: number | null): void => update({ amount: n === null ? "none" : n === data.start ? null : String(n) });
+  const setKind = (k: RateKind): void => update({ kind: k === START_KIND ? null : k });
   const [expanded, setExpanded] = useState(false);
   const [lit, setLit] = useState<string | null>(null);
   // the table from md, the phone's rows under it; the pre-rendered page and its first render count as the table
@@ -60,7 +61,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
 
   const ofTerm = useMemo(() => offersOf(data, term, kind), [data, term, kind]);
   const open = useMemo(() => (amount === null ? [] : ofTerm.filter((o) => opens(o, amount))), [ofTerm, amount]);
-  const shows = (o: DbOffer) => withConditional || !o.limited;
+  const shows = (o: DbOffer): boolean => withConditional || !o.limited;
   // the folded group answers to the same two "show also" chips as the list (F-108)
   const folded = useMemo(() => (amount === null ? { offers: [], unknown: false } : foldedOffers(ofTerm, amount, { conditional: withConditional, linked: withLinked })), [ofTerm, amount, withConditional, withLinked]);
   const shutShown = folded.offers;
@@ -77,7 +78,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
     const rate = pick ? Number(pick.rate_offered.value) : null;
     const figure = rate !== null ? fmt.number(rate) : undefined;
     const note = bank ?? (gap ? gapWords(gap, kind, amount) : "");
-    return { id: x, label: t.terms[x], short: t.termsShort[x], tiny: t.termsTiny[x], value: rate, figure, unit: "%", note, spoken: `${t.terms[x]}: ${rate !== null ? `${figure}%${t.chart.atBank}${bank}` : t.chart.none}` };
+    return { id: x, label: t.terms[x], short: t.termsShort[x], tiny: t.termsTiny[x], value: rate, figure, unit: "%", note, spoken: `${t.terms[x]}: ${rate !== null ? `${String(figure)}%${t.chart.atBank}${String(bank)}` : t.chart.none}` };
   });
 
   const best = periodBest(data, term, kind, amount).pick;
@@ -91,7 +92,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   // the days the list's rates were read: its rows' own, folded ones included, not the newest of every record
   const read = readSpan(all.map((x) => x.row));
   const hidden = all.length - shown.length;
-  const topKey = ranked.find((r) => !r.offers[0]!.limited)?.key ?? ranked[0]?.key;
+  const topKey = ranked.find((r) => !defined(r.offers[0], "r.offers has a first item").limited)?.key ?? ranked[0]?.key;
   const asRow = (row: DbRow): ListRow => ({ row, top: row.key === topKey && sort.id === "rate" });
 
   const termFor = t.termFor[term];
@@ -238,7 +239,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
 }
 
 /** "23 הצעות לשנה. הגבוהה: 3.25% בבנק ירושלים, כ־325 ₪ על 10,000 ₪". */
-function Heading({ count, best, ctx }: { readonly count: number; readonly best: DbOffer | null; readonly ctx: ListContext }) {
+function Heading({ count, best, ctx }: { readonly count: number; readonly best: DbOffer | null; readonly ctx: ListContext }): ReactElement {
   const bank = best ? ctx.banks.find((b) => b.id === best.bank)?.name : null;
   const interest = best && ctx.amount ? interestOn(best, ctx.amount.n, ctx.amount.value, ctx.today) : null;
   return (

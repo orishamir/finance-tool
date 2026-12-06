@@ -5,7 +5,7 @@
 // plan has rested. The map is worked out in a worker of its own and takes longest: the section stands without it, its card in place and
 // blank until it comes. An answer is plain words (a card is a tab, and a tab holds no control): the same figure in the open panel opens its
 // sheet. The open card stays open while the plan or the pair changes.
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import type { InvestView } from "../../lib/invest";
@@ -17,11 +17,12 @@ import { DollarSection, dollarSwing, useDollarCase, type DollarCase } from "./do
 import { StairsSection, useStairs } from "./stairs";
 import { pairVerdict } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
+import { defined } from "@finance-tool/schema";
 
 type Share = { readonly min: number; readonly max: number; readonly step: number; readonly start: number };
 
 /** A whole-shekel amount in a card's plain words, isolated so it keeps its order inside Hebrew. */
-const amount = (n: number) => `\u2066${fmt.nisWhole(n)}\u2069`;
+const amount = (n: number): string => `\u2066${fmt.nisWhole(n)}\u2069`;
 type Key = "map" | "sens" | "hedge" | "stairs";
 
 /**
@@ -59,7 +60,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   readonly hedge: boolean;
   /** The stairs read the page's view and the person's own pick (or none: the page's example). */
   readonly stairs: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly startHouse: string | null; readonly startFund: string | null };
-}) {
+}): ReactElement | null {
   const idBase = useId();
   const [open, setOpen] = useState<Key>("map");
   const [at, setAt] = useState(share.start);
@@ -74,13 +75,13 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   // map's card stands in its place before its map comes
   if (!pick || !pc || !verdict || changes === "waiting") return null;
 
-  const tabs: (TabCard & { key: Key; panel: () => ReactNode })[] = [];
+  const tabs: (TabCard & { readonly key: Key; readonly panel: () => ReactNode })[] = [];
   const map = mapTab(mapRun, view, pick);
   if (map) tabs.push(map);
   if (changes) {
     const { run, held } = changes;
     const rows = changesAt(run, at, share, today);
-    const first = rows[0]!;
+    const first = defined(rows[0], "rows has a first item");
     const d = first.diff;
     tabs.push({
       key: "sens",
@@ -96,7 +97,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   if (st) {
     const steps = st.levels.length - 1;
     const climb = st.climb.value as number;
-    const start = st.levels[0]!;
+    const start = defined(st.levels[0], "st.levels has a first item");
     tabs.push({
       key: "stairs",
       question: c.before.stairs.question,

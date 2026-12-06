@@ -2,13 +2,14 @@
 // right from less to more, all lines crossing at the plan; a marker the person drags (or sets with a choice) reads every line at one
 // share, and beside it the numbers ranked by how much they change what is left, a row each: the number before and after, a bar of the
 // difference from one zero line, the difference and what is left. Own SVG; the rows are HTML.
-import { useState, type PointerEvent, type ReactNode } from "react";
+import { useState, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { tickFade, ticksOn, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn } from "./chart-glide";
 import { pickDim, useChartPick } from "./chart-interact";
 import { cx } from "./cx";
 import { ChoiceChips } from "./choice";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 export interface ChangeLine {
   readonly id: string;
@@ -86,24 +87,24 @@ export function ChangeChart({
   readonly rows: readonly ChangeRow[];
   /** The rows' spoken name. */
   readonly rowsLabel: string;
-}) {
+}): ReactElement {
   const [ref, w] = useWidth(600);
   const [drag, setDrag] = useState(false);
   // a row of the table sets its line apart; the marker already answers the pointer on the plot
   const pick = useChartPick();
-  const lo = shares[0]!;
-  const hi = shares[shares.length - 1]!;
-  const step = shares.length > 1 ? shares[1]! - shares[0]! : 1;
+  const lo = defined(shares[0], "shares has a first item");
+  const hi = defined(shares[shares.length - 1], "shares has a last item");
+  const step = shares.length > 1 ? defined(shares[1], "1 is inside shares") - defined(shares[0], "shares has a first item") : 1;
   const all = lines.flatMap((l) => l.ys.filter((v): v is number => v !== null));
   const maxGoal = Math.max(1, ...all);
   const minGoal = Math.min(0, ...all);
   // no price is NaN on the way: the line has a gap there, at once
   const drawn = useGlidingSeries(Object.fromEntries(lines.map((l) => [l.id, shares.map((year, i) => ({ year, v: l.ys[i] ?? Number.NaN }))])));
-  const [yMax, yMin] = useGlidingNumbers([maxGoal, minGoal]) as [number, number];
+  const [yMax, yMin] = useGlidingNumbers([maxGoal, minGoal]) as readonly [number, number];
   // round amounts on the axis: a step of 1, 2 or 5 times a power of ten
   const raw = (maxGoal - minGoal) / 4;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const gstep = [1, 2, 5, 10].map((m) => m * mag).find((v) => v >= raw)!;
+  const gstep = defined([1, 2, 5, 10].map((m) => m * mag).find((v) => v >= raw), "the find over [1, 2, 5, 10].map((m) => m * mag) matches an item");
   const gridAt = Array.from({ length: Math.floor((maxGoal - minGoal) / gstep) + 1 }, (_, i) => Math.ceil(minGoal / gstep) * gstep + i * gstep).filter((v) => v <= maxGoal);
   // the gutter holds the widest label the axis draws, a fading one too, measured (chart-text.ts): a large plan's "100,000,000" lost its
   // leading digits past a fixed 64 px
@@ -111,13 +112,13 @@ export function ChangeChart({
   const left = Math.max(LEFT, 12 + Math.ceil(Math.max(0, ...fading.map((t) => chartTextWidth(yFormat(t.value), CHART_TEXT_PX)))));
   // each line's name and its value at the right end, in the text colours, the line's colour in a swatch before them (charts.md: the value
   // at the end of each line, with its name; label text never in the series colour); the room on the right is the widest of them, measured
-  const endValue = (l: ChangeLine) => l.ys.at(-1);
+  const endValue = (l: ChangeLine): number | null | undefined => l.ys.at(-1);
   const endWidth = Math.max(0, ...lines.flatMap((l) => [chartTextWidth(l.label, CHART_TEXT_PX), chartTextWidth(yFormat(endValue(l) ?? 0), CHART_TEXT_PX)]));
   const plotR = w - (8 + SWATCH + SWATCH_GAP + Math.ceil(endWidth) + 4);
-  const x = (s: number) => left + ((s - lo) / (hi - lo)) * (plotR - left);
-  const y = (v: number) => TOP + (1 - (v - yMin) / (yMax - yMin)) * (H - TOP - BOTTOM);
-  const idx = (s: number) => Math.round((s - lo) / step);
-  const set = (e: PointerEvent<SVGSVGElement>) => {
+  const x = (s: number): number => left + ((s - lo) / (hi - lo)) * (plotR - left);
+  const y = (v: number): number => TOP + (1 - (v - yMin) / (yMax - yMin)) * (H - TOP - BOTTOM);
+  const idx = (s: number): number => Math.round((s - lo) / step);
+  const set = (e: PointerEvent<SVGSVGElement>): void => {
     const box = e.currentTarget.getBoundingClientRect();
     const s = lo + ((e.clientX - box.left - left) / (plotR - left)) * (hi - lo);
     onAt(Math.max(lo, Math.min(hi, Math.round(s / step) * step)));
@@ -129,13 +130,13 @@ export function ChangeChart({
     .map((e) => ({ l: e.l, y: y(e.v) }))
     .toSorted((a, b) => a.y - b.y);
   // a name and its value take two 13 px lines: each label starts at least END_GAP under the one above it, and the lowest stays in the plot
-  for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < END_GAP) ends[i]!.y = ends[i - 1]!.y + END_GAP;
-  const over = ends.length ? ends.at(-1)!.y + END_LINE - (H - BOTTOM) : 0;
+  for (let i = 1; i < ends.length; i++) if (defined(ends[i], "i is inside ends").y - defined(ends[i - 1], "i - 1 is inside ends").y < END_GAP) defined(ends[i], "i is inside ends").y = defined(ends[i - 1], "i - 1 is inside ends").y + END_GAP;
+  const over = ends.length ? defined(ends.at(-1), "ends has a last item").y + END_LINE - (H - BOTTOM) : 0;
   if (over > 0) for (const e of ends) e.y -= over;
   // the shares written under the plot, each measured (chart-text.ts): the two ends, then the plan, then the halves where they fit. The plan
   // that would meet an end goes to a second line under them (at 13 px on a phone, "התוכנית שלכם" ran into both ends)
   const tickText = (s: number) => (s === 0 ? planWord : shareWord(s));
-  const ticks: { s: number; row: number }[] = [];
+  const ticks: { readonly s: number; readonly row: number }[] = [];
   for (const s of [lo, hi, 0, lo / 2, hi / 2]) {
     if (ticks.some((t) => t.s === s)) continue;
     const half = chartTextWidth(tickText(s), CHART_TEXT_PX) / 2;
@@ -146,7 +147,7 @@ export function ChangeChart({
   const tickRows = Math.max(...ticks.map((t) => t.row)) + 1;
   const height = H + (tickRows - 1) * TICK_ROW;
   const grid = ticksOn(fading, y, [TOP, H - BOTTOM]);
-  const path = (pts: readonly { readonly year: number; readonly v: number }[]) => pts.reduce<string>((acc, p, i) => (!Number.isFinite(p.v) ? acc : `${acc}${acc && Number.isFinite(pts[i - 1]?.v) ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.v).toFixed(1)}`), "");
+  const path = (pts: readonly { readonly year: number; readonly v: number }[]): string => pts.reduce<string>((acc, p, i) => (!Number.isFinite(p.v) ? acc : `${acc}${acc && Number.isFinite(pts[i - 1]?.v) ? "L" : "M"}${x(p.year).toFixed(1)} ${y(p.v).toFixed(1)}`), "");
   const ids = choices.map(String);
   const rowList = useFlip<HTMLOListElement>(rows.map((r) => r.id).join());
   const top = Math.max(0, ...rows.map((r) => r.size));

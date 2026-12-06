@@ -3,11 +3,11 @@
 // case or a menu, nothing lifted; and a price in plain words, with no frame or chip that reads as a field to fill or a menu to open. Each
 // such piece reads the mode itself. One mode in one place, so a host that shows a price list in the deal editor's own pieces (the indices
 // page's terms view) gets the same cards with nothing to edit, and a piece added later reads the same mode.
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode, type ReactElement } from "react";
 
 const Mode = createContext(false);
 
-export function ReadOnly({ children }: { readonly children: ReactNode }) {
+export function ReadOnly({ children }: { readonly children: ReactNode }): ReactElement {
   return <Mode.Provider value={true}>{children}</Mode.Provider>;
 }
 

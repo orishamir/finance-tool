@@ -4,14 +4,14 @@
 // whatever else is drawn. While a sheet is open it is drawn inside the sheet shown (Sheet.tsx, `where="sheet"`), not on the page: a sheet
 // is a modal dialog, which makes everything outside it inert, a popover too, so a notice on the page would take no press. Inside the
 // dialog, opened after it, it stands over the sheet, against the window still, never cut by a centred sheet's card.
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactElement } from "react";
 import { system } from "../copy";
 import { closeFailure, useFailureShown } from "../lib/page-failure";
 import { anySheet, watchSheets } from "./sheet-stack";
 import { Button, Callout } from "./kit";
 
 /** `where`: on the page (the shell's, which stands aside while a sheet is open), or in the sheet shown. */
-export function FailureNotice({ where }: { readonly where: "page" | "sheet" }) {
+export function FailureNotice({ where }: { readonly where: "page" | "sheet" }): ReactElement | null {
   const shown = useFailureShown();
   const sheetOpen = useSyncExternalStore(watchSheets, anySheet, () => false);
   const box = useRef<HTMLDivElement>(null);

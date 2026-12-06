@@ -35,6 +35,7 @@ import { newDeal } from "../../lib/fee-deal/model";
 import { ACCOUNT_KIND } from "../../lib/fee-deal/kinds";
 import type { HeldView } from "../../lib/fee-deal/charts";
 import { sumDisplay, upToDisplay } from "./words";
+import { defined } from "@finance-tool/schema";
 
 const data = feesData();
 const TODAY = "2026-11-12";
@@ -81,9 +82,9 @@ const saves = (deal: FeeDeal) => deal.kind !== "brokerage-account";
 
 const toolboxOf = (deal: FeeDeal, feeId: string) => {
   const r = readDealFor(deal, data.kinds, TODAY);
-  const fee = deal.fees.find((f) => f.id === feeId)!;
+  const fee = defined(deal.fees.find((f) => f.id === feeId), "the find over deal.fees matches an item");
   return createElement(ToolboxColumn, {
-    view: toolbox(r, feeId)!,
+    view: defined(toolbox(r, feeId), "toolbox gives a value for these arguments"),
     fee,
     sheet: false,
     product: deal.kind,
@@ -105,12 +106,12 @@ const drawToolbox = (deal: FeeDeal, feeId: string) => text(toolboxOf(deal, feeId
 const builderOf = (deal: FeeDeal, chosen: string | null, ask: ByKind | null = null, several: OpenHere["several"] = null, places: PlaceHands | null = null) => {
   const r = readDealFor(deal, data.kinds, TODAY);
   const fee = deal.fees.find((f) => f.id === chosen);
-  const caseId = fee && hasCases(fee) && !several ? fee.cases[0]!.id : null;
+  const caseId = fee && hasCases(fee) && !several ? defined(fee.cases[0], "fee.cases has a first item").id : null;
   return createElement(FeesColumn, {
     deal,
     view: builder(r, null, chosen ? { fee: chosen, case: caseId } : null),
     groupOf: (f) => feeGroup(r, f, saves(deal)),
-    open: { fee: chosen, case: caseId, view: chosen && !several ? panel(r, chosen)!.open : null, menu: null, thing: null, several },
+    open: { fee: chosen, case: caseId, view: chosen && !several ? defined(panel(r, chosen), "panel gives a value for these arguments").open : null, menu: null, thing: null, several },
     line: null,
     caseLine: null,
     focus: null,
@@ -134,7 +135,7 @@ describe("a maximum on each security held", () => {
   it("is said on the holding lane, in the fee card's order, with the one-security assumption behind a \"?\" after the lane's name (F-14)", () => {
     const deal: FeeDeal = { ...account(), fees: [{ id: "fee-custody", kind: "custody", stages: [{ price: { form: "held", rate: typed(0.15), per: 3, every: 3, perSecurity: typed(3700), max: typed(11500) } }] }] };
     const el = createElement(ReadingCards, { reading: readingOf(readDealFor(deal, data.kinds, TODAY), data.fx), saved: false, fx: data.fx });
-    expect(text(el)).toContain(`${feeDeal.cases.parts.perSecurity.each} ${feeDeal.price.per[3]}`);
+    expect(text(el)).toContain(`${feeDeal.cases.parts.perSecurity.each} ${String(feeDeal.price.per[3])}`);
     expect(markup(el)).toContain(`aria-label="${help.markLabel.replace("{about}", feeDeal.panel.parts.perSecurity)}"`);
     expect(text(el)).not.toContain(feeDeal.read.held.perSecurity);
   });
@@ -169,13 +170,13 @@ describe("a fee against its cap", () => {
 describe("the fees the reading leaves out", () => {
   it("names a fee whose price is not given yet, apart from the fees it reads", () => {
     const deal = provident();
-    const blank: FeeDeal = { ...deal, fees: [deal.fees[0]!, { id: "fee-deposit", kind: "deposit", stages: [{ price: { form: "action", rate: { v: 0, blank: true } } }] }] };
+    const blank: FeeDeal = { ...deal, fees: [defined(deal.fees[0], "deal.fees has a first item"), { id: "fee-deposit", kind: "deposit", stages: [{ price: { form: "action", rate: { v: 0, blank: true } } }] }] };
     expect(drawLeftOut(blank)).toContain(`${feeName("deposit")}${feeDeal.price.sep}${feeDeal.builder.facts.noPrice}`);
     expect(drawLeftOut(deal)).not.toContain(feeDeal.builder.facts.noPrice);
   });
   it("says it as a note in the panel the fee stands on, not in a card of its own above the panels", () => {
     const deal = provident();
-    const blank: FeeDeal = { ...deal, fees: [{ id: "fee-balance", kind: "balance", stages: [{ price: { form: "held", rate: { v: 0, blank: true }, per: 12, every: 1 } }] }, deal.fees[1]!] };
+    const blank: FeeDeal = { ...deal, fees: [{ id: "fee-balance", kind: "balance", stages: [{ price: { form: "held", rate: { v: 0, blank: true }, per: 12, every: 1 } }] }, defined(deal.fees[1], "1 is inside deal.fees")] };
     const r = readDealFor(blank, data.kinds, TODAY);
     const html = markup(createElement(ReadingCards, { reading: readingOf(r, data.fx), saved: saves(blank), fx: data.fx, left: leftOut(r), foreign: r.engine.foreign }));
     const line = html.indexOf('data-left-out="fee-balance"');
@@ -198,7 +199,7 @@ describe("the panels' headlines", () => {
     const shown = drawReading(d);
     const r = feeDeal.read;
     // the minimum of 15 ₪ meets 0.25% at 6,000 ₪: a purchase at the axis's start costs more, and from 6,000 ₪ 0.25% and 0.2%
-    expect(shown).toContain(`${r.action.noun.trade}${r.action.of}`);
+    expect(shown).toContain(`${String(r.action.noun.trade)}${r.action.of}`);
     expect(shown).toContain(`${r.action.below.of.f}${r.action.below.only}6,000 ₪${r.action.below.falls}0.45%`);
     expect(shown).toContain(`${r.action.above.lead}0.45%${r.action.above.are}`);
     // 120 ₪ a year against 0.4% meet at 30,000 ₪
@@ -409,7 +410,7 @@ describe("the case open in place", () => {
     const open = text(builderOf(d, "fee-trade"));
     expect(open).toContain(feeDeal.panel.salePrices);
     expect(open).toContain(feeDeal.panel.buyPrices);
-    expect(open).not.toContain(feeDeal.cases.parts.notes.sale!);
+    expect(open).not.toContain(defined(feeDeal.cases.parts.notes.sale, "feeDeal.cases.parts.notes.sale is set here"));
     expect(markup(builderOf(d, "fee-trade"))).toContain(`aria-label="${feeDeal.panel.saleRemove}"`);
   });
 });
@@ -417,13 +418,13 @@ describe("the case open in place", () => {
 /** The place hands of the page with card `card` held on fee `feeId`, each of its places drawing its landing copy (`landingOf`), a charge put on as the page puts it. */
 const holding = (deal: FeeDeal, feeId: string, card: string): PlaceHands => {
   const r = readDealFor(deal, data.kinds, TODAY);
-  const fee = deal.fees.find((f) => f.id === feeId)!;
+  const fee = defined(deal.fees.find((f) => f.id === feeId), "the find over deal.fees matches an item");
   const places = cardOf(toolbox(r, feeId)!, card)!.places;
   const formAfter = (part: Parameters<Parameters<typeof landingOf>[6]>[0], at: { readonly side: "buy" | "sell"; readonly k: number }) => changeFormKept(deal, feeId, part, feeId, undefined, at.k, undefined, at.side)?.deal.fees.find((f) => f.id === feeId) ?? null;
   return { held: { card, words: card, places }, onPlace: () => {}, takes: () => false, onDrop: () => {}, lands: (item, place) => landingOf(r, fee, null, item, place, null, formAfter) };
 };
 /** Each part of the open fee in order, by its kind, a landing copy's marked "+". */
-const partsDrawn = (html: string) => [...html.matchAll(/<div (data-landing="" )?[^>]*?data-kind="(\w+)"/g)].map((m) => `${m[1] ? "+" : ""}${m[2]}`);
+const partsDrawn = (html: string) => [...html.matchAll(/<div (data-landing="" )?[^>]*?data-kind="(\w+)"/g)].map((m) => `${m[1] ? "+" : ""}${String(m[2])}`);
 
 describe("a held card's landing copies", () => {
   /** A fee on the savings that is free until 04.2027 and free from 05.2027. */
@@ -471,7 +472,7 @@ describe("the question that adds a thing to change by", () => {
     const d = account();
     // a fee with one price: the question above its parts, in its own open line
     const slim = markup(builderOf(d, "fee-trade", "what"));
-    const q = feeDeal.cases.ask.what!;
+    const q = defined(feeDeal.cases.ask.what, "feeDeal.cases.ask.what is set here");
     expect(slim).toContain(q);
     const block = slim.slice(slim.indexOf('data-fee="fee-trade"'));
     expect(block.indexOf(q)).toBeGreaterThan(-1);
@@ -484,20 +485,20 @@ describe("the question that adds a thing to change by", () => {
     // a fee with cases: the question before its band
     d.fees = [{ id: "fee-trade", kind: "trade", by: [{ kind: "what", values: [] }], cases: [{ id: "c1", when: [["tase"]], stages: [{ price: { form: "action", rate: typed(0.4) } }] }, { id: "c2", when: ["any"], stages: [{ price: { form: "action", rate: typed(0.1) } }] }] }];
     const banded = markup(builderOf(d, "fee-trade", "channel"));
-    expect(banded.indexOf(feeDeal.cases.ask.channel!)).toBeLessThan(banded.indexOf(dealCases.changesBy));
+    expect(banded.indexOf(defined(feeDeal.cases.ask.channel, "feeDeal.cases.ask.channel is set here"))).toBeLessThan(banded.indexOf(dealCases.changesBy));
   });
 });
 
 describe("the toolbox", () => {
   it("names the fee and offers the parts in their five groups, a small action's flat price not among them; taking the fee away is not its", () => {
     const shown = drawToolbox(account(), "fee-trade");
-    for (const g of ["charge", "off", "bound", "by", "rule"]) expect(shown).toContain(feeDeal.cases.groups[g]!);
+    for (const g of ["charge", "off", "bound", "by", "rule"]) expect(shown).toContain(defined(feeDeal.cases.groups[g], "g is inside feeDeal.cases.groups"));
     // a small action's own price is the first size of the action, not a card of its own
     expect(markup(toolboxOf(account(), "fee-trade"))).not.toContain('data-part="flat"');
     expect(shown).toContain(feeDeal.cases.byRows.what);
     expect(shown).toContain(feeDeal.cases.byRows.size);
-    expect(shown).toContain(feeDeal.cases.actionSize.default!);
-    expect(shown).toContain(feeDeal.cases.things.own!);
+    expect(shown).toContain(defined(feeDeal.cases.actionSize.default, "feeDeal.cases.actionSize.default is set here"));
+    expect(shown).toContain(defined(feeDeal.cases.things.own, "feeDeal.cases.things.own is set here"));
     expect(shown).toContain(dealCases.toolbox.hint);
     expect(shown).not.toContain(feeDeal.panel.remove);
   });
@@ -505,7 +506,7 @@ describe("the toolbox", () => {
     const d = account();
     d.fees = [{ id: "fee-trade", kind: "trade", by: [{ kind: "track", values: [] }], cases: [{ id: "c1", when: [["מסלול 1"]], stages: [{ price: { form: "action", rate: typed(0.4) } }] }] }];
     const html = markup(toolboxOf(d, "fee-trade"));
-    const stop = feeDeal.cases.thingMenu.stop.replace("{thing}", feeDeal.cases.things.track!);
+    const stop = feeDeal.cases.thingMenu.stop.replace("{thing}", defined(feeDeal.cases.things.track, "feeDeal.cases.things.track is set here"));
     expect(html).toMatch(new RegExp(`<button[^>]*data-part="by:track"[^>]*aria-label="${stop}"`));
     expect(html).not.toMatch(/<button[^>]*data-part="by:track"[^>]*disabled/);
   });
@@ -513,7 +514,7 @@ describe("the toolbox", () => {
     const shown = drawToolbox(account(), "fee-fx");
     // a sum on each conversion is one of its forms, which a small conversion's flat price is filled as (fold-flat.ts)
     expect(markup(toolboxOf(account(), "fee-fx"))).toContain('data-part="perAction"');
-    expect(shown).toContain(feeDeal.price.perAction.fx!);
+    expect(shown).toContain(defined(feeDeal.price.perAction.fx, "feeDeal.price.perAction.fx is set here"));
     expect(shown).toContain("גודל ההמרה");
     expect(shown).not.toContain("גודל הפעולה");
     expect(shown).not.toContain("לפעולה");
@@ -536,9 +537,9 @@ describe("the fees' column", () => {
   it("groups the fees under the summary's headings, a group only where the deal has a fee in it", () => {
     const shown = drawBuilder(account(), null).replace(/<[^>]+>/g, "");
     // what is held is in dollars: the conversion stands with the trade fee
-    for (const key of ["action:trade", "held", "account"]) expect(count(shown, feeDeal.on[key]!)).toBe(1);
-    for (const key of ["action:conversion", "action:transfer_out", "action:none"]) expect(shown).not.toContain(feeDeal.on[key]!);
-    expect(shown.indexOf(feeDeal.on.held!)).toBeLessThan(shown.indexOf(feeDeal.on.account!));
+    for (const key of ["action:trade", "held", "account"]) expect(count(shown, defined(feeDeal.on[key], "key is inside feeDeal.on"))).toBe(1);
+    for (const key of ["action:conversion", "action:transfer_out", "action:none"]) expect(shown).not.toContain(defined(feeDeal.on[key], "key is inside feeDeal.on"));
+    expect(shown.indexOf(defined(feeDeal.on.held, "feeDeal.on.held is set here"))).toBeLessThan(shown.indexOf(defined(feeDeal.on.account, "feeDeal.on.account is set here")));
   });
   it("draws a fee whose price changes by two things, read as rows where it has no room, the person's own track open and every other case shown", () => {
     const d = account();
@@ -555,7 +556,7 @@ describe("the fees' column", () => {
       },
     ];
     const shown = text(builderOf(d, "fee-trade"));
-    for (const w of [feeDeal.cases.changesBy, feeDeal.cases.things.what!, feeDeal.cases.things.track!, feeDeal.cases.values.what.tase!, feeDeal.cases.any.track!])
+    for (const w of [feeDeal.cases.changesBy, defined(feeDeal.cases.things.what, "feeDeal.cases.things.what is set here"), defined(feeDeal.cases.things.track, "feeDeal.cases.things.track is set here"), defined(feeDeal.cases.values.what.tase, "feeDeal.cases.values.what.tase is set here"), defined(feeDeal.cases.any.track, "feeDeal.cases.any.track is set here")])
       expect(shown).toContain(w);
     // one value of what is bought split by the track: a grid read as rows, a value of each thing added under its rows, the fee's head
     // holding no add of its own; the open case ends with no slot of its own (a change of its price with time is the toolbox's line)
@@ -563,7 +564,7 @@ describe("the fees' column", () => {
     // the open case's actions and the open fee's bin are icons, named by what they do; no bin stands beside a thing
     const html = drawBuilder(d, "fee-trade");
     for (const w of [dealCases.copyCase, dealCases.removeCase, feeDeal.panel.remove]) expect(count(html, `aria-label="${w}"`), w).toBe(1);
-    for (const t of [feeDeal.cases.things.what!, feeDeal.cases.things.track!]) expect(count(html, `aria-label="${feeDeal.cases.thingMenu.stop.replace("{thing}", t)}"`), t).toBe(0);
+    for (const t of [defined(feeDeal.cases.things.what, "feeDeal.cases.things.what is set here"), defined(feeDeal.cases.things.track, "feeDeal.cases.things.track is set here")]) expect(count(html, `aria-label="${feeDeal.cases.thingMenu.stop.replace("{thing}", t)}"`), t).toBe(0);
     for (const w of [dealCases.copyCase, dealCases.removeCase, feeDeal.panel.remove]) expect(shown).not.toContain(w);
     // the person's track is the open case here, its rows' words said once in its slots; the other track is a case like any other, never
     // folded away for not being theirs
@@ -575,7 +576,7 @@ describe("the fees' column", () => {
     const closed = drawBuilder(d, null);
     expect(pills(open) - pills(closed)).toBe(2);
     expect(count(closed, "data-thing=")).toBe(2);
-    for (const t of [feeDeal.cases.things.what!, feeDeal.cases.things.track!]) expect(count(closed, `aria-label="${feeDeal.cases.thingMenu.stop.replace("{thing}", t)}"`), t).toBe(0);
+    for (const t of [defined(feeDeal.cases.things.what, "feeDeal.cases.things.what is set here"), defined(feeDeal.cases.things.track, "feeDeal.cases.things.track is set here")]) expect(count(closed, `aria-label="${feeDeal.cases.thingMenu.stop.replace("{thing}", t)}"`), t).toBe(0);
   });
   it("says each case's standing against the cap beside it, as a slim line's", () => {
     const d = provident();
@@ -625,10 +626,10 @@ describe("the parts every case holds alike", () => {
   });
   it("open the toolbox on every case from the add after them: its line names them all, no case drawn open, a part's amount asked once among them", () => {
     const d = custody();
-    const fee = d.fees[0]!;
+    const fee = defined(d.fees[0], "d.fees has a first item");
     if (!hasCases(fee)) throw new Error("custody has cases");
     const target = { fee: fee.id, cases: fee.cases.map((c) => c.id), along: 1 };
-    const box = text(createElement(ToolboxColumn, { view: casesToolbox(readDealFor(d, data.kinds, TODAY), target)!, fee, sheet: false, product: d.kind, fill: null, line: null, folded: false, onFold: () => {}, held: null, onCard: () => {}, onLetGo: () => {}, onFee: () => {}, onStopBy: () => {}, onClose: () => {} }));
+    const box = text(createElement(ToolboxColumn, { view: defined(casesToolbox(readDealFor(d, data.kinds, TODAY), target), "casesToolbox gives a value for these arguments"), fee, sheet: false, product: d.kind, fill: null, line: null, folded: false, onFold: () => {}, held: null, onCard: () => {}, onLetGo: () => {}, onFee: () => {}, onStopBy: () => {}, onClose: () => {} }));
     expect(box).toContain(feeDeal.cases.addToAll);
     expect(box).not.toContain(dealCases.toolbox.target);
     // a charge is off, its group saying why
@@ -644,9 +645,9 @@ describe("the parts every case holds alike", () => {
   });
   it("go back into the cases once one of them holds the part otherwise", () => {
     const d = custody();
-    const fee = d.fees[0]!;
+    const fee = defined(d.fees[0], "d.fees has a first item");
     if (!hasCases(fee)) throw new Error("custody has cases");
-    fee.cases[4]!.stages = [{ price: { form: "held", rate: typed(0.3), per: 12, every: 12, perSecurity: typed(7400) } }];
+    defined(fee.cases[4], "4 is inside fee.cases").stages = [{ price: { form: "held", rate: typed(0.3), per: 12, every: 12, perSecurity: typed(7400) } }];
     const html = drawBuilder(d, null);
     expect(count(html, "data-every-cell=")).toBe(0);
     expect(count(html.replace(/<[^>]+>/g, ""), "4,000")).toBeGreaterThan(1);
@@ -746,7 +747,7 @@ describe("a stretch the axis does not reach (F-112)", () => {
         },
       ] as FeeDeal["fees"]),
     );
-    expect(shown).toContain(`${w.action.under.upTo}100 ₪${w.action.under.sep}${w.action.part.flat}${w.action.why.sep}4 ₪${w.action.why.decides}${w.action.under.end}`);
+    expect(shown).toContain(`${w.action.under.upTo}100 ₪${w.action.under.sep}${String(w.action.part.flat)}${w.action.why.sep}4 ₪${w.action.why.decides}${w.action.under.end}`);
   });
 });
 
@@ -769,7 +770,7 @@ describe("one number on an action (charts.md)", () => {
   const dollars = deal([{ id: "fee-t", kind: "trade", stages: [{ price: { form: "perAction", amount: typed(11), currency: "USD" } }] }] as FeeDeal["fees"]);
   it("names a purchase and a sale where the tab is both, and the exchange rate a sum in dollars is worked out at", () => {
     const shown = drawn(dollars);
-    expect(shown).toContain(`${w.action.oneNoun["trade:all"]}, בכל גודל`);
+    expect(shown).toContain(`${String(w.action.oneNoun["trade:all"])}, בכל גודל`);
     expect(shown).toContain(w.chart.rate.one(feeDeal.panel.currencies.USD ?? "USD"));
   });
   it("rests on the rate it converts at", () => {
@@ -880,7 +881,7 @@ describe("the workbench's closed fees and the fees to add", () => {
   it("the palette offers each fee the deal can still take, with the heading of what it is charged on", () => {
     const d = account();
     const r = readDealFor(d, data.kinds, TODAY);
-    const items = paletteItems(builder(r), r, data.kinds.find((k) => k.id === d.kind)!, false);
+    const items = paletteItems(builder(r), r, defined(data.kinds.find((k) => k.id === d.kind), "the find over data.kinds matches an item"), false);
     expect(items.map((x) => x.id)).not.toContain("trade");
     for (const it of items) expect(Object.values(feeDeal.on)).toContain(it.line);
     expect(items.find((x) => x.id === "transfer_out")?.line).toBe(feeDeal.on["action:transfer_out"]);
@@ -912,25 +913,25 @@ describe("a fee whose price is not given in the case the reading reads", () => {
   it("draws the blank sum as an empty box with its sign before its words, and says under the cell what is missing", () => {
     const out = drawBuilder(priced(), null);
     expect(out).toMatch(/data-figure-blank=""[^>]*>₪<\/span>/);
-    expect(out).toContain(u.line(u.missing.unit!));
+    expect(out).toContain(u.line(defined(u.missing.unit, "u.missing.unit is set here")));
     expect(out).toContain("outline-dashed");
     expect(count(out, "data-figure-blank")).toBe(1);
   });
   it("says on its card that it is not worked out, in which case, with the way to it", () => {
     const words = text(builderOf(priced(), null));
-    expect(words).toContain(`${u.label.f}: ${u.noPrice("בניירות ערך בתל אביב, באינטרנט ובאפליקציה")} ${u.toCase}`);
+    expect(words).toContain(`${String(u.label.f)}: ${u.noPrice("בניירות ערך בתל אביב, באינטרנט ובאפליקציה")} ${u.toCase}`);
     expect(words).not.toContain(feeDeal.builder.facts.noPrice);
   });
   it("names no case on the card of a fee with one price, its link to the price", () => {
     const slim: FeeDeal = { ...priced(), fees: [{ id: "fee-s", kind: "trade", stages: [{ price: { form: "perUnit", amount: blank } }] }] };
-    expect(text(builderOf(slim, null))).toContain(`${u.label.f}: ${u.noPrice(null)} ${u.toPrice}`);
+    expect(text(builderOf(slim, null))).toContain(`${String(u.label.f)}: ${u.noPrice(null)} ${u.toPrice}`);
   });
   it("keeps the action's tab in the reading, saying what is missing and where, with the button to enter it", () => {
     const r = readDealFor(priced(), data.kinds, TODAY);
     const words = text(createElement(ReadingCards, { reading: readingOf(r, data.fx), saved: false, fx: data.fx, left: leftOut(r), foreign: r.engine.foreign }));
-    expect(words).toContain(u.tab(feeDeal.read.action.tabs["trade:all"]!, false));
-    expect(words).toContain(u.feeLine("בעמלת קנייה ומכירה", u.missing.unit!, "בניירות ערך בתל אביב, באינטרנט ובאפליקציה"));
-    expect(words).toContain(u.enter.unit!);
+    expect(words).toContain(u.tab(defined(feeDeal.read.action.tabs["trade:all"], "trade:all is inside feeDeal.read.action.tabs"), false));
+    expect(words).toContain(u.feeLine("בעמלת קנייה ומכירה", defined(u.missing.unit, "u.missing.unit is set here"), "בניירות ערך בתל אביב, באינטרנט ובאפליקציה"));
+    expect(words).toContain(defined(u.enter.unit, "u.enter.unit is set here"));
     expect(words).not.toContain(feeDeal.builder.facts.noPrice);
   });
 });

@@ -3,6 +3,7 @@
 // "S&P 500 (4D) סל MTF" from the right. A name with no Hebrew keeps its own direction.
 import { cx } from "./cx";
 import { GERSHAYIM, gershayim } from "../../lib/format";
+import type { ReactElement } from "react";
 export { gershayim };
 
 const HEBREW = /[֐-׿]/;
@@ -11,7 +12,7 @@ const HEBREW = /[֐-׿]/;
 // number on a phone or alone under the name (fourth pass). A no-break space joins a Latin word to the number after it.
 const LATIN_NUMBER = /([A-Za-z&]+) (\d)/g;
 /** The name as drawn: an index's name kept with its number. */
-export const keepIndexWhole = (name: string) => name.replace(LATIN_NUMBER, "$1\u00a0$2");
+export const keepIndexWhole = (name: string): string => name.replace(LATIN_NUMBER, "$1\u00a0$2");
 
 // A Latin run inside a Hebrew line ("MSCI AC World (4A) ETF") broken at a line's end is drawn with its end at the start of the next line
 // and its start at the end of the one before: else "ETF" reads as a word of the next line.
@@ -20,7 +21,7 @@ const LATIN_RUN = /[A-Za-z][\w&.'()-]*(?: [\w&.'()-]+)+/g;
 // the number, so the name read "35 KTF (4A) ת״א" with the "35" thrown to its far end
 const QUOTED = /"([^"]+)"/g;
 /** A document's Hebrew title as drawn: each Latin run, up to 40 characters, on one line, a gershayim written as one, and a quoted name isolated. */
-export const keepTitleWhole = (title: string) =>
+export const keepTitleWhole = (title: string): string =>
   HEBREW.test(title)
     ? title
         .replace(GERSHAYIM, "\u05f4")
@@ -29,7 +30,7 @@ export const keepTitleWhole = (title: string) =>
     : title;
 
 /** `children` is the name; `show` replaces what is drawn (the name with an icon held to it) while the name sets the direction. */
-export function MixedName({ children, show, className }: { readonly children: string; readonly show?: React.ReactNode; readonly className?: string }) {
+export function MixedName({ children, show, className }: { readonly children: string; readonly show?: React.ReactNode; readonly className?: string }): ReactElement {
   return (
     <bdi dir={HEBREW.test(children) ? "rtl" : undefined} className={className}>
       {show ?? keepIndexWhole(gershayim(children))}
@@ -42,7 +43,7 @@ export function MixedName({ children, show, className }: { readonly children: st
  * direction, so the cut falls at the end of the name in reading order and its start, the brand, always shows, aligned with the Hebrew
  * around it (in a Hebrew line the cut took the start of "iShares Core S&P 500 UCITS ETF", the very word that tells two funds apart).
  */
-export function NameLine({ children, className }: { readonly children: string; readonly className?: string }) {
+export function NameLine({ children, className }: { readonly children: string; readonly className?: string }): ReactElement {
   const rtl = HEBREW.test(children);
   return (
     <span dir={rtl ? "rtl" : "ltr"} className={cx("block", rtl ? "text-start" : "text-end", className)}>

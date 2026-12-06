@@ -4,7 +4,7 @@
 // pay a small rate, with conditions and on a small balance, are a folded table (spec section 7). Figures come from engine runs of the two bundles (guide-signature.ts `currentAccountModel`).
 import { area, line } from "d3-shape";
 import { scaleLinear } from "d3-scale";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 import { guideSignature as copy, kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { useHash } from "../../lib/address";
@@ -16,6 +16,7 @@ import type { WorthFactRow } from "../guide/worth-knowing";
 import { AxisLabels, ChartLegend, ChartTip, cx, Disclosure, HelpMark, PrintedText, InputSlot, pickDim, Sentence, Stat, StatRow, Swatch, TableCols, Tag, tickFade, useChartPick, useFadingTicks, useGlidingNumbers, useGlidingRows, useWidth, useYearZoom, YearLabels, ZoomBar, ZoomBrush, ticksOn, When, yearTicksIn, MixedName } from "../kit";
 import { LeadTail, Num, Ruled, Term } from "../provenance";
 import { CommonRateLine, Gap, isMajority, figure, inputSite, SigAmountField, SigYearsField, termInputs, typed, useSigInputs, SigView, type VisualProps } from "./kit";
+import { defined } from "@finance-tool/schema";
 
 const HEIGHT = 250;
 const TOP = 20;
@@ -27,19 +28,19 @@ type AccountPoint = { readonly year: number; readonly account: number; readonly 
 const FOLD_ID = copy.account.fold.anchorId;
 
 /** A ceiling is a round amount of shekels: "10,000 ₪", not "10,000.00 ₪". */
-const wholeNis = (v: SiteValue) => fmt.nisWhole(Number(v.value));
+const wholeNis = (v: SiteValue): string => fmt.nisWhole(Number(v.value));
 
 /** "a, b and c" in Hebrew. */
-const joinHe = (parts: readonly string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${parts[parts.length - 1]}`);
+const joinHe = (parts: readonly string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${String(parts[parts.length - 1])}`);
 
 /** Opens the folded table (the "worth knowing" link points at it) and lets the anchor scroll there. */
-function openFold() {
+function openFold(): void {
   const el = document.getElementById(FOLD_ID);
   if (el instanceof HTMLDetailsElement) el.open = true;
 }
 
 /** The cell of a bank whose own condition on the balance the balance entered breaks: nothing, and the condition with the bank's figure. */
-function BrokenCondition({ c }: { readonly c: AccountCondition }) {
+function BrokenCondition({ c }: { readonly c: AccountCondition }): ReactElement {
   const w = copy.account.fold.broken;
   const t = w[c.measure][c.bound][c.inclusive ? "in" : "out"];
   return (
@@ -54,11 +55,11 @@ function BrokenCondition({ c }: { readonly c: AccountCondition }) {
   );
 }
 
-export function CurrentAccountVisual({ data, today, question }: VisualProps) {
-  const account = data.bundles["current-account"]!;
-  const fundBundle = data.bundles["money-market-fund-daily"]!;
+export function CurrentAccountVisual({ data, today, question }: VisualProps): ReactElement {
+  const account = defined(data.bundles["current-account"], "current-account is inside data.bundles");
+  const fundBundle = defined(data.bundles["money-market-fund-daily"], "money-market-fund-daily is inside data.bundles");
   const inputs = useSigInputs(account);
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const commonRate = fact(data, "commonRate");
   const commonCount = fact(data, "commonCount");
   const bankCount = fact(data, "bankCount");
@@ -256,7 +257,7 @@ export function CurrentAccountVisual({ data, today, question }: VisualProps) {
  * "Worth knowing": how many of the collected banks pay interest on a current-account balance, on what terms, and
  * the most. Computed from the published records, not a rule; every figure goes through `Num`, and a link opens the folded table.
  */
-function AccountWorthFact({ data }: { readonly data: SignatureData }) {
+function AccountWorthFact({ data }: { readonly data: SignatureData }): ReactElement | null {
   const f = accountFact(data);
   if (!f) return null;
   const w = copy.account.worth;
@@ -294,7 +295,7 @@ export function accountWorthRow(data: SignatureData): WorthFactRow | null {
  * The account and the fund over the years, on their own, so a frame of the chart's glide draws the chart and not the whole visual. The value
  * axis's two ends and the amount's dashed line glide with the lines; the words at the lines' ends follow them.
  */
-function AccountChart({ points, start, amount, years, cost, assumed, accountFigure, fundFigure }: { readonly points: readonly AccountPoint[]; readonly start: number; readonly amount: number; readonly years: number; readonly cost: SiteValue | null; /** The return the site assumes for the fund (P-05 `cash_rate`), said after its line's name. */ readonly assumed: SiteValue; readonly accountFigure: (v: number, year: number) => SiteValue; readonly fundFigure: (v: number, year: number) => SiteValue }) {
+function AccountChart({ points, start, amount, years, cost, assumed, accountFigure, fundFigure }: { readonly points: readonly AccountPoint[]; readonly start: number; readonly amount: number; readonly years: number; readonly cost: SiteValue | null; /** The return the site assumes for the fund (P-05 `cash_rate`), said after its line's name. */ readonly assumed: SiteValue; readonly accountFigure: (v: number, year: number) => SiteValue; readonly fundFigure: (v: number, year: number) => SiteValue }): ReactElement {
   const [box, width] = useWidth();
   const plotW = width - 8;
   const [hover, setHover] = useState<number | null>(null);
@@ -304,7 +305,7 @@ function AccountChart({ points, start, amount, years, cost, assumed, accountFigu
   const pts = useGlidingRows(points, ROW_KEYS);
   const axis = accountAxis([amount, ...points.filter((p) => zoom.seen(p.year)).flatMap((p) => [p.account, p.fund])]);
   const yGoal = scaleLinear().domain([axis.lo, axis.hi]).nice(4);
-  const [lo, hi, startNow] = useGlidingNumbers([yGoal.domain()[0]!, yGoal.domain()[1]!, start]) as readonly [number, number, number];
+  const [lo, hi, startNow] = useGlidingNumbers([defined(yGoal.domain()[0], "yGoal.domain() has a first item"), defined(yGoal.domain()[1], "1 is inside yGoal.domain()"), start]) as readonly [number, number, number];
   // the value labels sit in a gutter at the left edge; the lines start right of it, so a label never lies on the start of a line
   const x = scaleLinear().domain(zoom.domain).range([LEFT, plotW]);
   const y = scaleLinear().domain([lo, hi]).range([HEIGHT - BOTTOM, TOP]);

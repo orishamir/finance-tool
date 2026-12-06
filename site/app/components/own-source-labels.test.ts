@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { updateRule, type RuleRecord } from "@finance-tool/schema";
+import { updateRule, type RuleRecord, defined } from "@finance-tool/schema";
 import { rulesDetail, scopeWords, sourceBlock, updateRules } from "../copy";
 import type { SiteValue } from "../lib/value";
 import { ProvenanceProvider } from "./provenance";
@@ -58,7 +58,7 @@ describe("the source lines of a company's own term", () => {
   it("BRK-43 (Interactive Brokers) keeps 'לפי החברה' on IB Ireland's page, which is not its own site, and drops it on its own", async () => {
     const data = await real();
     const html = render(createElement(RuleCard, { id: "BRK-43", data, inline: true }), data);
-    expect(html.split(weak.institution!).length - 1).toBe(1);
+    expect(html.split(defined(weak.institution, "weak.institution is set here")).length - 1).toBe(1);
   });
   it("SW-53, a not-rule read from two brokers' tariffs: its tag, line and foot agree", async () => {
     const data = await real();
@@ -99,7 +99,7 @@ describe("a bracket table's figures on a rule card", () => {
     const txg02 = JSON.parse(readFileSync(new URL("data/rules/txg-02.json", root), "utf8")) as RuleRecord;
     const data = { rules: { "TXG-02": txg02 }, terms: {}, dimensions: {}, today: "2026-11-14" };
     const html = render(createElement(RuleCard, { id: "TXG-02", data, inline: true }), data).replace(/<!-- -->/g, "");
-    const frozen = updateRules.frozen.split("{years}")[0]!;
+    const frozen = defined(updateRules.frozen.split("{years}")[0], "updateRules.frozen.split(years) has a first item");
     expect(html).toContain(frozen);
     expect(html).toMatch(/2025–2027/);
     expect(html).toContain(updateRules["fixed in law"]);

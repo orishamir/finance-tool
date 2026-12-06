@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // Where a carried thing lands among the things of a sortable list, and how far each of them slides aside to open its gap (design-system
 // 11, `Grip`). A list is its members' boxes as they stood when the thing was lifted, in reading order, along one axis: across (right to
 // left, the page's reading order) or down. The thing carried is one of them (`source`), or comes from outside (null). The pointer's place
@@ -24,7 +25,7 @@ const at = (p: { readonly x: number; readonly y: number }, axis: Axis): number =
 
 /** The members of a list in reading order: the indexes of `boxes` sorted by where each starts along the axis. */
 export function readingOrder(boxes: readonly Box[], axis: Axis): readonly number[] {
-  return boxes.map((_, i) => i).toSorted((a, b) => span(boxes[a]!, axis).start - span(boxes[b]!, axis).start);
+  return boxes.map((_, i) => i).toSorted((a, b) => span(defined(boxes[a], "a is inside boxes"), axis).start - span(defined(boxes[b], "b is inside boxes"), axis).start);
 }
 
 /**
@@ -64,15 +65,15 @@ export function around(boxes: readonly Box[]): Box {
  */
 export function shifts(boxes: readonly Box[], source: number, to: number, axis: Axis): readonly number[] {
   const spans = boxes.map((b) => span(b, axis));
-  const gap = spans.length > 1 ? Math.max(0, spans[1]!.start - spans[0]!.end) : 0;
+  const gap = spans.length > 1 ? Math.max(0, defined(spans[1], "1 is inside spans").start - defined(spans[0], "spans has a first item").end) : 0;
   const order = boxes.map((_, i) => i);
   order.splice(source, 1);
   order.splice(Math.max(0, Math.min(to, order.length)), 0, source);
   const moved = new Array<number>(boxes.length).fill(0);
   let next = spans[0]?.start ?? 0;
   for (const i of order) {
-    moved[i] = next - spans[i]!.start;
-    next += spans[i]!.end - spans[i]!.start + gap;
+    moved[i] = next - defined(spans[i], "i is inside spans").start;
+    next += defined(spans[i], "i is inside spans").end - defined(spans[i], "i is inside spans").start + gap;
   }
   // reading order across is right to left: a step on in reading order is a step to the left on the screen
   return axis === "y" ? moved : moved.map((d) => (d === 0 ? 0 : -d));
@@ -92,7 +93,7 @@ export interface Place {
 }
 
 /** How far a place stands over the page: fixed on the screen, laid over the page, or in it. */
-const layer = (p: Place) => (p.fixed ? 2 : p.over ? 1 : 0);
+const layer = (p: Place) => (p.fixed ? 2 : p.over === true ? 1 : 0);
 
 /**
  * The place the pointer is over, by the boxes the places had when the thing was lifted, never by the page as a preview has drawn it since:

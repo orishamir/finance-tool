@@ -3,7 +3,7 @@
 // price: typed by them it is entered (blue ink on a blue highlight); filled from a price list or a track and left as it was, it is sourced
 // (the solid grey line under the digits), and the focus in its box (a press or the keyboard) opens a note under it of where it is from,
 // with its source a tap away (design.md, the number states).
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { kit as kitCopy, values as valuesCopy } from "../../copy";
 import { formatTyped, parseNumber, type NumberKind } from "../../lib/format";
@@ -17,6 +17,7 @@ import { usePressAway } from "./drop-list";
 import { useErrorRest } from "./error-rest";
 import { MonthPicker, pickCommit } from "./month-picker";
 import { useReadOnly } from "./read-only";
+import { defined } from "@finance-tool/schema";
 
 /**
  * The box of a typed figure or month: its edge and ink say whose the value is, on the card's fill (an entered figure has the entered
@@ -30,7 +31,7 @@ function boxLook(state: "entered" | "sourced" | "empty", error: boolean, tight?:
   return cx(
     "inline-flex items-center justify-center min-h-target min-w-target rounded-md border tabular-nums cursor-text focus-within:outline-1 focus-within:outline-offset-0",
     error ? "focus-within:outline-destructive" : "focus-within:border-ring focus-within:border-solid focus-within:outline-ring",
-    tight ? "gap-0.5 px-1.5 text-[15px]" : "gap-1 px-2.5",
+    tight === true ? "gap-0.5 px-1.5 text-[15px]" : "gap-1 px-2.5",
     error && "bg-card text-foreground border-destructive",
     !error && state === "entered" && "bg-card text-entered border-entered/50",
     !error && state === "sourced" && "bg-card text-foreground border-input",
@@ -43,7 +44,7 @@ function boxLook(state: "entered" | "sourced" | "empty", error: boolean, tight?:
  * holding only its unit's sign at the end where the number's would stand (`sign`: "%", "₪"), so the price reads as missing that figure,
  * never as whole without it. A tap on it is the figure's edit where the page puts it in one (`EditInPlace`).
  */
-export function EmptyFigure({ sign }: { readonly sign: string }) {
+export function EmptyFigure({ sign }: { readonly sign: string }): ReactElement {
   return (
     <span dir="ltr" data-figure-blank="" className="inline-flex h-[1.875rem] min-w-[4.5rem] items-center justify-end rounded-md border-[1.5px] border-dashed border-input px-2.5 align-middle text-sm text-muted-foreground">
       {sign}
@@ -57,7 +58,7 @@ export function EmptyFigure({ sign }: { readonly sign: string }) {
  * the box (a bound's currency) keeps its own press. So the field's tap area is the box's 44 px, and the hit check (tools/hit-check.mjs)
  * measures it by the box.
  */
-function focusInBox(e: MouseEvent<HTMLElement>) {
+function focusInBox(e: MouseEvent<HTMLElement>): void {
   if (e.button !== 0) return;
   const target = e.target as HTMLElement;
   if (target.closest("select, button, a")) return;
@@ -75,7 +76,7 @@ function focusInBox(e: MouseEvent<HTMLElement>) {
  * `[data-figures-enter]` (a question's "להוסיף", once the page has drawn what was typed, and only where it may be pressed), else goes to
  * the group's `[data-figures-back]` (the card itself), else nowhere.
  */
-export function enterToNext(input: HTMLInputElement) {
+export function enterToNext(input: HTMLInputElement): void {
   const inPlace = input.closest<HTMLElement>('[data-edit-in-place="open"]');
   if (inPlace) {
     inPlace.dispatchEvent(new CustomEvent("edit-done"));
@@ -165,7 +166,7 @@ export type Settled = "enter" | "left";
  * characters where the browser sizes a field to its content (`field-sizing`), the width in `ch` being only the fallback: a digit is
  * narrower than a `ch` and a point much narrower.
  */
-const widthOf = (text: string, placeholder: string | undefined, tight?: boolean, least = 0) => `${Math.max(tight && text ? text.length : Math.max(text.length, placeholder?.length ?? 0), tight ? 1 : 2, least) + (tight ? 0.15 : 0.5)}ch`;
+const widthOf = (text: string, placeholder: string | undefined, tight?: boolean, least = 0): string => `${Math.max(tight === true && text ? text.length : Math.max(text.length, placeholder?.length ?? 0), tight === true ? 1 : 2, least) + (tight === true ? 0.15 : 0.5)}ch`;
 // w-auto! wins over the width the style attribute sets (widthOf), which only browsers without field-sizing need
 const FIT = "min-w-[1ch] supports-[field-sizing:content]:[field-sizing:content] supports-[field-sizing:content]:w-auto!";
 
@@ -191,7 +192,7 @@ const NOTE_LEAST = 288;
  * cell, and never narrower than `NOTE_LEAST` nor wider than the window less 8 px each side; its inline start on the box's, moved in where it
  * would pass the window's edge. Measured before it is painted and again as the page scrolls, so it never shows out of place.
  */
-function placeNote(note: HTMLElement, field: HTMLElement) {
+function placeNote(note: HTMLElement, field: HTMLElement): void {
   const box = (field.querySelector<HTMLElement>("[data-lift]") ?? field).getBoundingClientRect();
   const view = document.documentElement.clientWidth;
   const cell = cellOf(field)?.getBoundingClientRect().width ?? 0;
@@ -230,7 +231,7 @@ function placeNote(note: HTMLElement, field: HTMLElement) {
  * the box from under the typing. Nothing given while typing, Escape only puts back the text; a box left empty or holding no number gives
  * nothing; Enter that gives the figure does not move on, as the page draws what it gave in the box's place and places the focus.
  */
-export function FigureField(props: FigureFieldProps) {
+export function FigureField(props: FigureFieldProps): ReactElement {
   return useReadOnly() ? <StillFigure {...props} /> : <LiveFigure {...props} />;
 }
 
@@ -275,7 +276,7 @@ type FigureFieldProps = {
 };
 
 /** A figure read-only (`ReadOnly`): the figure in its number state with its unit, then its words; no box to type in. */
-function StillFigure({ value, unit, sign, kind, words }: FigureFieldProps) {
+function StillFigure({ value, unit, sign, kind, words }: FigureFieldProps): ReactElement {
   return (
     <span className="text-sm">
       {typeof value?.value === "number" && (
@@ -289,7 +290,7 @@ function StillFigure({ value, unit, sign, kind, words }: FigureFieldProps) {
   );
 }
 
-function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight, wide, asks, settles, onCommit, onClear, onFocus, onRevert, validate, placeholder, step, id: givenId, className }: FigureFieldProps) {
+function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight, wide, asks, settles, onCommit, onClear, onFocus, onRevert, validate, placeholder, step, id: givenId, className }: FigureFieldProps): ReactElement {
   const ownId = useId();
   const id = givenId ?? ownId;
   const open = useOpen();
@@ -319,7 +320,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
     const field = root.current;
     if (!noteOpen || !el || !field) return;
     if (typeof el.showPopover === "function" && !el.matches(":popover-open")) el.showPopover();
-    const place = () => placeNote(el, field);
+    const place = (): void => placeNote(el, field);
     place();
     window.addEventListener("scroll", place, { capture: true, passive: true });
     window.addEventListener("resize", place);
@@ -335,19 +336,19 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
   const shownError = errorRest.shows ? error : null;
   // the note of where a sourced figure is from closes on a press outside the box and its note
   usePressAway(noteOpen, [root], () => setNoting(false));
-  const commit = (n: number) => {
+  const commit = (n: number): void => {
     changed.current = true;
     onCommit(n);
   };
   // the figure as it was when the box took the focus
-  const revert = () => {
+  const revert = (): void => {
     changed.current = false;
-    if (settles) return;
+    if (settles === true) return;
     if (onRevert) onRevert();
     else if (atFocusN.current === null) onClear?.();
     else onCommit(atFocusN.current);
   };
-  const change = (t: string) => {
+  const change = (t: string): void => {
     setNoting(false);
     setDraft({ text: t });
     given.current = null;
@@ -368,7 +369,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       errorRest.rest();
       return false;
     }
-    if (settles) {
+    if (settles === true) {
       if (r.kind === "commit" && given.current !== r.n) {
         given.current = r.n;
         setDraft({ text: writtenInBox(r.n, sign, kind), base: shown });
@@ -384,7 +385,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
     setDraft(null);
     return true;
   };
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKey = (e: KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === "Escape" && noteOpen && !error && text.trim() === atFocus.current) {
       // the note closes first; a second Escape goes on to what is around the box
       e.preventDefault();
@@ -402,8 +403,8 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       // a text that is no number keeps the focus, with its message; a figure edited in place stays open
       const before = given.current;
       // a box that settles and has just given its figure stays where it is: the page draws what it gave in its place
-      if (settle("enter") && !(settles && given.current !== before)) enterToNext(e.currentTarget);
-    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && step) {
+      if (settle("enter") && !(settles === true && given.current !== before)) enterToNext(e.currentTarget);
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && step !== undefined && step !== 0 && !Number.isNaN(step)) {
       if (text.trim() === "") return;
       e.preventDefault();
       const now = parseInBox(text, sign, kind);
@@ -419,7 +420,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       className={cx("relative inline-flex flex-col gap-0.5 align-middle", className)}
       // the focus leaving the box and its note closes the note; a press in the note keeps the focus in the box (`onMouseDown` there)
       onBlur={(e) => {
-        if (!root.current?.contains(e.relatedTarget)) setNoting(false);
+        if (!(root.current?.contains(e.relatedTarget) === true)) setNoting(false);
       }}
     >
       <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -434,7 +435,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
         >
           {/* the number and its unit as the page writes a figure, never wrapped apart: a sign (or a choice of one) on the number's right in one
               left-to-right group ("39 ₪", "0.3%"); a unit in words after the number in reading order ("200 יחידות") */}
-          <span dir={signUnit ? "ltr" : undefined} className={cx("inline-flex items-center whitespace-nowrap", tight ? "gap-0.5" : "gap-1")}>
+          <span dir={signUnit ? "ltr" : undefined} className={cx("inline-flex items-center whitespace-nowrap", tight === true ? "gap-0.5" : "gap-1")}>
             <input
               id={id}
               data-figure=""
@@ -466,7 +467,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
                 setEditing(false);
                 settle("left");
               }}
-              style={{ width: widthOf(text, placeholder, tight, wide ? 6 : 0) }}
+              style={{ width: widthOf(text, placeholder, tight, wide === true ? 6 : 0) }}
               // an empty box beside its unit keeps room to be typed in, so it never reads as the unit alone
               className={cx("bg-transparent outline-none text-end font-medium placeholder:text-muted-foreground placeholder:font-normal", tight && FIT, tight && !text && Boolean(unit) && "min-w-[2.5ch]", state === "sourced" && "underline decoration-sourced decoration-1 underline-offset-4")}
             />
@@ -476,9 +477,9 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
               </span>
             )}
           </span>
-          {inside && words && <span className="text-sm text-muted-foreground">{words}</span>}
+          {inside === true && words && <span className="text-sm text-muted-foreground">{words}</span>}
         </span>
-        {!inside && words && <span className="text-sm text-muted-foreground">{words}</span>}
+        {!(inside === true) && words && <span className="text-sm text-muted-foreground">{words}</span>}
       </span>
       {noteOpen && (
         <span
@@ -517,21 +518,21 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
 export function parseMonth(text: string): string | null {
   const t = text.trim();
   let m = /^(\d{1,2})\s*[./-]\s*(\d{4}|\d{2})$/.exec(t);
-  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${m[2]!.length === 2 ? `20${m[2]}` : m[2]}-${m[1]!.padStart(2, "0")}` : null;
+  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${defined(m[2], "2 is inside m").length === 2 ? `20${String(m[2])}` : m[2]}-${defined(m[1], "1 is inside m").padStart(2, "0")}` : null;
   m = /^(\d{4})-(\d{1,2})$/.exec(t);
-  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}-${m[2]!.padStart(2, "0")}` : null;
+  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${String(m[1])}-${defined(m[2], "2 is inside m").padStart(2, "0")}` : null;
   return null;
 }
 
 /** A month key as the box writes it: `03.2027`. */
-export const monthText = (key: string) => `${key.slice(5, 7)}.${key.slice(0, 4)}`;
+export const monthText = (key: string): string => `${key.slice(5, 7)}.${key.slice(0, 4)}`;
 
 /** Why a month falls outside the months a box takes (`earliest`, `latest`, inclusive), in words; null where it falls inside them. */
 export function monthFault(month: string, { earliest, latest }: { readonly earliest?: string | undefined; readonly latest?: string | undefined }): string | null {
   if ((earliest === undefined || month >= earliest) && (latest === undefined || month <= latest)) return null;
   const r = kitCopy.figure.monthRange;
   if (earliest !== undefined && latest !== undefined) return r.between(monthText(earliest), monthText(latest));
-  return earliest !== undefined ? r.from(monthText(earliest)) : r.until(monthText(latest!));
+  return earliest !== undefined ? r.from(monthText(earliest)) : r.until(monthText(defined(latest, "latest is set here")));
 }
 
 /**
@@ -573,9 +574,9 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   /** The field takes the focus when it appears (a choice just asked for the month), and its picker opens. */
   readonly autoFocus?: boolean;
   readonly className?: string;
-}) {
+}): ReactElement {
   const id = useId();
-  const shown = value ? monthText(value) : "";
+  const shown = value !== null && value !== "" ? monthText(value) : "";
   // what the person typed, against the month the box showed then (`base`), and whether it was found to hold no month (`wrong`): a month
   // from outside (a template, a reset, the page's own month after a commit it refused) replaces it, but not while the person types in
   // the box, under their fingers
@@ -596,7 +597,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   // the month last committed, and the month the box showed then: Enter commits and moves the focus, whose blur would commit again before
   // the page has drawn the month
   const committed = useRef<{ readonly month: string; readonly base: string } | null>(null);
-  const isCommitted = (m: string) => committed.current?.month === m && committed.current.base === shown;
+  const isCommitted = (m: string): boolean => committed.current?.month === m && committed.current.base === shown;
   // the picker just opened from the keyboard puts the focus on its month
   const intoGrid = useRef(false);
   useLayoutEffect(() => {
@@ -607,15 +608,15 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   // a press outside the box and its picker closes the picker, and leaves the focus where the press put it
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: PointerEvent) => !((root.current?.contains(e.target as Node)) === true) && setOpen(false);
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
-  const toBox = () => {
+  const toBox = (): void => {
     setOpen(false);
     input.current?.focus();
   };
-  const pick = (m: string) => {
+  const pick = (m: string): void => {
     // the box shows the month the page holds once it has drawn the choice, as after a typed month's commit
     setDraft(null);
     setRefused(null);
@@ -628,7 +629,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   /** The box's text to the page: whether it holds a month the page may take (or an empty box that may be empty). */
   const commit = (): boolean => {
     if (text.trim() === "") {
-      setDraft({ text: "", base: shown, wrong: !onClear && !waits });
+      setDraft({ text: "", base: shown, wrong: !onClear && !(waits === true) });
       if (onClear && value !== null) onClear();
       return Boolean(onClear) || Boolean(waits);
     }
@@ -637,8 +638,8 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
       setDraft({ text, base: shown, wrong: true });
       return false;
     }
-    const fault = monthFault(m, { earliest, latest }) ?? (taken?.months.includes(m) ? taken.why(monthText(m)) : null);
-    if (fault) {
+    const fault = monthFault(m, { earliest, latest }) ?? (taken?.months.includes(m) === true ? taken.why(monthText(m)) : null);
+    if (fault !== null && fault !== "") {
       setRefused(fault);
       setDraft(null);
       return false;
@@ -661,7 +662,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
       onBlur={() =>
         requestAnimationFrame(() => {
           const a = document.activeElement;
-          if (a && a !== document.body && !root.current?.contains(a)) setOpen(false);
+          if (a && a !== document.body && !(root.current?.contains(a) === true)) setOpen(false);
         })
       }
     >
@@ -700,11 +701,11 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
           placeholder={placeholder}
           aria-label={label}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error || refused ? `${id}-err` : undefined}
+          aria-describedby={error || refused !== null && refused !== "" ? `${id}-err` : undefined}
           onChange={(e) => {
             const t = e.target.value;
             // an error clears on the keystroke that makes the box hold a month again
-            setDraft({ text: t, base: shown, wrong: error && parseMonth(t) === null && !(t.trim() === "" && (onClear || waits)) });
+            setDraft({ text: t, base: shown, wrong: error && parseMonth(t) === null && !(t.trim() === "" && (onClear || waits === true)) });
             setRefused(null);
           }}
           onFocus={() => setFocused(true)}
@@ -731,7 +732,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
               e.preventDefault();
               if (open) setOpen(false);
               if (commit()) enterToNext(e.currentTarget);
-            } else if (e.key === "Escape" && (error || refused || text !== shown)) {
+            } else if (e.key === "Escape" && (error || refused !== null && refused !== "" || text !== shown)) {
               e.preventDefault();
               e.stopPropagation();
               setDraft(null);

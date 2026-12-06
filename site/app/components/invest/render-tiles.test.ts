@@ -9,6 +9,7 @@ import { crowned, pairVerdict, tieCount, tieFunds, tieSet } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { bundle, t, plan, shown, fundRow, html, lists, DollarFor } from "./render-fixtures";
 import { PairReceipt } from "./receipt";
+import { defined } from "@finance-tool/schema";
 
 /** The value, or a failure that names what was not there. */
 function sure<T>(x: T | null | undefined, what: string): T {
@@ -17,8 +18,8 @@ function sure<T>(x: T | null | undefined, what: string): T {
 }
 
 describe("hedged or not: what happened (F-95, founder 2026-10-31)", () => {
-  const sp = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const pick = pickOfHeadline(sp)!;
+  const sp = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(sp), "pickOfHeadline gives a value for these arguments");
   const out = html(createElement(DollarFor, { view: sp, bundle, plan, pick })).replace(/<!-- -->/g, "");
   it("says the 2022 and 2025 reports as they are, in the order of the card", () => {
     expect(out).toContain("המדד ירד");
@@ -38,8 +39,8 @@ describe("hedged or not: what happened (F-95, founder 2026-10-31)", () => {
     // the costs tile's figure, each end a computed figure that opens its sheet: "⁦1.8⁩ עד ⁦2.7⁩ נקודות בשנה"
     const tile = (o: string) => shown(o).match(new RegExp(`⁦[-−0-9.]+⁩ עד ⁦[-−0-9.]+⁩ ${invest.dollar.pointsAYear}`))?.[0] ?? "";
     const render = (b: typeof bundle) => {
-      const v = buildInvest({ bundle: b, index: indexById(b, "index-nasdaq100")!, plan });
-      return html(createElement(DollarFor, { view: v, bundle: b, plan, pick: pickOfHeadline(v)! })).replace(/<!-- -->/g, "");
+      const v = buildInvest({ bundle: b, index: defined(indexById(b, "index-nasdaq100"), "indexById gives a value for these arguments"), plan });
+      return html(createElement(DollarFor, { view: v, bundle: b, plan, pick: defined(pickOfHeadline(v), "pickOfHeadline gives a value for these arguments") })).replace(/<!-- -->/g, "");
     };
     // the report made uncompared is, where one of the two is not priced, that one: the tile reads the
     // hedged kind's pair, which the other then still gives
@@ -49,7 +50,7 @@ describe("hedged or not: what happened (F-95, founder 2026-10-31)", () => {
     expect(hedged).toHaveLength(2);
     const [off, kept] = hedged as [(typeof hedged)[0], (typeof hedged)[0]];
     // the same record made "unstated", and twenty points behind its index every year: compared, its gap would widen the range
-    const tr = off.tracking_record!;
+    const tr = defined(off.tracking_record, "off.tracking_record is set here");
     const changed = { ...bundle, funds: bundle.funds.map((f) => (f.id === off.id ? { ...f, tracking_record: { ...tr, benchmark: { ...tr.benchmark, dividends: "unstated" as const }, years: tr.years.map((y) => ({ ...y, fund_pct: y.tracking_pct - 20 })) } } : f)) };
     const base = render(bundle), out2 = render(changed);
     expect(tile(base)).not.toBe("");
@@ -182,12 +183,12 @@ describe("the tie set of F-80 in the fees panel and the lists", () => {
 });
 
 describe("the receipt's account lines", () => {
-  const sp = indexById(bundle, "index-sp500")!;
+  const sp = defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments");
 
   it("the receipt's ticket names a bank's current account as a line only where the pair's account charges one", () => {
     const p = { ...plan, currentAccounts: true as const };
     const view = buildInvest({ bundle, index: sp, plan: p });
-    const fund = pickOfHeadline(view)!.fund;
+    const fund = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments").fund;
     const receipt = (house: string) => shown(html(createElement(PairReceipt, { view, bundle, plan: p, pick: { house, fund }, chosen: true, layout: "ticket" })));
     let banks = 0;
     for (const h of view.providers.filter((x) => !x.custom).map((x) => x.id)) {
@@ -195,7 +196,7 @@ describe("the receipt's account lines", () => {
       if (!pc) continue;
       const current = pc.account.some((l) => l.line === "account");
       if (current) banks++;
-      expect(receipt(h).includes(invest.pair.lines.account!), h).toBe(current);
+      expect(receipt(h).includes(defined(invest.pair.lines.account, "invest.pair.lines.account is set here")), h).toBe(current);
     }
     expect(banks).toBeGreaterThan(0);
   });

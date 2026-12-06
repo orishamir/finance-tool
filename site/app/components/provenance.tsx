@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
+import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord, defined } from "@finance-tool/schema";
 import { flagCard, flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
 import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
@@ -25,28 +25,28 @@ import { useHydrated } from "../lib/hooks";
 
 // ---------------------------------------------------------------- context
 
-export type Item = { kind: "value"; value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ figure?: FigureKey } | { kind: "rule"; id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ figure?: string } | { kind: "rules"; ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ name?: string } | { kind: "term"; id: string } | { kind: "terms"; ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ parts?: readonly SheetPart[] } | { kind: "catch"; value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ display?: string; /** What the figure is where it stands among others (a list's row: its account and fund), under the figure in its sheet. */ name?: string } | { kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ name: string; scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ of: readonly (readonly string[] | null)[] } | { kind: "obliged"; value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ catches: readonly Catch[]; exact?: boolean; display?: string } | { kind: "question"; id: string } | { kind: "proof"; id: string } | { kind: "proofs"; ids: readonly string[] };
+export type Item = { readonly kind: "value"; readonly value: SiteValue; /** The figure was shown with two decimals (a table cell, or near a threshold): the sheet shows the same digits. */ readonly exact?: boolean; /** The word a value that is not a number was shown as ("אין", "עוד לא דווח", "לא צמוד"): the sheet heads with the same word. */ readonly display?: string; /** The rules the place the figure was opened from already opens (`opensAround`): its sheet leaves their chips out. */ readonly shown?: readonly string[]; /** The rule figure it is (`FigureKey`): that rule's card, opened from its sheet, marks the figure's row. */ readonly figure?: FigureKey } | { readonly kind: "rule"; readonly id: string; /** The figure of the rule the card was opened from (a figure's sheet): its row is marked and scrolled to. */ readonly figure?: string } | { readonly kind: "rules"; readonly ids: readonly string[]; /** What the list backs: the fact it closes, under the sheet's title. */ readonly name?: string } | { readonly kind: "term"; readonly id: string } | { readonly kind: "terms"; readonly ids: readonly string[]; /** What the terms make up (a column's head): the sheet's title. */ readonly name: string; /** One line under the title, before the terms; with no terms, the sheet's whole text (a "?" with a text of its own). */ readonly lead?: string; /** After the line: the chip of the rules it rests on (a "?" with a sentence of its own and its rules). */ readonly rules?: readonly string[]; /** After the lead: sentences of the sheet's own, each with what it is about and the document it rests on (why an account sells no fund on an index, a sentence and a source for each kind of fund). */ readonly parts?: readonly SheetPart[] } | { readonly kind: "catch"; readonly value: SiteValue; /** What its "?" says, as the figure's place decided them (`catchesOf`). */ readonly catches: readonly Catch[]; /** As a value's: the figure was shown with two decimals. */ readonly exact?: boolean; /** As a value's: the word a value that is not a number was shown as. */ readonly display?: string; /** What the figure is where it stands among others (a list's row: its account and fund), under the figure in its sheet. */ readonly name?: string } | { readonly kind: "list-catch"; /** What the figures are (a column's head): the sheet's title. */ readonly name: string; readonly scope: "column" | "list"; /** The catches two or more figures there carry (`repeatedCatches`). */ readonly catches: readonly Catch[]; /** For each catch, the names of the figures that carry it, or null where every figure there does. */ readonly of: readonly (readonly string[] | null)[] } | { readonly kind: "obliged"; readonly value: SiteValue; /** Its catches, as the figure's place decided them (`catchesOf`). */ readonly catches: readonly Catch[]; readonly exact?: boolean; readonly display?: string } | { readonly kind: "question"; readonly id: string } | { readonly kind: "proof"; readonly id: string } | { readonly kind: "proofs"; readonly ids: readonly string[] };
 
 /** A figure of a rule record, by the rule and the figure's key in its `figures`: the row its card marks when opened from the figure. */
 export interface FigureKey {
-  rule: string;
-  key: string;
+  readonly rule: string;
+  readonly key: string;
 }
 
 /** One sentence of a sheet's own text (`Item` "terms", `parts`): what it is about, the sentence, and the document it rests on. */
 export interface SheetPart {
   head?: string;
-  text: string;
-  doc?: { href: string; title: string };
+  readonly text: string;
+  readonly doc?: { readonly href: string; readonly title: string };
   /** The open question the sentence rests on (a run its readings stopped, method §13): its chip after the sentence opens its card. */
-  question?: string;
+  readonly question?: string;
   /** A heading the part stands under, after the parts with none ("" for a list with no heading of its own): a part of a group with no
    *  head and no document is a line of a list (what a price list holds and the price leaves out, D106). */
-  group?: string;
+  readonly group?: string;
 }
 
 interface ProvenanceApi {
-  open: (item: Item, anchor: HTMLElement | null) => void;
+  readonly open: (item: Item, anchor: HTMLElement | null) => void;
 }
 
 const Ctx = createContext<ProvenanceApi>({ open: () => {} });
@@ -55,59 +55,59 @@ export const TodayCtx = createContext("");
 
 export interface ProvenanceData {
   /** The rule records the page holds in full, for a first view that draws whole records (a company's page lays out rule cards); a page whose first view draws only heads and figures holds none (`heads`, `figures`). */
-  rules: Record<string, RuleRecord>;
-  terms: Record<string, TermRow>;
+  readonly rules: Readonly<Record<string, RuleRecord>>;
+  readonly terms: Readonly<Record<string, TermRow>>;
   /** Checklist row names, for the dimension tags on a rule card. */
-  dimensions: Record<string, string>;
-  today: string;
+  readonly dimensions: Readonly<Record<string, string>>;
+  readonly today: string;
   /** "לכל הכללים של {product}" target, on pages about one product. */
-  rulesOf?: { name: string; href: string };
+  readonly rulesOf?: { readonly name: string; readonly href: string };
   /**
    * Where each rule is used: pages that show it, and whether the calculation engine reads it. Only a page whose cards say it has it; one
    * whose cards come from their files passes it empty, and each file brings its rule's (`withFetched`).
    */
-  ruleUses?: Record<string, RuleUses>;
+  readonly ruleUses?: Readonly<Record<string, RuleUses>>;
   /** Per id a card on /parameters answers to: `P-01` to itself, an `A-01` that is an input of a card to that card. PageShell fills it for every page. */
-  parameters?: Record<string, string>;
+  readonly parameters?: Readonly<Record<string, string>>;
   /**
    * Per open question (`TX2 OQ6`), from data/open-questions.json: the root loader fills it for every page (PageShell), as `parameters`,
    * with every question. The sheet shows its status and Hebrew lines. An answered question is deleted from the rule base, so none here is
    * closed.
    */
-  openQuestions?: Record<string, { status?: "open" | "narrowed"; title_he?: string; status_he?: string; blocks_he?: string; meanwhile_he?: string }>;
+  readonly openQuestions?: Record<string, { readonly status?: "open" | "narrowed"; readonly title_he?: string; readonly status_he?: string; readonly blocks_he?: string; readonly meanwhile_he?: string }>;
   /** Per source host, the company's Hebrew name (`data/sources/publishers.json`); PageShell fills it for every page. */
-  publishersHe?: Record<string, string>;
+  readonly publishersHe?: Readonly<Record<string, string>>;
   /** Per company of `data/sources/institutions.json`, where its terms are listed (D30): its page, or its group on /documents. PageShell fills it for every page. */
-  companies?: Record<string, CompanyLink>;
+  readonly companies?: Readonly<Record<string, CompanyLink>>;
   /** Per record that is not general, the companies whose own document it cites: only they list it, and the card names only them. PageShell fills it for every page. */
-  ownDocs?: OwnDocs;
+  readonly ownDocs?: OwnDocs;
   /**
    * The records the page's rule cards point at (`derived_from`, `examples`, the rules their figures cite and fill their slots) that the
    * page does not hold itself but ships in full beside `heads`: those whose figures fill a card's slots (`pointedShipment`). Only chips
    * and cards read it; the page's own logic reads `rules`.
    */
-  pointed?: Record<string, RuleRecord>;
+  readonly pointed?: Readonly<Record<string, RuleRecord>>;
   /**
    * The heads of the rules the page names or its cards point at that it does not hold in full (`namedShipment` and `pointedShipment` in
    * data.server.ts): a chip says the rule's title and its company from it, and its card is fetched from the rule's own file when it opens
    * (`RuleCard`).
    */
-  heads?: Record<string, RuleHead>;
+  readonly heads?: Readonly<Record<string, RuleHead>>;
   /**
    * Of the rules the page names but holds only the head of, the figures its words, its slots and its flags read (`namedShipment` in
    * data.server.ts); each one's card and its figures' sources come from the rule's own file when the sheet opens.
    */
-  figures?: Record<string, RuleFigures>;
+  readonly figures?: Readonly<Record<string, RuleFigures>>;
   /** On a company's page, its registry id: a chip of a term that names several companies shows this one's name. */
-  company?: string;
+  readonly company?: string;
   /** On a company's page, every registry id it stands for (a brand's companies): a rule card leads with their documents and names another company's figure. */
-  pageCompanies?: readonly string[];
+  readonly pageCompanies?: readonly string[];
 }
 
 /** What a rule affects: links to pages that use it, and whether the calculation engine reads it. */
 export interface RuleUses {
-  pages: { href: string; label: string }[];
-  engine: boolean;
+  readonly pages: { readonly href: string; readonly label: string }[];
+  readonly engine: boolean;
 }
 
 /** The companies a page is about, for a chip's and a tag's names (`chipName`): every registry id its brand stands for, else its one company. */
@@ -144,13 +144,13 @@ export function loadSheets(): Promise<Sheets> {
 function usePreloadSheets(): void {
   useEffect(() => {
     if (sheets) return;
-    const go = () => {
+    const go = (): void => {
       stop();
       loadSheets().catch(() => undefined);
     };
     const events = ["pointerdown", "keydown", "focusin"] as const;
     for (const e of events) document.addEventListener(e, go, { capture: true, passive: true });
-    function stop() {
+    function stop(): void {
       for (const e of events) document.removeEventListener(e, go, { capture: true });
     }
     return stop;
@@ -160,13 +160,13 @@ function usePreloadSheets(): void {
 /** Set by a provider for what it holds: a provider inside it is nested (a deal's popup, which reads the fee page's data). */
 const NestedCtx = createContext(false);
 
-export function ProvenanceProvider({ data, children }: { data: ProvenanceData; children: ReactNode }) {
+export function ProvenanceProvider({ data, children }: { readonly data: ProvenanceData; readonly children: ReactNode }): ReactElement {
   // A nested provider stands inside a dialog that holds it (the deal popup, a window whose sheets open over it, sheet-stack). Its sheet is
   // drawn at the body's end, once in the browser, so it never depends on that dialog: inside a sheet, which closes as a dialog under the one
   // opened from it, it would close with it, out of sight yet modal, and leave the whole page inert.
   const nested = useContext(NestedCtx);
   const hydrated = useHydrated();
-  const [stack, setStack] = useState<Item[]>([]);
+  const [stack, setStack] = useState<readonly Item[]>([]);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState<Sheets | null>(sheets);
@@ -175,7 +175,7 @@ export function ProvenanceProvider({ data, children }: { data: ProvenanceData; c
     () => ({
       // the sheet opens with its card, never empty: when its code is not in yet (a tap in the first moments), it opens as the code arrives
       open: (item, el) => {
-        const show = (m: Sheets) => {
+        const show = (m: Sheets): void => {
           setCode(() => m);
           setStack([item]);
           setAnchor(el);
@@ -235,14 +235,14 @@ export function useOpen() {
  * Where a search hit for a term leads (`/guide/x#term=<the term>`): the term's card opens at its first marked use on the page, or alone
  * when the page lists it without a mark. The pages' terms list is gone: every term is marked where it is used.
  */
-export function TermFromAddress({ hash }: { hash: string }) {
+export function TermFromAddress({ hash }: { readonly hash: string }): null {
   const api = useContext(Ctx);
   const data = useContext(DataCtx);
   const terms = data?.terms;
   useEffect(() => {
     const m = /^#term=(.+)$/.exec(hash);
     if (!m || !terms) return;
-    const id = decodedPart(m[1]!);
+    const id = decodedPart(defined(m[1], "1 is inside m"));
     if (id === null || !terms[id]) return;
     const el = [...document.querySelectorAll<HTMLElement>("[data-term]")].find((n) => n.dataset.term === id) ?? null;
     el?.scrollIntoView({ block: "center" });
@@ -259,7 +259,7 @@ const OpenAnchorCtx = createContext<HTMLElement | null>(null);
  * company is that company's own (D31), so it carries no "לפי החברה" or its caution (`Num`), in the page and in every sheet opened on it
  * alike; a figure from another company's document keeps both.
  */
-export function OwnCompanyPage({ children }: { children: ReactNode }) {
+export function OwnCompanyPage({ children }: { readonly children: ReactNode }): ReactElement {
   return <OwnCompanyCtx.Provider value={true}>{children}</OwnCompanyCtx.Provider>;
 }
 
@@ -274,7 +274,7 @@ export const TypedPlainCtx = createContext(false);
  * track browser and a company's track list). Their aria-label and their sheet still say it. Use it only where that notice covers every
  * figure inside, from the same source.
  */
-export function StaleSaid({ on = true, children }: { on?: boolean; children: ReactNode }) {
+export function StaleSaid({ on = true, children }: { readonly on?: boolean; readonly children: ReactNode }): ReactElement {
   return <StaleSaidCtx.Provider value={on}>{children}</StaleSaidCtx.Provider>;
 }
 /** Closes the sheet: a link inside it that leaves the page calls it. */
@@ -283,25 +283,25 @@ export const CloseCtx = createContext<() => void>(() => {});
 // ---------------------------------------------------------------- Num
 
 export interface NumProps {
-  value: SiteValue;
-  size?: "inline" | "cell" | "figure";
+  readonly value: SiteValue;
+  readonly size?: "inline" | "cell" | "figure";
   /** Keeps two decimals on a shekel amount (it sits within 0.50 ₪ of a threshold, so rounding could cross it). */
-  exact?: boolean;
+  readonly exact?: boolean;
   /** Replaces the formatted text (for example "שנתיים" for a horizon of two years). */
-  display?: string | ((shown: number) => string | undefined);
+  readonly display?: string | ((shown: number) => string | undefined);
   /** Moves the digits to a new value over --duration-chart when it changes (design-spec 1.6). */
-  animate?: boolean;
-  className?: string;
+  readonly animate?: boolean;
+  readonly className?: string;
   /** Text that must stay on the line with the number ("ב־", "נכון ל־"): both sit in one non-breaking span. */
-  prefix?: ReactNode;
+  readonly prefix?: ReactNode;
   /** The full word behind a short mark in a crowded cell ("—" for "עוד לא דווח"): what the sheet heads with and a screen reader says. */
-  fullWord?: string;
+  readonly fullWord?: string;
   /** What the figure is of, said first by a screen reader where the words around it do not say it (a cap's figure: whose cap, and that its sheet holds the rules). */
-  name?: string;
+  readonly name?: string;
   /** Its text may take a second line: words in a narrow column ("אין נכסים" under a share's head) that would otherwise set the column's width. */
-  wrap?: boolean;
+  readonly wrap?: boolean;
   /** The rule figure it is (a sentence's figure slot): the rule's card, opened from its sheet, marks it. */
-  figure?: FigureKey;
+  readonly figure?: FigureKey;
 }
 
 const stateWord = { sourced: numbers.legend.sourced, entered: numbers.legend.entered };
@@ -311,7 +311,7 @@ const stateWord = { sourced: numbers.legend.sourced, entered: numbers.legend.ent
  * not in force yet. A calculated figure never carries it itself: each input that does says it where it shows.
  */
 export function startsAfter(value: SiteValue, today: string): string | null {
-  if (!today || value.state !== "sourced" || typeof value.value !== "number" || !value.effective_from) return null;
+  if (!today || value.state !== "sourced" || typeof value.value !== "number" || !(value.effective_from !== null && value.effective_from !== "")) return null;
   return value.effective_from > today ? value.effective_from : null;
 }
 
@@ -321,9 +321,9 @@ export const textDir = (text: string): "ltr" | "rtl" => (/[\u0590-\u05FF]/.test(
 /** A row (of a list or a table) that writes one of its shekel figures in the short form writes its other large ones in it too. */
 const ShortRowCtx = createContext(false);
 /** Whether a row's figures read in the short form on a phone: one of them is a billion shekels or more. */
-export const shortRow = (...values: (number | null | undefined)[]) => values.some((v) => typeof v === "number" && Math.abs(v) >= 1e9);
+export const shortRow = (...values: readonly (number | null | undefined)[]): boolean => values.some((v) => typeof v === "number" && Math.abs(v) >= 1e9);
 /** The figures inside read in one form: "758,833,521 ₪" beside "1.57 מיליארד ₪" read as the larger. */
-export function ShortRow({ when, children }: { when: boolean; children: ReactNode }) {
+export function ShortRow({ when, children }: { readonly when: boolean; readonly children: ReactNode }): ReactElement {
   return <ShortRowCtx.Provider value={when}>{children}</ShortRowCtx.Provider>;
 }
 
@@ -331,7 +331,7 @@ export function ShortRow({ when, children }: { when: boolean; children: ReactNod
  * A short form's text: the digits and the words may part at a line's end as a last resort, so a figure past what its column holds takes
  * a second line in it rather than running over its neighbour (three figures printed over each other at 390 px).
  */
-function ShortText({ text, className }: { text: string; className: string }) {
+function ShortText({ text, className }: { readonly text: string; readonly className: string }): ReactElement {
   const at = text.indexOf(` ${numbers.billion}`);
   return (
     <bdi dir={textDir(text)} className={cx("whitespace-normal", className)}>
@@ -349,12 +349,12 @@ function ShortText({ text, className }: { text: string; className: string }) {
  */
 export function valueItem(value: SiteValue, written: string | undefined, exact: boolean, shown: readonly string[] = [], name?: string, figure?: FigureKey): Item {
   const number = typeof value.value === "number";
-  const asShown = { ...value, ...(number && written ? { written } : {}), ...(name && !value.about ? { about: name } : {}) };
-  return { kind: "value", value: asShown, ...(exact ? { exact: true } : {}), ...(!number && written ? { display: written } : {}), ...(shown.length ? { shown } : {}), ...(figure ? { figure } : {}) };
+  const asShown = { ...value, ...(number && written !== undefined && written !== "" ? { written } : {}), ...(name !== undefined && name !== "" && !(value.about !== undefined && value.about !== "") ? { about: name } : {}) };
+  return { kind: "value", value: asShown, ...(exact ? { exact: true } : {}), ...(!number && written !== undefined && written !== "" ? { display: written } : {}), ...(shown.length ? { shown } : {}), ...(figure ? { figure } : {}) };
 }
 
 /** The ids an element's `data-opens` names, space-separated. */
-const opensOf = (el: Element): string[] => (el.getAttribute("data-opens") ?? "").split(/\s+/).filter(Boolean);
+const opensOf = (el: Element): readonly string[] => (el.getAttribute("data-opens") ?? "").split(/\s+/).filter(Boolean);
 
 /**
  * The rules the place a figure is tapped in already opens, which its sheet then leaves out. The place is the closest element marked
@@ -379,10 +379,10 @@ export function opensAround(el: Element, insideSheet: boolean): string[] {
  */
 function pageOwner(v: SiteValue, data: ProvenanceData | null): string | null {
   if (v.state === "computed") {
-    const weak = Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).filter((x) => strengthOf(x) === "institution" && !x.own);
+    const weak = Object.values((v.computed_from?.inputs ?? {}) as Readonly<Record<string, SiteValue>>).filter((x) => strengthOf(x) === "institution" && !(x.own !== undefined && x.own !== ""));
     const owners = new Set(weak.map((x) => pageOwner(x, data)));
     const [c] = owners;
-    return owners.size === 1 && c ? c : null;
+    return owners.size === 1 && c !== null && c !== undefined && c !== "" ? c : null;
   }
   return (
     (data?.pageCompanies ?? []).find((id) => {
@@ -395,12 +395,12 @@ function pageOwner(v: SiteValue, data: ProvenanceData | null): string | null {
 /** A company-sourced figure on a page about one company, marked as that company's own where it rests on that company's documents. */
 function ownOnPage(v: SiteValue, data: ProvenanceData | null): SiteValue {
   const c = pageOwner(v, data);
-  return c ? ownBy(v, c) : v;
+  return c !== null && c !== "" ? ownBy(v, c) : v;
 }
 
 /** A figure as a page shows it: on a page about one company (`OwnCompanyCtx`), a company-sourced figure that rests on that company's documents is its own (`ownOnPage`). */
 function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): SiteValue {
-  return ownPage && !v.own && strengthOf(v) === "institution" ? ownOnPage(v, data) : v;
+  return ownPage && !(v.own !== undefined && v.own !== "") && strengthOf(v) === "institution" ? ownOnPage(v, data) : v;
 }
 
 /**
@@ -418,23 +418,23 @@ function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): Si
  * - `reading`: it rests on the site's own reading of the rules it names (`sheetReadings`).
  */
 export type Catch =
-  | { kind: "ahead"; from: string }
-  | { kind: "doubt"; parts: readonly DoubtPart[] }
-  | ({ kind: "caveat" } & Caveat)
-  | ({ kind: "left-out" } & LeftOut)
-  | { kind: "weak"; strength: WeakStrength; inputs: readonly (readonly [key: string, input: SiteValue])[] }
-  | { kind: "open" }
-  | { kind: "stale"; stale: Staleness }
+  | { readonly kind: "ahead"; readonly from: string }
+  | { readonly kind: "doubt"; readonly parts: readonly DoubtPart[] }
+  | ({ readonly kind: "caveat" } & Caveat)
+  | ({ readonly kind: "left-out" } & LeftOut)
+  | { readonly kind: "weak"; readonly strength: WeakStrength; readonly inputs: readonly (readonly [key: string, input: SiteValue])[] }
+  | { readonly kind: "open" }
+  | { readonly kind: "stale"; readonly stale: Staleness }
   /**
    * `left`: flags about the account's cost on a figure of what is left (`SiteValue.costFlags`), said in their words for it; `amounts`: the
    * run's own figure each flag's words hold, by code (`SiteValue.flagAmounts`); `forms`: the wording each takes (`SiteValue.flagForms`).
    */
-  | { kind: "flags"; codes: readonly string[]; left?: true; amounts?: Readonly<Record<string, number>>; forms?: Readonly<Record<string, FlagForm>> }
+  | { readonly kind: "flags"; readonly codes: readonly string[]; readonly left?: true; readonly amounts?: Readonly<Record<string, number>>; readonly forms?: Readonly<Record<string, FlagForm>> }
   /** An engine flag that says the date its figure changes on (copy.ts `FlagWords` of kind "date"), with that date. */
-  | { kind: "dated-flag"; code: string; from: string; left?: true }
-  | { kind: "reading"; rules: readonly string[] }
+  | { readonly kind: "dated-flag"; readonly code: string; readonly from: string; readonly left?: true }
+  | { readonly kind: "reading"; readonly rules: readonly string[] }
   /** The fund's own statements the figure rests on (D84's tax index, D119's foreign-investment fund): no other place shows them. */
-  | { kind: "statements"; statements: readonly FundStatement[] };
+  | { readonly kind: "statements"; readonly statements: readonly FundStatement[] };
 
 /**
  * A fund statement's kind for the reader: a stated tax index is the fund's own word, which the calculation takes as it stands (an
@@ -443,7 +443,7 @@ export type Catch =
 const statementKind: { [T in FundStatement["term"]]: Exclude<ReaderKind, DatedKind> } = { "tax-index": "assumption", "foreign-investment-fund": "reading" };
 
 /** A part of a catch of one kind for the reader (`kindParts`); a dated kind's part carries the date its chip says. */
-export type KindPart = { kind: Exclude<ReaderKind, DatedKind>; part: Catch } | { kind: DatedKind; part: Catch; date: ChipDate };
+export type KindPart = { readonly kind: Exclude<ReaderKind, DatedKind>; readonly part: Catch } | { readonly kind: DatedKind; readonly part: Catch; readonly date: ChipDate };
 
 /**
  * A catch split by its kind for the reader (lib/reader-kind.ts), each part a catch of its own: a date it takes effect on, with that date;
@@ -452,7 +452,7 @@ export type KindPart = { kind: Exclude<ReaderKind, DatedKind>; part: Catch } | {
  * its strength; what is not known, an open source; each flag by the kind its copy names (a code with no copy is not known); each fund
  * statement by the term it states (`statementKind`).
  */
-export function kindParts(c: Catch): KindPart[] {
+export function kindParts(c: Catch): readonly KindPart[] {
   switch (c.kind) {
     case "ahead":
       return [{ kind: "date", part: c, date: { iso: c.from, lead: helpCopy.aheadFrom } }];
@@ -495,7 +495,7 @@ function wordKindOf(code: string): Exclude<ReaderKind, DatedKind> {
  * The parts of a catch that can be said once for many figures, each by a key: a flag and a rule read are each a part of their own, so a list
  * whose every figure carries one flag says that flag once while a flag some figures carry stays on them; any other catch is one part.
  */
-function partsOf(c: Catch): string[] {
+function partsOf(c: Catch): readonly string[] {
   switch (c.kind) {
     case "ahead":
       return [`ahead ${c.from}`];
@@ -526,14 +526,14 @@ function partsOf(c: Catch): string[] {
 }
 
 /** A flag's part of a catch: its code, and its wording where that wording is a flag of its own (G-23's `tax`, the engine's `flagKey`). */
-function flagPart(c: Extract<Catch, { kind: "flags" }>, code: string): string {
+function flagPart(c: Extract<Catch, { readonly kind: "flags" }>, code: string): string {
   const form = c.forms?.[code];
   return `flag ${engineFlagKey({ code, ...(form ? { form } : {}) })}`;
 }
 
 /** The catches with only the parts `keep` accepts: a flag or a rule read goes alone, any other catch goes whole; one left with no part goes. */
-function catchParts(catches: readonly Catch[], keep: (part: string) => boolean): Catch[] {
-  return catches.flatMap((c): Catch[] => {
+function catchParts(catches: readonly Catch[], keep: (part: string) => boolean): readonly Catch[] {
+  return catches.flatMap((c): readonly Catch[] => {
     if (c.kind === "flags") {
       const codes = c.codes.filter((code) => keep(flagPart(c, code)));
       return codes.length ? [{ ...c, codes }] : [];
@@ -551,13 +551,13 @@ function catchParts(catches: readonly Catch[], keep: (part: string) => boolean):
 }
 
 /** `catches` less the parts `said` holds (a flag, a rule read or a statement alone, any other catch whole): what is left to say of them. */
-export function withoutParts(catches: readonly Catch[], said: readonly Catch[]): Catch[] {
+export function withoutParts(catches: readonly Catch[], said: readonly Catch[]): readonly Catch[] {
   const keys = new Set(said.flatMap(partsOf));
   return catchParts(catches, (part) => !keys.has(part));
 }
 
 /** `catches` with only the parts `of` says too (a flag, a rule read or a statement alone, any other catch whole): what both say. */
-export function partsAlsoIn(catches: readonly Catch[], of: readonly Catch[]): Catch[] {
+export function partsAlsoIn(catches: readonly Catch[], of: readonly Catch[]): readonly Catch[] {
   const keys = new Set(of.flatMap(partsOf));
   return catchParts(catches, (part) => keys.has(part));
 }
@@ -569,12 +569,12 @@ export function partsAlsoIn(catches: readonly Catch[], of: readonly Catch[]): Ca
  * per wording, each with the figures that word it so. `c` is the catch as one of them carries it; `each`, every carrier's own catches.
  * Returns each catch with its carriers, by their places in `each`; any other catch holds nothing of one figure alone and comes back whole.
  */
-function sharedWording(c: Catch, each: readonly (readonly Catch[])[]): { c: Catch; who: number[] }[] {
+function sharedWording(c: Catch, each: readonly (readonly Catch[])[]): { readonly c: Catch; readonly who: readonly number[] }[] {
   // the amounts and wordings are read off every carrier's own flag, never off `c`'s, which may be a figure's outside `each`
   const all = each.map((_, i) => i);
   if (c.kind !== "flags") return [{ c, who: all }];
-  const versions = (code: string) => each.map((cs) => cs.find((x): x is Extract<Catch, { kind: "flags" }> => x.kind === "flags" && x.codes.includes(code)));
-  const amountOf = (code: string) => {
+  const versions = (code: string) => each.map((cs) => cs.find((x): x is Extract<Catch, { readonly kind: "flags" }> => x.kind === "flags" && x.codes.includes(code)));
+  const amountOf = (code: string): number | undefined => {
     const [first, ...more] = versions(code).map((x) => x?.amounts?.[code]);
     return more.every((a) => a === first) ? first : undefined;
   };
@@ -591,7 +591,7 @@ function sharedWording(c: Catch, each: readonly (readonly Catch[])[]): { c: Catc
   };
   const formsOf = (code: string) => versions(code).map((x) => x?.forms?.[code]);
   const alike = c.codes.filter((code) => new Set(formsOf(code)).size === 1);
-  const out: { c: Catch; who: number[] }[] = alike.length ? [{ c: said(alike, (code) => formsOf(code)[0]), who: all }] : [];
+  const out: { readonly c: Catch; readonly who: readonly number[] }[] = alike.length ? [{ c: said(alike, (code) => formsOf(code)[0]), who: all }] : [];
   for (const code of c.codes.filter((x) => !alike.includes(x))) {
     const of = formsOf(code);
     for (const form of new Set(of)) out.push({ c: said([code], () => form), who: all.filter((i) => of[i] === form) });
@@ -606,13 +606,13 @@ function sharedWording(c: Catch, each: readonly (readonly Catch[])[]): { c: Catc
  * places in `each`), or null where every figure does; the parts the same figures carry go together, those more figures carry first. Each
  * says only what is true of every figure it holds for (`sharedWording`).
  */
-export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches: Catch[]; of: (number[] | null)[] } {
-  const carriers = new Map<string, number[]>();
+export function repeatedCatches(each: readonly (readonly Catch[])[]): { readonly catches: readonly Catch[]; readonly of: (readonly number[] | null)[] } {
+  const carriers = new Map<string, readonly number[]>();
   each.forEach((cs, i) => {
     for (const part of new Set(cs.flatMap(partsOf))) carriers.set(part, [...(carriers.get(part) ?? []), i]);
   });
   // each set of figures that carries a part, by its first figure: the parts of a set are read from that figure's own catches
-  const groups = new Map<string, { who: number[]; first: number; from: readonly Catch[] }>();
+  const groups = new Map<string, { readonly who: readonly number[]; readonly first: number; readonly from: readonly Catch[] }>();
   for (const who of carriers.values()) {
     const [first, second] = who;
     const from = first === undefined ? undefined : each[first];
@@ -620,7 +620,7 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
   }
   const ordered = [...groups.entries()].toSorted(([, x], [, y]) => y.who.length - x.who.length || x.first - y.first);
   const catches: Catch[] = [];
-  const of: (number[] | null)[] = [];
+  const of: (readonly number[] | null)[] = [];
   for (const [key, { who, from }] of ordered)
     for (const c of catchParts(from, (part) => carriers.get(part)?.join(" ") === key))
       for (const w of sharedWording(c, who.map((i) => each[i] ?? []))) {
@@ -632,15 +632,15 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
 }
 
 /** A figure of a view, a list or a column (`useViewCatches`): its value, or its value with its size and the words that name what it is there. */
-export type ViewFigure = SiteValue | null | undefined | false | { value: SiteValue | null | undefined | false; figure?: boolean; name?: string };
+export type ViewFigure = SiteValue | null | undefined | false | { readonly value: SiteValue | null | undefined | false; readonly figure?: boolean; readonly name?: string };
 
 /**
  * What several figures say once (`repeatedCatches`): the catches, and for each what the figures that carry it are, by their names there (a
  * row's name, else the figure's `about`), never their values, or null where every figure there does.
  */
 export interface ViewCatches {
-  catches: readonly Catch[];
-  of: readonly (readonly string[] | null)[];
+  readonly catches: readonly Catch[];
+  readonly of: readonly (readonly string[] | null)[];
 }
 
 export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
@@ -649,7 +649,7 @@ export const NO_VIEW_CATCHES: ViewCatches = { catches: [], of: [] };
  * The figures inside leave out of their own mark the catches said once around them, in the head of their column or above their list
  * (`ListCatchMark`); a figure left with no catch has no "?". Nested, the outer ones stay said. No sheet inherits it (Sheet.tsx).
  */
-export function CatchesSaid({ catches, children }: { catches: readonly Catch[]; children?: ReactNode }) {
+export function CatchesSaid({ catches, children }: { readonly catches: readonly Catch[]; readonly children?: ReactNode }): ReactElement {
   const outer = useContext(CatchesSaidCtx);
   const said = useMemo(() => (catches.length === 0 ? outer : new Set([...outer, ...catches.flatMap(partsOf)])), [outer, catches]);
   return <CatchesSaidCtx.Provider value={said}>{children}</CatchesSaidCtx.Provider>;
@@ -662,18 +662,18 @@ export function saidAround(place: CatchPlace, catches: readonly Catch[]): CatchP
 
 /** What decides a figure's catches beyond the figure: the page's date, its size, the notices around it that already say a catch, and how the page shows a figure (`onPage`). */
 export interface CatchPlace {
-  today: string;
+  readonly today: string;
   /** At figure size (a headline), where a catch could differ from a figure in a line; none does today. */
-  figure: boolean;
+  readonly figure: boolean;
   /** A notice around it already says its source is old (`StaleSaid`). */
-  staleSaid: boolean;
+  readonly staleSaid: boolean;
   /** A callout around it already says these rules start later (`useAheadSaid`). */
-  aheadSaid: boolean;
+  readonly aheadSaid: boolean;
   /** The parts of catches said once around it (`CatchesSaid`), which it leaves out. */
-  said?: ReadonlySet<string>;
-  onPage: (v: SiteValue) => SiteValue;
+  readonly said?: ReadonlySet<string>;
+  readonly onPage: (v: SiteValue) => SiteValue;
   /** The start of a rule figure as the page holds it, for a flag that says the date its figure changes on; none without it. */
-  dateOf?: (on: RuleFigureRef) => string | null;
+  readonly dateOf?: (on: RuleFigureRef) => string | null;
 }
 
 /** Where a figure stands, for its catches (`CatchPlace`): the page's date, the notices around it and the page's company, at a size. */
@@ -703,7 +703,7 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
   const placeAt = useCatchPlace();
   return (figures, figure = false, around = []) => {
     const seen = new Set<SiteValue>();
-    const each: { v: SiteValue; figure: boolean; name: string | undefined }[] = [];
+    const each: { readonly v: SiteValue; readonly figure: boolean; readonly name: string | undefined }[] = [];
     for (const f of figures) {
       const entry = !f ? null : "state" in f ? { value: f } : f;
       const v = entry?.value;
@@ -727,12 +727,12 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
  * difference, sum or ratio of figures on the page (`SiteValue.plain`: `differenceOf`, `sumOf`, `ratioOf`) carries none: it is arithmetic on
  * figures the reader sees, so each of its catches is an input's, said where that input stands or once for the view around them.
  */
-export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
-  if (v.plain) return [];
-  const inputs = Object.entries((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).map(([k, x]) => [k, place.onPage(x)] as const);
+export function catchesOf(v: SiteValue, place: CatchPlace): readonly Catch[] {
+  if (v.plain === true) return [];
+  const inputs = Object.entries((v.computed_from?.inputs ?? {}) as Readonly<Record<string, SiteValue>>).map(([k, x]) => [k, place.onPage(x)] as const);
   const out: Catch[] = [];
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
-  if (from) out.push({ kind: "ahead", from });
+  if (from !== null && from !== "") out.push({ kind: "ahead", from });
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", ...v.caveat });
   const strength = strengthOf(v);
@@ -745,24 +745,24 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
   // figure of what is left in its words for it
   // Each flag comes by its key (`SiteValue.flags`): a wording that is a flag of its own (G-23's `tax`) is a catch of its own under its code,
   // so a figure carrying both of a code's wordings carries two catches
-  const flagsOf = (keys: readonly string[], left: boolean) => {
+  const flagsOf = (keys: readonly string[], left: boolean): void => {
     const dated = keys.map((key) => {
       const w = flagCopy[flagOfKey(key).code];
       return { key, from: w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null };
     });
     const turned = left ? ({ left: true } as const) : {};
-    const plain = dated.filter((d) => !d.from).map((d) => d.key);
+    const plain = dated.filter((d) => !(d.from !== null && d.from !== "")).map((d) => d.key);
     const catchOf = (of: readonly string[]): Catch => {
       const codes = of.map((key) => flagOfKey(key).code);
       const by = (m: Readonly<Record<string, number | FlagForm>> | undefined) => Object.fromEntries(of.flatMap((key) => (m?.[key] !== undefined ? [[flagOfKey(key).code, m[key]]] : [])));
-      const amounts = left ? {} : (by(v.flagAmounts) as Record<string, number>);
-      const forms = left ? {} : { ...(by(v.flagForms) as Record<string, FlagForm>), ...Object.fromEntries(of.flatMap((key) => { const f = flagOfKey(key); return f.form ? [[f.code, f.form]] : []; })) };
+      const amounts = left ? {} : (by(v.flagAmounts) as Readonly<Record<string, number>>);
+      const forms = left ? {} : { ...(by(v.flagForms) as Readonly<Record<string, FlagForm>>), ...Object.fromEntries(of.flatMap((key) => { const f = flagOfKey(key); return f.form ? [[f.code, f.form]] : []; })) };
       return { kind: "flags", codes, ...turned, ...(Object.keys(amounts).length ? { amounts } : {}), ...(Object.keys(forms).length ? { forms } : {}) };
     };
     const own = plain.filter((key) => flagOfKey(key).form === undefined);
     if (own.length > 0) out.push(catchOf(own));
     for (const key of plain) if (flagOfKey(key).form !== undefined) out.push(catchOf([key]));
-    for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: flagOfKey(d.key).code, from: d.from, ...turned });
+    for (const d of dated) if (d.from !== null && d.from !== "") out.push({ kind: "dated-flag", code: flagOfKey(d.key).code, from: d.from, ...turned });
   };
   flagsOf(sheetFlags(v), false);
   if (!v.plain && v.costFlags?.length) flagsOf([...new Set(v.costFlags.map(flagCard))], true);
@@ -781,7 +781,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
  * mark stands in its head (D60), or after the words that head a view or a list. It opens their sheet, under `name`, what the figures are,
  * each catch with the figures it holds for; nothing where they share none. The figures inside its `CatchesSaid` leave them out of their own mark.
  */
-export function ListCatchMark({ said, name, scope, className }: { said: ViewCatches; name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ scope: "column" | "list"; className?: string }) {
+export function ListCatchMark({ said, name, scope, className }: { readonly said: ViewCatches; readonly name: string; /** Where the figures stand: a table's column, or a view, a list or a set of lines. */ readonly scope: "column" | "list"; readonly className?: string }): ReactElement | null {
   if (said.catches.length === 0) return null;
   return <CatchMark about={name} item={{ kind: "list-catch", name, scope, catches: said.catches, of: said.of }} className={className} />;
 }
@@ -809,7 +809,7 @@ function ownPart(c: Catch, key: string): Catch | undefined {
  * there (the chosen pair's row), or null where it has no figure (a row that prices nothing). Returns the parts no row says (`hidden`, for a
  * `CatchesSaid` around the rows) and those of them the line under the head says (`line`).
  */
-export function listCatches(rows: readonly (readonly Catch[] | null)[], around: readonly Catch[]): { hidden: Catch[]; line: Catch[] } {
+export function listCatches(rows: readonly (readonly Catch[] | null)[], around: readonly Catch[]): { readonly hidden: readonly Catch[]; readonly line: readonly Catch[] } {
   const figured = rows.filter((r): r is readonly Catch[] => Boolean(r));
   const [first] = figured;
   if (!first || figured.length < 2) return { hidden: [], line: [] };
@@ -835,7 +835,7 @@ export function listCatches(rows: readonly (readonly Catch[] | null)[], around: 
  * own (a source's strength, a stale figure, an open rule, one not yet in force, a reading the site words no effect for) says its kind.
  */
 function catchSentence(c: Catch, data: ProvenanceData | null): string {
-  const flagLine = (code: string, left: boolean) => {
+  const flagLine = (code: string, left: boolean): string => {
     const w = flagCopy[code];
     return (left && w?.kind === "date" ? w.leftLine : undefined) ?? w?.line ?? copy.flagOther;
   };
@@ -874,7 +874,7 @@ function catchSentence(c: Catch, data: ProvenanceData | null): string {
  * (`every`), then what each catch says (`catchSentence`), with no mark beside it, since the words are the catch (design.md, "A mark stands
  * in place of its words"); nothing where every row carries none.
  */
-export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; every: string }) {
+export function ListCatchLine({ catches, every }: { readonly catches: readonly Catch[]; readonly every: string }): ReactElement | null {
   const data = useContext(DataCtx);
   if (catches.length === 0) return null;
   return <span className="col-span-full pt-1 text-xs text-muted-foreground">{copy.computed.listLineOf(every, catches.map((c) => catchSentence(c, data)).join(" "))}</span>;
@@ -885,7 +885,7 @@ export function ListCatchLine({ catches, every }: { catches: readonly Catch[]; e
  * digits, never between a number and the unit word that follows it; a tap opens where it comes from. A calculated figure is plain text, with
  * a catch's mark after it only where it carries a catch (`catchesOf`).
  */
-export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps) {
+export function Num({ value: given, size = "inline", display, animate, className, prefix, exact, fullWord, name, wrap, figure: figureKey }: NumProps): ReactElement {
   const ownPage = useContext(OwnCompanyCtx);
   const pageData = useContext(DataCtx);
   const value = onPage(given, ownPage, pageData);
@@ -926,21 +926,21 @@ export function Num({ value: given, size = "inline", display, animate, className
   const weak = isWeak(value) && (strength === "institution" || strength === "secondary") ? numbers.weak[strength] : null;
   // in a callout that already says these rules start later, the figure leaves out its own "starts on" mark; its sheet says it
   const fromDate = aheadSaid ? null : startsAfter(value, today);
-  const future = fromDate ? `${numbers.startsOn}${fmt.date(fromDate)}` : null;
+  const future = fromDate !== null && fromDate !== "" ? `${numbers.startsOn}${fmt.date(fromDate)}` : null;
   // an open value is no sourced figure: its label says the open question and the lock, not "ממקור"
-  const doubt = value.doubt ? numbers.doubt : null;
+  const doubt = value.doubt !== undefined && value.doubt !== "" ? numbers.doubt : null;
   // a long text value (a fund's full name) may wrap: kept on one line it ran 73 px past a phone's edge; any other figure is
   // one unit with its icon, which stood alone on the line above its digits in a phone's table
-  const oneLine = !wrap && !(typeof value.value === "string" && text.length > 24);
+  const oneLine = !(wrap === true) && !(typeof value.value === "string" && text.length > 24);
   // a field's value (its default, or what the reader typed) is a plain number: no mark, no sheet; the field beside it is where it changes
   // (charts.md); so is a typed figure in a block that sums up typed boxes (`TypedPlainCtx`)
   if (plain || (typedPlain && value.state === "entered")) {
     const bare = <bdi dir={textDir(text)} className={cx("whitespace-nowrap", className)}>{text}</bdi>;
     return prefix ? <span className="whitespace-nowrap">{typeof prefix === "string" ? joinLead(prefix, text) : prefix}{bare}</span> : bare;
   }
-  const digits = short ? (
+  const digits = short !== null && short !== "" ? (
     <>
-      {shortPc ? <ShortText text={shortPc} className="max-md:hidden" /> : <bdi dir={textDir(text)} className="whitespace-nowrap max-md:hidden">{text}</bdi>}
+      {shortPc !== null && shortPc !== "" ? <ShortText text={shortPc} className="max-md:hidden" /> : <bdi dir={textDir(text)} className="whitespace-nowrap max-md:hidden">{text}</bdi>}
       <ShortText text={short} className="md:hidden" />
     </>
   ) : (
@@ -952,10 +952,10 @@ export function Num({ value: given, size = "inline", display, animate, className
   // its last digit, which opens what the catch is (`catchesOf`)
   if (value.state === "computed") {
     const catches = catchesOf(value, catchPlace(size === "figure"));
-    const shownAs = typeof value.value !== "number" && (fullWord ?? written) ? { display: fullWord ?? written } : {};
+    const shownAs = typeof value.value !== "number" && ((fullWord ?? written) !== undefined && (fullWord ?? written) !== "") ? { display: fullWord ?? written } : {};
     // a figure whose source's terms require a line beside it (the ECB's attribution, `obligation`) keeps a way to that source: it draws as a
     // sourced figure does and opens its sources, that line and its catches; a catch shows as a sourced figure's does, by an icon before it
-    if (value.obligation) {
+    if (value.obligation !== undefined && value.obligation !== "") {
       const others = catches.some((c) => c.kind !== "stale");
       return led(
         <button
@@ -975,7 +975,7 @@ export function Num({ value: given, size = "inline", display, animate, className
     return led(
       <span className="whitespace-nowrap">
         {figure}
-        <CatchMark about={name ?? value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs, ...(name ? { name } : {}) }} className="ms-1" />
+        <CatchMark about={name ?? value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs, ...(name !== undefined && name !== "" ? { name } : {}) }} className="ms-1" />
       </span>,
     );
   }
@@ -992,7 +992,7 @@ export function Num({ value: given, size = "inline", display, animate, className
       onClick={(e) => open(valueItem(value, fullWord ?? written, keepDecimals, opensAround(e.currentTarget, inside), name, figureKey), e.currentTarget)}
     >
       {value.stale && !staleSaid && <IconClock size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
-      {(fromDate || weak || doubt) && <IconAlert size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
+      {(fromDate !== null && fromDate !== "" || weak || doubt) && <IconAlert size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
       {blocked && <IconLock size={14} className={cx("text-blocked me-1", mark)} aria-hidden="true" />}
       {fromDate && size === "figure" && <span className="text-xs text-caution-foreground font-normal me-1 no-underline select-none"><When iso={fromDate} lead={numbers.startsOn} /></span>}
       {digits}
@@ -1004,7 +1004,7 @@ export function Num({ value: given, size = "inline", display, animate, className
 /** A lead text that ends in a maqaf word ("נכון ל־", "ב־") or a word and a space ("ממוצע ") followed by a number: only its last word is
  * bound to the number (one non-breaking span, the space kept), so the rest of the sentence still wraps. `text`, the words of what follows
  * when it is not digits ("נובמבר 2025", "שנה"), drops a maqaf lead's "־": "מנובמבר 2025", "בשנה" (copy.md 10). */
-export function LeadTail({ lead: written, text, children }: { lead: string; text?: string; children: ReactNode }) {
+export function LeadTail({ lead: written, text, children }: { readonly lead: string; readonly text?: string; readonly children: ReactNode }): ReactElement {
   const lead = text === undefined ? written : joinLead(written, text);
   const m = /^([\s\S]*?)(\S+)(\s*)$/.exec(lead);
   if (!m) return <>{children}</>;
@@ -1022,7 +1022,7 @@ export function LeadTail({ lead: written, text, children }: { lead: string; text
 
 /** A mark before a text (a caution icon, a lock): bound to the text's first word, so it never ends a line alone. The mirror
  *  of `LeadTail`, which binds a text's last word to what follows it: a mark after a text is `<LeadTail lead={text}>{mark}</LeadTail>`. */
-export function MarkHead({ mark, text }: { mark: ReactNode; text: string }) {
+export function MarkHead({ mark, text }: { readonly mark: ReactNode; readonly text: string }): ReactElement {
   const m = /^(\s*\S+)([\s\S]*)$/.exec(text);
   if (!m) return <>{mark}{text}</>;
   return (
@@ -1036,14 +1036,14 @@ export function MarkHead({ mark, text }: { mark: ReactNode; text: string }) {
   );
 }
 
-export function NumAfter({ lead, ...rest }: NumProps & { lead: string }) {
+export function NumAfter({ lead, ...rest }: NumProps & { readonly lead: string }): ReactElement {
   const m = /^([\s\S]*?)(\S+)(\s*)$/.exec(lead);
   if (!m) return <Num {...rest} />;
   return (
     <>
       {m[1]}
       {/* the space after the last word stays: a lead that ends "ממוצע " read "ממוצע2025" */}
-      <Num {...rest} prefix={`${m[2]}${m[3]}`} />
+      <Num {...rest} prefix={`${String(m[2])}${String(m[3])}`} />
     </>
   );
 }
@@ -1069,19 +1069,19 @@ export function glideFrame(shown: number | null, landing: string | null): number
 export function useAnimatedValue(target: number | null, enabled: boolean): number | null {
   // not a number to glide to: NaN takes its goal at once, either way
   const moves = enabled && target !== null;
-  const shown = useGlidingNumbers([moves ? target : Number.NaN])[0]!;
+  const shown = defined(useGlidingNumbers([moves ? target : Number.NaN])[0], "useGlidingNumbers([moves ? target... has a first item");
   return moves && Number.isFinite(shown) ? shown : target;
 }
 
 // ---------------------------------------------------------------- tags, chips, lines
 
-export function StateTag({ state }: { state: "sourced" | "entered" | "parameter" }) {
+export function StateTag({ state }: { readonly state: "sourced" | "entered" | "parameter" }): ReactElement {
   if (state === "parameter") return <Tag tone="parameter">{numbers.parameter}</Tag>;
   if (state === "entered") return <Tag tone="entered" icon={<IconPencil size={14} />}>{numbers.legend.entered}</Tag>;
   return <Tag tone="neutral" icon={<IconFile size={14} />}>{numbers.legend.sourced}</Tag>;
 }
 
-export function StrengthLabel({ strength }: { strength: Strength }) {
+export function StrengthLabel({ strength }: { readonly strength: Strength }): ReactElement {
   const label = strengthCopy[strength].label;
   if (strength === "institution" || strength === "secondary") return <Tag tone="caution" icon={<IconAlert size={14} />}>{label}</Tag>;
   if (strength === "open") return <Tag tone="blocked" icon={<IconLock size={14} />}>{label}</Tag>;
@@ -1095,7 +1095,7 @@ export function StrengthLabel({ strength }: { strength: Strength }) {
  * line that is always there (a card's assumptions line, an exposure row's return line), so the tag appearing moves nothing
  * and costs no line of its own.
  */
-export function ReadingTag({ held = false, shown = true }: { held?: boolean; shown?: boolean } = {}) {
+export function ReadingTag({ held = false, shown = true }: { readonly held?: boolean; readonly shown?: boolean } = {}): ReactElement | null {
   const tag = <Tag tone="caution" icon={<IconAlert size={14} />}>{numbers.reading}</Tag>;
   if (!held) return shown ? tag : null;
   return <LongestCase cases={[tag]}>{shown ? tag : null}</LongestCase>;
@@ -1105,9 +1105,9 @@ export type IdKind = "rule" | "formula" | "parameter" | "assumption" | "question
 const QUESTION_ID = /^([A-Z0-9]+)[ -]OQ(\d+)$/;
 /** The open question an open value cites (`TXI OQ19`), in its source's title or its notes; null when it names none. */
 export const openQuestionOf = (v: SiteValue): string | null => {
-  const src = v.state === "sourced" ? (v.source as { title?: string }).title ?? "" : "";
+  const src = v.state === "sourced" ? (v.source as { readonly title?: string }).title ?? "" : "";
   const m = /\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/.exec(`${src} ${v.notes ?? ""}`);
-  return m ? `${m[1]} OQ${m[2]}` : null;
+  return m ? `${String(m[1])} OQ${String(m[2])}` : null;
 };
 /**
  * What an id is, from its shape: `TX2 OQ6` a question; `M-01` a statement math proves (docs/method.md section 14), which has the
@@ -1130,8 +1130,8 @@ export function idKind(id: string): IdKind | null {
  * never reads as a stray mark with a gap before it ("פרטים ."). A chip is its own frame and takes no
  * brackets (`IdText` drops them too). Kit guard 20.
  */
-function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }) {
-  if (!end) return <>{chip}</>;
+function ChipEnd({ chip, end }: { readonly chip: ReactNode; readonly end?: string }): ReactElement {
+  if (!(end !== undefined && end !== "")) return <>{chip}</>;
   return (
     <span className="whitespace-nowrap">
       {chip}
@@ -1148,11 +1148,11 @@ function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }) {
  * - `asLabel`: the chip as a label that does nothing (a parameter's own card, which a link would only point back at).
  * An empty id renders nothing; an id that is no kind, or a formula, renders as plain text; a parameter or an `A-nn` no card has, nothing.
  */
-export function IdRef(props: { id: string; className?: string; asLabel?: boolean; /** A list of questions: the chip says the question's title, the rows being otherwise alike (D49). */ titled?: boolean; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** A rule's figure the chip was reached from: its card marks the row (`RuleRef`). */ figure?: string }) {
+export function IdRef(props: { readonly id: string; readonly className?: string; readonly asLabel?: boolean; /** A list of questions: the chip says the question's title, the rows being otherwise alike (D49). */ readonly titled?: boolean; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ readonly end?: string; /** A rule's figure the chip was reached from: its card marks the row (`RuleRef`). */ readonly figure?: string }): ReactElement {
   return <ChipEnd chip={<IdChip {...props} />} end={props.end} />;
 }
 
-function IdChip({ id, className, asLabel, titled, figure }: { id: string; className?: string; asLabel?: boolean; titled?: boolean; figure?: string }) {
+function IdChip({ id, className, asLabel, titled, figure }: { readonly id: string; readonly className?: string; readonly asLabel?: boolean; readonly titled?: boolean; readonly figure?: string }): ReactElement | null {
   const open = useOpen();
   const close = useContext(CloseCtx);
   const data = useContext(DataCtx);
@@ -1165,20 +1165,20 @@ function IdChip({ id, className, asLabel, titled, figure }: { id: string; classN
   // a rule's chip says its title, from its record or its head; a rule the page has neither of says "חוק או כלל", and its card says so
   const rule = kind === "rule" ? headOf(data, shown) : undefined;
   // a proof's chip says "הוכחה"; its title is in the sheet's script (content/proofs.ts), which a page's own script does not carry
-  if (kind === "proof" && !asLabel) return <ProofsChip ids={[id]} className={className} />;
+  if (kind === "proof" && !(asLabel === true)) return <ProofsChip ids={[id]} className={className} />;
   // an open question's chip says a word, not its code: the sentence around it says "שאלה פתוחה", the sheet says which
-  const title = titled && kind === "question" ? questionOf(data, shown)?.title_he : undefined;
+  const title = titled === true && kind === "question" ? questionOf(data, shown)?.title_he : undefined;
   const ruleName = rule?.title;
   let card: string | undefined;
   if (kind === "parameter") card = data?.parameters ? data.parameters[id] : id;
   if (kind === "assumption") card = data?.parameters?.[id];
-  if ((kind === "parameter" || kind === "assumption") && !card) return null;
-  const words = title ?? (ruleName ? ruleName.text : card ? parametersPage.names[card] ?? copy.idRef.parameter : kind === "question" ? copy.idRef.questionChip : kind === "proof" ? copy.proofChip.one : ruleCopy.title);
+  if ((kind === "parameter" || kind === "assumption") && !(card !== undefined && card !== "")) return null;
+  const words = title ?? (ruleName ? ruleName.text : card !== undefined && card !== "" ? parametersPage.names[card] ?? copy.idRef.parameter : kind === "question" ? copy.idRef.questionChip : kind === "proof" ? copy.proofChip.one : ruleCopy.title);
   // a short word stays on one line; a title or a name wraps inside the chip
   const long = Boolean(title || ruleName || (card && parametersPage.names[card]));
-  const chip = ruleName?.english ? <bdi dir="ltr" className="text-start">{words}</bdi> : <span className={long ? "text-start" : "whitespace-nowrap"}>{words}</span>;
-  if (asLabel) return <span className={cx("rule-chip pointer-events-none", long && "whitespace-normal", className)}>{chip}</span>;
-  if (card) {
+  const chip = ruleName?.english === true ? <bdi dir="ltr" className="text-start">{words}</bdi> : <span className={long ? "text-start" : "whitespace-nowrap"}>{words}</span>;
+  if (asLabel === true) return <span className={cx("rule-chip pointer-events-none", long && "whitespace-normal", className)}>{chip}</span>;
+  if (card !== undefined && card !== "") {
     return (
       <Link to={`/parameters#${card}`} className={cx("rule-chip", long && "whitespace-normal", className)} onClick={close} aria-label={`${copy.idRef.parameter}: ${words}`}>
         {chip}
@@ -1186,7 +1186,7 @@ function IdChip({ id, className, asLabel, titled, figure }: { id: string; classN
     );
   }
   const aria = kind === "rule" ? (rule ? `${ruleCopy.title}: ${words}` : ruleCopy.title) : copy.idRef.question;
-  const item: Item = kind === "question" ? { kind: "question", id: shown } : { kind: "rule", id: shown, ...(figure ? { figure } : {}) };
+  const item: Item = kind === "question" ? { kind: "question", id: shown } : { kind: "rule", id: shown, ...(figure !== undefined && figure !== "" ? { figure } : {}) };
   return (
     <button type="button" className={cx("rule-chip", long && "whitespace-normal", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={aria} data-opens={kind === "rule" ? shown : undefined}>
       {chip}
@@ -1204,8 +1204,8 @@ const QUESTION_CODE = "[A-Z0-9]+[ -]OQ\\d+";
  * ids (`A-01`) into chips: printed as plain text, "(A-03)" broke at its hyphen on a phone (the parameters page). A string with no code
  * comes back unchanged.
  */
-export function IdText({ text, assumptions }: { text: string; assumptions?: boolean }) {
-  const code = [QUESTION_CODE, RULE_CODE, ...(assumptions ? ["A-\\d+"] : [])].join("|");
+export function IdText({ text, assumptions }: { readonly text: string; readonly assumptions?: boolean }): ReactElement {
+  const code = [QUESTION_CODE, RULE_CODE, ...(assumptions === true ? ["A-\\d+"] : [])].join("|");
   // the chip is its own frame: "(A-03)", "(SW OQ4)" and "(BANK-35)" lose their brackets; the punctuation after a chip is held to it (ChipEnd)
   const unbracketed = text.replace(new RegExp(`\\(\\s*(${code})\\s*\\)`, "g"), "$1");
   const parts = unbracketed.split(new RegExp(`(?<![A-Za-z0-9-])(${code})(?![A-Za-z0-9-])`));
@@ -1214,12 +1214,12 @@ export function IdText({ text, assumptions }: { text: string; assumptions?: bool
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 0) {
       // the punctuation right after a chip went to the chip
-      const rest = i > 0 && /^[.,;:]/.test(parts[i]!) ? parts[i]!.slice(1) : parts[i]!;
+      const rest = i > 0 && /^[.,;:]/.test(defined(parts[i], "i is inside parts")) ? defined(parts[i], "i is inside parts").slice(1) : defined(parts[i], "i is inside parts");
       if (rest) out.push(rest);
       continue;
     }
-    const end = /^[.,;:]/.test(parts[i + 1] ?? "") ? parts[i + 1]![0] : undefined;
-    out.push(<IdRef key={i} id={parts[i]!} {...(end ? { end } : {})} />);
+    const end = /^[.,;:]/.test(parts[i + 1] ?? "") ? defined(parts[i + 1], "i + 1 is inside parts")[0] : undefined;
+    out.push(<IdRef key={i} id={defined(parts[i], "i is inside parts")} {...(end !== undefined && end !== "" ? { end } : {})} />);
   }
   return <>{out}</>;
 }
@@ -1230,17 +1230,17 @@ export function IdText({ text, assumptions }: { text: string; assumptions?: bool
  * (spec 2026-10-25-rules-scope §4): on that company's page its own name, elsewhere the first with "ועוד" and the count of the others.
  * The code stays in the card it opens and in the chip's spoken name.
  */
-export function RuleRef({ id, className, end, figure }: { id: string; className?: string; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ end?: string; /** The figure of this rule the chip was reached from (a figure's sheet): the card marks its row. */ figure?: string }) {
+export function RuleRef({ id, className, end, figure }: { readonly id: string; readonly className?: string; /** Punctuation that closes the sentence on the chip (`ChipEnd`). */ readonly end?: string; /** The figure of this rule the chip was reached from (a figure's sheet): the card marks its row. */ readonly figure?: string }): ReactElement {
   const open = useOpen();
   const data = useContext(DataCtx);
   const rule = headOf(data, id);
   const name = rule && !isGeneral(rule) ? chipName(rule, data?.ownDocs, pageCompaniesOf(data), chipMore) : null;
-  if (!name) return <IdRef id={id} className={className} end={end} figure={figure} />;
+  if (!(name !== null && name !== "")) return <IdRef id={id} className={className} end={end} figure={figure} />;
   return (
     <ChipEnd
       end={end}
       chip={
-        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(rule!, data?.ownDocs)}`} data-opens={id}>
+        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure !== undefined && figure !== "" ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(defined(rule, "rule is set here"), data?.ownDocs)}`} data-opens={id}>
           <bdi className="whitespace-nowrap">{name}</bdi>
         </button>
       }
@@ -1254,7 +1254,7 @@ const chipMore = (n: number) => (n === 1 ? scopeWords.chipMore.one : n === 2 ? s
  * The card's scope label: "חל על כולם", "של הראל ואלטשולר שחם" (the companies whose own documents say it), "לא הוכח שחל על כולם";
  * "על סלייס וגלובלנט" for a record about companies that rests on none of their documents (a regulator's announcement about them).
  */
-export function scopeTag(rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">, ownDocs: OwnDocs | undefined, short?: { company: PageCompanies }): string {
+export function scopeTag(rule: Pick<RuleRecord, "id" | "scope" | "scope_institutions">, ownDocs: OwnDocs | undefined, short?: { readonly company: PageCompanies }): string {
   if (rule.scope === "general") return scopeWords.tag.general;
   if (rule.scope === "unsettled") return scopeWords.tag.unsettled;
   // the same companies the chip counts (`shownCompanies`): those whose own documents say it, else everyone it is about. `short` (the card's
@@ -1271,7 +1271,7 @@ export function scopeTag(rule: Pick<RuleRecord, "id" | "scope" | "scope_institut
  * whose sections list them (their own documents say it), in order, once each. `lead` replaces "תלוי בחברה" ("תלוי בבנק"). Nothing
  * renders when none of the records is on the page.
  */
-export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, className }: { ids: readonly CompanyTermRef[]; /** A ReactNode, so a glossary term it names first on its page carries its mark. */ lead?: ReactNode; size?: "sm" | "xs"; /** Closes a line that is a sentence ("."). */ end?: string; className?: string }) {
+export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, className }: { readonly ids: readonly CompanyTermRef[]; /** A ReactNode, so a glossary term it names first on its page carries its mark. */ readonly lead?: ReactNode; readonly size?: "sm" | "xs"; /** Closes a line that is a sentence ("."). */ readonly end?: string; readonly className?: string }): ReactElement {
   const data = useContext(DataCtx);
   const seen = new Set<string>();
   const items = ids
@@ -1286,21 +1286,21 @@ export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, clas
 }
 
 /** What words resting on rules open: one rule's card at once, or the list of their titles under `name`. */
-const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: ids[0]! } : { kind: "rules", ids, ...(name ? { name } : {}) });
+const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: defined(ids[0], "ids has a first item") } : { kind: "rules", ids, ...(name !== undefined && name !== "" ? { name } : {}) });
 
 /**
  * The statements math proves that a fact rests on (docs/method.md section 14), as one chip: "הוכחה" for one, which opens its sheet at
  * once, and "הוכחות · N" for several, which opens the list of their titles. Never the code (D101). No ids, no chip. It stands after the
  * sentence it backs first (`IdRef` for one proof in a sentence).
  */
-export function ProofsChip({ ids, className }: { ids: readonly string[]; className?: string }) {
+export function ProofsChip({ ids, className }: { readonly ids: readonly string[]; readonly className?: string }): ReactElement | null {
   const open = useOpen();
-  const only = ids.length === 1 ? ids[0]! : null;
+  const only = ids.length === 1 ? defined(ids[0], "ids has a first item") : null;
   if (ids.length === 0) return null;
-  const item: Item = only ? { kind: "proof", id: only } : { kind: "proofs", ids };
+  const item: Item = only !== null && only !== "" ? { kind: "proof", id: only } : { kind: "proofs", ids };
   return (
-    <button type="button" className={cx("rule-chip", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={only ? copy.proofChip.one : `${copy.proofChip.many}, ${ids.length}`}>
-      {only ? (
+    <button type="button" className={cx("rule-chip", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={only !== null && only !== "" ? copy.proofChip.one : `${copy.proofChip.many}, ${ids.length}`}>
+      {only !== null && only !== "" ? (
         copy.proofChip.one
       ) : (
         <>
@@ -1317,7 +1317,7 @@ export function ProofsChip({ ids, className }: { ids: readonly string[]; classNa
  * A row that is a rule itself (a list of rules, a company's terms from its documents): the rule's title is the link, and opens its card;
  * a company's term says whose it is under the title (`scope`). No code: it stays in the card. The whole row is one button, at least 44 px.
  */
-export function RuleTitleRow({ id, scope = true, className }: { id: string; /** Under a company's term, the companies it is about. */ scope?: boolean; className?: string }) {
+export function RuleTitleRow({ id, scope = true, className }: { readonly id: string; /** Under a company's term, the companies it is about. */ readonly scope?: boolean; readonly className?: string }): ReactElement {
   const open = useOpen();
   const data = useContext(DataCtx);
   const rule = headOf(data, id);
@@ -1335,7 +1335,7 @@ export function RuleTitleRow({ id, scope = true, className }: { id: string; /** 
  * A list whose items are rules (a text's rules under it in a sheet, a checklist row's "מאיפה זה"): one `RuleTitleRow` per rule, each
  * opening the rule's card (inside a sheet with the back arrow), divided by a line. No chip and no count (D116). No ids, nothing.
  */
-export function RuleTitleList({ ids, className }: { ids: readonly string[]; className?: string }) {
+export function RuleTitleList({ ids, className }: { readonly ids: readonly string[]; readonly className?: string }): ReactElement | null {
   if (ids.length === 0) return null;
   return (
     <ul className={cx("flex flex-col", className)}>
@@ -1352,7 +1352,7 @@ export function RuleTitleList({ ids, className }: { ids: readonly string[]; clas
  * A row of a list whose row is the thing itself (a rule, a proof): its title in the link colour opens it, with a drill-in arrow and an
  * optional line under the title. The whole row is one button, at least 44 px. `opens`: the rule a rule's row opens (`opensAround`).
  */
-export function TitleRow({ children, under, onClick, opens, className }: { children: ReactNode; under?: string; onClick: (e: MouseEvent<HTMLButtonElement>) => void; opens?: string; className?: string }) {
+export function TitleRow({ children, under, onClick, opens, className }: { readonly children: ReactNode; readonly under?: string; readonly onClick: (e: MouseEvent<HTMLButtonElement>) => void; readonly opens?: string; readonly className?: string }): ReactElement {
   return (
     <button type="button" onClick={onClick} data-opens={opens} className={cx("group flex w-full min-h-target items-center gap-3 py-2 text-start text-sm", className)}>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -1381,7 +1381,7 @@ const ownPress = (target: EventTarget, words: Element): boolean => !(target inst
  * the like too), stays outside the control, in one non-breaking span with it, so a line never breaks between the letter and the words.
  * `aria-expanded` is true while the sheet it opened is open, which the look reads (teal while open).
  */
-function TapWords({ item, look, prefix, data, children }: { item: Item; look: string; prefix?: string; /** `data-term`, where a search hit for a term finds its first use (`TermFromAddress`). */ data?: string; children: ReactNode }) {
+function TapWords({ item, look, prefix, data, children }: { readonly item: Item; readonly look: string; readonly prefix?: string; /** `data-term`, where a search hit for a term finds its first use (`TermFromAddress`). */ readonly data?: string; readonly children: ReactNode }): ReactElement {
   const open = useOpen();
   const tap = useId();
   const expanded = useContext(OpenAnchorCtx)?.dataset.tap === tap;
@@ -1422,10 +1422,10 @@ function TapWords({ item, look, prefix, data, children }: { item: Item; look: st
  * A glossary term in running text: a dotted grey underline (`.term`), opens its card. The content decides which use is the first.
  * `prefix`: the word's one-letter Hebrew prefix, outside the term and held to it (`TapWords`).
  */
-export function Term({ id, children, prefix, name, lead, parts, rules, className }: { /** Several ids open one sheet of them all, titled `name` (`HelpMark`'s too). */ id: string | readonly string[]; children?: ReactNode; prefix?: string; name?: string; lead?: string; /** With several ids or none: the sheet's own sentences, each with its document (a status word in a row that opens why and the source). */ parts?: readonly SheetPart[]; /** The word rests on rules, not on a glossary term: it opens the rule's card, or the list of them under `name` (a row's status words open the rule that says so, with its sources). */ rules?: readonly string[]; /** Added to the term's own classes (a mark that is an icon widens its touch area). */ className?: string }) {
+export function Term({ id, children, prefix, name, lead, parts, rules, className }: { /** Several ids open one sheet of them all, titled `name` (`HelpMark`'s too). */ readonly id: string | readonly string[]; readonly children?: ReactNode; readonly prefix?: string; readonly name?: string; readonly lead?: string; /** With several ids or none: the sheet's own sentences, each with its document (a status word in a row that opens why and the source). */ readonly parts?: readonly SheetPart[]; /** The word rests on rules, not on a glossary term: it opens the rule's card, or the list of them under `name` (a row's status words open the rule that says so, with its sources). */ readonly rules?: readonly string[]; /** Added to the term's own classes (a mark that is an icon widens its touch area). */ readonly className?: string }): ReactElement {
   const item: Item = rules?.length ? rulesItem(rules, name) : typeof id === "string" ? { kind: "term", id } : { kind: "terms", ids: id, name: name ?? "", lead, ...(parts ? { parts } : {}) };
   return (
-    <TapWords item={item} look={className ? `term ${className}` : "term"} prefix={prefix} data={typeof id === "string" ? id : undefined}>
+    <TapWords item={item} look={className !== undefined && className !== "" ? `term ${className}` : "term"} prefix={prefix} data={typeof id === "string" ? id : undefined}>
       {children ?? (typeof id === "string" ? id : name)}
     </TapWords>
   );
@@ -1438,7 +1438,7 @@ export function Term({ id, children, prefix, name, lead, parts, rules, className
  * sheet a figure opens. The words are the shortest phrase that states the rule; a rule marks one phrase in a block, and a figure from the
  * rule needs no words marked, since it opens the rule itself. `prefix` and the closing mark as in `TapWords`. No ids: the words, plain.
  */
-export function Ruled({ id, prefix, name, children }: { /** The rule or rules the words state. */ id: string | readonly string[]; prefix?: string; /** With several rules: what they back, under the list's title. */ name?: string; children: ReactNode }) {
+export function Ruled({ id, prefix, name, children }: { /** The rule or rules the words state. */ readonly id: string | readonly string[]; readonly prefix?: string; /** With several rules: what they back, under the list's title. */ readonly name?: string; readonly children: ReactNode }): ReactElement {
   const ids = typeof id === "string" ? [id] : id;
   if (ids.length === 0) return <>{prefix}{children}</>;
   return (
@@ -1453,7 +1453,7 @@ export function Ruled({ id, prefix, name, children }: { /** The rule or rules th
  * figure, and a tap opens the proof's sheet (its title, when it holds, what it leaves out). For a proof the words carry, where `ProofsChip`
  * stands after a sentence. No code: the words, plain.
  */
-export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. */ id: string; prefix?: string; children: ReactNode }) {
+export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. */ readonly id: string; readonly prefix?: string; readonly children: ReactNode }): ReactElement {
   return (
     <TapWords item={{ kind: "proof", id }} look="ruled" prefix={prefix}>
       {children}
@@ -1462,7 +1462,7 @@ export function Proved({ id, prefix, children }: { /** The proof's id, `M-nn`. *
 }
 
 /** Words that state the rules behind them, those the page holds (D116): a figure opens its own rules from its sheet, so a term in words carries them. */
-export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>) => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
+export const statedKnown = (words: ReactNode, ids: readonly string[], known: ReadonlySet<string>): ReactElement => <Ruled id={[...new Set(ids)].filter((id) => known.has(id))}>{words}</Ruled>;
 
 /** A question's entry in the page's `openQuestions`, by either spelling of its code (`TX2 OQ6`, `TX2-OQ6`). */
 export function questionOf(data: ProvenanceData | null, id: string) {

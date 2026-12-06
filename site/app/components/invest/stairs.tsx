@@ -2,7 +2,7 @@
 // single change leaves more at the end and by how much, taken one step at a time. The last tab of the page's "לפני שמחליטים", reading the
 // same view: the start is the person's pick; every figure is the engine's (`buildInvest` for the rows, `pairCosts` for the stairs shown
 // only), every difference a computation of F-91. The selection logic is `lib/stairs.ts`; the chart and the rows are the kit's.
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { fundLabels, isHedgeLabel } from "../../lib/labels";
@@ -15,6 +15,7 @@ import { Num, type SheetPart } from "../provenance";
 import { Button, MixedName, LongestCase, PanelHead, useHeldHeight, DiffFigure, DiffHead, DiffRow, GreyLine, LabelRow, STAIRS_SLOTS, STAIR_SWATCH, StairsChart, stairsSlots, StairsSteps, StairsTable, cx, type StairColumn, type StairHue, type StairStep } from "../kit";
 import { LONGEST_AMOUNT, LONGEST_LEFT, NoFundWords, whole, whyNoFundAt } from "./pair";
 import { ProviderLink, providerName } from "./sections";
+import { defined } from "@finance-tool/schema";
 
 const NONE: Taken[] = [];
 const hueOf = (lane: Lane | null): StairHue => lane ?? "start";
@@ -25,24 +26,24 @@ type Part = 0 | 1 | 2 | 3;
 
 /** One stair with the costs it takes, as the stairs show them. */
 interface Level {
-  stair: Stair;
-  fundName: string;
-  house: ProviderInfo;
-  left: SiteValue;
+  readonly stair: Stair;
+  readonly fundName: string;
+  readonly house: ProviderInfo;
+  readonly left: SiteValue;
   /** The account's fees (F-91), as the receipt writes them. */
-  account: SiteValue;
+  readonly account: SiteValue;
   /** In whole units, what the cash waiting for a unit did against the fund (F-109): not a fee, so apart from `account`; null where the house buys by amount, where it is 0. */
-  waiting: SiteValue | null;
+  readonly waiting: SiteValue | null;
   /** The fund's and the state's parts (F-91); null where the way's cost could not be split by who takes it (`pairCosts` gave none): the cell says so, never a 0. */
-  fund: SiteValue | null;
-  tax: SiteValue | null;
+  readonly fund: SiteValue | null;
+  readonly tax: SiteValue | null;
   /** The four parts in whole shekels as the pair's receipt writes them (`receiptAmounts`), adding up to what the index added less what is
    *  left; null where the way's cost could not be split. */
-  whole: [number, number, number, number] | null;
+  readonly whole: readonly [number, number, number, number] | null;
   /** The four parts less the stair before's, each the difference of the two whole figures, so a row adds up from the start's figure to the
    *  result's and a column to minus the difference in what is left (F-91); null for the start, and where this stair or the one before has no
    *  split. */
-  dParts: [number, number, number, number] | null;
+  dParts: readonly [number, number, number, number] | null;
 }
 
 /** A level's own part as the table writes it: its receipt's whole shekels, so the differences beside it add up to it; the figure's own
@@ -50,10 +51,10 @@ interface Level {
 const wholeShown = (l: Level, k: Part): ((n: number) => string) => (n) => fmt.nisWhole(l.whole ? l.whole[k] : n);
 
 /** A pair's four parts in whole shekels, in `PARTS` order, as its receipt writes them. */
-const wholeOf = (r: ReceiptAmounts): [number, number, number, number] => [r.account, r.waiting, r.fund, r.tax];
+const wholeOf = (r: ReceiptAmounts): readonly [number, number, number, number] => [r.account, r.waiting, r.fund, r.tax];
 
 /** The status line's jump to the top pair: one element for the line and its unseen cases, which must wrap as it does. */
-function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
+function JumpLink({ children, onClick }: { readonly children: ReactNode; readonly onClick?: () => void }): ReactElement {
   return (
     <Button variant="inline" onClick={onClick} tabIndex={onClick ? undefined : -1}>
       {children}
@@ -63,26 +64,26 @@ function JumpLink({ children, onClick }: { children: ReactNode; onClick?: () => 
 
 /** The stairs from the start, with what the person did on them: read whether or not their panel is open (its tab's answer is what the steps
  * add up to), and kept while another tab is open. Null where there are no stairs to draw. */
-export function useStairs({ view, bundle, plan, startHouse, startFund, example }: { view: InvestView | null; bundle: IndicesBundle; plan: WorkbenchInputs; startHouse: string | null; startFund: string | null; /** Nothing is picked: the start is the page's example, never called "now". */ example: boolean }) {
+export function useStairs({ view, bundle, plan, startHouse, startFund, example }: { readonly view: InvestView | null; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly startHouse: string | null; readonly startFund: string | null; /** Nothing is picked: the start is the page's example, never called "now". */ readonly example: boolean }) {
   const today = bundle.today;
   const t = c.stairs;
   const g = useMemo(() => (view ? gridOf(view, bundle.snapshots) : null), [view, bundle.snapshots]);
   const ways = useMemo(() => new Map<string, FundWay>(view ? allFunds(view).map((f) => [f.rec.id, f]) : []), [view]);
-  const base: Pos | null = useMemo(() => (!g ? null : startHouse && startFund && g.cell(startHouse, startFund) ? { a: startHouse, f: startFund } : middleStart(g)), [g, startHouse, startFund]);
+  const base: Pos | null = useMemo(() => (!g ? null : startHouse !== null && startHouse !== "" && startFund !== null && startFund !== "" && g.cell(startHouse, startFund) ? { a: startHouse, f: startFund } : middleStart(g)), [g, startHouse, startFund]);
   const baseKey = base && view ? `${view.index.id}|${base.a}|${base.f}` : "";
   // what the person did on these stairs: it ends when the start (their pick) or the index changes
-  const [done, setDone] = useState<{ key: string; start: Pos | null; taken: Taken[] }>({ key: "", start: null, taken: [] });
+  const [done, setDone] = useState<{ readonly key: string; readonly start: Pos | null; readonly taken: Taken[] }>({ key: "", start: null, taken: [] });
   const current = useMemo(() => (done.key === baseKey ? done : { key: baseKey, start: null, taken: NONE }), [done, baseKey]);
   const start = current.start ?? base;
   // where the person stands is the page's example until they take a step or jump: it is not called "now"
   const atExample = example && current.start === null && current.taken.length === 0;
   const chain = useMemo(() => (g && start ? (chainOf(g, { start, taken: current.taken }) ?? (base && base !== start ? chainOf(g, { start: base, taken: [] }) : null)) : null), [g, start, current.taken, base]);
-  const nameOfFund = (id: string) => ways.get(id)?.name ?? id;
+  const nameOfFund = (id: string): string => ways.get(id)?.name ?? id;
   const house = (id: string) => providerName(view!, id)!;
 
   // the stairs on screen are the only pairs priced for their costs
   const chainKey = chain ? chain.chain.map((s) => `${s.pos.a}|${s.pos.f}`).join(",") : "";
-  const levels: Level[] = useMemo(() => {
+  const levels: readonly Level[] = useMemo(() => {
     if (!chain || !view) return [];
     const out: Level[] = [];
     chain.chain.forEach((stair, i) => {
@@ -117,15 +118,15 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
   return useMemo(() => {
     if (!view || !g || !chain || levels.length === 0 || levels.length !== chain.chain.length) return null;
     // what the steps add up to, from the start to the last: the chart's title and the tab's answer (charts.md: a finding, not the topic)
-    const first = levels[0]!;
-    const end = levels[levels.length - 1]!;
+    const first = defined(levels[0], "levels has a first item");
+    const end = defined(levels[levels.length - 1], "levels has a last item");
     const climb = differenceOf([`${t.about.left}: ${end.fundName}, ${end.house.short}`, end.left], [`${t.about.left}: ${first.fundName}, ${first.house.short}`, first.left], "F-91", { today, about: t.panelTitle.about, round: Math.round });
     return { g, ways, base, baseKey, current, setDone, atExample, example, chain, levels, climb };
   }, [view, g, chain, levels, ways, base, baseKey, current, atExample, example, today, t]);
 }
 export type Stairs = NonNullable<ReturnType<typeof useStairs>>;
 
-export const StairsSection = memo(function StairsSection({ view, bundle, s: st }: { view: InvestView; bundle: IndicesBundle; s: Stairs }) {
+export const StairsSection = memo(function StairsSection({ view, bundle, s: st }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly s: Stairs }) {
   const today = bundle.today;
   const t = c.stairs;
   const { g, ways, baseKey, current, setDone, atExample, example, chain, levels, climb } = st;
@@ -137,28 +138,28 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     const at = ways.get(p.f)?.byHouse[p.a];
     return at && "valueN" in at ? at : null;
   };
-  const nameOfFund = (id: string) => ways.get(id)?.name ?? id;
-  const house = (id: string) => providerName(view, id)!;
+  const nameOfFund = (id: string): string => ways.get(id)?.name ?? id;
+  const house = (id: string) => defined(providerName(view, id), "providerName gives a value for these arguments");
 
   const { ceiling } = chain;
   const rows = rowsAt(g, chain.at);
   const unit = unitOf(rows);
-  const end = levels[levels.length - 1]!;
-  const here = levels[chain.here]!;
+  const end = defined(levels[levels.length - 1], "levels has a last item");
+  const here = defined(levels[chain.here], "chain.here is inside levels");
   const fold = Math.max(0, levels.length - STAIRS_SLOTS);
   const visible = levels.slice(fold);
   const scale = yScale(g, chain.chain, ceiling);
-  const ceilingPrice = priceAt(ceiling.pos)!;
-  const nameOfPos = (p: Pos) => `${nameOfFund(p.f)}, ${house(p.a).short}`;
+  const ceilingPrice = defined(priceAt(ceiling.pos), "priceAt gives a value for these arguments");
+  const nameOfPos = (p: Pos): string => `${nameOfFund(p.f)}, ${house(p.a).short}`;
 
-  const set = (next: Partial<{ start: Pos | null; taken: Taken[] }>) => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
-  const take = (r: { lane: Lane; to: Pos }) => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
-  const goTo = (i: number) => set({ taken: chain.chain.slice(1, i + 1).map((s) => ({ lane: s.lane!, to: s.pos })) });
-  const reset = () => set({ taken: [] });
-  const jump = (p: Pos) => set({ start: p, taken: [] });
+  const set = (next: Partial<{ start: Pos | null; readonly taken: Taken[] }>): void => setDone({ key: baseKey, start: current.start, taken: current.taken, ...next });
+  const take = (r: { readonly lane: Lane; readonly to: Pos }): void => set({ taken: [...current.taken, { lane: r.lane, to: r.to }] });
+  const goTo = (i: number): void => set({ taken: chain.chain.slice(1, i + 1).map((s) => ({ lane: defined(s.lane, "s.lane is set here"), to: s.pos })) });
+  const reset = (): void => set({ taken: [] });
+  const jump = (p: Pos): void => set({ start: p, taken: [] });
 
   // a stair's difference is the difference of what is left as the two levels write it, in whole shekels
-  const shownDiff = (l: Level, prev: Level) => Math.round(l.left.value as number) - Math.round(prev.left.value as number);
+  const shownDiff = (l: Level, prev: Level): number => Math.round(l.left.value as number) - Math.round(prev.left.value as number);
   // the size of a difference between two figures as the page writes them, in whole shekels as each stair's words, order and top label
   // read them (`shownDiff`): the larger less the smaller, so its sheet's working comes to it
   const sizeOf = (a: readonly [string, SiteValue], b: readonly [string, SiteValue], aFirst: boolean, about: string) => {
@@ -166,22 +167,22 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     return differenceOf([x[0], whole(x[1])], [y[0], whole(y[1])], "F-91", { today, about });
   };
   const diffOf = (l: Level, prev: Level) => differenceOf([`${t.about.left}: ${l.fundName}, ${l.house.short}`, whole(l.left)], [`${t.about.left}: ${prev.fundName}, ${prev.house.short}`, whole(prev.left)], "F-91", { today, about: t.about.versus });
-  const partName = (k: Part) => [t.table.accountCost, t.table.waiting, t.table.fundCost, t.table.tax][k]!;
+  const partName = (k: Part) => defined([t.table.accountCost, t.table.waiting, t.table.fundCost, t.table.tax][k], "k is inside [t.table.accountCost, t.table.wait...");
   const partOf = (l: Level, prev: Level, k: Part) => {
     const name = partName(k);
     const about = `${t.about.cost}: ${name}`;
     // read only where both stairs have their split (`dParts`), so every part is a figure; a way by amount has no waiting cash, and its 0 is the only side
     const side = (x: Level) => (PARTS[k] === "waiting" ? x.waiting : x[PARTS[k]]);
-    const label = (x: Level) => `${name}: ${x.fundName}, ${x.house.short}`;
+    const label = (x: Level): string => `${name}: ${x.fundName}, ${x.house.short}`;
     // each side as its pair's receipt writes it (`Level.whole`), so the difference is the one the table shows
     const a = side(l), b = side(prev);
     if (a && b && l.whole && prev.whole) return differenceOf([label(l), restated(a, l.whole[k])], [label(prev), restated(b, prev.whole[k])], "F-91", { today, about });
-    const inputs: [SiteValue, string][] = ([l, prev] as const).flatMap((x) => (side(x) ? [[side(x)!, label(x)] as [SiteValue, string]] : []));
-    return computed(l.dParts![k], "nis", "F-91", Object.fromEntries(inputs.map(([v, n]) => [n, v])), { today, about });
+    const inputs: [SiteValue, string][] = ([l, prev] as const).flatMap((x) => (side(x) ? [[defined(side(x), "side gives a value for these arguments"), label(x)] as [SiteValue, string]] : []));
+    return computed(defined(l.dParts, "l.dParts is set here")[k], "nis", "F-91", Object.fromEntries(inputs.map(([v, n]) => [n, v])), { today, about });
   };
 
   // ---------------------------------------------------------------- the chart and what sits under it
-  const columns: StairColumn[] = visible.map((l, i) => {
+  const columns: readonly StairColumn[] = visible.map((l, i) => {
     const s = l.stair;
     const prevLevel = levels[fold + i - 1];
     const first = i === 0;
@@ -221,7 +222,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     const big = Math.max(...parts.map((x) => Math.abs(x)));
     return Math.abs(parts[k]) === big && Math.abs(parts[k]) >= 1 ? "font-bold" : parts[k] === 0 ? "text-muted-foreground" : "";
   };
-  const costCell = (l: Level, i: number, k: Part) => {
+  const costCell = (l: Level, i: number, k: Part): ReactElement => {
     const key = PARTS[k];
     const prev = levels[fold + i - 1];
     // the start shows its own costs; a stair whose split is missing (here or on the stair before) says so, never a difference against a 0
@@ -274,7 +275,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   ];
   // the result's column: where the steps end, with the pair's own costs, as the start shows its own
   const own = (v: SiteValue | null, k: Part) => (v ? <Num value={v} display={wholeShown(end, k)} /> : <span className="text-muted-foreground">{t.table.notSplit}</span>);
-  const resultCells: Record<string, ReactNode> = {
+  const resultCells: Readonly<Record<string, ReactNode>> = {
     what: <span className="inline-flex min-h-7 items-center justify-center font-semibold">{t.result(levels.length - 1)}</span>,
     fund: <span className="block min-h-[3lh] text-muted-foreground"><MixedName>{end.fundName}</MixedName></span>,
     account: <span className="block min-h-[3lh] text-muted-foreground"><ProviderLink short p={end.house} muted /></span>,
@@ -286,10 +287,10 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   };
   for (const row of rowsTable) row.cells = [...row.cells, ...Array(slots - 1 - row.cells.length).fill(null), <span key="r">{resultCells[row.id]}</span>];
 
-  const steps: StairStep[] = levels.map((l, i) => {
+  const steps: readonly StairStep[] = levels.map((l, i) => {
     const s = l.stair;
     const prev = levels[i - 1];
-    const parts = prev && l.dParts ? ([0, 1, 2, 3] as const).filter((k) => l.dParts![k] !== 0).map((k, n) => <span key={k}>{n > 0 && " · "}{partName(k)} <Num value={partOf(l, prev, k)} display={fmt.signedNisWhole} /></span>) : null;
+    const parts = prev && l.dParts ? ([0, 1, 2, 3] as const).filter((k) => defined(l.dParts, "l.dParts is set here")[k] !== 0).map((k, n) => <span key={k}>{n > 0 && " · "}{partName(k)} <Num value={partOf(l, prev, k)} display={fmt.signedNisWhole} /></span>) : null;
     const what = !s.lane ? `${t.stepStart} ${l.fundName}, ${l.house.short}` : `${t.lanes[s.lane].word}: ${s.lane === "account" ? l.house.short : l.fundName}`;
     return {
       id: `${s.pos.a}|${s.pos.f}|${i}`,
@@ -311,26 +312,26 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   // the account lane's grey lines name the fund; laid out unseen with the longest name, so the held height covers any start
   const longestName = [...new Set(allFunds(view).map((f) => f.name))].toSorted((a, b) => b.length - a.length)[0] ?? "";
   const whyWords = (lane: Lane, why: "u" | "n" | "d", unseen: boolean) => (lane === "account" ? t.whyFund[why](unseen ? longestName : here.fundName) : t.why[why]);
-  const titleOf = (r: Row) => (r.lane === "account" ? house(r.to.a).short : r.lane === "kind" ? t.kinds[r.kind!] ?? r.kind! : nameOfFund(r.to.f));
+  const titleOf = (r: Row) => (r.lane === "account" ? house(r.to.a).short : r.lane === "kind" ? t.kinds[defined(r.kind, "r.kind is set here")] ?? defined(r.kind, "r.kind is set here") : nameOfFund(r.to.f));
   // why each step on a grey line has no price, in the words of the pair page's rows (D105): its words open the rules the records name for
   // all of them, or each one's reason under its name with the document it rests on; names with the same reason and document share it
-  const whyOfRows = (these: readonly Row[]): { parts: SheetPart[]; rules: string[] } => {
+  const whyOfRows = (these: readonly Row[]): { readonly parts: readonly SheetPart[]; readonly rules: readonly string[] } => {
     const each = these.map((r) => {
       const w = ways.get(r.to.f);
       return { name: titleOf(r), told: whyNoFundAt(bundle, r.to.a, w ? [w] : []) };
     });
     const parts: SheetPart[] = [];
     for (const { name, told } of each) {
-      const p = told.parts[0]!;
+      const p = defined(told.parts[0], "told.parts has a first item");
       const same = parts.find((x) => x.text === p.text && x.doc?.href === p.doc?.href);
-      if (same) same.head = `${same.head}, ${name}`;
+      if (same) same.head = `${String(same.head)}, ${name}`;
       else parts.push({ ...p, head: name });
     }
     const rules = each.every((x) => x.told.rules.length > 0) ? [...new Set(each.flatMap((x) => x.told.rules))] : [];
     return { parts, rules };
   };
   // `list`: the rows of a case laid out unseen (laneCases), with a turn on its second row, so the hold counts the turn's thicker line
-  const laneBlock = (lane: Lane, list: readonly Row[] = rows, unseen = false) => {
+  const laneBlock = (lane: Lane, list: readonly Row[] = rows, unseen = false): ReactElement => {
     const mine = list.filter((r) => r.lane === lane);
     const priced = mine.filter((r) => r.d != null).toSorted(byGain);
     const grey = mine.filter((r) => r.d == null);
@@ -342,10 +343,10 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
         </h5>
         <DiffHead name={t.lanes[lane].head} left={t.rowHead.left} versus={atExample ? t.rowHead.versusExample : t.rowHead.versus} less={t.rowHead.less} more={t.rowHead.more} money={t.rowHead.money} />
         {priced.map((r, i) => {
-          const price = priceAt(r.to)!;
+          const price = defined(priceAt(r.to), "priceAt gives a value for these arguments");
           const sub = r.lane === "kind" ? <small className="text-xs font-normal text-muted-foreground"><MixedName>{nameOfFund(r.to.f)}</MixedName></small> : null;
           const chips = r.hedged ? hedgedChip(r.to.f) : [];
-          const d = r.d!;
+          const d = defined(r.d, "r.d is set here");
           const diffValue = sizeOf([`${t.about.left}: ${nameOfFund(r.to.f)}, ${house(r.to.a).short}`, price.value], [`${t.about.left}: ${here.fundName}, ${here.house.name}`, here.left], d >= 0, t.about.versus);
           return (
             <DiffRow
@@ -391,7 +392,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   };
   // each list takes its own height, not the tallest any step could bring, which would leave up to 340 px blank under the lists; the card
   // still holds the tallest it has been (useHeldHeight)
-  const heldLane = (lane: Lane) => laneBlock(lane);
+  const heldLane = (lane: Lane): ReactElement => laneBlock(lane);
 
   // ---------------------------------------------------------------- what is true where the climb stopped
   const gap = Math.round(ceiling.v) - Math.round(end.stair.v);

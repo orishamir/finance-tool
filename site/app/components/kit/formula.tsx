@@ -2,7 +2,7 @@
 // lines of a difference or a sum. Kept, with its gallery entry, for the step-by-step explanation of a page's main result; no sheet shows
 // one today. KaTeX and its stylesheet load the first time a formula shows, not with every page; once loaded, a formula draws in
 // its first render, so a sheet opened again does not shift. Drawn only, with no hidden MathML copy for screen readers.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject, type ReactElement } from "react";
 import { assertNever } from "@finance-tool/schema";
 import { cx } from "./cx";
 import { useIsoLayoutEffect } from "../../lib/hooks";
@@ -12,7 +12,7 @@ let katex: Katex | undefined;
 let loading: Promise<Katex> | undefined;
 const loadKatex = () => (loading ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(([m]) => (katex = m.default)));
 const drawn = new Map<string, string>();
-const draw = (k: Katex, tex: string, display: boolean) => {
+const draw = (k: Katex, tex: string, display: boolean): string => {
   const key = `${display ? "D" : "I"}${tex}`;
   let html = drawn.get(key);
   if (html === undefined) drawn.set(key, (html = k.renderToString(tex, { displayMode: display, throwOnError: false, output: "html" })));
@@ -23,11 +23,11 @@ const draw = (k: Katex, tex: string, display: boolean) => {
  * Marks a box that scrolls sideways with the edges past which more of it lies (`data-more-start`, `data-more-end`), on its scroll and on
  * any change of its size or of what it holds, so the edge fades and says the line goes on.
  */
-function useScrollEdges(ref: RefObject<HTMLElement | null>, watch: unknown) {
+function useScrollEdges(ref: RefObject<HTMLElement | null>, watch: unknown): void {
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const check = () => {
+    const check = (): void => {
       // the box is always left to right (math), so its scroll runs from 0 at its start
       const start = el.scrollLeft > 1;
       const end = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
@@ -56,7 +56,7 @@ type TexVariant = "inline" | "display" | "display-start";
  * TeX in math type, as its `variant` says. Always left to right, isolated from the Hebrew around it. A line on its own wider than its box
  * scrolls inside it, its edge fading where more of it lies (`useScrollEdges`).
  */
-export function Tex({ tex, variant = "inline", className }: { readonly tex: string; readonly variant?: TexVariant; readonly className?: string }) {
+export function Tex({ tex, variant = "inline", className }: { readonly tex: string; readonly variant?: TexVariant; readonly className?: string }): ReactElement {
   const display = variant !== "inline";
   const [html, setHtml] = useState(() => (katex ? draw(katex, tex, display) : null));
   const box = useRef<HTMLDivElement>(null);
@@ -116,7 +116,7 @@ export function FormulaBlock(
     | { readonly variant?: "formula"; readonly lines: readonly { readonly tex: string; readonly label?: string }[]; readonly symbols: readonly (readonly [tex: string, words: string])[]; readonly where: string }
     | { readonly variant: "worked"; readonly label?: string; readonly tex: string; readonly values: string | null; readonly result: ReactNode | null; readonly rows: readonly WorkedKeyRow[]; readonly where: string; readonly after?: ReactNode }
     | { readonly variant: "receipt"; readonly label?: string; readonly lines: readonly ReceiptRow[]; readonly result: ReactNode },
-) {
+): ReactElement {
   switch (props.variant) {
     case undefined:
     case "formula":
@@ -130,7 +130,7 @@ export function FormulaBlock(
   }
 }
 
-function FormulaLines({ lines, symbols, where }: { readonly lines: readonly { readonly tex: string; readonly label?: string }[]; readonly symbols: readonly (readonly [tex: string, words: string])[]; readonly where: string }) {
+function FormulaLines({ lines, symbols, where }: { readonly lines: readonly { readonly tex: string; readonly label?: string }[]; readonly symbols: readonly (readonly [tex: string, words: string])[]; readonly where: string }): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       {lines.map((l) => (
@@ -158,7 +158,7 @@ function FormulaLines({ lines, symbols, where }: { readonly lines: readonly { re
   );
 }
 
-function Worked({ label, tex, values, result, rows, where, after }: { readonly label?: string; readonly tex: string; readonly values: string | null; readonly result: ReactNode | null; readonly rows: readonly WorkedKeyRow[]; readonly where: string; readonly after?: ReactNode }) {
+function Worked({ label, tex, values, result, rows, where, after }: { readonly label?: string; readonly tex: string; readonly values: string | null; readonly result: ReactNode | null; readonly rows: readonly WorkedKeyRow[]; readonly where: string; readonly after?: ReactNode }): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       {label && <span className="text-sm text-muted-foreground">{label}</span>}
@@ -209,7 +209,7 @@ function Worked({ label, tex, values, result, rows, where, after }: { readonly l
   );
 }
 
-function Receipt({ label, lines, result }: { readonly label?: string; readonly lines: readonly ReceiptRow[]; readonly result: ReactNode }) {
+function Receipt({ label, lines, result }: { readonly label?: string; readonly lines: readonly ReceiptRow[]; readonly result: ReactNode }): ReactElement {
   return (
     <div className="flex flex-col gap-1.5">
       {label && <span className="text-sm text-muted-foreground">{label}</span>}

@@ -11,7 +11,7 @@
 // the amounts beside it fell 2 to 75 ₪ short of the total): inside the part where it fits, else, on a `md` bar, under the bar at the part's
 // place, with its colour; and always in the box. The rounding that makes the amounts add up to the total never goes to a part whose amount
 // is not written.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { wholeParts } from "../../lib/whole-parts";
@@ -19,6 +19,7 @@ import { useGlidingSeries, type GlideSeries } from "./chart-glide";
 import { useChartPick } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export interface CostPart {
   readonly id: string;
@@ -50,12 +51,12 @@ const writesOf = (parts: readonly CostPart[]) => parts.map((p) => p.value > 0 &&
  * bar's account parts added up to 1,044, the bar's rounding having handed a shekel to an account part).
  */
 function wholesOf(parts: readonly CostPart[], total: number, written: readonly boolean[], groups?: Readonly<Record<string, number>>): readonly number[] {
-  const inGroup = (i: number) => { const g = parts[i]!.group; return g !== undefined && groups?.[g] !== undefined ? g : null; };
+  const inGroup = (i: number): string | null => { const g = defined(parts[i], "i is inside parts").group; return g !== undefined && groups?.[g] !== undefined ? g : null; };
   const out = new Array<number>(parts.length).fill(0);
-  const share = (idx: readonly number[], target: number) => {
+  const share = (idx: readonly number[], target: number): void => {
     if (idx.length === 0) return;
-    const w = wholeParts(idx.map((i) => parts[i]!.value), target, idx.map((i) => written[i]!));
-    idx.forEach((i, k) => (out[i] = w[k]!));
+    const w = wholeParts(idx.map((i) => defined(parts[i], "i is inside parts").value), target, idx.map((i) => defined(written[i], "i is inside written")));
+    idx.forEach((i, k) => (out[i] = defined(w[k], "k is inside w")));
   };
   const named = [...new Set(parts.map((_, i) => inGroup(i)).filter((g): g is string => g !== null))];
   for (const g of named) share(parts.map((_, i) => i).filter((i) => inGroup(i) === g), groups![g]!);
@@ -65,16 +66,16 @@ function wholesOf(parts: readonly CostPart[], total: number, written: readonly b
 }
 
 /** The px an amount written under the bar takes: its colour mark, its 13 px figures (measured, chart-text.ts), and a little air (`air`). */
-const labelPx = (text: string, air = 8) => 8 + 4 + Math.ceil(chartTextWidth(text, CHART_TEXT_PX)) + air;
+const labelPx = (text: string, air = 8): number => 8 + 4 + Math.ceil(chartTextWidth(text, CHART_TEXT_PX)) + air;
 
 /**
  * Where each amount written under the bar starts, in px from the bar's start: under its part, pushed along so none overlaps the one before,
  * then pulled back from the bar's end. `at`: each label's centre, in px from the bar's start, in the bar's order.
  */
 export function placeLabels(at: readonly number[], widths: readonly number[], room: number, gap = 4): readonly number[] {
-  const pos = at.map((c, i) => c - widths[i]! / 2);
-  for (let i = 0; i < pos.length; i++) pos[i] = Math.max(pos[i]!, i === 0 ? 0 : pos[i - 1]! + widths[i - 1]! + gap);
-  for (let i = pos.length - 1; i >= 0; i--) pos[i] = Math.max(0, Math.min(pos[i]!, (i === pos.length - 1 ? room : pos[i + 1]! - gap) - widths[i]!));
+  const pos = at.map((c, i) => c - defined(widths[i], "i is inside widths") / 2);
+  for (let i = 0; i < pos.length; i++) pos[i] = Math.max(defined(pos[i], "i is inside pos"), i === 0 ? 0 : defined(pos[i - 1], "i - 1 is inside pos") + defined(widths[i - 1], "i - 1 is inside widths") + gap);
+  for (let i = pos.length - 1; i >= 0; i--) pos[i] = Math.max(0, Math.min(defined(pos[i], "i is inside pos"), (i === pos.length - 1 ? room : defined(pos[i + 1], "i + 1 is inside pos") - gap) - defined(widths[i], "i is inside widths")));
   return pos;
 }
 
@@ -98,7 +99,7 @@ const SLIVER = 0.01;
  * carries the total and the amounts written (`data-total`, `data-amounts`), which a render test holds together on the pages. The chart
  * check (site/scripts/chart-check) finds it by `data-chart` and reads the bar's start (`data-zero`) and its parts (`data-mark`).
  */
-export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { readonly parts: readonly CostPart[]; readonly scale: number; readonly size?: "sm" | "md"; readonly label: string; readonly highlight?: string | null; readonly total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ readonly groups?: Readonly<Record<string, number>> }) {
+export function CostStack({ parts, scale, size = "md", label, highlight, total: writtenTotal, groups }: { readonly parts: readonly CostPart[]; readonly scale: number; readonly size?: "sm" | "md"; readonly label: string; readonly highlight?: string | null; readonly total?: number; /** A group's whole-shekel figure written elsewhere on the page (`{ account: 1043 }`): its parts' amounts add up to it. */ readonly groups?: Readonly<Record<string, number>> }): ReactElement {
   const pick = useChartPick();
   const root = useRef<HTMLDivElement>(null);
   // the bar's width in px, so an amount is written inside a part only where it fits
@@ -106,7 +107,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => setPx(el.clientWidth);
+    const read = (): void => setPx(el.clientWidth);
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
@@ -121,7 +122,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   const target: GlideSeries = {};
   for (const p of list) target[p.id] = [{ year: 0, v: p.value }];
   const glide = useGlidingSeries(target);
-  const shown = (p: CostPart) => Math.max(0, glide[p.id]?.[0]?.v ?? p.value);
+  const shown = (p: CostPart): number => Math.max(0, glide[p.id]?.[0]?.v ?? p.value);
 
   const total = list.reduce((a, p) => a + p.value, 0);
   // a part's amount is written when it is in the box (it has a name) or written in or under the bar (`inside: true`)
@@ -129,8 +130,8 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   // each part's amount in whole shekels, adding up to the total written beside the bar; while a part glides, offset by its rounding
   const shownSum = writtenTotal ?? Math.round(total);
   const wholes = wholesOf(list, shownSum, written, groups);
-  const shows = (i: number) => written[i]! && wholes[i]! > 0;
-  const amountOf = (p: CostPart, i: number) => Math.round(shown(p) + (wholes[i]! - p.value));
+  const shows = (i: number): boolean => defined(written[i], "i is inside written") && defined(wholes[i], "i is inside wholes") > 0;
+  const amountOf = (p: CostPart, i: number): number => Math.round(shown(p) + (defined(wholes[i], "i is inside wholes") - p.value));
   const shownTotal = list.reduce((a, p) => a + shown(p), 0);
   const broken = scale > 0 && total > scale;
   // the length the parts are measured on: the scale, or the bar's own when it is longer; a small bar is drawn larger, so a sliver stays
@@ -144,29 +145,29 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   // the text inside each part, where it fits: 13 px figures at their measured width (chart-text.ts) and 5 px of air at both sides; a
   // caller's own text is taken as six figures wide
   const inner = list.map((p, i) => (p.inside === true ? fmt.number(amountOf(p, i)) : p.inside));
-  const fits = list.map((_, i) => widths[i]! * px >= chartTextWidth(typeof inner[i] === "string" ? inner[i] : "000000", CHART_TEXT_PX) + 10);
+  const fits = list.map((_, i) => defined(widths[i], "i is inside widths") * px >= chartTextWidth(typeof inner[i] === "string" ? inner[i] : "000000", CHART_TEXT_PX) + 10);
   // on a `md` bar, an amount too narrow for its part is written under the bar, at the part's place
-  const under = size === "md" ? list.map((_p, i) => i).filter((i) => list[i]!.inside === true && shows(i) && !fits[i]) : [];
-  const underText = under.map((i) => fmt.number(amountOf(list[i]!, i)));
+  const under = size === "md" ? list.map((_p, i) => i).filter((i) => defined(list[i], "i is inside list").inside === true && shows(i) && !(fits[i] === true)) : [];
+  const underText = under.map((i) => fmt.number(amountOf(defined(list[i], "i is inside list"), i)));
   // where the amounts with their air don't fit side by side under the bar, they give up the air: placed with it, the last ones were pushed
   // back over each other (the chart check: at 320 px the kit's "693" ran its colour mark into "3")
   const underAir = underText.reduce((a, t) => a + labelPx(t) + 4, -4) <= px ? 8 : 0;
-  const underAt = placeLabels(under.map((i) => (starts[i]! + widths[i]! / 2) * px), underText.map((t) => labelPx(t, underAir)), px);
+  const underAt = placeLabels(under.map((i) => (defined(starts[i], "i is inside starts") + defined(widths[i], "i is inside widths") / 2) * px), underText.map((t) => labelPx(t, underAir)), px);
 
   // a tap outside lets go of a part kept by a tap
   const pinned = pick.pinned;
   const clear = pick.clear;
   useEffect(() => {
-    if (!pinned) return;
-    const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) clear();
+    if (!(pinned !== null && pinned !== "")) return;
+    const away = (e: PointerEvent): void => {
+      if (!((root.current?.contains(e.target as Node)) === true)) clear();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [pinned, clear]);
 
-  const activeAt = list.findIndex((p) => p.name && pick.active === p.id && shows(list.indexOf(p)));
-  const boxRows = list.map((p, i) => ({ p, i })).filter(({ p, i }) => p.name && shows(i));
+  const activeAt = list.findIndex((p) => p.name !== undefined && p.name !== "" && pick.active === p.id && shows(list.indexOf(p)));
+  const boxRows = list.map((p, i) => ({ p, i })).filter(({ p, i }) => p.name !== undefined && p.name !== "" && shows(i));
   return (
     <div ref={root} className="relative w-full min-w-0" data-chart="cost-stack" data-total={shownSum} data-amounts={list.map((_, i) => (shows(i) ? wholes[i] : null)).filter((x) => x !== null).join(",")}>
       <div
@@ -176,9 +177,9 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
         data-zero=""
       >
         {list.map((p, i) => {
-          const w = widths[i]!;
+          const w = defined(widths[i], "i is inside widths");
           const named = Boolean(p.name) && p.value > 0;
-          const text = size === "md" && fits[i] ? inner[i] : null;
+          const text = size === "md" && fits[i] === true ? inner[i] : null;
           return (
             <span
               key={p.id}
@@ -208,14 +209,14 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
       {size === "md" && (
         <div className="relative h-5" aria-hidden="true">
           {under.map((i, k) => {
-            const p = list[i]!;
+            const p = defined(list[i], "i is inside list");
             const dim = highlight ? highlight !== (p.legendId ?? p.id) : pick.active && pick.active !== p.id;
             return (
               <Fragment key={p.id}>
                 {/* a short tick from the part, so an amount pushed along still points at its sliver */}
-                <span className={cx("absolute top-0 h-1 w-px bg-muted-foreground", dim && "opacity-20")} style={{ insetInlineStart: (starts[i]! + widths[i]! / 2) * px }} />
+                <span className={cx("absolute top-0 h-1 w-px bg-muted-foreground", dim && "opacity-20")} style={{ insetInlineStart: (defined(starts[i], "i is inside starts") + defined(widths[i], "i is inside widths") / 2) * px }} />
                 <span
-                  {...(p.name ? pick.bind(p.id, true) : {})}
+                  {...(p.name !== undefined && p.name !== "" ? pick.bind(p.id, true) : {})}
                   className={cx("absolute top-1 flex items-center gap-1 text-xs leading-4 text-muted-foreground tabular-nums whitespace-nowrap transition-opacity duration-(--duration-fast)", p.name && "cursor-pointer", dim && "opacity-20")}
                   style={{ insetInlineStart: underAt[k] }}
                 >
@@ -227,7 +228,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
           })}
         </div>
       )}
-      {activeAt >= 0 && <Box rows={boxRows.map(({ p, i }) => ({ part: p, amount: wholes[i]! }))} active={list[activeAt]!.id} share={list[activeAt]!.value / total} total={shownSum} toStart={starts[activeAt]! + widths[activeAt]! / 2 > 0.5} />}
+      {activeAt >= 0 && <Box rows={boxRows.map(({ p, i }) => ({ part: p, amount: defined(wholes[i], "i is inside wholes") }))} active={defined(list[activeAt], "activeAt is inside list").id} share={defined(list[activeAt], "activeAt is inside list").value / total} total={shownSum} toStart={defined(starts[activeAt], "activeAt is inside starts") + defined(widths[activeAt], "activeAt is inside widths") / 2 > 0.5} />}
       {broken && <span aria-hidden="true" className={cx("absolute top-0 inset-s-[82%] w-1.5 -skew-x-[20deg] bg-card", size === "sm" ? "h-3" : "h-7")} />}
     </div>
   );
@@ -238,7 +239,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
  * It stands from one end of the bar and is moved along, before paint, so it stays on the screen (a list row's bar on a 320 px
  * phone is narrower than the box, which ran 65 px past the screen's edge once a tap showed it).
  */
-function Box({ rows, active, share, total, toStart }: { readonly rows: readonly { readonly part: CostPart; /** Whole shekels, of the parts that add up to the total. */ readonly amount: number }[]; readonly active: string; readonly share: number; readonly total: number; readonly toStart: boolean }) {
+function Box({ rows, active, share, total, toStart }: { readonly rows: readonly { readonly part: CostPart; /** Whole shekels, of the parts that add up to the total. */ readonly amount: number }[]; readonly active: string; readonly share: number; readonly total: number; readonly toStart: boolean }): ReactElement {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = box.current;

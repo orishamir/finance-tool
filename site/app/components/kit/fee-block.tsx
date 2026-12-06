@@ -6,7 +6,7 @@
 // their room kept either way so nothing moves when they show. A fee with a switch (`FeeHeadSlot.counted`) has it at the end of its
 // name's line, and is dimmed while it is off. Each card is a container: what stands at the end of the name's line is one line where the
 // card is wide, and stacked, the switch on top, where it is narrow. Read-only (`ReadOnly`), a card opens nothing and has no actions.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { dealCases as copy } from "../../copy";
 import { IconCheck } from "../icons";
 import { PickCard } from "./choice";
@@ -20,10 +20,10 @@ import { Tag } from "./tag";
  * (`bg-fee-trade`). `end`: a host's words stand at the end of the name's line (`FeeHeadSlot.end`): the name's first line is the box's
  * baseline, which the words beside it take (`self-baseline`), so they stand at the end of its first line where the name wraps.
  */
-function FeeName({ dot, mark, name, end }: { readonly dot: string; readonly mark?: string | undefined; readonly name: ReactNode; readonly end?: boolean }) {
+function FeeName({ dot, mark, name, end }: { readonly dot: string; readonly mark?: string | undefined; readonly name: ReactNode; readonly end?: boolean }): ReactElement {
   return (
-    <span className={cx("min-h-target min-w-0 gap-2", end ? "inline-grid grid-cols-[auto_minmax(0,1fr)] content-center items-center self-baseline" : "inline-flex items-center")}>
-      {mark ? (
+    <span className={cx("min-h-target min-w-0 gap-2", end === true ? "inline-grid grid-cols-[auto_minmax(0,1fr)] content-center items-center self-baseline" : "inline-flex items-center")}>
+      {mark !== undefined && mark !== "" ? (
         <span aria-hidden className="relative grid size-7.5 shrink-0 place-items-center rounded-lg text-base leading-none">
           <span className={cx("absolute inset-0 rounded-lg opacity-25", dot)} />
           <span className="relative">{mark}</span>
@@ -44,7 +44,7 @@ function FeeName({ dot, mark, name, end }: { readonly dot: string; readonly mark
 const HEAD_BAND = "fee-tint -mx-4 -mt-1 px-4 pt-1 pb-1";
 
 /** The fee's actions right after its name (`tools`): shown while the fee is open, else on a resting fine pointer (app.css). */
-function NameTools({ open, children }: { readonly open: boolean; readonly children: ReactNode }) {
+function NameTools({ open, children }: { readonly open: boolean; readonly children: ReactNode }): ReactElement | null {
   // read-only (`ReadOnly`): the fee is neither duplicated nor taken away
   if (useReadOnly()) return null;
   return (
@@ -69,13 +69,13 @@ function useShownHead(head: FeeHeadSlot | undefined): FeeHeadSlot | undefined {
 }
 
 /** The fee's switch (`FeeHeadSlot.counted`). */
-const CountedSwitch = ({ counted }: { readonly counted: NonNullable<FeeHeadSlot["counted"]> }) => <OnOffSwitch on={counted.on} words={copy.counted} onChange={counted.onChange} />;
+const CountedSwitch = ({ counted }: { readonly counted: NonNullable<FeeHeadSlot["counted"]> }): ReactElement => <OnOffSwitch on={counted.on} words={copy.counted} onChange={counted.onChange} />;
 
 /**
  * What stands at the end of the name's line: the host's words (`end`), then the fee's switch in the very corner; stacked, the switch on
  * top, where the card is narrow. An open slim fee lays out its own, its "נבחר" between the two.
  */
-function HeadEnd({ head }: { readonly head: FeeHeadSlot }) {
+function HeadEnd({ head }: { readonly head: FeeHeadSlot }): ReactElement {
   return (
     <span className="ms-auto flex shrink-0 flex-col-reverse items-end self-start @md:flex-row @md:items-center @md:gap-x-3 @md:self-baseline">
       {head.end && <span>{head.end}</span>}
@@ -89,10 +89,10 @@ function HeadEnd({ head }: { readonly head: FeeHeadSlot }) {
  * case holds alike (`EveryCaseParts`) and its cases in their band (`ConditionBand`, its head saying what the price changes by over a
  * `CaseTable`, a `CaseGrid` or the cases read as rows); carried by its name.
  */
-export function FeeBlock({ dot, mark, name, open, tools, head: given, children }: { readonly dot: string; /** Its emoji, beside its name. */ readonly mark?: string | undefined; readonly name: ReactNode; /** The fee is open: on touch its grips are drawn. */ readonly open?: boolean; /** Its actions after its name (its duplicate, its bin). */ readonly tools?: ReactNode; readonly head?: FeeHeadSlot | undefined; readonly children: ReactNode }) {
+export function FeeBlock({ dot, mark, name, open, tools, head: given, children }: { readonly dot: string; /** Its emoji, beside its name. */ readonly mark?: string | undefined; readonly name: ReactNode; /** The fee is open: on touch its grips are drawn. */ readonly open?: boolean; /** Its actions after its name (its duplicate, its bin). */ readonly tools?: ReactNode; readonly head?: FeeHeadSlot | undefined; readonly children: ReactNode }): ReactElement {
   const head = useShownHead(given);
   return (
-    <div data-open-fee={open ? "" : undefined} data-fee-card="" className={cx("@container relative flex flex-col gap-2 rounded-lg border border-border bg-card px-4 pt-1 pb-4", dimmed(head) && "opacity-60")}>
+    <div data-open-fee={open === true ? "" : undefined} data-fee-card="" className={cx("@container relative flex flex-col gap-2 rounded-lg border border-border bg-card px-4 pt-1 pb-4", dimmed(head) && "opacity-60")}>
       <span data-fee-head="" data-lift-head="" className={cx(HEAD_BAND, dot, "flex items-center gap-2", hasEnd(head) ? "flex-nowrap" : "flex-wrap")}>
         <FeeName dot={dot} mark={mark} name={name} end={hasEnd(head)} />
         {tools && <NameTools open={Boolean(open)}>{tools}</NameTools>}
@@ -125,13 +125,13 @@ export interface FeeHeadSlot {
  * place, as an open case is: the outline in the action colour, "נבחר" at the end of the name's line, and its parts in edit (`PartEdit`s,
  * the `children` then) stacked under it, with `actions` after them; its `tools` (its duplicate, its bin) right after its name.
  */
-export function SlimFee({ dot, mark, name, label, onOpen, open, actions, tools, head: given, children }: { readonly dot: string; /** Its emoji, beside its name. */ readonly mark?: string | undefined; readonly name: ReactNode; readonly label: string; readonly onOpen: () => void; readonly open?: boolean; readonly actions?: ReactNode; /** Its actions after its name (its duplicate, its bin). */ readonly tools?: ReactNode; readonly head?: FeeHeadSlot | undefined; readonly children: ReactNode }) {
+export function SlimFee({ dot, mark, name, label, onOpen, open, actions, tools, head: given, children }: { readonly dot: string; /** Its emoji, beside its name. */ readonly mark?: string | undefined; readonly name: ReactNode; readonly label: string; readonly onOpen: () => void; readonly open?: boolean; readonly actions?: ReactNode; /** Its actions after its name (its duplicate, its bin). */ readonly tools?: ReactNode; readonly head?: FeeHeadSlot | undefined; readonly children: ReactNode }): ReactElement {
   const still = useReadOnly();
   const head = useShownHead(given);
-  const look = cx("@container bg-card px-4", open ? "flex flex-col gap-2 pt-1 pb-3" : "flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 pb-3", dimmed(head) && "opacity-60");
+  const look = cx("@container bg-card px-4", open === true ? "flex flex-col gap-2 pt-1 pb-3" : "flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 pb-3", dimmed(head) && "opacity-60");
   const body = (
     <>
-      {open ? (
+      {open === true ? (
         <div data-open-fee="" className="contents">
           <span data-fee-head="" data-lift-head="" className={cx(HEAD_BAND, dot, "flex flex-wrap items-center gap-2")}>
             <FeeName dot={dot} mark={mark} name={name} end={hasEnd(head)} />

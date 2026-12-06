@@ -2,9 +2,10 @@
 // and "אצל חברות"): buttons in a tab list, each with the number of rows it holds, the chosen one underlined as PageTabs and the site's
 // menu are. The arrow keys move between tabs (right to left: the left arrow is the next tab), Home and End to the ends. On a phone the
 // strip scrolls sideways and the chosen tab is kept in view; with `wrap`, a wider screen breaks it onto a second line. `end` sits at the far end of the line (a page's filters).
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type ReactElement } from "react";
 import { fmt } from "../../lib/format";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export interface StripTab {
   readonly key: string;
@@ -13,8 +14,8 @@ export interface StripTab {
 }
 
 /** The ids a tab panel names its tab by: `${idBase}-tab-${key}`, and the panel `${idBase}-panel`. */
-export const tabId = (idBase: string, key: string) => `${idBase}-tab-${key}`;
-export const panelId = (idBase: string) => `${idBase}-panel`;
+export const tabId = (idBase: string, key: string): string => `${idBase}-tab-${key}`;
+export const panelId = (idBase: string): string => `${idBase}-panel`;
 
 /** A tab list's keys: the arrows move to the next or the one before (right to left: the left arrow is the next tab), Home and End to the
  * ends; the tab moved to is chosen and takes the focus. */
@@ -25,12 +26,12 @@ export const tabKeys = (tabs: readonly { readonly key: string }[], current: stri
   const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : step ? (i + step + tabs.length) % tabs.length : -1;
   if (to < 0) return;
   e.preventDefault();
-  const next = tabs[to]!;
+  const next = defined(tabs[to], "to is inside tabs");
   onChange(next.key);
   requestAnimationFrame(() => document.getElementById(tabId(idBase, next.key))?.focus());
 };
 
-export function TabStrip({ tabs, current, onChange, ariaLabel, idBase, end, wrap, className }: { readonly tabs: readonly StripTab[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; readonly end?: ReactNode; /** From 768 px the tabs wrap onto a second line instead of scrolling (more tabs than the column is wide). */ readonly wrap?: boolean; readonly className?: string }) {
+export function TabStrip({ tabs, current, onChange, ariaLabel, idBase, end, wrap, className }: { readonly tabs: readonly StripTab[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; readonly end?: ReactNode; /** From 768 px the tabs wrap onto a second line instead of scrolling (more tabs than the column is wide). */ readonly wrap?: boolean; readonly className?: string }): ReactElement {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');

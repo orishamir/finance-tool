@@ -18,7 +18,7 @@
 // price leaves out, a standing order's price the figure leaves out first (D41, D56, D106). The person's own deal carries its pencil
 // instead; one that still misses a figure says which, on a line under its row. Before any pick the pair is the page's own and is named by
 // where it is shown, the receipt (`invest.shownPair`).
-import { useMemo, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useMemo, type ComponentProps, type ReactNode, type RefObject, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { fmt } from "../../lib/format";
@@ -37,31 +37,32 @@ import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, t
 import { providerName } from "./sections";
 import { ANCHOR, FundFoot, fundFootOf, fundLeftOutOf, noSpreadOnPage, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { listChipsOf, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
+import { defined } from "@finance-tool/schema";
 
 export interface ListsProps {
-  view: InvestView;
-  bundle: IndicesBundle;
+  readonly view: InvestView;
+  readonly bundle: IndicesBundle;
   /** The plan the lists are priced on (it settles after a slider rests). */
-  plan: WorkbenchInputs;
+  readonly plan: WorkbenchInputs;
   /** The plan as the sliders stand: the headline follows it at once, as the receipt does. */
-  livePlan: WorkbenchInputs;
-  today: string;
-  pick: Pick;
+  readonly livePlan: WorkbenchInputs;
+  readonly today: string;
+  readonly pick: Pick;
   /** The person picked this pair (it is in the address); else it is the page's own. */
-  chosen: boolean;
-  onPick: OnPick;
+  readonly chosen: boolean;
+  readonly onPick: OnPick;
   /** The tap before changed the other half too: the chosen row of the list tapped says so, with the way back. */
-  moved: Moved | null;
+  readonly moved: Moved | null;
   /** From 1280 px: the lists stand either side of the ruler, under the receipt's ticket (`above`), whose total the ruler's point joins. */
-  ruler?: boolean;
-  above?: RefObject<HTMLElement | null>;
+  readonly ruler?: boolean;
+  readonly above?: RefObject<HTMLElement | null>;
 }
 
 /**
  * A list's figure column named at its end, with no mark; the items' column has no name, since the side's title above already says what
  * they are. Under it, the line of what every row carries alike (`ListCatchLine`), with no mark.
  */
-function Head({ figure, lead, line }: { figure: string; lead?: ReactNode; line: readonly Catch[] }) {
+function Head({ figure, lead, line }: { readonly figure: string; readonly lead?: ReactNode; readonly line: readonly Catch[] }): ReactElement {
   // `lead`: a heading on the head's own row, at its start, level with the figure's name
   return (
     <>
@@ -82,7 +83,7 @@ type ListWithoutHead<T> = T extends unknown ? Omit<T, "head"> : never;
  * and wording, and a catch every row carries alike is a line under the head (`Head`) and on no row. `catches`: each row's, in the rows'
  * order, as `listCatches` takes them; `around`: what the view around already says; `list`: the list itself, but its head.
  */
-export function AccountsList({ figure, lead, catches, around = [], list }: { figure: string; lead?: ReactNode; catches: readonly (readonly Catch[] | null)[]; around?: readonly Catch[]; list: ListWithoutHead<ComponentProps<typeof PickList>> }) {
+export function AccountsList({ figure, lead, catches, around = [], list }: { readonly figure: string; readonly lead?: ReactNode; readonly catches: readonly (readonly Catch[] | null)[]; readonly around?: readonly Catch[]; readonly list: ListWithoutHead<ComponentProps<typeof PickList>> }): ReactElement {
   const said = listCatches(catches, around);
   return (
     <CatchesSaid catches={said.hidden}>
@@ -92,7 +93,7 @@ export function AccountsList({ figure, lead, catches, around = [], list }: { fig
 }
 
 /** A side's heading: its title with its colour and count. */
-export function SideHead({ swatch, title, count }: { swatch: string; title: string; count: number }) {
+export function SideHead({ swatch, title, count }: { readonly swatch: string; readonly title: string; readonly count: number }): ReactElement {
   return (
     <h3 className="flex items-center gap-2 text-lg font-semibold">
       <span aria-hidden="true" className={cx("inline-block size-[0.6875rem] shrink-0 rounded-[3px]", swatch)} />
@@ -103,10 +104,10 @@ export function SideHead({ swatch, title, count }: { swatch: string; title: stri
 }
 
 /** A line under a row (what a deal still misses, a tap's way back), across the row. */
-const underRow = (node: ReactNode) => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
+const underRow = (node: ReactNode): ReactElement => <span className="col-span-full pt-0.5 pb-1">{node}</span>;
 
 /** An account's name in a list: in the entered ink where it is the person's, bolder on the chosen row, and its mark beside it (`children`). */
-export function AccountName({ view, p, selected, children }: { view: InvestView; p: InvestView["providers"][number]; selected: boolean; children?: ReactNode }) {
+export function AccountName({ view, p, selected, children }: { readonly view: InvestView; readonly p: InvestView["providers"][number]; readonly selected: boolean; readonly children?: ReactNode }): ReactElement {
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className={cx("min-w-0 text-sm", selected ? "font-semibold" : "font-medium", (p.id === view.yourBroker || p.custom) && "text-entered")}>{p.short}</span>
@@ -117,7 +118,7 @@ export function AccountName({ view, p, selected, children }: { view: InvestView;
 
 /** Beside a ranked account's name: the person's own deal's pencil that edits it; a house's file icon that opens its terms, where its latest
  *  price list fills a deal (`startsDeal`), what its price leaves out among them (D106). */
-export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestView["providers"][number] }) {
+export function AccountMark({ bundle, p }: { readonly bundle: IndicesBundle; readonly p: InvestView["providers"][number] }): ReactElement | null {
   if (p.custom) return <DealEditMark id={p.id} />;
   return bundle.snapshots.some((s) => s.id === p.id && startsDeal(s)) ? <TermsMark id={p.id} house={p.short} /> : null;
 }
@@ -126,7 +127,7 @@ export function AccountMark({ bundle, p }: { bundle: IndicesBundle; p: InvestVie
  * The accounts the list prices no fund at, in its order: one that prices a fund of another kind first, then by why as the row's words say
  * it ("not possible there", `notSold`, after the rest), then by name.
  */
-export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { pricesAny: boolean; notSold: boolean; short: string }): T[] {
+export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { readonly pricesAny: boolean; readonly notSold: boolean; readonly short: string }): readonly T[] {
   return [...houses].toSorted((x, y) => {
     const a = of(x), b = of(y);
     return Number(!a.pricesAny) - Number(!b.pricesAny) || Number(a.notSold) - Number(b.notSold) || a.short.localeCompare(b.short, "he");
@@ -141,13 +142,13 @@ export function unpricedOrder<T>(houses: readonly T[], of: (h: T) => { pricesAny
  * null where nothing can be chosen with it. `tail`: the list's further columns, empty on this row.
  */
 export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail }: {
-  view: InvestView;
-  p: InvestView["providers"][number];
-  told: WhyNone;
-  reason: Reason | null | undefined;
-  pick: (() => void) | null;
-  openDeal: ((t: DealTarget) => void) | undefined;
-  tail?: ReactNode;
+  readonly view: InvestView;
+  readonly p: InvestView["providers"][number];
+  readonly told: WhyNone;
+  readonly reason: Reason | null | undefined;
+  readonly pick: (() => void) | null;
+  readonly openDeal: ((t: DealTarget) => void) | undefined;
+  readonly tail?: ReactNode;
 }): PickRow {
   const waits = isDealProviderId(p.id) && reason?.code === "deal-unpriced" ? reason.missing : null;
   const waitingId = waits ? dealIdOf(p.id) : null;
@@ -156,8 +157,8 @@ export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail
     selected: false,
     muted: true,
     ...(waits ? { dashed: true } : {}),
-    ...(!pick && !waitingId ? { disabled: true } : {}),
-    onSelect: waitingId && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
+    ...(!pick && !(waitingId !== null && waitingId !== "") ? { disabled: true } : {}),
+    onSelect: waitingId !== null && waitingId !== "" && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
     cells: (
       <>
         <AccountName view={view} p={p} selected={false}>
@@ -180,18 +181,18 @@ export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail
 }
 
 /** A deal just deleted from the popup is said where its row stood: over the row now at its place, or after the `ranked` rows. */
-export function withDeletedLine<R extends ListedRow>(rows: readonly R[], deleted: DeletedDeal | null | undefined, ranked: number): (R | PickRow)[] {
+export function withDeletedLine<R extends ListedRow>(rows: readonly R[], deleted: DeletedDeal | null | undefined, ranked: number): readonly (R | PickRow)[] {
   const out: (R | PickRow)[] = [...rows];
   if (!deleted) return out;
   const at = Math.min(deleted.at ?? ranked, out.length);
   const line = <DeletedLine name={deleted.name} />;
-  if (at < out.length) out[at] = { ...out[at]!, heading: line };
+  if (at < out.length) out[at] = { ...defined(out[at], "at is inside out"), heading: line };
   else out.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
   return out;
 }
 
 /** Under the account list: the accounts typed before deals that are not in it, with why, and the way to enter terms of one's own. */
-export function AccountsFoot() {
+export function AccountsFoot(): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       <NotMovedLines />
@@ -204,7 +205,7 @@ export function AccountsFoot() {
  * "חזרה ל…" under a row: the pick goes back, and the line with its button goes with it; the focus goes to the list's chosen row, the pick
  * put back, once the page has drawn it (two frames: the address changes, then the list), unless something else has taken it meanwhile.
  */
-function backAndFocus(button: HTMLElement, back: () => void) {
+function backAndFocus(button: HTMLElement, back: () => void): void {
   const list = button.closest<HTMLElement>("[role=radiogroup]");
   back();
   requestAnimationFrame(() =>
@@ -215,7 +216,7 @@ function backAndFocus(button: HTMLElement, back: () => void) {
   );
 }
 
-export function PairLists(props: ListsProps) {
+export function PairLists(props: ListsProps): ReactElement | null {
   const { view, bundle, plan, livePlan, today, pick, chosen, onPick, moved, ruler = false, above } = props;
   const dealApi = useDealAccounts();
   const placeAt = useCatchPlace();
@@ -259,11 +260,11 @@ export function PairLists(props: ListsProps) {
     hi: Math.max(point, ...kindFunds.flatMap((f) => providers.map((p) => f.byHouse[p.id]).filter(priced).map((a) => a.valueN))),
   };
   const short = house.short;
-  const shortOf = (id: string) => providerName(view, id)?.short ?? id;
+  const shortOf = (id: string): string => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
-  const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
-  const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
+  const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => defined(stretches.get(b.id), "stretches has an entry for b.id").best - defined(stretches.get(a.id), "stretches has an entry for a.id").best || a.short.localeCompare(b.short, "he"));
+  const pricesAny = (id: string): boolean => funds.some((f) => priced(f.byHouse[id]));
   // why a house prices no fund the list ranks: a house with no price for any fund on the index says it over every kind of fund on the index,
   // not only the chosen fund's kind ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
   const toldAt = (p: (typeof providers)[number]) => (!pricesAny(p.id) && !p.custom ? whyNoFundAt(bundle, p.id, funds) : null) ?? whyNoFundAt(bundle, p.id, [fund]);
@@ -272,7 +273,7 @@ export function PairLists(props: ListsProps) {
     providers.filter((p) => !stretches.get(p.id)).map((p) => ({ p, told: toldAt(p) })),
     ({ p, told }) => ({ pricesAny: pricesAny(p.id), notSold: told.state === "notSold", short: p.short }),
   );
-  const movedHere = (half: "fund" | "house") =>
+  const movedHere = (half: "fund" | "house"): ReactElement | null =>
     moved?.back && moved.half === half
       ? underRow(
           <span className="block text-xs">
@@ -280,11 +281,11 @@ export function PairLists(props: ListsProps) {
           </span>,
         )
       : null;
-  const accountRows: PickRow[] = [
+  const accountRows: readonly PickRow[] = [
     ...pricedHouses.map((p): PickRow => {
-      const s = stretches.get(p.id)!;
+      const s = defined(stretches.get(p.id), "stretches has an entry for p.id");
       const selected = p.id === pick.house;
-      const best = funds.find((f) => f.rec.id === s.bestFund)!.byHouse[p.id];
+      const best = defined(funds.find((f) => f.rec.id === s.bestFund), "the find over funds matches an item").byHouse[p.id];
       return {
         key: p.id,
         selected,
@@ -333,7 +334,7 @@ export function PairLists(props: ListsProps) {
   // every order the fund list can take, one per account: a phone's fold holds the tallest rows of any of them, so a pick of an account
   // moves nothing below the list
   // the row that opens a group: the hedged kind's first
-  const groupStarts = (fs: FundWay[]) => new Set(fs.filter((f, i) => { const prev = fs[i - 1]; return kinds && kindOf(f.rec) === "hedged" && (!prev || kindOf(prev.rec) !== "hedged"); }).map((f) => f.rec.id));
+  const groupStarts = (fs: readonly FundWay[]) => new Set(fs.filter((f, i) => { const prev = fs[i - 1]; return kinds && kindOf(f.rec) === "hedged" && (!prev || kindOf(prev.rec) !== "hedged"); }).map((f) => f.rec.id));
   // the chosen account is the person's deal with no price for buying abroad (E): its funds bought abroad, priced at every other account, fold into one line that says so and opens the deal on its buy-and-sell block
   const abroadLacks = isDealProviderId(pick.house) ? (dealApi?.abroadLacks(pick.house) ?? null) : null;
   const abroadFolded = abroadLacks ? funds.filter((f) => f.option === "abroad" && !priced(f.byHouse[pick.house])) : [];
@@ -345,7 +346,7 @@ export function PairLists(props: ListsProps) {
     const u = unpricedAt(house);
     return [0, 1].flatMap((k) => [...p.filter((f) => rankOf(f) === k), ...u.filter((f) => rankOf(f) === k)]);
   };
-  const orders: FoldOrder[] = [...new Set([...pricedHouses.map((p) => p.id), pick.house])].map((h) => {
+  const orders: readonly FoldOrder[] = [...new Set([...pricedHouses.map((p) => p.id), pick.house])].map((h) => {
     const fs = listAt(h);
     return { keys: fs.map((f) => f.rec.id), headings: groupStarts(fs), choosable: new Set(pricedAt(h).map((f) => f.rec.id)), keep: new Set(fs.filter((f) => isCustomFund(f.rec)).map((f) => f.rec.id)) };
   });
@@ -382,7 +383,7 @@ export function PairLists(props: ListsProps) {
     spots[f.rec.id] = x ? [point + x.atLo, point + x.atHi] : (f.byHouse[pick.house] as WayPrice).valueN;
     if (kinds && kindOf(f.rec) === "hedged") tones[f.rec.id] = "hedged";
   }
-  const dotTone = { fund: { ring: "ring-chart-by-fund", fill: "bg-chart-by-fund" }, hedged: { ring: "ring-chart-kind-hedged", fill: "bg-chart-kind-hedged" } } satisfies Record<StretchTone, { ring: string; fill: string }>;
+  const dotTone = { fund: { ring: "ring-chart-by-fund", fill: "bg-chart-by-fund" }, hedged: { ring: "ring-chart-kind-hedged", fill: "bg-chart-kind-hedged" } } satisfies Record<StretchTone, { readonly ring: string; readonly fill: string }>;
   const pricedRow = (f: FundWay): PickRow => {
     const at = f.byHouse[pick.house] as WayPrice;
     const selected = f.rec.id === pick.fund;
@@ -434,15 +435,15 @@ export function PairLists(props: ListsProps) {
       </>
     ),
   });
-  const fundRows: PickRow[] = listed.map((f) => (priced(f.byHouse[pick.house]) ? pricedRow(f) : greyRow(f)));
+  const fundRows: readonly PickRow[] = listed.map((f) => (priced(f.byHouse[pick.house]) ? pricedRow(f) : greyRow(f)));
 
   const dealId = isDealProviderId(pick.house) ? dealIdOf(pick.house) : null;
   const abroadLine =
-    abroadLacks && abroadFolded.length > 0 && dealId ? (
+    abroadLacks && abroadFolded.length > 0 && dealId !== null && dealId !== "" ? (
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
           {abroadLacks.kind === "trade" ? c.dealAccount.abroad.fold : c.dealAccount.abroad.foldCase(feeNameOf(abroadLacks.kind, abroadLacks.name))}
-          <Button variant="inline" bold onClick={() => dealApi!.open({ dealId, fee: abroadLacks.fee })}>
+          <Button variant="inline" bold onClick={() => defined(dealApi, "dealApi is set here").open({ dealId, fee: abroadLacks.fee })}>
             {c.dealAccount.abroad.foldAdd}
           </Button>
         </p>
@@ -548,7 +549,7 @@ export function PairLists(props: ListsProps) {
 }
 
 /** Over the lists below 1280 px, where the receipt stands above them: what the page says of the chosen pair and what it leaves. */
-function ListsHead({ view, bundle, livePlan, pick, chosen, left }: { view: InvestView; bundle: IndicesBundle; livePlan: WorkbenchInputs; pick: Pick; chosen: boolean; /** What the pair leaves, as the lists' catches count it. */ left: SiteValue | null | undefined }) {
+function ListsHead({ view, bundle, livePlan, pick, chosen, left }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly livePlan: WorkbenchInputs; readonly pick: Pick; readonly chosen: boolean; /** What the pair leaves, as the lists' catches count it. */ readonly left: SiteValue | null | undefined }): ReactElement | null {
   const v = pairVerdict(view, bundle, livePlan, pick, chosen);
   if (!v.pc || !left) return null;
   const { words } = verdictOf(v, chosen);

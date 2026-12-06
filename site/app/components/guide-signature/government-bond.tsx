@@ -2,7 +2,7 @@
 // plus 3), shows what a sale today would bring against holding to redemption (F-25, `bondPrice`), and
 // the same move on a makam, the short instrument it is set against. The series' terms are the rule P-05 names (GOV-11); the coupon is
 // the site's assumption (P-05 `cash_rate`, D20) and the shift is the person's own.
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { bondModel, fact } from "../../lib/guide-signature";
@@ -11,6 +11,7 @@ import { GainBars, RangeField, Sentence, Stat, StatRow, linearScale, yearsCheck 
 import { Num, Ruled, Term } from "../provenance";
 import { figure, inputSite, SigAmountField, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { differenceOf } from "../../lib/value";
+import { defined } from "@finance-tool/schema";
 
 const SHIFT_MIN = -3;
 const SHIFT_MAX = 3;
@@ -24,7 +25,7 @@ const YEARS_SCALE = linearScale({ ...YEARS, step: 1 });
  * writes no sign in its box, has no unit word for percentage points, and its checks have none for a range of percentage points. Like the
  * kit's slider it runs left to right, its least at the left, with no values at its ends.
  */
-function Range({ id, label, valueText, min, max, step, value, onChange }: { readonly id: string; readonly label: string; readonly valueText: React.ReactNode; readonly min: number; readonly max: number; readonly step: number; readonly value: number; readonly onChange: (v: number) => void }) {
+function Range({ id, label, valueText, min, max, step, value, onChange }: { readonly id: string; readonly label: string; readonly valueText: React.ReactNode; readonly min: number; readonly max: number; readonly step: number; readonly value: number; readonly onChange: (v: number) => void }): ReactElement {
   const fill = ((value - min) / (max - min)) * 100;
   return (
     <div className="field">
@@ -39,11 +40,11 @@ function Range({ id, label, valueText, min, max, step, value, onChange }: { read
   );
 }
 
-export function GovernmentBondVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["government-bond"]!;
+export function GovernmentBondVisual({ data, today, question }: VisualProps): ReactElement {
+  const bundle = defined(data.bundles["government-bond"], "government-bond is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const id = useId().replace(/:/g, "");
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const every = fact(data, "couponEvery");
   const linkage = fact(data, "linkage");
   // a CPI-linked series (GOV-11): its principal and coupons move with the index, so the hold figures are before the linkage

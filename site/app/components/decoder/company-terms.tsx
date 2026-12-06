@@ -5,7 +5,7 @@
 // "לא נכלל ככלל", its cards shown in full: the rule card (inline), which names the document and the date it was read.
 // Built from the kit's Section, FoldGroup (`variant="section"`, controlled) and Card, the company pages' `Entries` and the provenance
 // layer's RuleCard.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { scopeWords } from "../../copy";
 import { companyTermsAnchor, noCompanyAnchor, noPageAnchor } from "../../lib/scope";
 import { ProvenanceProvider, useProvenanceData } from "../provenance";
@@ -15,7 +15,7 @@ import { Card, FoldGroup, Section, MixedName } from "../kit";
 import { Entries } from "../company/docs";
 
 /** Scrolls to the element the address names once it exists (its fold opened after the first paint). */
-function useScrollToHash(hash: string, ready: boolean) {
+function useScrollToHash(hash: string, ready: boolean): void {
   useEffect(() => {
     if (!hash || !ready) return;
     const el = document.getElementById(hash);
@@ -24,7 +24,7 @@ function useScrollToHash(hash: string, ready: boolean) {
 }
 
 /** The not-rules, each its rule card in full. */
-function Cards({ ids }: { readonly ids: readonly string[] }) {
+function Cards({ ids }: { readonly ids: readonly string[] }): ReactElement | null {
   const data = useProvenanceData();
   if (!data) return null;
   return (
@@ -41,7 +41,7 @@ function Cards({ ids }: { readonly ids: readonly string[] }) {
 }
 
 /** A company's entries as its page would show them: the cards they open read as on that page (`pageView`), the company's part only. */
-function CompanyEntries({ ids, company, idOf }: { readonly ids: readonly string[]; readonly company: string; readonly idOf: (id: string) => string }) {
+function CompanyEntries({ ids, company, idOf }: { readonly ids: readonly string[]; readonly company: string; readonly idOf: (id: string) => string }): ReactElement | null {
   const page = useProvenanceData();
   const data = useMemo(() => (page ? { ...page, company, pageCompanies: [company] } : null), [page, company]);
   if (!data) return null;
@@ -57,7 +57,7 @@ function CompanyEntries({ ids, company, idOf }: { readonly ids: readonly string[
  * does not show as a rule, which no company's section lists (the not-rules: a list, a count, a site's
  * terms, a company's tariff), its cards shown in full.
  */
-export function NoPageCompanyTerms({ companies, none }: { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: readonly string[] }[]; readonly none: readonly string[] }) {
+export function NoPageCompanyTerms({ companies, none }: { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: readonly string[] }[]; readonly none: readonly string[] }): ReactElement | null {
   const hash = useHash();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   // a record from the documents of two companies (TXF-49: BlackRock's and Invesco's) stands under each; its own id names its line under
@@ -71,9 +71,9 @@ export function NoPageCompanyTerms({ companies, none }: { readonly companies: re
   const [namedBefore, setNamedBefore] = useState<string | undefined>(undefined);
   if (named !== namedBefore) {
     setNamedBefore(named);
-    if (named && !opened.has(named)) setOpened(new Set(opened).add(named));
+    if (named !== undefined && named !== "" && !opened.has(named)) setOpened(new Set(opened).add(named));
   }
-  useScrollToHash(hash, !!named && (named === noCompanyAnchor || opened.has(named)));
+  useScrollToHash(hash, !!(named !== undefined && named !== "") && (named === noCompanyAnchor || opened.has(named)));
   if (companies.length === 0 && none.length === 0) return null;
   const toggle = (key: string) => (now: boolean) => setOpened((o) => { const n = new Set(o); if (now) n.add(key); else n.delete(key); return n; });
   // two sections one after the other: the page's section gap between them

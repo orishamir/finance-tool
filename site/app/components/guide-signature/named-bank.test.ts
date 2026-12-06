@@ -11,6 +11,7 @@ import { ProvenanceProvider } from "../provenance";
 import { MakamVisual } from "./makam";
 import { MoneyMarketDailyVisual } from "./money-market-daily";
 import { SavingsPlanVisual } from "./savings-plan";
+import { defined } from "@finance-tool/schema";
 
 const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-10-26" };
 const questionOf = (id: string) => sigCopy.pages[id]?.question ?? id;
@@ -26,13 +27,13 @@ describe("one bank's rate is named where it is quoted", () => {
     const html = render(createElement(MoneyMarketDailyVisual, { data: sig, today: "2026-10-26", question: questionOf("money-market-fund-daily") }));
     const raw = [...html.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => m[0]).find((r) => text(r).includes("פיקדון לשנה"));
     expect(raw).toBeDefined();
-    const row = text(raw!);
+    const row = text(defined(raw, "the test checked raw is not null above"));
     for (const bank of ["לאומי", "הפועלים", "דיסקונט", "מזרחי"]) expect(row).not.toContain(bank);
     expect(row).toMatch(/1\.05%\s*עד\s*3\.25%/);
     expect(row).toMatch(/טווח ב־\s*9\s*פיקדונות רגילים שנאספו/);
     expect(raw).toContain('href="/guide/bank-deposit"');
     // the note under the table: how many of the collected deposits cannot be left early, naming none
-    const notes = [...html.matchAll(/<ul[\s\S]*?<\/ul>/g)].map((m) => text(m[0])).find((t) => t.includes("פיקדון לשנה:"))!;
+    const notes = defined([...html.matchAll(/<ul[\s\S]*?<\/ul>/g)].map((m) => text(m[0])).find((t) => t.includes("פיקדון לשנה:")), "the find over [...html.matchAll(/<ul[sS]*?</ul>/... matches an item");
     expect(notes).toMatch(/ב־\s*7\s*מתוך\s*9\s*הפיקדונות הרגילים שנאספו אי אפשר למשוך/);
     for (const bank of ["לאומי", "הפועלים", "דיסקונט", "מזרחי"]) expect(notes).not.toContain(bank);
   });
@@ -52,7 +53,7 @@ describe("one bank's rate is named where it is quoted", () => {
   it("the savings plan's one-off deposit sentence names its bank", () => {
     const sig = buildGuidePage("savings-plan")!.signature!;
     const html = render(createElement(SavingsPlanVisual, { data: sig, today: "2026-10-26", question: questionOf("savings-plan") }));
-    const sentence = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => text(m[1]!)).find((p) => p.includes("בפיקדון חד־פעמי"));
+    const sentence = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => text(defined(m[1], "1 is inside m"))).find((p) => p.includes("בפיקדון חד־פעמי"));
     expect(sentence).toBeDefined();
     expect(sentence).toContain("של לאומי");
   });

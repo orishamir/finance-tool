@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { pairFigures, pairGeometry, pairPads, pairScale, pairWords, type PairBarYear } from "./pair-bars";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
+import { defined } from "@finance-tool/schema";
 
 const format = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Number.isInteger(v) ? 0 : 1)}`;
 const SETS: readonly PairBarYear[][] = [
@@ -25,14 +26,14 @@ describe("PairBars figures", () => {
         const figs = pairFigures(items, g, y, pairWords(items, format));
         const boxes = figs.flat().map((f) => ({ t: f.text, x1: f.x - f.w / 2, x2: f.x + f.w / 2, y1: f.y - 13, y2: f.y + 4 }));
         for (let i = 0; i < boxes.length; i++) {
-          const a = boxes[i]!;
+          const a = defined(boxes[i], "i is inside boxes");
           expect(a.x1, `${a.t} at ${w}`).toBeGreaterThanOrEqual(0);
           expect(a.x2, `${a.t} at ${w}`).toBeLessThanOrEqual(w);
           expect(a.y1, `${a.t} at ${w}`).toBeGreaterThanOrEqual(0);
           // the years' line starts about 19 px above the bottom
           expect(a.y2, `${a.t} at ${w}`).toBeLessThanOrEqual(H - 20);
           for (let j = i + 1; j < boxes.length; j++) {
-            const b = boxes[j]!;
+            const b = defined(boxes[j], "j is inside boxes");
             const meet = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 0 && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 0;
             expect(meet, `"${a.t}" and "${b.t}" meet at ${w} px`).toBe(false);
           }

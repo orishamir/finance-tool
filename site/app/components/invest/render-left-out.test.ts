@@ -27,6 +27,7 @@ import { dealFromTemplate } from "../../lib/fee-deal/templates";
 import { newDeal } from "../../lib/fee-deal/model";
 import { ACCOUNT_KIND } from "../../lib/fee-deal/kinds";
 import { startsDeal } from "../../lib/providers";
+import { defined } from "@finance-tool/schema";
 
 // the house's terms' code, a script of its own, loaded before the render as a company page's loader does
 beforeAll(async () => {
@@ -45,9 +46,9 @@ const fees = feesData();
 const fills = (id: string) => dealFromTemplate(newDeal(ACCOUNT_KIND), `house:${id}`, fees, t) !== null;
 
 describe("the indices page", () => {
-  const index = indexById(bundle, "index-sp500")!;
+  const index = defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments");
   const view0 = buildInvest({ bundle, index, plan });
-  const fund = pickOfHeadline(view0)!.fund;
+  const fund = defined(pickOfHeadline(view0), "pickOfHeadline gives a value for these arguments").fund;
   it("a house's terms are offered where its latest price list fills a deal, and nowhere else (`startsDeal`)", () => {
     for (const s of bundle.snapshots) expect(startsDeal(s), s.id).toBe(fills(s.id));
     // some house has a price list that fills no deal
@@ -64,7 +65,7 @@ describe("the indices page", () => {
       // the rows the list ranks: each account with a stretch over the funds of the pair's fund's kind
       const ranked = new Set(view.providers.filter((p) => stretchOf(listFunds(allFunds(view), pick.fund, hasKinds(view) && !!b.dollarRange), p.id)).map((p) => p.id));
       // the account list's rows (the fund list's rows carry their own keys)
-      const rows = [...new Set([...out.matchAll(/data-pick-key="([^"]+)"/g)].map((m) => m[1]!))].filter((k) => view.providers.some((p) => p.id === k));
+      const rows = [...new Set([...out.matchAll(/data-pick-key="([^"]+)"/g)].map((m) => defined(m[1], "1 is inside m")))].filter((k) => view.providers.some((p) => p.id === k));
       unranked += rows.filter((k) => !ranked.has(k)).length;
       for (const p of view.providers.filter((x) => rows.includes(x.id))) {
         const row = out.slice(out.indexOf(`data-pick-key="${p.id}"`));
@@ -89,7 +90,7 @@ describe("the indices page", () => {
 
 describe("a company's brokerage fees", () => {
   it("say over the house's terms what its price leaves out, folded, as the indices page's terms do", () => {
-    const part = brokeragePart("interactive-brokers")!;
+    const part = defined(brokeragePart("interactive-brokers"), "brokeragePart gives a value for these arguments");
     const terms = houseTermsData("interactive-brokers", bundle.today, { rules: new Set(Object.keys(part.rules)), pointed: new Set() });
     const view = leftOutOf(bundle.snapshots.find((s) => s.id === "interactive-brokers"));
     expect(terms?.house.leftOut).toEqual(view);

@@ -9,7 +9,7 @@
 // drawn. On a phone a lane's name takes its period (`per`) and its parts only their figures (`short`). A lane's "?" (`help`) stands after
 // its name, outside the parts, which are buttons themselves. Inside a `ShareStack` the stack draws the reader's line through the chart and
 // the lanes at once.
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode, ReactElement } from "react";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { logAt, type LogRange } from "./log-axis";
 import { SHARE_PLOT, useInStack } from "./share-chart";
@@ -53,14 +53,14 @@ const PHONE = 520;
 /** Room a part's words keep inside it at each side: they stand inside wherever this much is left. */
 const PART_PAD = 4;
 
-const clip = (range: LogRange, a: number) => Math.max(0, Math.min(1, logAt(range, Math.max(a, range.lo * 1e-9))));
+const clip = (range: LogRange, a: number): number => Math.max(0, Math.min(1, logAt(range, Math.max(a, range.lo * 1e-9))));
 
 /**
  * `title`: the lanes' heading. `groups`: the groups' names in order, by id (lanes without a group stand first, under no name). `at`: the
  * reader's amount; `strong`: the lane set apart, or every lane of one `of`, and `back`, whether the other lanes step back while it is.
  * `onPart` and `onLane`: a tap on a part, the lane under the pointer (its `of` where it has one; null as it leaves).
  */
-export function AmountLanes({ title, range, lanes, groups = [], at = null, entered = false, strong = null, back = false, onPart, onLane, className }: { readonly title: ReactNode; readonly range: LogRange; readonly lanes: readonly AmountLane[]; readonly groups?: readonly { readonly id: string; readonly label: string }[]; readonly at?: number | null; /** The reader's amount is one they set (the chart's point): its line is in the entered colour. */ readonly entered?: boolean; readonly strong?: string | null; readonly back?: boolean; readonly onPart?: (lane: string, part: AmountLanePart) => void; readonly onLane?: (lane: string | null) => void; readonly className?: string }) {
+export function AmountLanes({ title, range, lanes, groups = [], at = null, entered = false, strong = null, back = false, onPart, onLane, className }: { readonly title: ReactNode; readonly range: LogRange; readonly lanes: readonly AmountLane[]; readonly groups?: readonly { readonly id: string; readonly label: string }[]; readonly at?: number | null; /** The reader's amount is one they set (the chart's point): its line is in the entered colour. */ readonly entered?: boolean; readonly strong?: string | null; readonly back?: boolean; readonly onPart?: (lane: string, part: AmountLanePart) => void; readonly onLane?: (lane: string | null) => void; readonly className?: string }): ReactElement {
   const [ref, w] = useWidth(560);
   const stacked = useInStack();
   const phone = w < PHONE;
@@ -68,7 +68,7 @@ export function AmountLanes({ title, range, lanes, groups = [], at = null, enter
   const sets = [{ id: "", label: "" }, ...groups].map((g) => ({ g, lanes: lanes.filter((l) => (l.group ?? "") === g.id) })).filter((s) => s.lanes.length > 0);
   // the part holding the reader's amount is lit: more than its bottom and up to its top, so at a boundary only the lower part is, in its
   // own lane or in another lane of the same thing
-  const lit = (p: AmountLanePart) => at !== null && at > p.from * (1 + 1e-9) && (p.to === null || at <= p.to * (1 + 1e-9));
+  const lit = (p: AmountLanePart): boolean => at !== null && at > p.from * (1 + 1e-9) && (p.to === null || at <= p.to * (1 + 1e-9));
   const inset = { marginLeft: SHARE_PLOT.left, marginRight: SHARE_PLOT.right };
 
   return (
@@ -78,7 +78,7 @@ export function AmountLanes({ title, range, lanes, groups = [], at = null, enter
         <div key={g.id || "-"} className="flex flex-col gap-2">
           {g.label && <p className="text-xs text-muted-foreground">{g.label}</p>}
           {ls.map((l) => {
-            const name = phone && l.per ? `${l.name}${l.per}` : l.name;
+            const name = phone && l.per !== undefined && l.per !== "" ? `${l.name}${l.per}` : l.name;
             const hot = strong === (l.of ?? l.id);
             const dim = back && strong !== null && !hot;
             const nameClass = cx("flex items-center gap-1.5 text-xs", hot ? "font-semibold text-foreground" : "text-muted-foreground", dim && "opacity-70");

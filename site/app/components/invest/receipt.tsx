@@ -8,7 +8,7 @@
 // fund's at the end side, each with its facts as labels under its name and its own lines (each fee and its rate), and the lines that add
 // up to the total in the middle. Below 1280 px it is paper above the lists with the middle's lines only, each part (the same facts and
 // lines) behind a tap on its name; its stub at the screen's foot keeps what is left in sight and leads back to it.
-import { Fragment, type ReactNode, type Ref, type RefObject } from "react";
+import { Fragment, type ReactNode, type Ref, type RefObject, type ReactElement } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
 import { amountShown, fmt, wholeSum } from "../../lib/format";
 import { beyondFeesOf, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds, indexSeenBy, rulesRate } from "../../lib/invest";
@@ -38,7 +38,7 @@ export const ANCHOR = { accounts: "accounts", funds: "funds" } as const;
 const minus = takenWords;
 
 /** One part of a rate in words: the figure (it opens the house's price list) and what it is of. */
-function RatePartWords({ part, house }: { part: RatePart; house: string }) {
+function RatePartWords({ part, house }: { readonly part: RatePart; readonly house: string }): ReactElement {
   const r = c.rate;
   const fig = <Num value={ownBy({ ...part.value }, house)} />;
   const per = part.per ? <> {r.per[part.per]}</> : null;
@@ -51,7 +51,7 @@ function RatePartWords({ part, house }: { part: RatePart; house: string }) {
 }
 
 /** A line's rates, the standing order's first: "בהוראת קבע: 0% · בפעולה אחרת: 0.07% מכל פעולה, מינימום 2 ₪". */
-function RateLine({ words, house }: { words: RateWords[]; house: string }) {
+function RateLine({ words, house }: { readonly words: readonly RateWords[]; readonly house: string }): ReactElement {
   const two = words.length > 1;
   return (
     <>
@@ -72,7 +72,7 @@ function RateLine({ words, house }: { words: RateWords[]; house: string }) {
 }
 
 /** The verdict on the chosen pair in today's words, as the headline above the lists says it; `top`: the pair is among the cheapest. */
-export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): { top: boolean; words: ReactNode } {
+export function verdictOf(v: ReturnType<typeof pairVerdict>, chosen: boolean): { readonly top: boolean; readonly words: ReactNode } {
   const { onBest, tie, tied, n, nFunds, moreIfOther } = v;
   const top = onBest || (chosen && tied);
   const words: ReactNode = chosen ? (
@@ -199,7 +199,7 @@ function beforeTaxOf(pc: Costs, ch: ReceiptChain, today: string): SiteValue {
   const at = asWritten;
   const r = ch.nominal;
   const nom = (v: SiteValue, label: string, n: number) => at(nominalOf(pc, v, label, today), n);
-  const lines: Record<string, SiteValue> = {
+  const lines: Readonly<Record<string, SiteValue>> = {
     [c.pair.paidIn]: at(pc.paidInNominal, r.paidIn),
     [c.receipt.added]: addedOf(pc, today),
     [c.receipt.parts.account]: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account, r.account),
@@ -235,7 +235,7 @@ const FUND_FAMILIES = ["follow", "payout", "currency", "tax", "asks"] as const;
  * entered ink in the part's head, not here. Not a kit piece: what it lists is the index page's reading of an account (its labels, its
  * price list, a deal), and only the receipt's account part shows it.
  */
-function AccountFacts({ view, bundle, plan, pick, refs }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick; /** Its price list among the details (a sheet), or left to the part's caption (the ticket). */ refs: boolean }) {
+function AccountFacts({ view, bundle, plan, pick, refs }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick; /** Its price list among the details (a sheet), or left to the part's caption (the ticket). */ readonly refs: boolean }): ReactElement | null {
   const house = providerName(view, pick.house);
   if (!house) return null;
   const at = allFunds(view).find((f) => f.rec.id === pick.fund)?.byHouse[pick.house];
@@ -253,7 +253,7 @@ function AccountFacts({ view, bundle, plan, pick, refs }: { view: InvestView; bu
  * what its price leaves out; on the ticket beside the part's caption, in a sheet among its details. Where no deal starts from its price
  * list (`startsDeal`), the price list itself with that day. The person's own deal has neither: its pencil edits it in the list.
  */
-function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: IndicesBundle; pick: Pick }) {
+function AccountRefs({ view, bundle, pick }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly pick: Pick }): ReactElement | null {
   const house = providerName(view, pick.house);
   const snap = bundle.snapshots.find((s) => s.id === pick.house);
   const dealApi = useDealAccounts();
@@ -279,18 +279,18 @@ function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: Indices
  * name (`publishersHe`). Who published it is read off the registry's own documents (`isOwnDocument`, by host or filing name), never the
  * names; a filing of a filer the registry does not list is the fund's own, since a fund's reports are filed by its manager.
  */
-export function fundDocName(doc: { url: string; title: string; publisher: string; document?: FundDocument | undefined }, companies: Record<string, CompanyLink> | undefined, publishersHe: Record<string, string> | undefined): string {
+export function fundDocName(doc: { readonly url: string; readonly title: string; readonly publisher: string; readonly document?: FundDocument | undefined }, companies: Readonly<Record<string, CompanyLink>> | undefined, publishersHe: Readonly<Record<string, string>> | undefined): string {
   const host = hostOf(doc.url);
-  const publisher = (host ? publishersHe?.[host] : undefined) ?? doc.publisher;
+  const publisher = (host !== null && host !== "" ? publishersHe?.[host] : undefined) ?? doc.publisher;
   if (doc.document === "web-page") return c.chosen.fundDocBy["web-page"](publisher);
   const owners = Object.values(companies ?? {}).filter((co) => !!co.docs && isOwnDocument(doc, co.docs));
-  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!host && filingHosts.has(host);
+  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!(host !== null && host !== "") && filingHosts.has(host);
   if (!own) return c.chosen.fundDocBy.other(publisher);
   return doc.document ? c.chosen.fundDoc[doc.document] : c.chosen.fundDocOther;
 }
 
 /** The fund's number, opening its page, and its own document: on the ticket beside the part's caption, in a sheet among its details. */
-function FundRefs({ fund }: { fund: FundWay }) {
+function FundRefs({ fund }: { readonly fund: FundWay }): ReactElement | null {
   const publishersHe = useProvenanceData()?.publishersHe;
   const companies = useProvenanceData()?.companies;
   const doc = isCustomFund(fund.rec) ? null : (fund.rec.fees.fixed_management?.source ?? null);
@@ -311,7 +311,7 @@ function FundRefs({ fund }: { fund: FundWay }) {
   );
 }
 
-function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: IndicesBundle; fund: FundWay; /** Its number and document among the details (a sheet), or left to the part's caption (the ticket). */ refs: boolean }) {
+function FundFacts({ view, bundle, fund, refs }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly fund: FundWay; /** Its number and document among the details (a sheet), or left to the part's caption (the ticket). */ readonly refs: boolean }): ReactElement {
   const today = bundle.today;
   const own = labelsOf(view, fund, bundle);
   const state = gapStateOf(fund.rec);
@@ -345,10 +345,10 @@ function FundFacts({ view, bundle, fund, refs }: { view: InvestView; bundle: Ind
  * the fund list's title): its unit price not collected, so it is bought by amount (F-109), and, where some funds of the index have their
  * bid-ask spread collected, that this one has none (A-08); where none has, the funds list says it once (`noSpreadOnPage`).
  */
-export function fundFootOf(view: InvestView, fund: FundWay | undefined): string[] {
+export function fundFootOf(view: InvestView, fund: FundWay | undefined): readonly string[] {
   if (!fund) return [];
-  const spreadOf = (f: FundWay) => typeof f.rec.fees.median_spread?.value === "number";
-  const onExchange = (f: FundWay) => f.option !== "il-tracking";
+  const spreadOf = (f: FundWay): boolean => typeof f.rec.fees.median_spread?.value === "number";
+  const onExchange = (f: FundWay): boolean => f.option !== "il-tracking";
   // where no fund has one, the funds list says so once (`noSpreadOnPage`); only where some do is this fund's own lack said here
   const spread = !onExchange(fund) || spreadOf(fund) || noSpreadOnPage(view) ? null : c.pair.spreadNotThis;
   // a fund the person typed with no unit price has no price at all (`customFundGaps`), so only a collected one reaches this
@@ -367,7 +367,7 @@ export function noSpreadOnPage(view: InvestView): boolean {
 }
 
 /** The lines of `fundFootOf`, small and muted. */
-export function FundFoot({ lines }: { lines: readonly string[] }) {
+export function FundFoot({ lines }: { readonly lines: readonly string[] }): ReactElement | null {
   if (lines.length === 0) return null;
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -394,7 +394,7 @@ function accountLineName(l: AccountLine): string {
 }
 
 /** The words under an account line: a deal's fee as the deal prices it, a price list's line at its rate; none under the remainder. */
-function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInputs; pick: Pick; dealApi: ReturnType<typeof useDealAccounts> }): ReactNode {
+function accountLineSub(l: AccountLine, at: { readonly pc: PairCosts; readonly plan: WorkbenchInputs; readonly pick: Pick; readonly dealApi: ReturnType<typeof useDealAccounts> }): ReactNode {
   switch (l.kind) {
     case "deal": {
       const words = at.dealApi?.feeWords(at.pick.house, at.pick.fund, l.fee) ?? null;
@@ -414,7 +414,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
           {bound && said && (
             <span className="block text-xs text-muted-foreground">
               {said.before} <Num value={ownBy({ ...bound.figure }, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
-              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${feeDeal.cases.parts.notes.capRead}.`}
+              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${String(feeDeal.cases.parts.notes.capRead)}.`}
             </span>
           )}
         </>
@@ -433,7 +433,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
  * start side, the lines that add up to the total in the middle, the fund's part at the end side). Same figures and sources
  * either way. `ref`: the ticket, whose foot the ruler's point is joined to.
  */
-export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper", ref }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick; /** The person picked this pair; else it is the page's own, and is never called theirs. */ chosen: boolean; layout?: "paper" | "ticket"; ref?: Ref<HTMLElement> }) {
+export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper", ref }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick; /** The person picked this pair; else it is the page's own, and is never called theirs. */ readonly chosen: boolean; readonly layout?: "paper" | "ticket"; readonly ref?: Ref<HTMLElement> }): ReactElement | null {
   const v = pairVerdict(view, bundle, plan, pick, chosen);
   const pc = v.pc;
   const dealApi = useDealAccounts();
@@ -669,7 +669,7 @@ export function receiptSays(shown: ReturnType<typeof receiptFigures>, place: Cat
  * names in the lists (`fundName`, the fund list's), and what is left as the receipt shows it, on the same plan and pick; a tap leads back to the
  * receipt (`target`).
  */
-export function PairStub({ view, bundle, plan, pick, fundName, target, area }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick; fundName: string; target: RefObject<HTMLElement | null>; area: RefObject<HTMLElement | null> }) {
+export function PairStub({ view, bundle, plan, pick, fundName, target, area }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick; readonly fundName: string; readonly target: RefObject<HTMLElement | null>; readonly area: RefObject<HTMLElement | null> }): ReactElement | null {
   const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house });
   if (!pc) return null;
   const short = providerName(view, pick.house)?.short ?? pick.house;

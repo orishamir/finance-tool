@@ -4,7 +4,7 @@
 // beside the text where the box is 56 rem wide or more (a computer), rows under it in a narrower box (a phone, a laptop's narrow column).
 // A country with no such product keeps its chip, dashed and muted; choosing it says so, with the day it was looked for. The note holds
 // the height of its longest country, so choosing one moves nothing below the box.
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ReactElement } from "react";
 import { abroad as copy } from "../../copy";
 import { Card } from "./card";
 import { ChoiceChips } from "./choice";
@@ -13,6 +13,7 @@ import { LongestCase } from "./longest-case";
 import { useSoftSwap } from "./soft-swap";
 import { Tag } from "./tag";
 import { When } from "./when";
+import { defined } from "@finance-tool/schema";
 
 export interface AbroadPlace {
   readonly id: string;
@@ -32,7 +33,7 @@ export interface AbroadPlace {
   readonly checked: string;
 }
 
-function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly heads: readonly string[] }) {
+function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly heads: readonly string[] }): ReactElement {
   return (
     <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:items-end @4xl:gap-x-8">
       <div className="flex min-w-0 flex-col gap-2">
@@ -45,7 +46,7 @@ function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly hea
           </span>
           {place.source && (
             <DocLink href={place.source.href} look="compact">
-              {copy.link(place.source.publishers[0]!)}
+              {copy.link(defined(place.source.publishers[0], "place.source.publishers has a first item"))}
             </DocLink>
           )}
         </p>
@@ -65,22 +66,22 @@ function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly hea
 }
 
 /** `places` in the one order of the countries; `start`, the id of the closest match, which the note opens on. */
-export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }) {
+export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }): ReactElement {
   const [at, setAt] = useState(start);
-  const shown = places.find((p) => p.id === at) ?? places[0]!;
+  const shown = places.find((p) => p.id === at) ?? defined(places[0], "places has a first item");
   const fade = useSoftSwap<HTMLDivElement>(shown.id);
   const labels = Object.fromEntries(
     places.map((p) => [
       p.id,
       <>
-        {p.name} <span className="opacity-70">{p.product ? <bdi dir="ltr">{p.product}</bdi> : copy.notFound}</span>
+        {p.name} <span className="opacity-70">{p.product !== undefined && p.product !== "" ? <bdi dir="ltr">{p.product}</bdi> : copy.notFound}</span>
       </>,
     ]),
   );
   return (
     <Card as="aside" pad="snug" edge="info" aria-label={copy.tag} className="@container flex min-w-0 flex-col gap-3">
       <Tag tone="info">{copy.tag}</Tag>
-      <ChoiceChips ids={places.map((p) => p.id)} labels={labels} value={shown.id} onChange={setAt} ariaLabel={copy.chipsLabel} look={Object.fromEntries(places.flatMap((p) => (p.product ? [] : [[p.id, "missing" as const]])))} wrap />
+      <ChoiceChips ids={places.map((p) => p.id)} labels={labels} value={shown.id} onChange={setAt} ariaLabel={copy.chipsLabel} look={Object.fromEntries(places.flatMap((p) => (p.product !== undefined && p.product !== "" ? [] : [[p.id, "missing" as const]])))} wrap />
       <LongestCase cases={places.map((p) => <PlaceNote key={p.id} place={p} heads={heads} />)}>
         <div ref={fade}>
           <PlaceNote place={shown} heads={heads} />

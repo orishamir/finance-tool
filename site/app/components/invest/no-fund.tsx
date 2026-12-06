@@ -7,7 +7,7 @@
 // order's price first, is in its terms, which the file icon beside its name opens (D106). The funds' side holds only the funds typed
 // that cannot be priced, with why, then where to find a fund's fees. Once a fund is priced the page is the pair page.
 import { writeClipboard } from "../../lib/edge";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { isCustomFund } from "../../lib/custom-entries";
 import { GROUP_OPTIONS, phoneOnlyValue, type BrokerCell, type FundWay, type HouseRow, type InvestView, type OptionId } from "../../lib/invest";
@@ -21,6 +21,7 @@ import { figureCell, FundRowName, FundWhyWord, listName, noPriceCell } from "./f
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { useDealAccounts } from "./deal-account";
 import { ANCHOR } from "./receipt";
+import { defined } from "@finance-tool/schema";
 
 const n = c.noFund;
 
@@ -28,7 +29,7 @@ const n = c.noFund;
 const typedOn = (view: InvestView): readonly FundWay[] => view.options.filter((o) => o.exists).flatMap((o) => o.funds);
 
 /** The one thing the page asks for while it has no fund: the fund, so it can say what is left. */
-export function NoFundCall({ view }: { readonly view: InvestView }) {
+export function NoFundCall({ view }: { readonly view: InvestView }): ReactElement {
   return (
     <Card pad="roomy" className="flex flex-col gap-2">
       <h3 className="font-semibold">{n.callTitle}</h3>
@@ -63,7 +64,7 @@ function whyNone(view: InvestView, bundle: IndicesBundle, h: HouseRow): WhyNone 
  * where the plan's monthly purchases are priced on the house's standing-order line (F-12, D41), and "בטלפון בלבד" where the house sells
  * that kind only by phone, which opens its words.
  */
-function KindWords({ kind, standing, phone }: { readonly kind: OptionId | null; readonly standing: boolean; readonly phone: ReturnType<typeof phoneOnlyValue> }) {
+function KindWords({ kind, standing, phone }: { readonly kind: OptionId | null; readonly standing: boolean; readonly phone: ReturnType<typeof phoneOnlyValue> }): ReactElement | null {
   if (!kind && !standing && !phone) return null;
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -83,7 +84,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   readonly mayaHref: string | null;
   /** From 1280 px: the two lists beside each other, as wide as beside the ruler of an index with a fund. */
   readonly beside: boolean;
-}) {
+}): ReactElement {
   const dealApi = useDealAccounts();
   const placeAt = useCatchPlace();
   const ok = pricedOrder(view);
@@ -95,7 +96,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   const snapOf = (id: string) => bundle.snapshots.find((s) => s.id === id);
   // a kind every priced account's figure is for is said once, in the list's head
   const kinds = [...new Set(ok.map((h) => h.generic.option))];
-  const oneKind = kinds.length === 1 ? kinds[0]! : null;
+  const oneKind = kinds.length === 1 ? defined(kinds[0], "kinds has a first item") : null;
 
   // ---------------------------------------------------------------- the accounts
   const accountRows: readonly ListedRow[] = [
@@ -174,7 +175,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
 }
 
 /** Under the funds' side: where a fund's fees are found, and the request that the site collect funds on the index. */
-function FundsWhere({ view, mayaHref }: { readonly view: InvestView; readonly mayaHref: string | null }) {
+function FundsWhere({ view, mayaHref }: { readonly view: InvestView; readonly mayaHref: string | null }): ReactElement {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     setCopied((await writeClipboard(c.funds.requestText(view.index.name))).ok);

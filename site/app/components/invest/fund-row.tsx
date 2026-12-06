@@ -3,7 +3,7 @@
 // two funds of one name apart, never its tax labels: a fund's labels and facts are in the receipt's fund part. Where the account gives the
 // fund no price, why stands in the figure's place. The pair page's fund list (lists.tsx), the list of an index with no fund (no-fund.tsx)
 // and the fund panel's preview of the row (custom-entries.tsx) draw their rows from these pieces.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { invest as c } from "../../copy";
 import { fmt } from "../../lib/format";
 import { shortFundName } from "../../lib/fund-name";
@@ -18,10 +18,10 @@ import type { Cross, Pick } from "../../lib/pair-pick";
 import { pillName } from "./title";
 
 /** A fund's name in the lists: without the index's own name where the fund's name holds it (lib/fund-name); the receipt has it whole. */
-export const listName = (view: InvestView, name: string) => shortFundName(name, [pillName(view.index.name), ...(view.index.exposure?.names.he ?? []), ...(view.index.exposure?.names.en ?? []), ...(view.index.custom ? [view.index.custom.name] : [])]);
+export const listName = (view: InvestView, name: string): string => shortFundName(name, [pillName(view.index.name), ...(view.index.exposure?.names.he ?? []), ...(view.index.exposure?.names.en ?? []), ...(view.index.custom ? [view.index.custom.name] : [])]);
 
 /** The word on the chosen row, in place of its figure: the receipt's pair's (`invest.shownPair`), in the side's colour. */
-export const chosenWord = (chosen: boolean, tone: string) => <span className={cx("text-sm font-semibold whitespace-nowrap", tone)}>{c.shownPair(chosen).row}</span>;
+export const chosenWord = (chosen: boolean, tone: string): ReactElement => <span className={cx("text-sm font-semibold whitespace-nowrap", tone)}>{c.shownPair(chosen).row}</span>;
 
 /** A row's figure: a word and the amount, the amount's cell as wide on every row, so the amounts stand in one column; a size down as a
  * typed plan's digits grow (`figureFit`). */
@@ -39,7 +39,7 @@ export function fundWhy(f: { readonly reason?: FundWay["reason"]; readonly optio
 }
 
 /** `fundWhy`'s words, which open the full reason. */
-export function FundWhyWord({ f }: { readonly f: FundWay }) {
+export function FundWhyWord({ f }: { readonly f: FundWay }): ReactElement {
   const { word, parts } = fundWhy(f);
   return (
     <Term id={[]} name={word} parts={parts}>
@@ -55,7 +55,7 @@ export function FundWhyWord({ f }: { readonly f: FundWay }) {
 export type FundInk = { readonly kind: "listed" } | { readonly kind: "typed"; readonly mark: ReactNode } | { readonly kind: "unnamed"; readonly mark: ReactNode };
 
 /** A fund's name in its row, bolder on the chosen row; `sub`: the words that tell it apart from a fund of the same name, and a tie's word. */
-export function FundRowName({ name, sub, selected, ink }: { readonly name: string; readonly sub?: string; readonly selected: boolean; readonly ink: FundInk }) {
+export function FundRowName({ name, sub, selected, ink }: { readonly name: string; readonly sub?: string; readonly selected: boolean; readonly ink: FundInk }): ReactElement {
   const shown = (
     <span className={cx("min-w-0 text-sm [overflow-wrap:anywhere]", selected ? "font-semibold" : "font-medium", ink.kind === "typed" ? "text-entered" : ink.kind === "unnamed" && "text-muted-foreground")}>
       <MixedName>{name}</MixedName>
@@ -115,13 +115,13 @@ export interface PickSide {
 export const gapToPick = (name: string, value: SiteValue, pick: PickSide, today: string, about: string): SiteValue => differenceOf([c.pair.input(name, c.pair.colLeft), value], [pick.key, pick.value], "F-65", { today, about });
 
 /** A priced row's figure: its difference from the pair in the receipt, signed, + or −, not in words. */
-export function gapCell(gap: SiteValue) {
+export function gapCell(gap: SiteValue): ReactElement {
   const n = typeof gap.value === "number" ? gap.value : 0;
   return figureCell(null, <Num animate value={gap} display={(v) => (Math.abs(v) < 0.5 ? c.lists.funds.same : fmt.signedNisWhole(v))} />, n);
 }
 
 /** A row of the other kind's figure: its difference over the dollar's range, in place of one amount; what the range is, the head of those rows says. */
-export function crossCell(x: Cross) {
+export function crossCell(x: Cross): ReactElement {
   return (
     <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
       {c.kinds.between} <Num animate value={x.lo} display={fmt.signedNisWhole} /> {c.kinds.and}
@@ -131,13 +131,13 @@ export function crossCell(x: Cross) {
 }
 
 /** In a row's figure's place, why it has none: a few words that open the full reason. */
-export const noPriceCell = (word: ReactNode) => <span className="text-xs text-muted-foreground whitespace-nowrap">{word}</span>;
+export const noPriceCell = (word: ReactNode): ReactElement => <span className="text-xs text-muted-foreground whitespace-nowrap">{word}</span>;
 
 /**
  * Why the account gives a fund no price, in a few words that open the full reason and its source: the fund's own reason where no account
  * prices it, else the account's, as an account's row says it. `short`: the account's short name.
  */
-export function NoPriceWord({ f, bundle, house, short }: { readonly f: FundWay; readonly bundle: IndicesBundle; readonly house: string; readonly short: string }) {
+export function NoPriceWord({ f, bundle, house, short }: { readonly f: FundWay; readonly bundle: IndicesBundle; readonly house: string; readonly short: string }): ReactElement {
   const at = f.byHouse[house];
   if (!at && f.reason) return <FundWhyWord f={f} />;
   const told = whyNoFundAt(bundle, house, [f]);

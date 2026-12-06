@@ -2,7 +2,7 @@
 // that figure (`PriceFigure`), so its unit, its rules and its source are the same, and a figure a template filled becomes the person's once
 // changed. A cell that covers several cases, or a line said once for several, edits them all alike, so they stay one; where a later price
 // says only what it changes (a fee's cases laid out, `carry`), the figure is carried on to the later prices that held it alike.
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useRef, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import type { SlimPart } from "../../lib/fee-deal/case-words";
 import { figureOnward, figuresBack, figureToAll } from "../../lib/fee-deal/edits/cells";
@@ -37,7 +37,7 @@ const OPTIONAL: ReadonlySet<Figure> = new Set<Figure>(["min", "max", "cap", "thi
  * figure the cases of its cell hold from different places (`SlimPart.froms`) wears the mark of each state they hold it in, the source's
  * line under it and, where a case holds it as the person's, the entered ink (`num-mixed`); its box's note names where each case's is from.
  */
-export function PartFig({ part, n, value }: { readonly part: SlimPart; readonly n: number; readonly value: SiteValue | null }) {
+export function PartFig({ part, n, value }: { readonly part: SlimPart; readonly n: number; readonly value: SiteValue | null }): ReactElement {
   const at = useContext(EditHere);
   // the fee as the field opened: Esc puts each case's figure back as it stood then, its source with it
   const was = useRef<Fee | null>(null);
@@ -51,17 +51,17 @@ export function PartFig({ part, n, value }: { readonly part: SlimPart; readonly 
   const others = at.cases?.slice(1) ?? [];
   // the figure as the box left it in the first case, set in each other case's own price: the cases a cell or a line joins are alike in
   // that part alone, so nothing else of theirs changes
-  const onFee = (next: Fee) => {
+  const onFee = (next: Fee): void => {
     const all = figureToAll(next, caseId, others, k, f.figure);
     // carried against the fee as the box opened: a keystroke's figure is never what decides which later prices read as one with it
-    at.onFee(at.carry ? figureOnward(all, was.current ?? at.fee, at.cases, k, part.id, f.figure) : all);
+    at.onFee(at.carry === true ? figureOnward(all, was.current ?? at.fee, at.cases, k, part.id, f.figure) : all);
   };
-  const onRevert = () => was.current && at.onFee(figuresBack(at.fee, was.current, at.cases, k, f.figure));
+  const onRevert = (): void | null => was.current && at.onFee(figuresBack(at.fee, was.current, at.cases, k, f.figure));
   return (
     <EditInPlace
       label={`${copy.cases.lifted.edit}${SPOKEN[f.figure]}`}
       onOpen={() => (was.current = at.fee)}
-      field={() => <PriceFigure fee={at.fee} side="buy" k={k} {...(caseId ? { caseId } : {})} figure={f.figure} value={f.value} sign={f.sign} label={SPOKEN[f.figure]} optional={OPTIONAL.has(f.figure)} {...(froms && at.named ? { from: <FromEach froms={froms} named={at.named} /> } : {})} onFee={onFee} onRevert={onRevert} />}
+      field={() => <PriceFigure fee={at.fee} side="buy" k={k} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} figure={f.figure} value={f.value} sign={f.sign} label={SPOKEN[f.figure]} optional={OPTIONAL.has(f.figure)} {...(froms && at.named ? { from: <FromEach froms={froms} named={at.named} /> } : {})} onFee={onFee} onRevert={onRevert} />}
     >
       {rest}
     </EditInPlace>

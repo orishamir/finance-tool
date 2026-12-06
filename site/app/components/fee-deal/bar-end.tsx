@@ -3,7 +3,7 @@
 // control that could do nothing is not drawn: no list before a deal is saved. Copying the link says so on its button for a moment; where the browser refuses the
 // clipboard, the page shows the address to copy by hand, and where the deal is too big for a link that opens, it says so and copies nothing.
 import { writeClipboard } from "../../lib/edge";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { encodedDealPath } from "../../lib/fee-deal/link";
 import type { FeeDeal } from "../../lib/fee-deal/model";
@@ -65,11 +65,11 @@ export function useCopyLink(deal: FeeDeal) {
     timer.current = setTimeout(() => setCopied(false), 2000);
   };
   const now = failed?.deal === deal ? failed : null;
-  return { copied, blocked: now?.text ?? null, tooLong: !!now && now.text === null, copyLink, closeBlocked: () => setFailed(null) };
+  return { copied, blocked: now?.text ?? null, tooLong: !!now && now.text === null, copyLink, closeBlocked: (): void => setFailed(null) };
 }
 
 /** A saved deal's line under its name in the list: its product, and the day it was last saved. */
-export const dealMeta = (d: FeeDeal, kindName: string | null): string => [kindName ?? copy.bar.namePlaceholder(null), d.saved ? `${w.savedOn}${fmt.date(d.saved)}` : null].filter(Boolean).join(" · ");
+export const dealMeta = (d: FeeDeal, kindName: string | null): string => [kindName ?? copy.bar.namePlaceholder(null), d.saved !== undefined && d.saved !== "" ? `${w.savedOn}${fmt.date(d.saved)}` : null].filter(Boolean).join(" · ");
 
 export function BarEnd({ deal, saved, kindName, copied, onCopy, onOpen, onNew, onRename, onDelete }: {
   readonly deal: FeeDeal;
@@ -81,7 +81,7 @@ export function BarEnd({ deal, saved, kindName, copied, onCopy, onOpen, onNew, o
   readonly onNew: () => void;
   readonly onRename: (id: string, name: string) => void;
   readonly onDelete: (id: string) => void;
-}) {
+}): ReactElement {
   return (
     <>
       {saved.length > 0 && (

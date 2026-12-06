@@ -1,6 +1,6 @@
 // What can be added to a list the person builds, as one quiet line under it, with no frame: a teal plus and a lead ("אפשר להוסיף:"),
 // then a small chip for each thing. The only place the page speaks of what the list lacks.
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type ReactElement } from "react";
 import { useIsoLayoutEffect } from "../../lib/hooks";
 import { Plus } from "lucide-react";
 import { cx } from "./cx";
@@ -28,7 +28,7 @@ export function chipAfterAdd(at: number | null, count: number, focusElsewhere: b
  * tap area, which the line's 6 px above and below just holds; rows of chips stand 12 px apart, so two areas never meet. A chip that added its thing leaves the line; the focus goes to the chip now in its
  * place (or the last one), so the keyboard stays in the line.
  */
-export function AddLine({ lead, items, onAdd, className }: { readonly lead: ReactNode; readonly items: readonly AddItem[]; readonly onAdd: (id: string) => void; readonly className?: string }) {
+export function AddLine({ lead, items, onAdd, className }: { readonly lead: ReactNode; readonly items: readonly AddItem[]; readonly onAdd: (id: string) => void; readonly className?: string }): ReactElement | null {
   const line = useRef<HTMLDivElement>(null);
   const added = useRef<number | null>(null);
   useIsoLayoutEffect(() => {
@@ -53,7 +53,7 @@ export function AddLine({ lead, items, onAdd, className }: { readonly lead: Reac
             added.current = k;
             onAdd(it.id);
           }}
-          className={cx("tap-area inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors duration-(--duration-fast)", it.usual ? "bg-secondary text-foreground font-medium hover:bg-secondary-hover" : "bg-muted text-muted-foreground hover:bg-accent")}
+          className={cx("tap-area inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors duration-(--duration-fast)", it.usual === true ? "bg-secondary text-foreground font-medium hover:bg-secondary-hover" : "bg-muted text-muted-foreground hover:bg-accent")}
         >
           <Plus size={14} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" />
           {it.label}

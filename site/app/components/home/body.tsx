@@ -3,7 +3,7 @@
 // says what the page answers) and to check what they were told (two of the rules page's own example claims, each opening that page with
 // the claim typed). From 1024 px the name stands at the start with the search at the end, and the three groups stand side by side; under
 // it everything is one column, the groups' rows in one box each, not cards in cards.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { guidePath, rulesPath } from "../../lib/site-paths";
 import { companies, depositBrowser, home as copy, invest, knowledgeEntry, rulesFront, site, trackBrowser } from "../../copy";
 import { PageSearchField } from "../shell";
@@ -29,7 +29,7 @@ export const HOME_CLAIMS = rulesFront.ask.examples.slice(0, 2);
 export const claimHref = (claim: string): string => rulesPath({ search: filtersToSearch({ ...emptyFilters, q: claim }) });
 
 /** "הריבית הקבועה הגבוהה לשנה על 10,000 ₪: 3.25% בבנק ירושלים"; with no pick, what the page answers, in words. */
-export function DepositLine({ deposit }: { readonly deposit: HomeDeposit | null }) {
+export function DepositLine({ deposit }: { readonly deposit: HomeDeposit | null }): ReactElement {
   const w = copy.compare.deposits;
   if (!deposit) return <>{w.plain}</>;
   return (
@@ -44,7 +44,7 @@ export function DepositLine({ deposit }: { readonly deposit: HomeDeposit | null 
   );
 }
 
-function Group({ id, head, children }: { readonly id: string; readonly head: string; readonly children: ReactNode }) {
+function Group({ id, head, children }: { readonly id: string; readonly head: string; readonly children: ReactNode }): ReactElement {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 min-w-0">
       <GroupHead as="h2" id={id}>
@@ -55,7 +55,7 @@ function Group({ id, head, children }: { readonly id: string; readonly head: str
   );
 }
 
-export function HomeBody({ guideTypes, deposit }: { readonly guideTypes: readonly { readonly id: string; readonly name: string }[]; readonly deposit: HomeDeposit | null }) {
+export function HomeBody({ guideTypes, deposit }: { readonly guideTypes: readonly { readonly id: string; readonly name: string }[]; readonly deposit: HomeDeposit | null }): ReactElement {
   const u = copy.understand;
   const c = copy.compare;
   const k = copy.check;

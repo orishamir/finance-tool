@@ -14,25 +14,25 @@ export type LayerKind = "sheet" | "window";
 
 /** An open sheet as the stack knows it. */
 export interface StackedSheet {
-  dialog: HTMLDialogElement;
+  readonly dialog: HTMLDialogElement;
   /** A sheet unless its owner says it is a window. */
-  kind?: LayerKind;
+  readonly kind?: LayerKind;
   /** Closes it as its X does (its owner's `onClose`). */
-  close: () => void;
+  readonly close: () => void;
   /** What had the focus, or what the sheet opened from, when it opened: it gets the focus back when the sheet closes. */
   opener: HTMLElement | null;
   /** Where the focus goes when the sheet closes and its opener has left the page (a row deleted from inside the sheet). */
-  focusAfter?: () => HTMLElement | null;
+  readonly focusAfter?: () => HTMLElement | null;
   /** Another sheet is about to cover it: what it must keep while hidden (its scroll) is read now. A window is never hidden, so never told. */
-  onCover?: () => void;
+  readonly onCover?: () => void;
   /** It shows again, uncovered: what it kept is put back. */
-  onUncover?: () => void;
+  readonly onUncover?: () => void;
 }
 
 const layers: StackedSheet[] = [];
 const watchers = new Set<() => void>();
 
-const emit = () => {
+const emit = (): void => {
   for (const w of watchers) w();
 };
 
@@ -130,7 +130,7 @@ export function dropSheet(s: StackedSheet): void {
       under.dialog.showModal();
       under.onUncover?.();
     }
-    if (s.opener?.isConnected) s.opener.focus({ preventScroll: true });
+    if (s.opener?.isConnected === true) s.opener.focus({ preventScroll: true });
     else s.focusAfter?.()?.focus({ preventScroll: true });
   }
   emit();

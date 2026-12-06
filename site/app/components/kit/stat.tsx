@@ -1,5 +1,5 @@
 // Figures with names: a stat, a row of stats, a label/value row, a list of key/value cards, the headline figure.
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 import { Card } from "./card";
 
@@ -8,7 +8,7 @@ import { Card } from "./card";
 const SWATCH = { alt: "bg-chart-alt", value: "bg-chart-value", net: "bg-chart-net", cost: "bg-muted-foreground" } as const;
 
 /** One figure with its name above it (and a note under it): a result of a visual or a card. Sits in a `<dl>`; `tone` adds the swatch of the bar or line it names. */
-export function Stat({ label, children, note, tone }: { readonly label: ReactNode; readonly children: ReactNode; readonly note?: ReactNode; readonly tone?: keyof typeof SWATCH }) {
+export function Stat({ label, children, note, tone }: { readonly label: ReactNode; readonly children: ReactNode; readonly note?: ReactNode; readonly tone?: keyof typeof SWATCH }): ReactElement {
   // 6 px between the name and the figure: a term in the name keeps its own box clear of the figure's 44 px area
   return (
     <div className="flex flex-col gap-1.5 min-w-0">
@@ -23,7 +23,7 @@ export function Stat({ label, children, note, tone }: { readonly label: ReactNod
 }
 
 /** One large figure in a frame of its own (32 px with `size="figure"`), with its name above it and a sentence under it: a row of them states a block's main points. Sits in a `<dl>` (`StatRow`). */
-export function StatTile({ label, children, note, size }: { readonly label: ReactNode; readonly children: ReactNode; readonly note: ReactNode; /** `figure`: the 32 px headline figure, for the one or two numbers a block answers with (charts.md "One number"). */ readonly size?: "figure" }) {
+export function StatTile({ label, children, note, size }: { readonly label: ReactNode; readonly children: ReactNode; readonly note: ReactNode; /** `figure`: the 32 px headline figure, for the one or two numbers a block answers with (charts.md "One number"). */ readonly size?: "figure" }): ReactElement {
   return (
     <Card pad="tight" className="flex flex-col gap-0.5 min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -36,12 +36,12 @@ export function StatTile({ label, children, note, size }: { readonly label: Reac
 const COLS = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4", tiles: "lg:grid-cols-3" } as const;
 
 /** Two to four `Stat`s side by side from `sm` up; one column on a phone, except four, which go two by two. */
-export function StatRow({ children, cols = 3 }: { readonly children: ReactNode; readonly cols?: keyof typeof COLS }) {
+export function StatRow({ children, cols = 3 }: { readonly children: ReactNode; readonly cols?: keyof typeof COLS }): ReactElement {
   return <dl className={cx("grid gap-4", COLS[cols])}>{children}</dl>;
 }
 
 /** One label and its value on a line, the label at the start and the value at the end. Rows of a `<dl>` (a fee line, a term). */
-export function KeyValue({ label, children, size = "sm" }: { readonly label: ReactNode; readonly children: ReactNode; /** The value's size: `sm` (14 px) or `base` (16 px). */ readonly size?: "sm" | "base" }) {
+export function KeyValue({ label, children, size = "sm" }: { readonly label: ReactNode; readonly children: ReactNode; /** The value's size: `sm` (14 px) or `base` (16 px). */ readonly size?: "sm" | "base" }): ReactElement {
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
@@ -71,7 +71,7 @@ export interface KeyValueItem {
 const LABEL_COLUMN = { narrow: "md:grid md:grid-cols-[10rem_minmax(0,1fr)] md:gap-x-6", wide: "md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-6" } as const;
 
 /** What a row of `rows` or `plain` holds beside its label: the value with its tag, then the line, the lead and the footer under it. */
-function RowBody({ it }: { readonly it: KeyValueItem }) {
+function RowBody({ it }: { readonly it: KeyValueItem }): ReactElement {
   return (
     <>
       <span className="flex flex-wrap items-center gap-2">
@@ -92,9 +92,9 @@ function RowBody({ it }: { readonly it: KeyValueItem }) {
  * for a list inside a card that holds more (a bank product's terms, a track's facts). `wide`: with `rows` or `plain`, a 14 rem label
  * column for labels that run to a phrase.
  */
-export function KeyValueList({ items, rows, plain, wide }: { readonly items: readonly KeyValueItem[]; readonly rows?: boolean; readonly plain?: boolean; readonly wide?: boolean }) {
-  const labelColumn = LABEL_COLUMN[wide ? "wide" : "narrow"];
-  if (plain)
+export function KeyValueList({ items, rows, plain, wide }: { readonly items: readonly KeyValueItem[]; readonly rows?: boolean; readonly plain?: boolean; readonly wide?: boolean }): ReactElement {
+  const labelColumn = LABEL_COLUMN[wide === true ? "wide" : "narrow"];
+  if (plain === true)
     return (
       <dl className="flex flex-col">
         {items.map((it) => (
@@ -107,7 +107,7 @@ export function KeyValueList({ items, rows, plain, wide }: { readonly items: rea
         ))}
       </dl>
     );
-  if (rows)
+  if (rows === true)
     return (
       <Card pad="none" className="flex flex-col divide-y divide-border">
         {items.map((it) => (
@@ -159,7 +159,7 @@ export function KeyValueList({ items, rows, plain, wide }: { readonly items: rea
  * Small figures one under the other, each on one line with a muted label at its start (a deposit's rate at each amount, on a phone row): a
  * short list that keeps the row low. A line set aside by a choice elsewhere (`dim`) dims in place.
  */
-export function FigureLines({ items, className }: { readonly items: readonly { readonly id: string; readonly label: ReactNode; readonly figure: ReactNode; readonly dim?: boolean }[]; readonly className?: string }) {
+export function FigureLines({ items, className }: { readonly items: readonly { readonly id: string; readonly label: ReactNode; readonly figure: ReactNode; readonly dim?: boolean }[]; readonly className?: string }): ReactElement {
   return (
     <dl className={cx("flex flex-col", className)}>
       {items.map((it) => (

@@ -6,6 +6,7 @@ import { newFee, type Fee } from "../../lib/fee-deal/model";
 import { setPart } from "../../lib/fee-deal/offers/parts";
 import type { Place } from "../../lib/fee-deal/places";
 import { applyTool, type ToolHands } from "./toolbox";
+import { defined } from "@finance-tool/schema";
 
 /** Hands that keep every call. */
 function hands() {
@@ -29,7 +30,7 @@ describe("applyTool", () => {
       const { h, calls } = hands();
       applyTool(part, trade, null, place, h);
       expect(calls.map((c) => c.hand), part).toEqual(["onPart"]);
-      const [next, at] = calls[0]!.args as [Fee, unknown];
+      const [next, at] = defined(calls[0], "calls has a first item").args as [Fee, unknown];
       expect(next, part).toEqual(setPart(trade, part, true, place.on === "price" ? { side: "buy", k: 0 } : {}));
       expect(next, part).not.toEqual(trade);
       expect(at, part).toEqual({ part, side: "buy", k: 0 });
@@ -39,7 +40,7 @@ describe("applyTool", () => {
   it("puts it on the case named, and on the price named", () => {
     const { h, calls } = hands();
     applyTool("partial", trade, "case-2", { on: "price", side: "sell", k: 1 }, h);
-    const [next, at] = calls[0]!.args as [Fee, unknown];
+    const [next, at] = defined(calls[0], "calls has a first item").args as [Fee, unknown];
     expect(next).toEqual(setPart(trade, "partial", true, { side: "sell", k: 1, caseId: "case-2" }));
     expect(at).toEqual({ part: "partial", side: "sell", k: 1 });
   });

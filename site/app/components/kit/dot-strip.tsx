@@ -7,7 +7,7 @@
 // Dots, marks, lines and names stand in percent of the width, so the server's render is in place at any width before the box is measured;
 // only what decides by size (which lane a dot takes, which row a name takes, which marks fit, how many lines the words need) reads the
 // measured width, with every word's size from the chart font's own advances (`chartTextWidth`). Nothing slides until the box is measured.
-import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode, type ReactElement } from "react";
 import { useHydrated } from "../../lib/hooks";
 import { chartTextWidth } from "./chart-text";
 import { cx } from "./cx";
@@ -15,13 +15,13 @@ import { ToggleMark } from "./help-mark";
 import { useWidth } from "./marker";
 
 export interface StripDot {
-  id: string;
+  readonly id: string;
   /** Its place on the scale. */
-  value: number;
+  readonly value: number;
   /** The words beside it where it is the lowest or the highest: its name, in bold, and its value as the chart writes it (plain text, so the
    *  chart can measure them). */
-  name: string;
-  shown: string;
+  readonly name: string;
+  readonly shown: string;
 }
 
 /**
@@ -29,7 +29,7 @@ export interface StripDot {
  * them, ending at the line of `to` where `from` is above the start, else starting at the scale's start. `note`: the words alone, across the
  * top. `text` is the words as plain text, which the chart measures; `help`, a "?" after the words that opens its line under the chart.
  */
-export type StripRule = { kind: "band"; from: number; to: number; words: ReactNode; text: string; help?: ReactNode } | { kind: "note"; words: ReactNode; text: string };
+export type StripRule = { readonly kind: "band"; readonly from: number; readonly to: number; readonly words: ReactNode; readonly text: string; readonly help?: ReactNode } | { readonly kind: "note"; readonly words: ReactNode; readonly text: string };
 
 /** A dot's drawn size, the room two dots keep apart in one lane, and a lane's height, in px. */
 const DOT = 14;
@@ -53,44 +53,44 @@ const NAMES_ROOM = 8;
 
 /** What `stripLayout` places: the dots and the scale, the rule and the width of the box. */
 interface StripInput {
-  dots: readonly StripDot[];
+  readonly dots: readonly StripDot[];
   /** The scale's end; it starts at 0. */
-  max: number;
-  ticks: readonly number[];
-  tick: (v: number) => string;
-  rule: StripRule;
-  width: number;
+  readonly max: number;
+  readonly ticks: readonly number[];
+  readonly tick: (v: number) => string;
+  readonly rule: StripRule;
+  readonly width: number;
 }
 
 /** A named end: its dot, its words and their measured width, the side it runs to from its dot, and its row (0 the lower). */
 interface StripEnd {
-  dot: StripDot;
-  side: "low" | "high";
-  width: number;
+  readonly dot: StripDot;
+  readonly side: "low" | "high";
+  readonly width: number;
   row: number;
   /** Its left edge in px in the box measured. */
-  left: number;
+  readonly left: number;
 }
 
 interface StripLayout {
   /** A value's place, in percent of the width. */
-  at: (v: number) => number;
+  readonly at: (v: number) => number;
   /** Each dot, lowest first, with its lane (0 the lowest). */
-  dots: { dot: StripDot; lane: number }[];
-  lanes: number;
-  ends: StripEnd[];
-  rows: number;
+  readonly dots: { readonly dot: StripDot; readonly lane: number }[];
+  readonly lanes: number;
+  readonly ends: readonly StripEnd[];
+  readonly rows: number;
   /** The rule's words: their lines, their width with the "?", and the height of their row. */
-  ruleLines: number;
-  ruleWidth: number;
-  wordsHeight: number;
+  readonly ruleLines: number;
+  readonly ruleWidth: number;
+  readonly wordsHeight: number;
   /** The marks shown, each with how it stands at its place. */
-  ticks: { t: number; anchor: "start" | "middle" | "end" }[];
+  readonly ticks: { readonly t: number; readonly anchor: "start" | "middle" | "end" }[];
   /** The values of the dashed lines. */
-  lines: number[];
+  readonly lines: readonly number[];
   /** Where the dots' lanes start from the top, and the plot's height, in px. */
-  dotsTop: number;
-  height: number;
+  readonly dotsTop: number;
+  readonly height: number;
 }
 
 /** The lines `text` takes in a box `width` px wide, broken between words as the browser breaks them, each word at its own width. */
@@ -113,9 +113,9 @@ function wrappedLines(text: string, width: number): number {
  * The lowest and the highest dot are the first of the lowest and of the highest in the order given.
  */
 export function stripLayout({ dots, max, ticks, tick, rule, width: w }: StripInput): StripLayout {
-  const clamp = (v: number) => Math.max(0, Math.min(max, v));
-  const at = (v: number) => (clamp(v) / max) * 100;
-  const x = (v: number) => (clamp(v) / max) * w;
+  const clamp = (v: number): number => Math.max(0, Math.min(max, v));
+  const at = (v: number): number => (clamp(v) / max) * 100;
+  const x = (v: number): number => (clamp(v) / max) * w;
 
   // each dot's lane, lowest first: a dot that would come within `GAP` of the last one of a lane moves up to the next lane
   const lastIn: number[] = [];
@@ -193,16 +193,16 @@ const insideAt = (pct: number, plus: number, width: number): string => `clamp(0p
  * `max`: the scale's end (it starts at 0); `ticks` and `tick`, its marks and how each is written; `axis`, what the scale measures. `picked`:
  * the dot picked, `onPick` when another is; `reading`: the line under the chart.
  */
-export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, reading }: { dots: readonly StripDot[]; max: number; ticks: readonly number[]; tick: (v: number) => string; axis: string; rule: StripRule; picked: string | null; onPick: (id: string) => void; reading: ReactNode }) {
+export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, reading }: { readonly dots: readonly StripDot[]; readonly max: number; readonly ticks: readonly number[]; readonly tick: (v: number) => string; readonly axis: string; readonly rule: StripRule; readonly picked: string | null; readonly onPick: (id: string) => void; readonly reading: ReactNode }): ReactElement {
   const [box, w] = useWidth(FIRST_WIDTH);
   // the box is measured before the browser's first paint after hydration, so nothing moves by a transition from the server's width
   const measured = useHydrated();
   const [helpOpen, setHelpOpen] = useState(false);
   const L = stripLayout({ dots, max, ticks, tick, rule, width: w });
   const help = rule.kind === "band" ? rule.help : undefined;
-  const dotBottom = (lane: number) => 10 + lane * LANE;
+  const dotBottom = (lane: number): number => 10 + lane * LANE;
   // a name's line runs from under its name down to just over its dot
-  const leadTop = (row: number) => L.wordsHeight + (L.rows - row) * ROW - 4;
+  const leadTop = (row: number): number => L.wordsHeight + (L.rows - row) * ROW - 4;
 
   // a tap or the mouse picks the nearest dot within reach; a key on a dot (a click with no pointer) picks that dot
   const nearest = (clientX: number, clientY: number, plot: HTMLElement): string | null => {
@@ -218,16 +218,16 @@ export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, r
     }
     return best;
   };
-  const click = (e: MouseEvent<HTMLDivElement>) => {
+  const click = (e: MouseEvent<HTMLDivElement>): void => {
     // a click with no pointer is a key on a dot's button; the target is then that button
     const own = e.detail === 0 && e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("[data-dot]")?.dataset.dot : undefined;
     const id = own ?? nearest(e.clientX, e.clientY, e.currentTarget);
-    if (id) onPick(id);
+    if (id !== null && id !== "") onPick(id);
   };
-  const hover = (e: PointerEvent<HTMLDivElement>) => {
+  const hover = (e: PointerEvent<HTMLDivElement>): void => {
     if (e.pointerType !== "mouse") return;
     const id = nearest(e.clientX, e.clientY, e.currentTarget);
-    if (id && id !== picked) onPick(id);
+    if (id !== null && id !== "" && id !== picked) onPick(id);
   };
   const slide = measured ? "transition-[left,bottom] duration-(--duration-chart) motion-reduce:transition-none" : "";
 

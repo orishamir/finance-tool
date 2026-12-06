@@ -3,7 +3,7 @@
 // it the person's own, or a range's side and top; and what a thing of the band's head opens, its values and the action that drops it.
 // They stand in `ValueMenuSheet`: a card hanging under the value on a computer, which leaves the page as it is, and a sheet from the foot
 // of the screen on a phone.
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject, type ReactElement } from "react";
 import { Plus } from "lucide-react";
 import { dealCases as copy } from "../../copy";
 import { IconCheck } from "../icons";
@@ -15,9 +15,10 @@ import { MQ, useMedia } from "../../lib/hooks";
 import { Switch } from "./switch";
 import { useReadOnly } from "./read-only";
 import { Tag } from "./tag";
+import { defined } from "@finance-tool/schema";
 
 /** A short line that heads a menu, in the muted ink: what is chosen there ("מה קונים במקרה הזה. אפשר לסמן כמה."). */
-function MenuTitle({ id, children }: { readonly id?: string; readonly children: ReactNode }) {
+function MenuTitle({ id, children }: { readonly id?: string; readonly children: ReactNode }): ReactElement {
   return (
     <p id={id} className="text-xs text-muted-foreground">
       {children}
@@ -29,7 +30,7 @@ function MenuTitle({ id, children }: { readonly id?: string; readonly children: 
  * A list of values to tick, several at once. Each row is one target: a box, the value, and "נבחר" with the action colour's outline when
  * ticked, never colour alone. `other` is the last row, a value of the person's own ("+ משהו אחר, בשם משלכם").
  */
-export function TickMenu({ title, options, ticked, onToggle, other }: { readonly title: ReactNode; readonly options: readonly { readonly id: string; readonly label: ReactNode }[]; readonly ticked: readonly string[]; readonly onToggle: (id: string) => void; readonly other?: { readonly onClick: () => void; readonly label?: string } }) {
+export function TickMenu({ title, options, ticked, onToggle, other }: { readonly title: ReactNode; readonly options: readonly { readonly id: string; readonly label: ReactNode }[]; readonly ticked: readonly string[]; readonly onToggle: (id: string) => void; readonly other?: { readonly onClick: () => void; readonly label?: string } }): ReactElement {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-1">
@@ -55,7 +56,7 @@ export function TickMenu({ title, options, ticked, onToggle, other }: { readonly
 }
 
 /** A track's name as the price list writes it, and the switch that makes it the person's own track (one track of a fee is). */
-export function TrackMenu({ name, onName, mine, onMine }: { readonly name: string; readonly onName: (name: string) => void; readonly mine: boolean; readonly onMine: (on: boolean) => void }) {
+export function TrackMenu({ name, onName, mine, onMine }: { readonly name: string; readonly onName: (name: string) => void; readonly mine: boolean; readonly onMine: (on: boolean) => void }): ReactElement {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <TextField label={copy.menus.trackName} value={name} onChange={onName} />
@@ -69,7 +70,7 @@ export function TrackMenu({ name, onName, mine, onMine }: { readonly name: strin
  * with its unit in the box after it, a choice where there is one, else its sign (`figure`: the kit's `FigureField`); then the case before
  * it in words (`before`: "עד 100 $"). The last case of a range is always "מעל" the one before it, so a range has no gap.
  */
-export function RangeMenu({ title, side, onSide, figure, before }: { readonly title: ReactNode; readonly side: "upTo" | "over"; readonly onSide: (side: "upTo" | "over") => void; readonly figure: ReactNode; readonly before?: ReactNode }) {
+export function RangeMenu({ title, side, onSide, figure, before }: { readonly title: ReactNode; readonly side: "upTo" | "over"; readonly onSide: (side: "upTo" | "over") => void; readonly figure: ReactNode; readonly before?: ReactNode }): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       <MenuTitle>{title}</MenuTitle>
@@ -100,7 +101,7 @@ export function RangeMenu({ title, side, onSide, figure, before }: { readonly ti
  * it is any value), the action that stops the price changing by it (`stop`, its words naming the thing), and one line under it on what that
  * does to the cases (`after`). Read-only (`ReadOnly`), the values alone.
  */
-export function ThingMenu({ title, values, stop, onStop, after }: { readonly title: ReactNode; readonly values: readonly { readonly text: ReactNode; readonly any?: boolean }[]; readonly stop: string; readonly onStop: () => void; readonly after: ReactNode }) {
+export function ThingMenu({ title, values, stop, onStop, after }: { readonly title: ReactNode; readonly values: readonly { readonly text: ReactNode; readonly any?: boolean }[]; readonly stop: string; readonly onStop: () => void; readonly after: ReactNode }): ReactElement {
   const id = useId();
   const still = useReadOnly();
   return (
@@ -109,7 +110,7 @@ export function ThingMenu({ title, values, stop, onStop, after }: { readonly tit
         <MenuTitle id={id}>{title}</MenuTitle>
         <ul aria-labelledby={id} className="flex flex-col gap-1">
           {values.map((v, k) => (
-            <li key={k} className={cx("text-sm", v.any ? "text-muted-foreground" : "font-medium")}>
+            <li key={k} className={cx("text-sm", v.any === true ? "text-muted-foreground" : "font-medium")}>
               {v.text}
             </li>
           ))}
@@ -135,7 +136,7 @@ export function ThingMenu({ title, values, stop, onStop, after }: { readonly tit
  * press outside it, or the focus leaving it for the page, closes it and leaves the focus where it went. On a phone it is a sheet from the
  * foot of the screen (the kit's `Sheet`). `label` is its spoken name. Read-only (`ReadOnly`), no value opens a menu, and none is drawn.
  */
-export function ValueMenuSheet({ open, onClose, anchor, label, children }: { readonly open: boolean; readonly onClose: () => void; readonly anchor: HTMLElement | null; readonly label: string; readonly children: ReactNode }) {
+export function ValueMenuSheet({ open, onClose, anchor, label, children }: { readonly open: boolean; readonly onClose: () => void; readonly anchor: HTMLElement | null; readonly label: string; readonly children: ReactNode }): ReactElement | null {
   const id = useId();
   const wide = useMedia(MQ.md);
   if (useReadOnly()) return null;
@@ -183,7 +184,7 @@ export function menuAt(box: { readonly top: number; readonly bottom: number; rea
  * Puts a menu by its value (`menuAt`), again as the page or a box around it scrolls and as the window changes size. Where too little room
  * is left under the value for the menu to scroll in, the page first brings the value up to just under the site's header.
  */
-function useMenuPlace(card: RefObject<HTMLDivElement | null>, at: RefObject<HTMLElement | null>) {
+function useMenuPlace(card: RefObject<HTMLDivElement | null>, at: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const el = card.current;
     if (!el) return;
@@ -192,7 +193,7 @@ function useMenuPlace(card: RefObject<HTMLDivElement | null>, at: RefObject<HTML
       const header = Math.max(0, document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0);
       return { top: header, bottom: window.innerHeight, width: document.documentElement.clientWidth };
     };
-    const place = () => {
+    const place = (): void => {
       const a = at.current;
       if (!a) return;
       el.style.maxHeight = "";
@@ -223,14 +224,14 @@ const anchors = new WeakMap<HTMLElement, number>();
 let lastAnchor = 0;
 const anchorKey = (el: HTMLElement): number => {
   if (!anchors.has(el)) anchors.set(el, ++lastAnchor);
-  return anchors.get(el)!;
+  return defined(anchors.get(el), "anchors has an entry for el");
 };
 
 /** The fields the focus goes to first in a menu: a figure's box or a name typed in it, before a box to tick or a choice. */
 const FIRST_FIELD = "input[data-figure], input[type=text]:not([data-figure])";
 const FOCUSABLE = "input, select, button, textarea, [tabindex='0']";
 
-function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anchor: HTMLElement; readonly labelledBy: string; readonly onClose: () => void; readonly children: ReactNode }) {
+function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anchor: HTMLElement; readonly labelledBy: string; readonly onClose: () => void; readonly children: ReactNode }): ReactElement {
   const card = useRef<HTMLDivElement>(null);
   const at = useRef<HTMLElement | null>(anchor);
   at.current = anchor;
@@ -243,9 +244,9 @@ function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anc
   }, []);
   useEffect(() => {
     // a press outside the card and its value closes it; a press on the value is the value's own (it closes the menu itself)
-    const away = (e: PointerEvent) => {
+    const away = (e: PointerEvent): void => {
       const t = e.target as Node;
-      if (!card.current?.contains(t) && !at.current?.contains(t)) close.current();
+      if (!(card.current?.contains(t) === true) && !(at.current?.contains(t) === true)) close.current();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
@@ -266,7 +267,7 @@ function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anc
       onBlur={(e) => {
         // the focus leaving the card for the page (a Tab past its last control) closes it; a native choice's own list keeps it
         const to = e.relatedTarget as Node | null;
-        if (to && !card.current?.contains(to) && !at.current?.contains(to)) close.current();
+        if (to && !(card.current?.contains(to) === true) && !(at.current?.contains(to) === true)) close.current();
       }}
       className="come-in fixed inset-auto m-0 flex max-h-[min(32rem,70dvh)] w-max max-w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-lg border border-border bg-popover p-3 text-base text-foreground shadow-lg"
     >

@@ -2,7 +2,7 @@
 // three bars from zero (kit `StepBars`) show the price paid, the price after the fall and the price after a rise of the same percent, the
 // last in the neutral grey of what does not bring it back. The title says the rise the fall needs to return; under the bars, that rise as
 // the card's figure, with the example in words, and a line that says the numbers are an example and why the same percent returns less.
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { fallAndRise, type FallAndRise } from "@finance-tool/engine";
 import { ideaGuide } from "../../copy";
 import { fmt } from "../../lib/format";
@@ -26,11 +26,11 @@ const SCALE = linearScale({ ...RANGE, step: 5 });
 const fallCheck = wholePercentCheck(RANGE);
 
 /** A percent as the card writes it: whole from 10%, one decimal under it (5.3%), so a small rise never reads as the fall itself. */
-const pctText = (v: number) => fmt.unsignedPct(v, { upTo: v >= 10 ? 0 : 1 }, { isolate: false });
+const pctText = (v: number): string => fmt.unsignedPct(v, { upTo: v >= 10 ? 0 : 1 }, { isolate: false });
 
-export function FallRiseCard({ today }: { readonly today: string }) {
+export function FallRiseCard({ today }: { readonly today: string }): ReactElement {
   const [fall, setFall] = useState(FALL);
-  const reset = () => setFall(FALL);
+  const reset = (): void => setFall(FALL);
   const run = fallAndRise(fall, START);
   return (
     <Card data-wide className="flex flex-col gap-4">
@@ -45,7 +45,7 @@ export function FallRiseCard({ today }: { readonly today: string }) {
  * The card's content for a fall the reader set. The prices are an example, so each shows its agorot where it is not whole (99.75 ₪ after a 5%
  * fall and a 5% rise): a price rounded to whole shekels would read as the price paid, which F-137 says a same-percent rise never returns to.
  */
-export function FallRise({ fall, run, today, onFall, onReset }: { readonly fall: number; readonly run: FallAndRise; readonly today: string; readonly onFall: (n: number) => void; readonly onReset: () => void }) {
+export function FallRise({ fall, run, today, onFall, onReset }: { readonly fall: number; readonly run: FallAndRise; readonly today: string; readonly onFall: (n: number) => void; readonly onReset: () => void }): ReactElement {
   const result = (value: number, unit: SiteValue["unit"], about: string) => computed(value, unit, "F-137", {}, { today, about });
   const start = result(START, "nis", copy.about.start);
   const after = result(run.after, "nis", copy.about.after);
@@ -82,7 +82,7 @@ export function FallRise({ fall, run, today, onFall, onReset }: { readonly fall:
 }
 
 /** The fall the reader set, as the slider's box writes it, with a one-letter prefix held to it: a figure of the reader's own, so it opens nothing. */
-function FallFigure({ text, prefix }: { readonly text: string; readonly prefix?: string }) {
+function FallFigure({ text, prefix }: { readonly text: string; readonly prefix?: string }): ReactElement {
   return (
     <span className="whitespace-nowrap">
       {prefix}

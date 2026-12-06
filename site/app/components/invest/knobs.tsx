@@ -1,7 +1,7 @@
 // The plan controls of the indices page: the four plan numbers and inflation as tiles, each opening its slider; they write the values the person entered on this device (lib/inputs.tsx, the guide pages' own), never the saved goal
 // (only the goal page speaks of a goal). In a tab of the indices page, what each number changed by the same share does to the result
 // (F-89, F-90).
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode, type ReactElement } from "react";
 import type { ProfileInput } from "@finance-tool/engine";
 import type { RuleRecord } from "@finance-tool/schema";
 import type { P05Input } from "@finance-tool/engine";
@@ -18,6 +18,7 @@ import { Num, ShortRow, shortRow, type Catch } from "../provenance";
 import { ChangeChart, HelpMark, KnobStrip, PanelHead, ageCheck, percentCheck, rangeScale, yearsCheck, type Knob } from "../kit";
 import { ruleFigure } from "../../lib/value";
 import type { PlanBounds } from "../../lib/plan-bounds";
+import { defined } from "@finance-tool/schema";
 
 /** A slider's range as P-05 writes it: linear in `step`, or in `segments` for money (`rangeScale`). */
 type Range = { readonly min: number; readonly max: number; readonly step?: number; readonly segments?: readonly { readonly to: number; readonly step: number }[] };
@@ -64,9 +65,9 @@ export const PLAN_SAYS: readonly Catch[] = [{ kind: "caveat", ...PAID_IN_CAVEAT 
  * TXS-09's rate), then what they do in the plan the page prices (`taxUse`, the pick's `profileUsed`). In the caution role only where what
  * they do is a catch, the surtax the income adds; a sale at the age that lowers the tax is not one.
  */
-function TaxHelp({ rules, today, taxUse }: { readonly rules: readonly RuleRecord[]; readonly today: string; readonly taxUse: TaxUse | null }) {
+function TaxHelp({ rules, today, taxUse }: { readonly rules: readonly RuleRecord[]; readonly today: string; readonly taxUse: TaxUse | null }): ReactElement | null {
   const t = k.tax;
-  const figure = (id: string, name: string) => {
+  const figure = (id: string, name: string): number | null => {
     const r = rules.find((x) => x.id === id);
     const v = r ? ruleFigure(r, name, today) : null;
     return v && typeof v.value === "number" ? v.value : null;
@@ -94,7 +95,7 @@ export interface TaxUse {
  * The plan's tiles, with the age and the income small in the heading's line (`quiet`): each field refuses a number outside its bound
  * (`bounds`, P-05's), the years past the horizon slider's end among them.
  */
-export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonly bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; readonly ranges: KnobRanges; readonly bounds: PlanBounds; readonly heading: ReactNode; readonly taxUse: TaxUse | null }) {
+export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonly bundle: Pick<IndicesBundle, "p05" | "today" | "rules">; readonly ranges: KnobRanges; readonly bounds: PlanBounds; readonly heading: ReactNode; readonly taxUse: TaxUse | null }): ReactElement {
   const entered = useEnteredNow(bundle, bounds);
   const setKnob = useSetKnob();
   const { setEntered, setAge } = useInputs();
@@ -143,7 +144,7 @@ export function usePlanChanges({ plan, share, bundle, view, pick }: { readonly p
   const index = view?.index;
   const house = pick?.house;
   const fund = pick?.fund;
-  const asked = useMemo(() => (index && house && fund ? { bundle, ask: { index, plan, house, fund, shares } } : null), [bundle, index, plan, house, fund, shares]);
+  const asked = useMemo(() => (index && house !== undefined && house !== "" && fund !== undefined && fund !== "" ? { bundle, ask: { index, plan, house, fund, shares } } : null), [bundle, index, plan, house, fund, shares]);
   return usePlanChangesRun(asked);
 }
 
@@ -160,7 +161,7 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
   return run.lines
     .map((l, n) => {
       const after = l.ys[idx] ?? null;
-      const to = computed(l.tos[idx]!, unitOf[l.id], "F-89", { [labelOf[l.id]]: planValue[l.id] }, { today, about: ch.aboutTo });
+      const to = computed(defined(l.tos[idx], "idx is inside l.tos"), unitOf[l.id], "F-89", { [labelOf[l.id]]: planValue[l.id] }, { today, about: ch.aboutTo });
       const planName = c.planInputs[PLAN_INPUT[l.id]];
       const afterInputs = Object.fromEntries(Object.entries(baseInputs).map(([name, v]) => [name, name === planName ? to : v]));
       const afterValue = after === null ? null : computed(Math.round(after), "nis", "F-90", afterInputs, { today, about: ch.aboutLeft });
@@ -177,10 +178,10 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
 }
 
 /** "20% יותר", "10% פחות": a share in words. */
-export const shareWord = (sh: number) => `${Math.abs(sh)}% ${sh > 0 ? k.changes.more : k.changes.less}`;
+export const shareWord = (sh: number): string => `${Math.abs(sh)}% ${sh > 0 ? k.changes.more : k.changes.less}`;
 
 /** The panel: the headline at the share shown, the chart of the four lines and the numbers ranked beside it. */
-export function PlanChanges({ run, at, onAt, share, today }: { readonly run: PlanChangesRun; readonly at: number; readonly onAt: (at: number) => void; readonly share: Share; readonly today: string }) {
+export function PlanChanges({ run, at, onAt, share, today }: { readonly run: PlanChangesRun; readonly at: number; readonly onAt: (at: number) => void; readonly share: Share; readonly today: string }): ReactElement {
   const ch = k.changes;
   const planValue = planValueOf(run.plan);
   const show = (id: Id, n: number) => (id === "years" ? fmt.years(n) : id === "ret" ? fmt.pct(n) : fmt.nisWhole(n));
@@ -190,7 +191,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
       <Num value={d} display={fmt.nisWhole(Math.abs(d.value as number))} /> {(d.value as number) >= 0 ? ch.more : ch.less}
     </>
   );
-  const first = rows[0]!;
+  const first = defined(rows[0], "rows has a first item");
   const headline =
     at === 0 || !first.diff ? (
       <>
@@ -207,7 +208,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
       <PanelHead kicker={ch.title}>{headline}</PanelHead>
       <p className="text-sm text-muted-foreground max-w-measure">{ch.lead}</p>
       <ChangeChart
-        lines={run.lines.map((l, n) => ({ id: l.id, label: labelOf[l.id], stroke: LINE[n]!.stroke, fill: LINE[n]!.fill, ys: l.ys }))}
+        lines={run.lines.map((l, n) => ({ id: l.id, label: labelOf[l.id], stroke: defined(LINE[n], "n is inside LINE").stroke, fill: defined(LINE[n], "n is inside LINE").fill, ys: l.ys }))}
         shares={run.shares}
         at={at}
         onAt={onAt}
@@ -225,7 +226,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
           const short = shortRow(...(l.id === "amount" || l.id === "monthly" ? [planValue[l.id].value as number, to.value as number] : []), diff?.value as number);
           return {
             id: l.id,
-            swatch: LINE[n]!.bg,
+            swatch: defined(LINE[n], "n is inside LINE").bg,
             name: labelOf[l.id],
             from: <ShortRow when={short}><Num value={planValue[l.id]} display={show(l.id, planValue[l.id].value as number)} /></ShortRow>,
             to: <ShortRow when={short}><Num value={to} display={show(l.id, to.value as number)} /></ShortRow>,

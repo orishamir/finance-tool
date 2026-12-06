@@ -1,7 +1,7 @@
 // The one question a thing to change by asks before it is added to a fee (method §10.6, F-114; `byQuestion`), in place: in the fee's block
 // in the fees' column, where the thing's band will stand, not in the toolbox, which only lists the parts. The questions of a fee's add
 // slot that asks stands in its block too, under its cases: a ladder's new boundary (`AskStep`).
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { byQuestion, copiesWords } from "../../lib/fee-deal/things";
 import { addBy, addStep, nameTaken, newBy, splitCase } from "../../lib/fee-deal/edits/case";
@@ -14,6 +14,7 @@ import { AskValues, FigureField, InlineSelect, TextField } from "../kit";
 import { fmt } from "../../lib/format";
 import { bringIntoView } from "./in-view";
 import { NEW_OWN, OwnValueForm, type OwnTyped } from "./own-value";
+import { defined } from "@finance-tool/schema";
 
 /**
  * The one question a thing to change by asks before it is added: for a list, its values to tick and one of the person's own
@@ -21,7 +22,7 @@ import { NEW_OWN, OwnValueForm, type OwnTyped } from "./own-value";
  * top and its unit. What adding does to the cases is said under it. It stands in place, in the fee's block where the thing's band will
  * stand: the focus goes into it as it opens, and Escape closes it as "ביטול" does.
  */
-export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: ByKind; /** The case it splits alone (`splitCase`); none: the whole fee. */ split?: string; onFee: (f: Fee) => void; /** The question closed: with the thing added, or not. */ onDone: (added: boolean) => void }) {
+export function AskThing({ fee, kind, split, onFee, onDone }: { readonly fee: Fee; readonly kind: ByKind; /** The case it splits alone (`splitCase`); none: the whole fee. */ readonly split?: string; readonly onFee: (f: Fee) => void; /** The question closed: with the thing added, or not. */ readonly onDone: (added: boolean) => void }): ReactElement {
   const q = byQuestion(fee, kind);
   // the question takes the focus where it opens, in its first field or value, and is brought into view (above a phone's folded sheet)
   const root = useRef<HTMLDivElement>(null);
@@ -34,26 +35,26 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
   const [chosen, setChosen] = useState<string[]>([]);
   const [extra, setExtra] = useState<string[]>([]);
   const [own, setOwn] = useState<OwnPlace[]>([]);
-  const [typing, setTyping] = useState<OwnTyped | null>(q.typed?.open ? NEW_OWN : null);
+  const [typing, setTyping] = useState<OwnTyped | null>(q.typed?.open === true ? NEW_OWN : null);
   const [label, setLabel] = useState("");
   const [top, setTop] = useState<number | null>(null);
   const [unit, setUnit] = useState<RangeUnit | null>(q.units?.[0]?.unit ?? null);
   const [refused, setRefused] = useState(false);
-  const toggle = (id: string) => setChosen((x) => (x.includes(id) ? x.filter((v) => v !== id) : [...x, id]));
+  const toggle = (id: string): void => setChosen((x) => (x.includes(id) ? x.filter((v) => v !== id) : [...x, id]));
   const place = Boolean(q.typed?.place);
   // a name the list has already, by its id or its words, or one typed here before, is refused (the form says so)
-  const taken = (name: string) => nameTaken([...(q.values ?? []).flatMap((v) => [v.id, v.words]), ...extra], name);
-  const typed = () => {
+  const taken = (name: string): boolean => nameTaken([...(q.values ?? []).flatMap((v) => [v.id, v.words]), ...extra], name);
+  const typed = (): void => {
     const name = typing?.name.trim();
-    if (!typing || !name || taken(name)) return;
-    if (!extra.includes(name) && !q.values?.some((v) => v.id === name)) setExtra((x) => [...x, name]);
+    if (!typing || !(name !== undefined && name !== "") || taken(name)) return;
+    if (!extra.includes(name) && !((q.values?.some((v) => v.id === name)) === true)) setExtra((x) => [...x, name]);
     if (place) setOwn((x) => [...x.filter((o) => o.name !== name), { name, place: typing.place, currency: typing.currency }]);
     setChosen((x) => (x.includes(name) ? x : [...x, name]));
-    setTyping(q.typed?.open ? { ...typing, name: "" } : null);
+    setTyping(q.typed?.open === true ? { ...typing, name: "" } : null);
   };
   const range = !!q.units;
   const copies = copiesWords(fee, kind, chosen.length);
-  const note = split ? (
+  const note = split !== undefined && split !== "" ? (
     <>{refused ? c.lifted.splitRefused : c.lifted.splitNote}</>
   ) : (
     <>
@@ -62,12 +63,12 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       {copies.count && (range || chosen.length > 0) && <> {copies.count.replace("{from}", String(copies.from)).replace("{to}", String(copies.to))}</>}
     </>
   );
-  const add = () => {
+  const add = (): void => {
     const n = newBy(kind, { values: chosen, own, label, top, unit });
     if (!n) return;
-    const next = split ? splitCase(fee, split, n) : addBy(fee, n);
+    const next = split !== undefined && split !== "" ? splitCase(fee, split, n) : addBy(fee, n);
     // a split that would change which case another set of values reads is refused, and says so; one past a limit the page says (limits.ts)
-    if (split && next === fee && !metLimit(fee)) return setRefused(true);
+    if (split !== undefined && split !== "" && next === fee && !metLimit(fee)) return setRefused(true);
     onFee(next);
     onDone(true);
   };
@@ -84,7 +85,7 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       onCommit={setTop}
       onClear={() => setTop(null)}
     />
-  ) : q.label ? (
+  ) : q.label !== undefined && q.label !== "" ? (
     <TextField label={q.label} value={label} maxLength={NAME_MAX} onChange={setLabel} />
   ) : undefined;
   return (
@@ -104,10 +105,10 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       options={[...(q.values ?? []).map((v) => ({ id: v.id, label: v.words })), ...extra.map((v) => ({ id: v, label: v }))]}
       chosen={chosen}
       onToggle={toggle}
-      {...(q.other ? { other: { label: q.other, open: Boolean(typing), onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
+      {...(q.other !== undefined && q.other !== "" ? { other: { label: q.other, open: Boolean(typing), onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
       otherField={ownForm}
       note={note}
-      {...(range ? { ready: top !== null && top > 0 && Boolean(unit) } : q.label ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
+      {...(range ? { ready: top !== null && top > 0 && Boolean(unit) } : q.label !== undefined && q.label !== "" ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
       onAdd={add}
       onCancel={() => onDone(false)}
     />
@@ -122,14 +123,14 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
  * to the toolbox's part it was asked from. `drop` closes it without a word, as another fee or the toolbox closing does.
  */
 export function useAskThing(chosen: string | null, phone: boolean, fold: (folded: boolean) => void) {
-  const [asking, setAsking] = useState<{ fee: string; kind: ByKind; split?: string } | null>(null);
+  const [asking, setAsking] = useState<{ readonly fee: string; readonly kind: ByKind; readonly split?: string } | null>(null);
   /** The question of thing `kind`, for the open fee, or for its case `split` alone. */
-  const onAsk = (kind: ByKind, split?: string) => {
-    if (!chosen) return;
-    setAsking({ fee: chosen, kind, ...(split ? { split } : {}) });
+  const onAsk = (kind: ByKind, split?: string): void => {
+    if (!(chosen !== null && chosen !== "")) return;
+    setAsking({ fee: chosen, kind, ...(split !== undefined && split !== "" ? { split } : {}) });
     if (phone) fold(true);
   };
-  const onAskDone = (added: boolean) => {
+  const onAskDone = (added: boolean): void => {
     const was = asking;
     setAsking(null);
     if (phone) fold(false);
@@ -137,19 +138,19 @@ export function useAskThing(chosen: string | null, phone: boolean, fold: (folded
     requestAnimationFrame(() => {
       const li = document.querySelector(`li[data-fee="${CSS.escape(was.fee)}"]`);
       const pills = li?.querySelectorAll<HTMLElement>("[data-thing]");
-      const el = added && pills?.length ? pills[pills.length - 1]! : document.querySelector<HTMLElement>(`[data-part="by:${was.kind}"]`);
+      const el = added && pills?.length ? defined(pills[pills.length - 1], "pills has a last item") : document.querySelector<HTMLElement>(`[data-part="by:${was.kind}"]`);
       el?.focus({ preventScroll: true });
       bringIntoView(el);
     });
   };
-  return { asking, onAsk, onAskDone, drop: () => setAsking(null) };
+  return { asking, onAsk, onAskDone, drop: (): void => setAsking(null) };
 }
 
 /**
  * Once a step or a value is added, the focus goes to what was made: the case the page opened for it (its first box, else its first
  * control), brought into view, else the fee's open case as it stands; never left on the question that is gone.
  */
-function focusOpened(feeId: string) {
+function focusOpened(feeId: string): void {
   requestAnimationFrame(() => {
     const open = document.querySelector(`li[data-fee="${CSS.escape(feeId)}"] [data-open-case]`);
     const el = open?.querySelector<HTMLElement>("input[data-figure]") ?? open?.querySelector<HTMLElement>("button, input");
@@ -182,15 +183,15 @@ const escapeCloses = (onDone: (added: boolean) => void) => (e: KeyboardEvent) =>
  * price (`addStep`); a boundary the range has already is refused. Asked between two steps (`within`), the boundary falls between the
  * first one's bottom and the second one's top, so one of the two splits.
  */
-export function AskStep({ fee, t, within, onFee, onDone }: { fee: CasesFee; t: number; within?: { low: number; high: number | null }; onFee: (f: Fee) => void; onDone: (added: boolean) => void }) {
+export function AskStep({ fee, t, within, onFee, onDone }: { readonly fee: CasesFee; readonly t: number; readonly within?: { readonly low: number; readonly high: number | null }; readonly onFee: (f: Fee) => void; readonly onDone: (added: boolean) => void }): ReactElement | null {
   const root = useAskFocus();
   const c = copy.cases;
-  const b = fee.by[t]!;
+  const b = defined(fee.by[t], "t is inside fee.by");
   const [top, setTop] = useState<number | null>(null);
   if (!isRange(b)) return null;
   const sign = rangeSign(b.unit);
-  const taken = (n: number) => b.tops.some((x) => x.v === n);
-  const inside = (n: number) => !within || (n > within.low && (within.high === null || n < within.high));
+  const taken = (n: number): boolean => b.tops.some((x) => x.v === n);
+  const inside = (n: number): boolean => !within || (n > within.low && (within.high === null || n < within.high));
   return (
     <div ref={root} data-ask-thing="" onKeyDown={escapeCloses(onDone)}>
       <AskValues

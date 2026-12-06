@@ -5,10 +5,11 @@
 // bar from the floor to where the steps end, labelled with its total (charts.md). A dashed line marks the most any priced pair leaves, with
 // its words in the right margin where the steps end below it. Under the chart a table of the same columns on a computer, a list of the
 // steps on a phone. Own SVG.
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, ReactElement } from "react";
 import { cx } from "./cx";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 export type StairHue = "start" | "account" | "kind" | "fund";
 
@@ -37,20 +38,20 @@ export const STAIRS_SLOTS = 5;
  * dashed line's words, a sliver where there are none (the result column already says them). */
 export const STAIRS_MARGIN = { left: 0.095, right: 0.175, rightBare: 0.02 };
 /** The columns of a chart of these stairs: each on screen, then the result. */
-export const stairsSlots = (stairs: number) => Math.min(STAIRS_SLOTS, stairs) + 1;
+export const stairsSlots = (stairs: number): number => Math.min(STAIRS_SLOTS, stairs) + 1;
 
-const FILL: Record<StairHue | "loss", string> = { start: "fill-chart-stairs-start", account: "fill-chart-stairs-account", kind: "fill-chart-stairs-kind", fund: "fill-chart-stairs-fund", loss: "fill-loss" };
-const STROKE: Record<StairHue | "loss", string> = { start: "stroke-chart-stairs-start", account: "stroke-chart-stairs-account", kind: "stroke-chart-stairs-kind", fund: "stroke-chart-stairs-fund", loss: "stroke-loss" };
-export const STAIR_SWATCH: Record<StairHue | "loss", string> = { start: "bg-chart-stairs-start", account: "bg-chart-stairs-account", kind: "bg-chart-stairs-kind", fund: "bg-chart-stairs-fund", loss: "bg-loss" };
+const FILL: Readonly<Record<StairHue | "loss", string>> = { start: "fill-chart-stairs-start", account: "fill-chart-stairs-account", kind: "fill-chart-stairs-kind", fund: "fill-chart-stairs-fund", loss: "fill-loss" };
+const STROKE: Readonly<Record<StairHue | "loss", string>> = { start: "stroke-chart-stairs-start", account: "stroke-chart-stairs-account", kind: "stroke-chart-stairs-kind", fund: "stroke-chart-stairs-fund", loss: "stroke-loss" };
+export const STAIR_SWATCH: Readonly<Record<StairHue | "loss", string>> = { start: "bg-chart-stairs-start", account: "bg-chart-stairs-account", kind: "bg-chart-stairs-kind", fund: "bg-chart-stairs-fund", loss: "bg-loss" };
 
 /**
  * Isolates every number that stands among Hebrew words, so it keeps its sign and order there ("+2,345 ₪"). A number inside a Latin
  * name ("S&P 500", "(4D)", "NASDAQ 100") is left to the name: isolated alone, it stepped out of the name's order, and
  * "S&P 500 (4D)" read "(D4) 500 S&P".
  */
-export const isoNumbers = (s: string) => s.replace(/(?<![A-Za-z&][ ]?)(?<![\d,.])[−+]?\d[\d,.]*%?(?: ₪)?(?![A-Za-z])/g, (m) => `\u2066${m}\u2069`);
+export const isoNumbers = (s: string): string => s.replace(/(?<![A-Za-z&][ ]?)(?<![\d,.])[−+]?\d[\d,.]*%?(?: ₪)?(?![A-Za-z])/g, (m) => `\u2066${m}\u2069`);
 
-function Txt({ x, y, a = "right", size = 13, className = "fill-chart-text", weight = 400, children }: { readonly x: number; readonly y: number; readonly a?: "right" | "left" | "mid"; readonly size?: number; readonly className?: string; readonly weight?: number; readonly children: string }) {
+function Txt({ x, y, a = "right", size = 13, className = "fill-chart-text", weight = 400, children }: { readonly x: number; readonly y: number; readonly a?: "right" | "left" | "mid"; readonly size?: number; readonly className?: string; readonly weight?: number; readonly children: string }): ReactElement {
   return (
     <text x={x} y={y} direction="rtl" textAnchor={a === "right" ? "start" : a === "left" ? "end" : "middle"} fontSize={size} fontWeight={weight} className={cx("stroke-card", className)} strokeWidth={4} style={{ paintOrder: "stroke" }}>
       {isoNumbers(children)}
@@ -95,7 +96,7 @@ export function StairsChart({
   readonly now: string;
   readonly label: string;
   readonly onGo: (index: number) => void;
-}) {
+}): ReactElement {
   const [ref, W] = useWidth(1000);
   const compact = W < 860;
   const H = compact ? 300 : 340;
@@ -106,17 +107,17 @@ export function StairsChart({
   const m = compact ? { l: 6, r: 6, t: 40, b: 6 } : { l: W * STAIRS_MARGIN.left, r: W * (bare ? STAIRS_MARGIN.rightBare : STAIRS_MARGIN.right), t: 44, b: 6 };
   const slots = columns.length + 1;
   const cw = (W - m.l - m.r) / slots;
-  const y = (v: number) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
+  const y = (v: number): number => m.t + (1 - (v - lo) / (hi - lo || 1)) * (H - m.t - m.b);
   const floor = y(lo);
-  const bx = (i: number) => m.l + i * cw + cw * 0.1;
+  const bx = (i: number): number => m.l + i * cw + cw * 0.1;
   const bw = cw * 0.8;
   // the figure over each column, and the "now" words over the current one: centred on the column, kept clear of the chart's left edge and
   // the chart's right edge, and raised above the one before where they would meet it (at 13 px, five columns on a phone are
   // narrower than their figures, and "+4,875 ₪" ran into "−2,148 ₪")
   const topPx = compact ? CHART_TEXT_PX : 15;
   const place = () => {
-    const marks: { x: number; base: number; y1: number }[] = [];
-    let prev: { x1: number; x2: number; y1: number; y2: number } | null = null;
+    const marks: { readonly x: number; readonly base: number; readonly y1: number }[] = [];
+    let prev: { readonly x1: number; readonly x2: number; readonly y1: number; readonly y2: number } | null = null;
     for (const [i, c] of columns.entries()) {
       const top = i === 0 ? y(c.level) : y(Math.max(c.level, c.from));
       const w = Math.max(chartTextWidth(c.top, topPx), c.current ? chartTextWidth(now, CHART_TEXT_PX) : 0);
@@ -154,10 +155,10 @@ export function StairsChart({
   const detail = ceiling.lines.slice(2).flatMap((t) => wrapLines(t, maxChars));
   const lines = [
     ...heading.map((t, j) => ({ key: `h${j}`, text: t, y: y(ceiling.level) - 3 - 21 * (heading.length - j), big: false })),
-    ...(ceiling.lines[1] ? [{ key: "m", text: ceiling.lines[1], y: y(ceiling.level) - 3, big: true }] : []),
+    ...(ceiling.lines[1] !== undefined && ceiling.lines[1] !== "" ? [{ key: "m", text: ceiling.lines[1], y: y(ceiling.level) - 3, big: true }] : []),
     ...detail.map((t, j) => ({ key: `d${j}`, text: t, y: y(ceiling.level) + 17 + 18 * j, big: false })),
   ];
-  const key = (e: KeyboardEvent, i: number) => {
+  const key = (e: KeyboardEvent, i: number): void => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       onGo(i);
@@ -242,13 +243,13 @@ export function StairsChart({
         <g pointerEvents="none">
           {columns.map((c, i) => (
             <g key={c.id}>
-              <Txt x={marks[i]!.x} y={marks[i]!.base} a="mid" size={topPx} className="fill-foreground" weight={600}>
+              <Txt x={defined(marks[i], "i is inside marks").x} y={defined(marks[i], "i is inside marks").base} a="mid" size={topPx} className="fill-foreground" weight={600}>
                 {c.top}
               </Txt>
               {c.current && (
                 <>
-                  <path d={`M${bx(i) + bw / 2 - 6} ${marks[i]!.base - 23}h12l-6 7z`} className="fill-primary" />
-                  <Txt x={marks[i]!.x} y={marks[i]!.base - 27} a="mid" size={CHART_TEXT_PX} className="fill-primary" weight={600}>
+                  <path d={`M${bx(i) + bw / 2 - 6} ${defined(marks[i], "i is inside marks").base - 23}h12l-6 7z`} className="fill-primary" />
+                  <Txt x={defined(marks[i], "i is inside marks").x} y={defined(marks[i], "i is inside marks").base - 27} a="mid" size={CHART_TEXT_PX} className="fill-primary" weight={600}>
                     {now}
                   </Txt>
                 </>
@@ -274,7 +275,7 @@ export function StairsChart({
  * The table under the stairs on a computer: one column per step and the result, on the chart's own columns, so each figure sits under its
  * stair. Rows are given heading and cells; a row with fewer cells than slots leaves the rest blank, and the grid keeps its shape.
  */
-export function StairsTable({ rows, slots, bare = false }: { readonly rows: readonly { readonly id: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly className?: string; readonly headClassName?: string }[]; /** The chart's columns, the result's included (`stairsSlots`). */ readonly slots: number; /** The chart's right margin is bare (no words beside its dashed line). */ readonly bare?: boolean }) {
+export function StairsTable({ rows, slots, bare = false }: { readonly rows: readonly { readonly id: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly className?: string; readonly headClassName?: string }[]; /** The chart's columns, the result's included (`stairsSlots`). */ readonly slots: number; /** The chart's right margin is bare (no words beside its dashed line). */ readonly bare?: boolean }): ReactElement {
   const g = STAIRS_MARGIN.left * 100;
   const r = (bare ? STAIRS_MARGIN.rightBare : STAIRS_MARGIN.right) * 100;
   const c = (100 - g - r) / slots;
@@ -313,7 +314,7 @@ export interface StairStep {
 }
 
 /** The same steps as a list, where the columns do not fit (a phone): a step is a tap, its figures open their sheets. */
-export function StairsSteps({ steps, onGo }: { readonly steps: readonly StairStep[]; readonly onGo: (index: number) => void }) {
+export function StairsSteps({ steps, onGo }: { readonly steps: readonly StairStep[]; readonly onGo: (index: number) => void }): ReactElement {
   return (
     <ol className="m-0 mt-1.5 flex min-h-[290px] list-none flex-col p-0">
       {steps.map((s, i) => (

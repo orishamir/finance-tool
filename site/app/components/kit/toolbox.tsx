@@ -9,7 +9,7 @@
 // group at a time, its groups as a row of chips that scrolls sideways and fades at its end, always whole above the group's parts, which
 // scroll under it; while a card is held the sheet folds to its handle and the line that says so, so the places above it stay in view. A
 // card that splits the price in time is drawn as the line it adds (`ToolLine`), across its group.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type ReactElement } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { dealCases as copy } from "../../copy";
 import { Button } from "./button";
@@ -72,10 +72,10 @@ const HELD = "bg-primary-subtle outline outline-1 -outline-offset-1 outline-prim
  * A part the case has whose tap does nothing is `aria-disabled`, not disabled, so a card tapped that becomes so keeps the focus. `held`:
  * the card is held, drawn so, and a tap lets it go.
  */
-function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: ToolKind; readonly part: ToolPart; readonly held: boolean; readonly onAdd: () => void; readonly onRemove?: (() => void) | undefined }) {
+function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: ToolKind; readonly part: ToolPart; readonly held: boolean; readonly onAdd: () => void; readonly onRemove?: (() => void) | undefined }): ReactElement {
   const removes = Boolean(p.used && p.removeLabel && onRemove);
   const inert = Boolean(p.used) && !removes;
-  const drag = useDragSource(p.used || p.off ? null : p.id);
+  const drag = useDragSource(p.used === true || p.off === true ? null : p.id);
   return (
     <button
       type="button"
@@ -91,19 +91,19 @@ function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: Too
       className={cx(
         "min-h-target max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-start text-sm transition-colors duration-(--duration-fast)",
         CARD,
-        held ? HELD : p.used ? cx("bg-kind-tile-on outline outline-1 -outline-offset-1 outline-kind", removes ? "enabled:hover:bg-kind-tile" : "cursor-default") : "bg-popover enabled:hover:bg-accent",
+        held ? HELD : p.used === true ? cx("bg-kind-tile-on outline outline-1 -outline-offset-1 outline-kind", removes ? "enabled:hover:bg-kind-tile" : "cursor-default") : "bg-popover enabled:hover:bg-accent",
         p.off && "opacity-45",
       )}
     >
-      {p.used ? <Check size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" /> : <Plus size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" />}
+      {p.used === true ? <Check size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" /> : <Plus size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" />}
       {p.label}
-      {p.used && !removes && <span className="sr-only">{copy.toolbox.used}</span>}
+      {p.used === true && !removes && <span className="sr-only">{copy.toolbox.used}</span>}
     </button>
   );
 }
 
 /** A line's card: a "+" and the line it adds, its words centred on it, the whole card the button; it is never dragged. */
-function LineCard({ kind, line, held, onAdd }: { readonly kind: ToolKind; readonly line: ToolLine; readonly held: boolean; readonly onAdd: () => void }) {
+function LineCard({ kind, line, held, onAdd }: { readonly kind: ToolKind; readonly line: ToolLine; readonly held: boolean; readonly onAdd: () => void }): ReactElement {
   return (
     <button
       type="button"
@@ -124,8 +124,8 @@ function LineCard({ kind, line, held, onAdd }: { readonly kind: ToolKind; readon
 }
 
 /** The group's cards two to a row, under their rows' names, then its lines; `held`, the id of the card held. */
-function Parts({ group, held, onAdd, onRemove }: { readonly group: ToolGroup; readonly held: string | null; readonly onAdd: (group: string, part: string) => void; readonly onRemove?: ((group: string, part: string) => void) | undefined }) {
-  const card = (p: ToolPart) => <PartCard key={p.id} kind={group.kind} part={p} held={p.id === held} onAdd={() => onAdd(group.id, p.id)} onRemove={onRemove && (() => onRemove(group.id, p.id))} />;
+function Parts({ group, held, onAdd, onRemove }: { readonly group: ToolGroup; readonly held: string | null; readonly onAdd: (group: string, part: string) => void; readonly onRemove?: ((group: string, part: string) => void) | undefined }): ReactElement {
+  const card = (p: ToolPart): ReactElement => <PartCard key={p.id} kind={group.kind} part={p} held={p.id === held} onAdd={() => onAdd(group.id, p.id)} onRemove={onRemove && (() => onRemove(group.id, p.id))} />;
   const rows = [...new Set(group.parts.map((p) => p.row))];
   return (
     <>
@@ -136,7 +136,7 @@ function Parts({ group, held, onAdd, onRemove }: { readonly group: ToolGroup; re
         </div>
       ))}
       {group.lines?.map((l) => <LineCard key={l.id} kind={group.kind} line={l} held={l.id === held} onAdd={() => onAdd(group.id, l.id)} />)}
-      {group.offWhy && (group.parts.some((p) => p.off) || group.lines?.some((l) => l.off)) && <p className="text-sm text-muted-foreground">{group.offWhy}</p>}
+      {group.offWhy && (group.parts.some((p) => p.off) || (group.lines?.some((l) => l.off)) === true) && <p className="text-sm text-muted-foreground">{group.offWhy}</p>}
     </>
   );
 }
@@ -153,7 +153,7 @@ export interface ToolHeld {
  * It speaks as it appears (`role="status"`); the page lets the card go on Escape or a tap elsewhere too (`data-tool-hold` marks the line,
  * whose taps are its own).
  */
-function HoldLine({ held }: { readonly held: ToolHeld }) {
+function HoldLine({ held }: { readonly held: ToolHeld }): ReactElement {
   return (
     <div data-tool-hold="" className="flex items-center gap-3 rounded-lg border border-primary bg-primary-subtle py-1 ps-3 pe-1.5">
       <p role="status" className="min-w-0 flex-1 text-sm">
@@ -195,7 +195,7 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
   readonly folded?: boolean;
   readonly onFold?: (folded: boolean) => void;
   readonly onClose?: () => void;
-}) {
+}): ReactElement {
   const id = useId();
   const [shown, setShown] = useState(groups[0]?.id ?? "");
   const [ownFolded, setOwnFolded] = useState(false);
@@ -211,8 +211,8 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
   const [cut, setCut] = useState(false);
   useEffect(() => {
     const row = names.current?.firstElementChild as HTMLElement | null;
-    if (!sheet || !row) return;
-    const measure = () => setCut(row.scrollWidth - Math.abs(row.scrollLeft) - row.clientWidth > 1);
+    if (!(sheet === true) || !row) return;
+    const measure = (): void => setCut(row.scrollWidth - Math.abs(row.scrollLeft) - row.clientWidth > 1);
     measure();
     row.addEventListener("scroll", measure, { passive: true });
     const ro = new ResizeObserver(measure);
@@ -224,7 +224,7 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
   }, [sheet, groups.length, heldId]);
   useEffect(() => {
     const el = pinned.current;
-    if (!sheet || !docked || !el) return;
+    if (!(sheet === true) || !(docked === true) || !el) return;
     const ro = new ResizeObserver(() => setDockRoom(el.getBoundingClientRect().height));
     ro.observe(el);
     return () => {
@@ -238,15 +238,15 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
       {addTo.target !== undefined && <> {addTo.target}</>}
     </p>
   ) : null;
-  if (sheet) {
+  if (sheet === true) {
     const group = groups.find((g) => g.id === shown) ?? groups[0];
     return (
       <div
         ref={pinned}
         data-tool-sheet=""
         // a pinned sheet is a block the site's "back to the top" button steps aside from (shell.tsx)
-        {...(docked ? { "data-docked": "", "data-keep-clear": "" } : {})}
-        className={cx("flex flex-col gap-3 rounded-t-xl border-t border-border bg-popover px-4 pt-1 shadow-lg", docked ? cx("fixed inset-x-0 bottom-0 z-(--z-sticky) max-h-[13.5rem]", (folded || held) && "pb-4") : "pb-4")}
+        {...(docked === true ? { "data-docked": "", "data-keep-clear": "" } : {})}
+        className={cx("flex flex-col gap-3 rounded-t-xl border-t border-border bg-popover px-4 pt-1 shadow-lg", docked === true ? cx("fixed inset-x-0 bottom-0 z-(--z-sticky) max-h-[13.5rem]", (folded || held) && "pb-4") : "pb-4")}
       >
         <div className="relative flex shrink-0 justify-center">
           {held ? (

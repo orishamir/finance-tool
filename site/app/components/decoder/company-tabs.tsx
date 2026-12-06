@@ -3,6 +3,7 @@
 import type { Current } from "../shell";
 import { trackBrowser as t } from "../../copy";
 import { PageTabs } from "../kit";
+import type { ReactElement } from "react";
 
 /**
  * Where the deposits page stands on the site, in one place: the menu item it lights and whether it is a tab here. Moving it elsewhere
@@ -10,7 +11,7 @@ import { PageTabs } from "../kit";
  */
 export const DEPOSITS_PLACE: { readonly menu: Current; readonly tab: boolean } = { menu: "decoder", tab: true };
 
-export function CompanyTabs({ current }: { readonly current: "company" | "product" | "deposits" }) {
+export function CompanyTabs({ current }: { readonly current: "company" | "product" | "deposits" }): ReactElement {
   return (
     <PageTabs
       ariaLabel={t.tabs.aria}

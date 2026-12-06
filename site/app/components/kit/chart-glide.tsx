@@ -2,9 +2,10 @@
 // wherever it stands now, so a slider that keeps moving never makes a chart restart or snap back; the rounded ends of an axis move, not
 // the numbers under them, and its labels fade in and out. Only marks move: nothing here touches the layout. No motion for someone who asked
 // for none (--duration-chart is 0 there).
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { alignLine, cssMs, follow, mergeTicks, sameSeries, type GlideSeries, type GlideTick } from "./chart-glide-math";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export { valueOn, type GlidePoint, type GlideSeries, type GlideTick } from "./chart-glide-math";
 
@@ -33,7 +34,7 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
   useEffect(() => {
     if (cur.current === goal) return;
     const ms = durationChart();
-    const settle = () => {
+    const settle = (): void => {
       cur.current = goal;
       setShown(goal);
     };
@@ -45,7 +46,7 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
     let last = performance.now();
     let spent = 0;
     let raf = 0;
-    const tick = () => {
+    const tick = (): void => {
       // The clock, not the frame's own time stamp: that can stand before this effect, and a negative step blew the scales up for a frame.
       const now = performance.now();
       const step = Math.min(MAX_STEP, now - last);
@@ -55,8 +56,8 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
       const k = 1 - Math.exp(-step / tau);
       const next: GlideSeries = {};
       for (const l of lines) {
-        l.now = l.now.map((v, i) => follow(v, l.goal[i]!, k));
-        next[l.id] = l.years.map((year, i) => ({ year, v: l.now[i]! }));
+        l.now = l.now.map((v, i) => follow(v, defined(l.goal[i], "i is inside l.goal"), k));
+        next[l.id] = l.years.map((year, i) => ({ year, v: defined(l.now[i], "i is inside l.now") }));
       }
       cur.current = next;
       setShown(next);
@@ -79,7 +80,7 @@ export function useGlidingRows<R extends { readonly year: number }>(rows: readon
   const series: GlideSeries = {};
   for (const k of keys) series[k] = rows.map((r) => ({ year: r.year, v: r[k] as number }));
   const shown = useGlidingSeries(series);
-  const first = shown[keys[0]!] ?? [];
+  const first = shown[defined(keys[0], "keys has a first item")] ?? [];
   return first.map((p, i) => {
     const row: Record<string, number> = { year: p.year };
     for (const k of keys) row[k] = shown[k]?.[i]?.v ?? 0;
@@ -118,7 +119,7 @@ export const tickFade = (t: GlideTick) => (t.phase === "in" ? "chart-tick-in" : 
  * The years under a plot. Each label stays centred on its year and stops at the plot's edge, so it never flips from one anchor to another as
  * the axis glides. `word` writes a year ("היום" for 0); `y` is the text's baseline; `left` and `right` are the plot's edges in px.
  */
-export function YearLabels({ ticks, x, y, left, right, word = String }: { readonly ticks: readonly GlideTick[]; readonly x: (year: number) => number; readonly y: number; readonly left: number; readonly right: number; readonly word?: (year: number) => string }) {
+export function YearLabels({ ticks, x, y, left, right, word = String }: { readonly ticks: readonly GlideTick[]; readonly x: (year: number) => number; readonly y: number; readonly left: number; readonly right: number; readonly word?: (year: number) => string }): ReactElement {
   return (
     <>
       {ticks.map((t) => {
@@ -141,7 +142,7 @@ type FlipKey = string | Element;
 /** A list's rows: each `[data-flip]` (named by its id), and each child of a `[data-flip-list]` (named by itself: React keeps a kept row's
  *  element). A row that is not shown (folded away, the other screen size's layout) is left out. */
 function flipRows(root: HTMLElement): readonly { readonly el: HTMLElement; readonly key: FlipKey; readonly box: Element }[] {
-  const named = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map((el) => ({ el, key: el.dataset.flip! as FlipKey, box: root as Element }));
+  const named = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map((el) => ({ el, key: defined(el.dataset.flip, "el.dataset.flip is set here") as FlipKey, box: root as Element }));
   const children = [...root.querySelectorAll<HTMLElement>("[data-flip-list]")].flatMap((list) => [...list.children].map((el) => ({ el: el as HTMLElement, key: el as FlipKey, box: list })));
   return [...named, ...children].filter((r) => r.el.offsetParent);
 }
@@ -188,13 +189,13 @@ export function useFlip<E extends HTMLElement = HTMLOListElement>(order: string 
     const top = list.getBoundingClientRect().top;
     const next = new Map(rows.map((r) => [r.key, r.el.getBoundingClientRect().top - top]));
     const anchor = heldNow();
-    const shift = anchor ? (before.get(anchor) ?? next.get(anchor) ?? 0) - (next.get(anchor) ?? 0) : 0;
+    const shift = anchor !== null && anchor !== undefined && anchor !== "" ? (before.get(anchor) ?? next.get(anchor) ?? 0) - (next.get(anchor) ?? 0) : 0;
     const screen = window.innerHeight;
     const timing = { duration: ms, easing: "cubic-bezier(0.2, 0, 0, 1)" };
     for (const r of rows) {
       const now = r.el.getBoundingClientRect();
       const was = before.get(r.key);
-      const from = was === undefined ? null : was - next.get(r.key)! - shift;
+      const from = was === undefined ? null : was - defined(next.get(r.key), "next has an entry for r.key") - shift;
       if (from === null) {
         if (now.bottom > 0 && now.top < screen) sliding.set(r.el, r.el.animate([{ opacity: 0 }, { opacity: 1 }], timing));
         continue;

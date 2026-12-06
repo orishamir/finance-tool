@@ -3,7 +3,7 @@
 // before the end), a draggable date, and what is free and what is still locked on that date. Each deposit's value at the end is an engine
 // run of the plan's record from its month to the end.
 import { scaleLinear } from "d3-scale";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode, type ReactElement } from "react";
 import { guideSignature as copy } from "../../copy";
 import { fmt } from "../../lib/format";
 import type { SiteValue } from "../../lib/value";
@@ -13,6 +13,7 @@ import { Callout, ChartLegend, InputSlot, LongestCase, Marker, MarkerMark, Stat,
 import { Num, Ruled, Term } from "../provenance";
 import { blockedFigure, figure, inputSite, SigAmountField, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
+import { defined } from "@finance-tool/schema";
 
 const TOP = 22;
 const AXIS = 24;
@@ -29,13 +30,13 @@ const legendItems = [
   { id: "notYet", swatch: <Swatch shape="box" className="border border-chart-axis" />, label: copy.plan.legend.notYet },
 ] satisfies readonly { readonly id: LadderState; readonly swatch: ReactNode; readonly label: string }[];
 
-export function SavingsPlanVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["savings-plan"]!;
+export function SavingsPlanVisual({ data, today, question }: VisualProps): ReactElement {
+  const bundle = defined(data.bundles["savings-plan"], "savings-plan is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const monthly = Math.max(0, inputs.monthly);
   const model = useMemo(() => planModel(data, monthly), [data, monthly]);
-  const rate = fact(data, "rate")!;
-  const termFact = fact(data, "term")!;
+  const rate = defined(fact(data, "rate"), "fact gives a value for these arguments");
+  const termFact = defined(fact(data, "term"), "fact gives a value for these arguments");
   const term = factNumber(data, "term") ?? 36;
   const lumpTerm = fact(data, "lumpTerm");
   const lumpRate = fact(data, "lumpRate");
@@ -79,7 +80,7 @@ export function SavingsPlanVisual({ data, today, question }: VisualProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <SigAmountField inputs={inputs} field="monthly" label={copy.plan.monthly} />
       </div>
-      {outOfRange && min && max && (
+      {outOfRange === true && min && max && (
         <Callout tone="caution">
           {copy.common.outOfRange.before} <Num value={min} /> {copy.common.outOfRange.middle} <Num value={max} />
           {copy.common.outOfRange.after} {copy.plan.rangeLine}

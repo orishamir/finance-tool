@@ -3,7 +3,7 @@
 // the product shown is the address (`?product=`), so a link to a product and the back button work. A company with a single product has no
 // list and no overview: it opens on that product, with what the overview would hold after it. An address's `#id` (a document entry, a
 // deposit, a part of the securities account) opens the part that holds it, then lands on it.
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type ReactElement } from "react";
 import { companyPath } from "../../lib/site-paths";
 import { useLocation, useNavigate } from "react-router";
 import { inBackground } from "../../lib/background";
@@ -13,6 +13,7 @@ import { currentAddress, partOf } from "../../lib/company-page";
 import { Breadcrumb } from "../shell";
 import { hashId } from "../../lib/address-hash";
 import { MixedName, PageHead, Section, SideNav, SidePage, gershayim, type SideNavGroup } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 export interface CompanyPart {
   /** The product's id in the address; "" is the overview. */
@@ -49,13 +50,13 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   readonly overview: { readonly body: ReactNode; readonly anchors: readonly string[] };
   /** What follows a single product's part where the page has no overview (the documents and names the overview would list). */
   readonly single?: ReactNode;
-}) {
+}): ReactElement {
   const { params, hydrated } = useAddressParams();
   const location = useLocation();
   const navigate = useNavigate();
   const lone = parts.length === 1;
   const asked = params.get("product") ?? "";
-  const current = lone ? parts[0]! : (parts.find((p) => p.id === asked) ?? null);
+  const current = lone ? defined(parts[0], "parts has a first item") : (parts.find((p) => p.id === asked) ?? null);
   // an older address (a Hebrew product id) opens the same product under its address now
   const renamed = !lone && !current && asked ? parts.find((p) => p.id === currentAddress(asked)) : undefined;
   useEffect(() => {
@@ -63,7 +64,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   }, [renamed?.id]);
   const shownId = current?.id ?? "";
   const path = companyPath(pageId);
-  const hrefOf = (id: string) => companyPath(pageId, { product: id });
+  const hrefOf = (id: string): string => companyPath(pageId, { product: id });
 
   // an address's #id opens the part that holds it; once that part is shown, the page lands on the element
   const hash = hydrated ? hashId(location.hash) : "";
@@ -102,7 +103,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   );
 
   const navGroups: readonly SideNavGroup[] = [
-    { key: "", items: [{ id: "", label: w.overview, to: path }, ...parts.filter((p) => !p.group).map((p) => item(p))] },
+    { key: "", items: [{ id: "", label: w.overview, to: path }, ...parts.filter((p) => !(p.group !== undefined && p.group !== "")).map((p) => item(p))] },
     ...(groups ?? []).flatMap((g) => {
       const items = parts.filter((p) => p.group === g.key).map((p) => item(p));
       return items.length ? [{ key: g.key, label: g.label, items }] : [];

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type ReactElement } from "react";
 import { RangeControls, RangeField, startText, type RangeFieldProps } from "./fields";
 import { cx } from "./cx";
 import { dropRoom } from "./drop-list";
@@ -38,7 +38,7 @@ export function KnobStrip({ knobs, lead, layout = "columns", head, quietLead }: 
   readonly head?: ReactNode;
   /** Tiles only: the words before the quiet knobs, with any mark that explains them. */
   readonly quietLead?: ReactNode;
-}) {
+}): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       {lead && <p className="text-sm text-muted-foreground">{lead}</p>}
@@ -70,13 +70,13 @@ const SIDE = 8;
  * a press outside it or the focus leaving it closes it, and Enter in its box closes it where the number is right. Tab from the open tile
  * goes into the popup, and out of it back to the tile or on to the next tile.
  */
-function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]; readonly head?: ReactNode; readonly quietLead?: ReactNode }) {
+function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]; readonly head?: ReactNode; readonly quietLead?: ReactNode }): ReactElement {
   const uid = useId();
   const [open, setOpen] = useState<string | null>(null);
   const tiles = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const byFinger = useRef(false);
-  const tileIdOf = (k: Knob) => k.tileId ?? `${uid}-tile-${k.id}`;
+  const tileIdOf = (k: Knob): string => k.tileId ?? `${uid}-tile-${k.id}`;
   const knob = knobs.find((k) => k.id === open) ?? null;
   const at = knob ? knobs.indexOf(knob) : -1;
   const popId = `${uid}-pop`;
@@ -86,13 +86,13 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
   const tileNow = useEffectEvent(() => tileOf(knob));
   useLayoutEffect(() => {
     const el = pop.current;
-    if (!open || !el) return;
+    if (!(open !== null && open !== "") || !el) return;
     try {
       if (!el.matches(":popover-open")) el.showPopover?.();
     } catch {
       // a browser without popovers draws it fixed where it stands
     }
-    const place = () => {
+    const place = (): void => {
       const t = tileNow()?.getBoundingClientRect();
       if (!t) return;
       const h = el.offsetHeight;
@@ -112,29 +112,29 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
   }, [open]);
   useLayoutEffect(() => {
     const el = pop.current;
-    if (open && el) (byFinger.current ? el : el.querySelector<HTMLInputElement>("input:not([type=range])"))?.focus({ preventScroll: true });
+    if (open !== null && open !== "" && el) (byFinger.current ? el : el.querySelector<HTMLInputElement>("input:not([type=range])"))?.focus({ preventScroll: true });
   }, [open]);
 
   // a press outside the popup and the tiles closes it; a press on a tile is the tile's own (it closes or moves the popup)
   useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
+    if (!(open !== null && open !== "")) return;
+    const away = (e: PointerEvent): void => {
       const t = e.target as Node;
-      if (pop.current?.contains(t) || (t instanceof Element && t.closest("[data-knob-tile]") && tiles.current?.contains(t))) return;
+      if (pop.current?.contains(t) === true || (t instanceof Element && t.closest("[data-knob-tile]") && tiles.current?.contains(t) === true)) return;
       setOpen(null);
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
-  const close = (back: boolean) => {
+  const close = (back: boolean): void => {
     const tile = tileOf(knob);
     setOpen(null);
     if (back) tile?.focus();
   };
   /** What takes the focus inside the popup, in order: the box, the reset while it shows, the slider. */
   const stops = () => [...(pop.current?.querySelectorAll<HTMLElement>("input, button") ?? [])].filter((e) => e.checkVisibility({ visibilityProperty: true }));
-  const onPopKey = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onPopKey = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -153,7 +153,7 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
       next.focus();
     }
   };
-  const onTileKey = (e: KeyboardEvent<HTMLButtonElement>, k: Knob) => {
+  const onTileKey = (e: KeyboardEvent<HTMLButtonElement>, k: Knob): void => {
     if (k.id !== open) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -166,9 +166,9 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
     }
   };
   // the focus gone by the keys to something outside the popup and the tiles closes it
-  const onPopBlur = (e: FocusEvent<HTMLDivElement>) => {
+  const onPopBlur = (e: FocusEvent<HTMLDivElement>): void => {
     const to = e.relatedTarget;
-    if (to && !pop.current?.contains(to) && !tiles.current?.contains(to)) setOpen(null);
+    if (to && !(pop.current?.contains(to) === true) && !(tiles.current?.contains(to) === true)) setOpen(null);
   };
 
   const tileProps = (k: Knob) => {
@@ -191,7 +191,7 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
       onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onTileKey(e, k),
     };
   };
-  const main = knobs.filter((k) => !k.quiet);
+  const main = knobs.filter((k) => !(k.quiet === true));
   const quiet = knobs.filter((k) => k.quiet);
 
   return (

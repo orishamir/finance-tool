@@ -3,6 +3,7 @@
 // order or down; the members between the thing's place and its landing slide one place toward where it was, by its size.
 import { describe, expect, it } from "vitest";
 import { around, inside, landing, placeAt, readingOrder, shifts, type Box } from "./sortable";
+import { defined } from "@finance-tool/schema";
 
 /** Boxes down the page: each of `heights`, with `gap` between. */
 const down = (heights: readonly number[], gap = 10, top = 100): readonly Box[] => {
@@ -42,9 +43,9 @@ describe("the landing in a list across, right to left", () => {
   });
   it("moves on as the pointer goes left past each middle", () => {
     const mids = boxes.map((b) => (b.left + b.right) / 2);
-    expect(landing(boxes, 0, { x: mids[0]!, y: 10 }, "x")).toBe(0);
-    expect(landing(boxes, 0, { x: mids[1]! - 1, y: 10 }, "x")).toBe(1);
-    expect(landing(boxes, 0, { x: mids[2]! - 1, y: 10 }, "x")).toBe(2);
+    expect(landing(boxes, 0, { x: defined(mids[0], "mids has a first item"), y: 10 }, "x")).toBe(0);
+    expect(landing(boxes, 0, { x: defined(mids[1], "1 is inside mids") - 1, y: 10 }, "x")).toBe(1);
+    expect(landing(boxes, 0, { x: defined(mids[2], "2 is inside mids") - 1, y: 10 }, "x")).toBe(2);
     expect(landing(boxes, 2, { x: 2000, y: 10 }, "x")).toBe(0);
   });
 });

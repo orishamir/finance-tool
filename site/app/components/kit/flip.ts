@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // Things that move on the page move there, rather than jump (design-system 2.6, motion): a change that rearranges what stands (a column
 // moved, a row taken away, a case carried over a place) measures every movable thing before and after it, and each one that moved slides
 // from where it was to where it now stands, at the base duration. A thing that moves with the one around it slides with it, not twice.
@@ -50,7 +51,7 @@ export function play(before: ReadonlyMap<HTMLElement, DOMRect>, { scope = docume
     // the nearest movable thing around it carries it as far as that one moved
     let up = el.parentElement?.closest<HTMLElement>(MOVABLE) ?? null;
     while (up && !moved.has(up)) up = up.parentElement?.closest<HTMLElement>(MOVABLE) ?? null;
-    const by = up ? moved.get(up)! : { dx: 0, dy: 0 };
+    const by = up ? defined(moved.get(up), "moved has an entry for up") : { dx: 0, dy: 0 };
     const dx = d.dx - by.dx, dy = d.dy - by.dy;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
     el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ms, easing: ease });
@@ -79,6 +80,6 @@ export function atRest<T>(read: () => T): T {
   try {
     return read();
   } finally {
-    running.forEach((a, i) => (a.currentTime = was[i]!));
+    running.forEach((a, i) => (a.currentTime = defined(was[i], "i is inside was")));
   }
 }

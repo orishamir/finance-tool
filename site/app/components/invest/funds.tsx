@@ -8,6 +8,8 @@ import { isCustomFund } from "../../lib/custom-entries";
 import { ownBy, type SiteValue } from "../../lib/value";
 import { fundPromotions } from "../../lib/fund-promotions";
 import { fmt } from "../../lib/format";
+import { defined } from "@finance-tool/schema";
+import type { ReactElement } from "react";
 
 const b = brands.funds;
 
@@ -41,14 +43,14 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { reado
   const names = c.receipt.fundFees;
   const items: FundFeeItem[] = (yearlyOnly ? (["fixed_management"] as const) : (["fixed_management", "variable_management", "trustee"] as const)).map((key, i) => {
     const v = feeOf(rec, key);
-    const word = yearlyOnly ? c.customEntries.yearlyWord : [b.feeWords.fixed, b.feeWords.variable, b.feeWords.trustee][i]!;
+    const word = yearlyOnly ? c.customEntries.yearlyWord : defined([b.feeWords.fixed, b.feeWords.variable, b.feeWords.trustee][i], "i is inside [b.feeWords.fixed, b.feeWords.vari...");
     const absent = feeAbsent(rec, key);
     // a fee of a fund the person typed and left empty is not known, and says so: it was never collected
     const figure = !v && !absent && isCustomFund(rec) ? <span className="text-sm text-muted-foreground">{c.customEntries.notTyped}</span> : <FeeFigure value={v} absent={absent} inline={inline} />;
-    return { id: key, word: absent && key === "trustee" ? c.funds.noTrusteeWord : word, name: yearlyOnly ? names.yearly : [names.fixed, names.variable, names.trustee][i]!, figure, missing: !v, notCollected: !v && !absent };
+    return { id: key, word: absent && key === "trustee" ? c.funds.noTrusteeWord : word, name: yearlyOnly ? names.yearly : defined([names.fixed, names.variable, names.trustee][i], "i is inside [names.fixed, names.variable, name..."), figure, missing: !v, notCollected: !v && !absent };
   });
   // a fee lowered for a stated period, after the fee it lowers (F-121)
-  for (const p of today && !yearlyOnly ? fundPromotions(rec, today) : []) {
+  for (const p of today !== undefined && today !== "" && !yearlyOnly ? fundPromotions(rec, today) : []) {
     const at = items.findIndex((x) => x.id === p.fee);
     const until = fmt.date(p.until);
     const name = items[at]?.name ?? p.fee;
@@ -62,6 +64,6 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { reado
 }
 
 /** The fees in a line, or one under the other in a table cell (also the index page's fund slot). */
-export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }) {
-  return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today ? { today } : {}) })} inline={inline} />;
+export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }): ReactElement {
+  return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today !== undefined && today !== "" ? { today } : {}) })} inline={inline} />;
 }

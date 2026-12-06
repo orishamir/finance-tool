@@ -10,7 +10,7 @@
 // it there (`onPending`); a charge goes on a price that charges nothing, its figure blank and focused, and "חינם" on a price that charges
 // something, in place of its charge and its parts, kept for the undo as the bin of the charge keeps it (`onCharge`); any other part goes on
 // the price at once. A card off there is greyed, its group saying why. A card dragged onto a place does the same there.
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject, ReactElement } from "react";
 import { feeDeal as copy } from "../../copy";
 import { cardThing, type Toolbox as ToolboxView, type ToolPart as ToolPartView } from "../../lib/fee-deal/toolbox";
 import { setFeeName } from "../../lib/fee-deal/edits/deal";
@@ -51,7 +51,7 @@ export function partLabel(part: ToolPartView): string {
  * names of its cards ("מינימום, מקסימום: …"), one to a line.
  */
 function offWhy(g: ToolboxView["groups"][number]): ReactNode {
-  const off = [...g.parts.flatMap((x) => (x.off ? [{ label: partLabel(x), why: x.off }] : [])), ...g.lines.flatMap((l) => (l.off ? [{ label: l.words, why: l.off }] : []))];
+  const off = [...g.parts.flatMap((x) => (x.off !== undefined && x.off !== "" ? [{ label: partLabel(x), why: x.off }] : [])), ...g.lines.flatMap((l) => (l.off !== undefined && l.off !== "" ? [{ label: l.words, why: l.off }] : []))];
   const whys = [...new Set(off.map((x) => x.why))];
   if (whys.length < 2) return whys[0];
   return whys.map((w) => (
@@ -72,8 +72,8 @@ function kitGroups(view: ToolboxView): readonly ToolGroup[] {
       kind: KIND[g.group],
       name: g.head,
       // a thing the fee changes by already is taken away by a tap, as its bin in the band does
-      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
-      ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off ? { off: true } : {}) })) } : {}),
+      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead !== undefined && x.words.lead !== "" ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
+      ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off !== undefined && l.off !== "" ? { off: true } : {}) })) } : {}),
       ...(why ? { offWhy: why } : {}),
     };
   });
@@ -200,10 +200,10 @@ export function ToolboxColumn({
   /** A thing the fee changes by tapped again: the page stops it, kept for the undo. */
   readonly onStopBy: (kind: ByKind) => void;
   readonly onClose: () => void;
-}) {
+}): ReactElement {
   const terms = useProvenanceData()?.terms;
-  const onAdd = (_group: string, part: string) => onCard(part);
-  const onRemove = (_group: string, part: string) => {
+  const onAdd = (_group: string, part: string): void => onCard(part);
+  const onRemove = (_group: string, part: string): void => {
     const thing = cardThing(part);
     if (thing) onStopBy(thing);
   };
@@ -232,8 +232,8 @@ export function ToolboxColumn({
   // the site's own explanation of the fee: its glossary card by the fee's name, in the deal's product's sense where the glossary gives
   // that product one of its own
   const term = fee.kind === "own" ? null : feeName(fee.kind);
-  const owned = term && product ? termKey(term, product) : null;
-  const explained = owned && terms?.[owned] ? owned : term && terms?.[term] ? term : null;
+  const owned = term !== null && term !== "" && product !== null && product !== "" ? termKey(term, product) : null;
+  const explained = owned !== null && owned !== "" && terms?.[owned] ? owned : term !== null && term !== "" && terms?.[term] ? term : null;
   const side = capacity(fee.kind).oneSide;
   return (
     <Section
@@ -260,7 +260,7 @@ export function ToolboxColumn({
           </>
         ) : (
           <h3 className="text-lg font-semibold">
-            <FeeName fee={{ fee: fee.id, kind: fee.kind, ...(house ? { house } : {}) }} />
+            <FeeName fee={{ fee: fee.id, kind: fee.kind, ...(house !== undefined && house !== "" ? { house } : {}) }} />
           </h3>
         )}
         {side && <Tag tone="outline">{p.oneSide[side]}</Tag>}
@@ -277,7 +277,7 @@ export function ToolboxColumn({
  * inside itself where it is taller than the room under them (`useStickyColumn`), and kept clear by the site's "back to the top" button (`data-keep-clear`). Narrower, the toolbox is the
  * sheet at the foot of the screen. Escape closes it (`onClose`).
  */
-export function ToolboxCard({ cardRef, onClose, children }: { readonly cardRef: RefObject<HTMLDivElement | null>; readonly onClose: () => void; readonly children: ReactNode }) {
+export function ToolboxCard({ cardRef, onClose, children }: { readonly cardRef: RefObject<HTMLDivElement | null>; readonly onClose: () => void; readonly children: ReactNode }): ReactElement {
   useStickyColumn(cardRef, true);
   return (
     <div

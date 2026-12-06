@@ -2,7 +2,7 @@
 // the boxes of its figures (`PriceFigure`); and a part the toolbox added that still asks for what it needs (a figure, a month, a fee),
 // asking for it by what it asks (`PendingEdit`, the part registry's `ask`). Each is drawn the same way as the landing copy of the part a
 // held or carried toolbox card would put there (`landing`, the kit's `Landing`), out of reach, before it is there.
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode, type ReactElement } from "react";
 import { dealCases, feeDeal as copy } from "../../copy";
 import type { LinePart, OpenPart, OpenPending, PartField } from "../../lib/fee-deal/panel";
 import { withDiscountOnMin, withMonths, withOffset, withThirdForm, withThirdWho } from "../../lib/fee-deal/edits/price";
@@ -19,6 +19,7 @@ import { partFieldId, partPlaceId, signText } from "./figures";
 import { bringIntoView } from "./in-view";
 import { IdRef } from "../provenance";
 import { Fig, feeName, perActionWord } from "./words";
+import { defined } from "@finance-tool/schema";
 
 const cp = copy.cases.parts;
 
@@ -56,12 +57,12 @@ export function pendingStands(deal: FeeDeal, p: Pending): boolean {
 export const pendingFresh = (now: Pending | null, shown: Pending | null): boolean => now !== null && now !== shown;
 
 /** A word of a part trimmed of the spaces it carries to stand in a sentence. */
-export const bare = (s: string | undefined) => s?.trim();
+export const bare = (s: string | undefined): string | undefined => s?.trim();
 
 /** Words said fainter beside a part's boxes. */
 const quiet = (t: ReactNode) => (t ? <span className="text-muted-foreground">{t}</span> : null);
 
-const monthOptions = (words: Readonly<Record<number, string>>) => MONTHS.map((m) => ({ id: String(m), name: words[m]! }));
+const monthOptions = (words: Readonly<Record<number, string>>) => MONTHS.map((m) => ({ id: String(m), name: defined(words[m], "m is inside words") }));
 
 /**
  * Where a part's body stands, and what it can do there: the fee, its case and the price (price `k` on `side`, ending at `until`, among
@@ -96,20 +97,20 @@ interface BodyProps {
  */
 const MainBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, part.chooser && part.fields[0]!.bare && at.chooser ? { unit: at.chooser } : {})}
-    {part.chooser && !part.fields[0]!.bare && at.chooser}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), part.chooser && defined(part.fields[0], "part.fields has a first item").bare && at.chooser ? { unit: at.chooser } : {})}
+    {part.chooser && !defined(part.fields[0], "part.fields has a first item").bare && at.chooser}
     {quiet(bare(part.words.tail))}
     {part.words.questions?.map((q) => <IdRef key={q} id={q} />)}
   </>
 );
 
 /** A share of what is held: its rate, the months it is for, and how often it is charged. */
-function HeldBody({ part, at }: BodyProps) {
+function HeldBody({ part, at }: BodyProps): ReactElement | null {
   const price = at.price;
   if (price.form !== "held") return null;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       <InlineSelect chip label={at.label(copy.panel.per)} options={monthOptions(copy.panel.perOptions)} value={String(price.per)} onChange={(v) => v && at.edit((x) => withMonths(x, "per", Number(v) as Months))} />
       <InlineSelect label={copy.panel.every} options={monthOptions(copy.panel.everyOptions)} value={String(price.every)} onChange={(v) => v && at.edit((x) => withMonths(x, "every", Number(v) as Months))} />
     </>
@@ -117,23 +118,23 @@ function HeldBody({ part, at }: BodyProps) {
 }
 
 /** A sum per period: its sum and its period. */
-function SumBody({ part, at }: BodyProps) {
+function SumBody({ part, at }: BodyProps): ReactElement | null {
   const price = at.price;
   if (price.form !== "sum") return null;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       <InlineSelect chip label={at.label(copy.panel.sumEvery)} options={monthOptions(copy.panel.sumEveryOptions)} value={String(price.every)} onChange={(v) => v && at.edit((x) => withMonths(x, "every", Number(v) as Months))} />
     </>
   );
 }
 
 /** A discount: its share, and whether it is off the minimum too (F-116). */
-function DiscountBody({ part, at }: BodyProps) {
+function DiscountBody({ part, at }: BodyProps): ReactElement {
   const price = at.price;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       {quiet(bare(cp.discount.tail))}
       {onAction(price) && price.discount && <Switch label={cp.discountOnMin} checked={Boolean(price.discount.alsoMin)} onChange={(on) => at.edit((x) => withDiscountOnMin(x, on))} />}
     </>
@@ -141,7 +142,7 @@ function DiscountBody({ part, at }: BodyProps) {
 }
 
 /** A third party's fee (F-117): whose it is, its figure's form or none, and its figures. */
-function ThirdBody({ part, at }: BodyProps) {
+function ThirdBody({ part, at }: BodyProps): ReactElement | null {
   const price = at.price;
   if (!onAction(price) || !price.third) return null;
   return (
@@ -150,7 +151,7 @@ function ThirdBody({ part, at }: BodyProps) {
       <InlineSelect
         chip
         label={at.label(cp.thirdForm)}
-        options={[{ id: "none", name: cp.thirdNone }, ...ON_ACTION_FORMS.map((f) => ({ id: f, name: copy.panel.forms[f]! }))]}
+        options={[{ id: "none", name: cp.thirdNone }, ...ON_ACTION_FORMS.map((f) => ({ id: f, name: defined(copy.panel.forms[f], "f is inside copy.panel.forms") }))]}
         value={price.third.price?.form ?? "none"}
         onChange={(v) => v && at.edit((x) => withThirdForm(x, v === "none" ? null : (v as ThirdPrice["form"])))}
       />
@@ -169,7 +170,7 @@ function ThirdBody({ part, at }: BodyProps) {
 /** A minimum or a maximum: its sum, which may be emptied, with the currency chooser where it stands beside it. */
 const BoundBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, { optional: true, ...(part.chooser && at.chooser ? { unit: at.chooser } : {}) })}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), { optional: true, ...(part.chooser && at.chooser ? { unit: at.chooser } : {}) })}
     {quiet(bare(part.words.tail))}
   </>
 );
@@ -177,7 +178,7 @@ const BoundBody = ({ part, at }: BodyProps) => (
 /** A percent maximum: its percent, which may be emptied. */
 const CapBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, { optional: true })}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), { optional: true })}
     {quiet(bare(part.words.tail))}
   </>
 );
@@ -185,15 +186,15 @@ const CapBody = ({ part, at }: BodyProps) => (
 /** A flat price for a small action: its price, and the sum it holds up to. */
 const FlatBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!)}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
     {quiet(bare(perActionWord(at.fee.kind)))}
     {quiet(copy.panel.upTo[at.fee.kind] ?? copy.panel.upTo.default)}
-    {at.box(part.id, part.fields[1]!)}
+    {at.box(part.id, defined(part.fields[1], "1 is inside part.fields"))}
   </>
 );
 
 /** An offset: the fee it is offset against, said around its choice. */
-function OffsetBody({ at }: BodyProps) {
+function OffsetBody({ at }: BodyProps): ReactElement | null {
   const price = at.price;
   if (!charged(price) || !price.offset) return null;
   return (
@@ -205,13 +206,13 @@ function OffsetBody({ at }: BodyProps) {
 }
 
 /** A refund: its sum. */
-const RefundBody = ({ part, at }: BodyProps) => <>{at.box(part.id, part.fields[0]!)}</>;
+const RefundBody = ({ part, at }: BodyProps): ReactElement => <>{at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}</>;
 
 /** A free price: a template's is its sourced value, which opens its record's source; the person's is said by its lead alone. */
 const FreeBody = ({ part }: BodyProps) => (part.words.figure ? <Fig value={part.words.figure} /> : null);
 
 /** A part said in words alone (a note, a sale priced apart), with what it says fainter. */
-const QuietBody = ({ part }: BodyProps) => <>{part.words.quiet ? quiet(bare(part.words.quiet)) : null}</>;
+const QuietBody = ({ part }: BodyProps): ReactElement => <>{part.words.quiet !== undefined && part.words.quiet !== "" ? quiet(bare(part.words.quiet)) : null}</>;
 
 /** Each part's body, and the words it leads with where they are not its words' own (an offset's: its choice of fee is said around it). */
 const BODIES: Readonly<Record<LinePart, { readonly Body: ComponentType<BodyProps>; readonly lead?: string }>> = {
@@ -245,7 +246,7 @@ const BODIES: Readonly<Record<LinePart, { readonly Body: ComponentType<BodyProps
  * for a free price); carried from its own surface as `lift`, where it can be. With `landing`, the landing copy of the part a toolbox card
  * would put on the price (`at`: the price as the card's tap leaves it), its bin kept for its room.
  */
-export function PartLine({ part, at, onRemove, lift, landing }: { readonly part: OpenPart; readonly at: PartPlace; readonly onRemove: (() => void) | undefined; readonly lift?: PartLift; readonly landing?: Landing }) {
+export function PartLine({ part, at, onRemove, lift, landing }: { readonly part: OpenPart; readonly at: PartPlace; readonly onRemove: (() => void) | undefined; readonly lift?: PartLift; readonly landing?: Landing }): ReactElement {
   const { Body, lead } = BODIES[part.id];
   return (
     <PartEdit {...(landing ? { landing } : { id: partFieldId(at.fee.id, partPlaceId(at.side, at.k, part.id)) })} kind={part.kind} mark={PART_MARK[part.id]} lead={bare(lead ?? part.words.lead)} onRemove={onRemove} removeLabel={at.label(dealCases.removePart)} {...(lift ? { lift } : {})}>
@@ -255,7 +256,7 @@ export function PartLine({ part, at, onRemove, lift, landing }: { readonly part:
 }
 
 /** The fee an offset is against: the deal's other fees, else every fee the site names (the reading states it, as method §10.6 says under "What the page states and does not compute"; it reads no figure of it). */
-function OffsetChoice({ deal, fee, value, label, onChange }: { readonly deal: FeeDeal; readonly fee: Fee; readonly value: FeeKindId | null; readonly label: string; readonly onChange: (kind: FeeKindId) => void }) {
+function OffsetChoice({ deal, fee, value, label, onChange }: { readonly deal: FeeDeal; readonly fee: Fee; readonly value: FeeKindId | null; readonly label: string; readonly onChange: (kind: FeeKindId) => void }): ReactElement {
   const others = [...new Set(deal.fees.filter((f) => f.id !== fee.id).map((f) => f.kind))];
   const kinds = others.length ? others : FEE_KIND_IDS.filter((k) => k !== "own");
   return <InlineSelect chip label={label} all={value === null ? copy.cases.parts.offsetPick : undefined} options={kinds.map((k) => ({ id: k, name: feeName(k) }))} value={value} onChange={(v) => v && onChange(v as FeeKindId)} />;
@@ -277,7 +278,7 @@ export interface PendingHands {
  * goes on, its words, its box's spoken name and sign): an offset its fee, a bound or a percent maximum its figure,
  * whose box takes the focus as it first appears (`hands.fresh`).
  */
-export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }) {
+export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }): ReactElement {
   const onDone = hands.onDone;
   const { part, figure } = pending;
   const asksFigure = figure !== undefined;
@@ -292,22 +293,22 @@ export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: 
   }, []);
   // the part given by Enter: its box is drawn anew as the part it now is, and the focus goes on to it (given by the focus leaving, the
   // focus stays where it went)
-  const done = (next: Fee, box?: string) => {
+  const done = (next: Fee, box?: string): void => {
     onFee(next);
     onDone();
-    if (box)
+    if (box !== undefined && box !== "")
       requestAnimationFrame(() => {
         const el = document.getElementById(partFieldId(fee.id, box)) as HTMLInputElement | null;
         el?.focus();
         el?.setSelectionRange(el.value.length, el.value.length);
       });
   };
-  return <PendingLine fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={done} onDrop={onDone} />;
+  return <PendingLine fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={done} onDrop={onDone} />;
 }
 
 /** The landing copy of a part a held or carried toolbox card would leave asking for what it needs here (`PendingEdit`, before it is there). */
-export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }) {
-  return <PendingLine fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={() => undefined} onDrop={() => undefined} landing={landing} />;
+export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }): ReactElement {
+  return <PendingLine fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={() => undefined} onDrop={() => undefined} landing={landing} />;
 }
 
 /**
@@ -315,7 +316,7 @@ export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { 
  * empty box or its choice of fee, and its bin. What is given hands on the fee with the part in it, and the box the focus goes on to
  * (`onGive`, given by Enter on a price); its bin drops it (`onDrop`).
  */
-function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onGive: (next: Fee, box?: string) => void; readonly onDrop: () => void; readonly landing?: Landing }) {
+function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onGive: (next: Fee, box?: string) => void; readonly onDrop: () => void; readonly landing?: Landing }): ReactElement {
   const { part, ask, place, words, field, sign, figure } = pending;
   const at = partAt(place, caseId);
   const label = copy.builder.fieldName(name, field);
@@ -329,7 +330,7 @@ function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing
       </>
     );
   } else {
-    body = <AmountBox {...(landing ? {} : { id: partFieldId(fee.id, `${part}-pending`) })} label={label} sign={sign} tail={tail} onCommit={(n, by) => onGive(setPart(fee, part, true, { ...at, value: n }), by === "enter" && place.on === "price" ? `${partPlaceId(place.side, place.k, part)}-${figure}` : undefined)} />;
+    body = <AmountBox {...(landing ? {} : { id: partFieldId(fee.id, `${part}-pending`) })} label={label} sign={sign} tail={tail} onCommit={(n, by) => onGive(setPart(fee, part, true, { ...at, value: n }), by === "enter" && place.on === "price" ? `${partPlaceId(place.side, place.k, part)}-${String(figure)}` : undefined)} />;
   }
   return (
     <PartEdit kind={PARTS[part].kind} mark={PART_MARK[part]} lead={bare(words.lead)} onRemove={onDrop} removeLabel={copy.builder.fieldName(name, dealCases.removePart)} asking={figure !== undefined} {...(landing ? { landing } : {})}>
@@ -343,9 +344,9 @@ function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing
  * after it. The amount is given whole when the box is left or Enter is pressed (`settles`, and `by` says which), as giving it puts the
  * part in its place; Escape, or a box left empty, gives nothing.
  */
-function AmountBox({ id, label, sign, tail, onCommit }: { readonly id?: string; readonly label: string; readonly sign: string | undefined; readonly tail: string | undefined; readonly onCommit: (n: number, by: Settled) => void }) {
+function AmountBox({ id, label, sign, tail, onCommit }: { readonly id?: string; readonly label: string; readonly sign: string | undefined; readonly tail: string | undefined; readonly onCommit: (n: number, by: Settled) => void }): ReactElement {
   const shown = signText(sign ?? "pct");
-  return <FigureField value={null} label={label} unit={shown} sign={shown} tight settles {...(id ? { id } : {})} words={<span className="text-muted-foreground">{tail}</span>} onCommit={(n, by) => onCommit(n, by ?? "left")} />;
+  return <FigureField value={null} label={label} unit={shown} sign={shown} tight settles {...(id !== undefined && id !== "" ? { id } : {})} words={<span className="text-muted-foreground">{tail}</span>} onCommit={(n, by) => onCommit(n, by ?? "left")} />;
 }
 
 /**
@@ -355,7 +356,7 @@ function AmountBox({ id, label, sign, tail, onCommit }: { readonly id?: string; 
  * (`onGive`: by Enter or by leaving the box, `by`; a fee once chosen) puts the part in each of them; its bin drops it (`onDrop`). Nothing
  * is put in before the person has given it whole.
  */
-export function AskOnce({ fee, deal, part, words, name, onGive, onDrop }: { readonly fee: Fee; readonly deal: FeeDeal; readonly part: PendingPart; readonly words: PendingWords; readonly name: string; readonly onGive: (given: PartGiven, by: Settled) => void; readonly onDrop: () => void }) {
+export function AskOnce({ fee, deal, part, words, name, onGive, onDrop }: { readonly fee: Fee; readonly deal: FeeDeal; readonly part: PendingPart; readonly words: PendingWords; readonly name: string; readonly onGive: (given: PartGiven, by: Settled) => void; readonly onDrop: () => void }): ReactElement {
   // its box's id, which the page looks for; the part's own, which takes the focus into its box or its choice
   const box = partFieldId(fee.id, `${part}-across`);
   const id = `${box}-part`;

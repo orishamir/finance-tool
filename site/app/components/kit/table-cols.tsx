@@ -4,7 +4,7 @@
 // A column left out on a phone leaves the table's grid, its <col> with its cells (`PHONE_GONE` on each): a <col> kept at width 0 while
 // its cells were hidden took the next cell into it, and on the indices page two figures of the hedge table were drawn over each other
 // (390 px; the rules page's documents table had the same fault, hidden by the empty column beside it).
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactElement } from "react";
 
 export interface ColWidth {
   readonly pc: string;
@@ -15,7 +15,7 @@ export interface ColWidth {
 /** The class of a cell (th or td) of a column whose phone width is "0". */
 export const PHONE_GONE = "max-md:hidden";
 
-export function TableCols({ widths }: { readonly widths: readonly (ColWidth | string)[] }) {
+export function TableCols({ widths }: { readonly widths: readonly (ColWidth | string)[] }): ReactElement {
   return (
     <colgroup>
       {widths.map((c, i) => {

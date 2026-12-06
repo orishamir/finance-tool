@@ -9,6 +9,7 @@ import { newDeal } from "../../lib/fee-deal/model";
 import { dealFromTemplate, templateOf, templateSource, type LeftOut } from "../../lib/fee-deal/templates";
 import { dealLabel, dealMeta } from "./bar-end";
 import { leavesText, leftParts, TemplateNote } from "./picker";
+import { defined } from "@finance-tool/schema";
 
 const data = feesData();
 const TODAY = "2026-11-12";
@@ -38,28 +39,28 @@ describe("what a template leaves out", () => {
     expect(leavesText([])).toBeUndefined();
   });
   it("says on one line what its record says the price leaves out and how many lines it left out, each line in the sheet by name under why", () => {
-    const deal = dealFromTemplate(probe, "house:leumi", data, TODAY)!;
-    expect(templateSource(deal.template!.id)).toBe("house");
+    const deal = defined(dealFromTemplate(probe, "house:leumi", data, TODAY), "dealFromTemplate gives a value for these arguments");
+    expect(templateSource(defined(deal.template, "deal.template is set here").id)).toBe("house");
     const t = templateOf(deal, deal.template!.id, data, TODAY)!;
     const parts = leftParts(t.left);
-    const note = text(createElement(TemplateNote, { template: deal.template!, left: t.left, leftOut: t.leftOut ?? null }));
+    const note = text(createElement(TemplateNote, { template: defined(deal.template, "deal.template is set here"), left: t.left, leftOut: t.leftOut ?? null }));
     // the caveats' line (D106), then the count of the lines left out; the template's name is the strip's step, not the note's
     expect(note).toContain(leftOutWords.lead);
     expect(note).toContain(` · ${feeDeal.filled.count.house(parts.length)}`);
-    expect(note).not.toContain(deal.template!.name);
+    expect(note).not.toContain(defined(deal.template, "deal.template is set here").name);
     // what the house charged on average, its own words on the same line (F-122)
-    const withAverages = text(createElement(TemplateNote, { template: deal.template!, left: t.left, leftOut: t.leftOut ?? null, averages: t.averages! }));
+    const withAverages = text(createElement(TemplateNote, { template: defined(deal.template, "deal.template is set here"), left: t.left, leftOut: t.leftOut ?? null, averages: defined(t.averages, "t.averages is set here") }));
     expect(withAverages).toContain(` · ${feeDeal.filled.count.house(parts.length)} · ${houseAverage.tap}`);
     expect(parts.some((p) => p.group === feeDeal.filled.why["set-aside"])).toBe(true);
     // the standing order's line by its own name
     expect(parts.some((p) => p.text.includes("הוראת קבע"))).toBe(true);
   });
   it("says a track's deposit fee is none by rule where the product's fee regulation has none", () => {
-    const deal = dealFromTemplate(newDeal("keren-hishtalmut"), "track:154", data, TODAY)!;
-    expect(templateSource(deal.template!.id)).toBe("track");
+    const deal = defined(dealFromTemplate(newDeal("keren-hishtalmut"), "track:154", data, TODAY), "dealFromTemplate gives a value for these arguments");
+    expect(templateSource(defined(deal.template, "deal.template is set here").id)).toBe("track");
     expect(deal.fees.map((f) => f.kind)).toEqual(["balance"]);
     const left = templateOf(deal, deal.template!.id, data, TODAY)!.left;
-    const note = text(createElement(TemplateNote, { template: deal.template!, left }));
+    const note = text(createElement(TemplateNote, { template: defined(deal.template, "deal.template is set here"), left }));
     expect(note).toBe(`${leftOutWords.lead} ${feeDeal.filled.count.track(1)}`);
     expect(leftParts(left)).toEqual([{ text: feeDeal.filled.why["none-by-rule"] }]);
   });

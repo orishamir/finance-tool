@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // The height a PickList's phone fold holds: the rows it shows whichever row is chosen, and the tallest set of them over every order the
 // list can take.
 
@@ -15,11 +16,11 @@ export interface FoldRow {
  * and hid the row above it (170 px on a phone).
  */
 export function foldShown(rows: readonly FoldRow[], limit: number): ReadonlySet<number> {
-  const must = rows.map((r) => Boolean(r.keep || r.heading || r.selected));
-  let left = limit - rows.filter((r, i) => must[i] && !r.keep).length;
+  const must = rows.map((r) => Boolean(r.keep === true || r.heading === true || r.selected));
+  let left = limit - rows.filter((r, i) => must[i] === true && !(r.keep === true)).length;
   const out = new Set<number>();
   rows.forEach((_r, i) => {
-    if (must[i]) out.add(i);
+    if (must[i] === true) out.add(i);
     else if (left > 0) {
       out.add(i);
       left--;
@@ -46,14 +47,14 @@ export function heldFoldHeight(orders: readonly FoldOrder[], limit: number, heig
   let most = 0;
   for (const o of orders) {
     const rows = o.keys.map((k) => ({ heading: o.headings.has(k), keep: o.keep?.has(k) ?? false, selected: false }));
-    const sum = (set: ReadonlySet<number>) => [...set].reduce((a, i) => a + height(o.keys[i]!), 0);
+    const sum = (set: ReadonlySet<number>): number => [...set].reduce((a, i) => a + height(defined(o.keys[i], "i is inside o.keys")), 0);
     // a chosen row inside the places changes nothing; one past them takes the last free place
     most = Math.max(most, sum(foldShown(rows, limit)));
     o.keys.forEach((k, i) => {
-      if (!o.choosable.has(k) || rows[i]!.heading || rows[i]!.keep) return;
-      rows[i]!.selected = true;
+      if (!o.choosable.has(k) || defined(rows[i], "i is inside rows").heading || defined(rows[i], "i is inside rows").keep) return;
+      defined(rows[i], "i is inside rows").selected = true;
       most = Math.max(most, sum(foldShown(rows, limit)));
-      rows[i]!.selected = false;
+      defined(rows[i], "i is inside rows").selected = false;
     });
   }
   return most;
