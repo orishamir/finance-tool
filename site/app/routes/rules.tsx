@@ -5,6 +5,7 @@
 // its own below 1280 px, with a way back to where the list was. The address holds the state (?product=&shelf=&changing=1&q=, and the
 // open rule as #ID), so a link presets it. The page ships a light list of every rule (what a row shows); the full records and their uses
 // come per shelf from /rules-data/<shelf>.json, fetched for the rule that is open and the search's top match.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -102,7 +103,7 @@ export async function loader() {
     const source = pickSources(rules[f.id] as unknown as SourcedRule)[0];
     return { id: f.id, text: f.text_he, source: source?.publisher_he ?? source?.publisher ?? "" };
   });
-  const factRules = Object.fromEntries(pinned.facts.filter((f) => f.text_he.includes("{")).map((f) => [f.id, rules[f.id]!]));
+  const factRules = Object.fromEntries(pinned.facts.filter((f) => f.text_he.includes("{")).map((f) => [f.id, defined(rules[f.id], "rules[f.id] is there")]));
 
   const companyDocs: CompanyDoc[] = loadCompanyDocRows().map((d) => ({ id: d.id, company: d.publisher_he, title: d.title_he, version: d.version ?? null, url: d.official_url, group: docGroup(d.publisher_he, d.doc_kind), topics: d.topics }));
 
@@ -258,7 +259,7 @@ function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly ru
             <GroupHead count={fmt.number(g.ids.length)}>{name}</GroupHead>
             <RowList>
               {g.ids.map((id) => (
-                <RuleRow key={id} r={lightById.get(id)!} selected={selected === id} onOpen={onOpen} />
+                <RuleRow key={id} r={defined(lightById.get(id), "lightById.get(id) is there")} selected={selected === id} onOpen={onOpen} />
               ))}
             </RowList>
           </section>
@@ -421,7 +422,7 @@ export default function Rules(): ReactElement {
   const pool = useMemo(() => {
     if (!claim) return data.light;
     const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => !!r);
-    return idHit ? [lightById.get(idHit)!, ...law.filter((r) => r.id !== idHit)] : law;
+    return idHit ? [defined(lightById.get(idHit), "lightById.get(idHit) is there"), ...law.filter((r) => r.id !== idHit)] : law;
   }, [claim, found, idHit, lightById, data.light]);
 
   // ---- browse: the product, the "changing only" chip, the question
@@ -624,7 +625,7 @@ export default function Rules(): ReactElement {
           }
         />
       ) : (
-        <RecordsStatus broken={failed.has(lightById.get(selected)!.shelf)} />
+        <RecordsStatus broken={failed.has(defined(lightById.get(selected), "lightById.get(selected) is there").shelf)} />
       )}
       </Card>
     </div>
@@ -665,7 +666,7 @@ export default function Rules(): ReactElement {
                     <>
                       <span className="max-md:hidden flex items-center gap-3">
                         <InlineSelect label={copy.claim.product} all={copy.claim.all} value={filters.product} onChange={(v) => setFilters({ product: v })} options={data.productNames.filter((p) => (claimCounts.product.get(p.id) ?? 0) > 0 || p.id === filters.product).map((p) => ({ id: p.id, name: gershayim(p.name) }))} />
-                        <InlineSelect label={copy.claim.question} all={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: copy.shelves[s]!.name }))} />
+                        <InlineSelect label={copy.claim.question} all={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: defined(copy.shelves[s], "copy.shelves[s] is there").name }))} />
                       </span>
                       <Button variant="quiet" flush className="md:hidden" onClick={() => setFilterSheet(true)} aria-haspopup="dialog">
                         {copy.claim.filter}
@@ -690,9 +691,9 @@ export default function Rules(): ReactElement {
                     {results.length === 0 ? (
                       <p className="text-sm text-muted-foreground">{copy.claim.lawNone}</p>
                     ) : rules[top] ? (
-                      <TopMatch id={top} data={pd} label={copy.claim.top} lead={gershayim(lightById.get(top)!.lead)} onOpen={() => openRule(top)} />
+                      <TopMatch id={top} data={pd} label={copy.claim.top} lead={gershayim(defined(lightById.get(top), "lightById.get(top) is there").lead)} onOpen={() => openRule(top)} />
                     ) : (
-                      <RecordsStatus broken={failed.has(lightById.get(top)!.shelf)} />
+                      <RecordsStatus broken={failed.has(defined(lightById.get(top), "lightById.get(top) is there").shelf)} />
                     )}
                     {results.length > 1 && (
                       <section className="flex flex-col gap-2" aria-label={copy.claim.tabs.law}>
@@ -746,7 +747,7 @@ export default function Rules(): ReactElement {
                 {tab ? (
                   <>
                     {/* a question narrows the product's rules: chips with counts (design-system 11, "Which choice control") */}
-                    <ChoiceChips ariaLabel={copy.questions} ids={shelfIds.filter((s) => (counts.shelf.get(s) ?? 0) > 0)} labels={Object.fromEntries(shelfIds.map((s) => [s, copy.shelves[s]!.name]))} value={tab} counts={Object.fromEntries(shelfIds.map((s) => [s, counts.shelf.get(s) ?? 0]))} onChange={(k) => setFilters({ shelf: k })} />
+                    <ChoiceChips ariaLabel={copy.questions} ids={shelfIds.filter((s) => (counts.shelf.get(s) ?? 0) > 0)} labels={Object.fromEntries(shelfIds.map((s) => [s, defined(copy.shelves[s], "copy.shelves[s] is there").name]))} value={tab} counts={Object.fromEntries(shelfIds.map((s) => [s, counts.shelf.get(s) ?? 0]))} onChange={(k) => setFilters({ shelf: k })} />
                     <div className="pt-1">
                       <RuleGroups rules={matches} shelf={tab} lightById={lightById} selected={selected} onOpen={openRule} />
                     </div>
@@ -789,7 +790,7 @@ export default function Rules(): ReactElement {
         <div className="flex flex-col gap-4 pb-4">
           <h2 id="filter-sheet-head" className="text-lg font-semibold">{copy.claim.filter}</h2>
           <SelectField wide label={copy.claim.product} none={copy.claim.all} value={filters.product} onChange={(v) => setFilters({ product: v })} options={data.productNames.filter((p) => (claimCounts.product.get(p.id) ?? 0) > 0 || p.id === filters.product).map((p) => ({ id: p.id, name: gershayim(p.name) }))} />
-          <SelectField wide label={copy.claim.question} none={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: copy.shelves[s]!.name }))} />
+          <SelectField wide label={copy.claim.question} none={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: defined(copy.shelves[s], "copy.shelves[s] is there").name }))} />
         </div>
       </Sheet>
     </PageShell>

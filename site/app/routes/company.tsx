@@ -2,6 +2,7 @@
 // runs, grouped by the regulator's product type, same-name tracks grouped, the fee-pending note, the paste card.
 // What the company offers is the tracks page's list over
 // this company alone (components/tracks/company-browser.tsx): its products, funds and securities account are chips, "כל המוצרים" first.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -137,7 +138,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { loadChecklistRows, pointedShipment } = await import("../lib/data.server");
   const { topicName } = await import("../copy");
   const allRules = loadRules();
-  const pageId = brand?.page ?? company!.id;
+  const pageId = brand?.page ?? defined(company, "company is there").id;
   const registryIds = registryIdsOfPage(pageId);
   const termGroups = companyTermGroups(registryIds, allRules, topicName);
   const brokerage = brand?.brokerId ? brokeragePart(brand.brokerId) : null;
@@ -153,9 +154,9 @@ export async function loader({ params }: Route.LoaderArgs) {
   const browserRuleIds = ["PF-06", "PF-10", ...templateRuleIds(browser), ...browser.products.flatMap((p) => capsFromAge(allRules, p.id, t)?.rule ?? [])].filter((id) => allRules[id]);
   // and the rules the figures of the track list, the caps and the fund lists name (their sheets' chips)
   const valueIds = valueRuleIds([browser, caps, funds]).filter((id) => allRules[id]);
-  const termRules = { ...brokerage?.rules, ...Object.fromEntries([...termGroups.flatMap((g) => g.ids), ...labelRuleIds, ...helpRuleIds, ...browserRuleIds, ...valueIds].map((id) => [id, allRules[id]!])) };
+  const termRules = { ...brokerage?.rules, ...Object.fromEntries([...termGroups.flatMap((g) => g.ids), ...labelRuleIds, ...helpRuleIds, ...browserRuleIds, ...valueIds].map((id) => [id, defined(allRules[id], "allRules[id] is there")])) };
   const { loadInstitutionRegistry } = await import("../lib/institutions.server");
-  const name = brand?.name ?? shortCompanyName(company!.id, company!.name);
+  const name = brand?.name ?? shortCompanyName(defined(company, "company is there").id, defined(company, "company is there").name);
   const shortName = brand?.name ?? loadInstitutionRegistry().find((r) => r.id === registryIds[0])?.name_he ?? name;
   const { pageRuleUses } = await import("../lib/rule-uses.server");
   const shipped = { rules: termRules, ...pointedShipment(termRules, allRules) };
@@ -201,7 +202,7 @@ type CompanyData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { re
 function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement {
   const company = data.company;
   const browser = data.browser;
-  const views = useMemo(() => browser.products.map((p) => buildProductView(browser, p.id)!), [browser]);
+  const views = useMemo(() => browser.products.map((p) => defined(buildProductView(browser, p.id), "buildProductView(browser, p.id) is there")), [browser]);
   const fundIds = data.funds.map((g) => `funds-${g.kind}`);
   const docs = splitDocGroups(data.companyTerms.groups, [...views.map((v) => v.id), ...fundIds, ...(data.brokerage ? ["brokerage"] : [])]);
   const b = data.brokerage;
@@ -315,7 +316,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
           <span className="text-muted-foreground">
             {w.overviewTable.tariff}
             {", "}
-            <TariffDate dated={b.tariff.dated} checked={false} {...(b.tariff.published ? { date: (lead: string) => <NumAfter lead={lead} value={b.tariff.published!} /> } : {})} />
+            <TariffDate dated={b.tariff.dated} checked={false} {...(b.tariff.published ? { date: (lead: string) => <NumAfter lead={lead} value={defined(b.tariff.published, "b.tariff.published is there")} /> } : {})} />
           </span>
         ) : (
           <span className="text-muted-foreground">{r4catalogue.missingTariff}</span>

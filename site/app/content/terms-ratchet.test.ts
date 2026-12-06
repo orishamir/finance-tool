@@ -14,6 +14,7 @@
 // Because the vocabulary is the rule base's, a rule-base commit can turn this test red without touching the site: a new Terms row
 // whose phrase a guide page already uses, or a NOT_A_TERM phrase taken out of the Terms tables. The failure message names the
 // term, the rule-base file it came from, the page, and the fixes (`ratchetReport` below).
+import { defined } from "@finance-tool/schema";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, relative } from "node:path";
@@ -36,7 +37,7 @@ const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/
 const norm = (s: string) => s.replace(/[״”“]/g, '"').replace(/[׳’]/g, "'").replace(/־/g, "-").trim();
 const entities = (s: string) => s.replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, "&");
 /** The string literals in a piece of source, unescaped. */
-const literals = (s: string) => [...s.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)].map((m) => (m[1] ?? m[2]!).replace(/\\(.)/g, "$1"));
+const literals = (s: string) => [...s.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)].map((m) => (m[1] ?? defined(m[2], "m[2] is there")).replace(/\\(.)/g, "$1"));
 
 const rows = readdirSync(join(repo, "data/terms"))
   .filter((f) => f.endsWith(".json"))
@@ -52,12 +53,12 @@ const termIdsIn = (src: string): string[] => {
   const out: string[] = [];
   for (const m of src.matchAll(/<(?:Term|HelpMark)\b[^>]*?\b(?:id|term)=(?:"([^"]*)"|\{([^}]*)\})/g)) {
     if (m[1] !== undefined) out.push(entities(m[1]));
-    else if (/^\s*("[^"]*"|'[^']*')\s*$/.test(m[2]!)) out.push(...literals(m[2]!));
-    else if (/^\s*\[[\s\S]*\]\s*$/.test(m[2]!)) {
-      for (const item of m[2]!.trim().slice(1, -1).matchAll(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|([^,"'\s][^,"']*)/g)) out.push(item[1] !== undefined ? literals(item[1])[0]! : `{${item[2]!.trim()}}`);
-    } else out.push(`{${m[2]!.trim()}}`);
+    else if (/^\s*("[^"]*"|'[^']*')\s*$/.test(defined(m[2], "m[2] is there"))) out.push(...literals(defined(m[2], "m[2] is there")));
+    else if (/^\s*\[[\s\S]*\]\s*$/.test(defined(m[2], "m[2] is there"))) {
+      for (const item of defined(m[2], "m[2] is there").trim().slice(1, -1).matchAll(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|([^,"'\s][^,"']*)/g)) out.push(item[1] !== undefined ? defined(literals(item[1])[0], "literals(item[1])[0] is there") : `{${defined(item[2], "item[2] is there").trim()}}`);
+    } else out.push(`{${defined(m[2], "m[2] is there").trim()}}`);
   }
-  for (const m of src.matchAll(/termIds\s*[:=]\s*\[([^\]]*)\]/g)) out.push(...literals(m[1]!));
+  for (const m of src.matchAll(/termIds\s*[:=]\s*\[([^\]]*)\]/g)) out.push(...literals(defined(m[1], "m[1] is there")));
   return out;
 };
 /** Ids given as expressions that this test resolves itself. A new expression fails until it is added here. */
@@ -126,10 +127,10 @@ const ruleBaseTerms = (): Map<string, string> => {
     const s = read(join(dir, f));
     const head = /^## Terms.*$/m.exec(s);
     if (!head) continue;
-    const body = s.slice(head.index + head[0].length).split(/^## /m)[0]!;
+    const body = defined(s.slice(head.index + head[0].length).split(/^## /m)[0], "s.slice(head.index + head[0].length).split(/^## /m is there");
     for (const line of body.split("\n")) {
       if (!line.startsWith("|") || /^\|\s*:?-/.test(line)) continue;
-      for (const raw of line.split("|")[1]!.split(/\s*[/;,]\s*|\s+or\s+/)) {
+      for (const raw of defined(line.split("|")[1], "line.split(|)[1] is there").split(/\s*[/;,]\s*|\s+or\s+/)) {
         const t = norm(raw.replace(/\(.*?\)/g, "").replace(/^[\s"'*`]+|[\s"'*`]+$/g, ""));
         if (/^[א-ת"'\- ]+$/.test(t) && (t.includes(" ") || t.includes('"')) && !out.has(t)) out.set(t, f);
       }
@@ -425,8 +426,8 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
   const keys = [...s.matchAll(/^ {2}(\w+):/gm)];
   const spans: [number, number][] = [];
   if (keys.length) {
-    const part = Object.fromEntries(keys.map((m, i) => [m[1]!, [m.index, keys[i + 1]?.index ?? s.length] as [number, number]]));
-    for (const k of [...SECTION_ORDER.filter((k) => k in part), ...Object.keys(part).filter((k) => !SECTION_ORDER.includes(k))]) spans.push(part[k]!);
+    const part = Object.fromEntries(keys.map((m, i) => [defined(m[1], "m[1] is there"), [m.index, keys[i + 1]?.index ?? s.length] as [number, number]]));
+    for (const k of [...SECTION_ORDER.filter((k) => k in part), ...Object.keys(part).filter((k) => !SECTION_ORDER.includes(k))]) spans.push(defined(part[k], "part[k] is there"));
   } else spans.push([0, s.length]);
   const rank = (at: number) => spans.findIndex(([a, b]) => at >= a && at < b) * 1e7 + at;
   const uses: Omit<Use, "rank">[] = [];
@@ -460,7 +461,7 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
   );
   for (const o of otherSense) s = s.split(normInPlace(o)).join(blankOut(o));
   for (const sp of [...rowOf.keys()].filter((x) => x.length >= 3).sort((a, b) => b.length - a.length))
-    if (s.includes(sp)) s = s.replace(named(sp), (m, at: number) => (uses.push({ at, row: rowOf.get(sp)!, marked: false }), " ".repeat(m.length)));
+    if (s.includes(sp)) s = s.replace(named(sp), (m, at: number) => (uses.push({ at, row: defined(rowOf.get(sp), "rowOf.get(sp) is there"), marked: false }), " ".repeat(m.length)));
   return uses.map((u) => ({ ...u, rank: rank(u.at) })).sort((a, b) => a.rank - b.rank);
 };
 /**
@@ -469,7 +470,7 @@ const usesOf = (src: string, rowOf: ReadonlyMap<string, string>, otherSense: rea
  */
 const visualCut = (src: string): number => {
   const s = codeInPlace(src);
-  const keys = [...s.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]!);
+  const keys = [...s.matchAll(/^ {2}(\w+):/gm)].map((m) => defined(m[1], "m[1] is there"));
   const order = [...SECTION_ORDER.filter((k) => keys.includes(k)), ...keys.filter((k) => !SECTION_ORDER.includes(k))];
   const after = order.indexOf(keys.includes("use") ? "use" : keys.includes("explain") ? "explain" : "what");
   return (after + 1) * 1e7;
@@ -490,10 +491,10 @@ const SIGNATURE_DIR = join(app, "components/guide-signature");
 /** The page -> its visual's source file, read from the registry in components/guide-signature/index.tsx. */
 const signatureFiles = (): Record<string, string> => {
   const idx = read(join(SIGNATURE_DIR, "index.tsx"));
-  const fileOf = Object.fromEntries([...idx.matchAll(/import \{ (\w+Visual) \} from "\.\/([\w-]+)"/g)].map((m) => [m[1]!, m[2]!]));
+  const fileOf = Object.fromEntries([...idx.matchAll(/import \{ (\w+Visual) \} from "\.\/([\w-]+)"/g)].map((m) => [defined(m[1], "m[1] is there"), defined(m[2], "m[2] is there")]));
   return Object.fromEntries(
     // a product whose guide is part of another (guideFolds) has its visual on the guide it is part of
-    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[m[2]!]).map((m) => [`guide/${guideFolds[m[1] ?? ""] ?? m[1]}`, join(SIGNATURE_DIR, `${fileOf[m[2]!]}.tsx`)]),
+    [...idx.matchAll(/^\s+"?([\w-]+)"?: (\w+Visual),$/gm)].filter((m) => fileOf[defined(m[2], "m[2] is there")]).map((m) => [`guide/${guideFolds[m[1] ?? ""] ?? m[1]}`, join(SIGNATURE_DIR, `${fileOf[defined(m[2], "m[2] is there")]}.tsx`)]),
   );
 };
 /** The words of a path into the guideSignature copy: a string, or an object's strings joined; nothing for a path it cannot follow. */
@@ -512,7 +513,7 @@ const copyWords = (path: string): string => {
  */
 const visualText = (file: string): string => {
   let src = codeInPlace(read(file));
-  const aliases = [...src.matchAll(/\bconst (\w+) = copy((?:\.[\w$]+)+);/g)].map((m) => [m[1]!, m[2]!] as const);
+  const aliases = [...src.matchAll(/\bconst (\w+) = copy((?:\.[\w$]+)+);/g)].map((m) => [defined(m[1], "m[1] is there"), defined(m[2], "m[2] is there")] as const);
   for (const [name, path] of aliases) {
     src = src.replace(new RegExp(`\\bconst ${name} = copy${esc(path)};`), " ");
     src = src.replace(new RegExp(`(?<![\\w.$])${name}((?:\\.[\\w$]+)+)`, "g"), (_m, rest: string) => `copy${path}${rest}`);

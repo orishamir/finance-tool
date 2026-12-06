@@ -14,7 +14,7 @@ import { CompanyList, FocusPane } from "../components/companies/focus";
 import { Sheet } from "../components/Sheet";
 import { Card, ChoicePair, HoldTallest, PageHead, PhoneFold, SearchField, TextLink } from "../components/kit";
 import { chooseProduct, chooseType, companyGroups, productTypes, searchFocus, searchToState, stateToSearch, toggleFromPane, typeCounts, type FocusFigures, type FocusState, type TypeChoice } from "../lib/company-focus";
-import { err, ok } from "@finance-tool/schema";
+import { err, ok, defined } from "@finance-tool/schema";
 import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
 import { capsFromAge } from "../lib/company-page";
@@ -78,7 +78,7 @@ function fetchFigures(): Promise<FocusFigures> {
 export default function Companies(): ReactElement {
   const { focus: data, today, heads, figures: ruleFigures, dimensions, childAge } = useLoaderData<typeof loader>();
   // on a first visit the first company of the first group is in focus
-  const first = useMemo(() => data.companies.find((c) => c.group === companyGroups[0])!.id, [data]);
+  const first = useMemo(() => defined(data.companies.find((c) => c.group === companyGroups[0]), "data.companies.find((c) => c.group === companyGrou is there").id, [data]);
   const [s, setS] = useState<FocusState>({ type: "all", product: null, q: "", focus: first });
   const [figures, setFigures] = useState<FocusFigures | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -131,7 +131,7 @@ export default function Companies(): ReactElement {
   const counts = useMemo(() => typeCounts(data.kinds, data.companies), [data]);
   const typeIds: readonly TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
   const typeKinds = s.type === "all" ? [] : data.kinds.filter((k) => k.type === s.type);
-  const focused = data.companies.find((c) => c.id === s.focus) ?? data.companies[0]!;
+  const focused = data.companies.find((c) => c.id === s.focus) ?? defined(data.companies[0], "data.companies[0] is there");
   const choose = (id: string): void => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
   const pane = (id?: string): ReactElement => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
   // what the phone's folded filters say is chosen

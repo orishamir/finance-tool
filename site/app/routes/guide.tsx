@@ -1,4 +1,5 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { Fragment, type ReactNode } from "react";
@@ -384,7 +385,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   const plainStep = (id: string, when: string, step: { readonly formula: string; readonly rule_ids: readonly string[] }): TaxStep => ({
     id,
     when,
-    headline: stepCopy(step.formula)?.headline ? stated(stepCopy(step.formula)!.headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
+    headline: stepCopy(step.formula)?.headline ? stated(defined(stepCopy(step.formula), "stepCopy(step.formula) is there").headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
     // a line that says moving is not taxed shows only where the record knows it (child savings' bank route does not, TXK OQ1)
     text: pendingLine(step.formula) ?? (record.switch_is_tax_event?.value !== false ? stepCopy(step.formula)?.textSwitchOpen : undefined) ?? stepCopy(step.formula)?.text ?? "",
   });
@@ -393,7 +394,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   const rateLines = exitRateLines(record.tax_at_exit.formula)
     .map((group) => group.find((c) => citedExit.has(c.rule) && figure(c.rule, c.figure)))
     .filter((c): c is ExitRate => !!c)
-    .map((c) => ({ ...c, value: figure(c.rule, c.figure)! }));
+    .map((c) => ({ ...c, value: defined(figure(c.rule, c.figure), "figure(c.rule, c.figure) is there") }));
   const exitStepCopy = stepCopy(record.tax_at_exit.formula);
   const exitFormula = record.tax_at_exit.formula;
   const exitFigure = exitFormula === "F-44" ? figure("TXK-06", "rate") : exitFormula === "F-46" ? figure("TXH-09", "lock_years") : null;
@@ -456,7 +457,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
         rateLines.length > 0 ? (
           <span className="flex flex-col gap-0.5">
             {rateLines.map((r) => {
-              const c = (blocks.exitRates as Readonly<Record<string, { readonly before: string; readonly after: string }>>)[r.copyKey]!;
+              const c = defined((blocks.exitRates as Readonly<Record<string, { readonly before: string; readonly after: string }>>)[r.copyKey], "(blocks.exitRates as Readonly<Record<string, { rea is there");
               return (
                 <span key={r.rule + r.figure}>
                   {c.before} <Num value={r.value} /> {c.after}

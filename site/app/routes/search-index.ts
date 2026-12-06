@@ -1,5 +1,6 @@
 // The search index (architecture 3.5): built at build time over wrapper names, the regulator's fund names
 // and the glossary terms, and served as a static file the search sheet fetches once.
+import { defined } from "@finance-tool/schema";
 import type { SearchEntry } from "../lib/search-files";
 import { companyPath, documentsPath, guideFolds, guidePath, rulesPath, trackBrowserPath, trackPath } from "../lib/site-paths";
 
@@ -33,8 +34,8 @@ export async function loader(): Promise<Response> {
   const { beginnerContent } = await import("../content/guide");
   const { ideaGuideIds, isIdeaGuideId } = await import("../lib/idea-guides");
   const { ideaGuide } = await import("../copy");
-  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? w.names.he[0]!] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title], ...ideaGuideIds.map((id) => [guidePath(id), ideaGuide.pages[id].name] as const)]);
-  for (const e of exposures) if (!titles.has(exposureHref(e.id))) titles.set(exposureHref(e.id), e.names.he[0]!);
+  const titles = new Map<string, string>([...wrappers.filter((w) => !guideFolds[w.id]).map((w) => [guidePath(w.id), beginnerContent(w.id)?.titles.name ?? defined(w.names.he[0], "w.names.he[0] is there")] as const), ["/guide/limited-bond-fund", limitedBondFund.title], ["/guide/mutual-funds", mutualFunds.title], ...ideaGuideIds.map((id) => [guidePath(id), ideaGuide.pages[id].name] as const)]);
+  for (const e of exposures) if (!titles.has(exposureHref(e.id))) titles.set(exposureHref(e.id), defined(e.names.he[0], "e.names.he[0] is there"));
   const guideRow = (name: string, href: string): SearchEntry => {
     const title = titles.get(href) ?? name;
     return { kind: "guide", name, line: name === title ? search.guideLine : `${search.guideAbout} ${gershayim(title)}`, href, norm: normalize(name) };
@@ -60,7 +61,7 @@ export async function loader(): Promise<Response> {
       if (section) topics.set(section, [...(topics.get(section) ?? []), topic]);
     }
     for (const [section, keys] of topics) {
-      const heading = proseSections[id] ? proseSections[id].find((x) => x.id === section)!.title : sectionTitle(id, section);
+      const heading = proseSections[id] ? defined(proseSections[id].find((x) => x.id === section), "proseSections[id].find((x) => x.id === section) is there").title : sectionTitle(id, section);
       const name = gershayim(`${title} · ${heading}`);
       entries.push({ kind: "section", name, line: search.sectionLine, href: `${href}#${section}`, norm: normalize(name), key: keys.join(" "), of: href });
     }
@@ -135,7 +136,7 @@ export async function loader(): Promise<Response> {
     const page = guide ? (isIdeaGuideId(guide) ? ideaGuide.pages[guide].name : wrappers.find((w) => w.id === guide)!.names.he[0]!) : exposures.find((e) => e.id === exposure)!.names.he[0]!;
     // the term's card opens on its page (TermFromAddress): the pages' terms list is gone
     const hash = `term=${encodeURIComponent(term.he)}`;
-    const href = guide ? guidePath(guide, { hash }) : `${exposureHref(exposure!)}#${hash}`;
+    const href = guide ? guidePath(guide, { hash }) : `${exposureHref(defined(exposure, "exposure is there"))}#${hash}`;
     for (const name of new Set([term.he, ...(term.also_called ?? term.variants), ...(term.search ?? [])])) entries.push({ kind: "term", name, line: `${search.termLine} ${page}`, href, norm: normalize(name), key: termKey(term.id) });
   }
   // knowledge layer (synthesis 3.6): rules by title, id and figures; parameters by name and id; documents by title. The id is the row's key,

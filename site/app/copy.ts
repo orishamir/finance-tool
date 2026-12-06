@@ -1,5 +1,6 @@
 // Every Hebrew string the site shows, from docs/copy.md.
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
+import { defined } from "@finance-tool/schema";
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
@@ -2221,7 +2222,7 @@ export const feeDeal = {
   title: "העמלות בעסקה שלכם",
   lede: "מזינים עסקה אחת בדיוק כמו שהיא: כל עמלה, ממה היא נגבית, המינימום והתקרה שלה, ואיך היא משתנה עם השנים. האתר מראה מה העסקה גובה, על מה, ומתי.",
   /** The word the header and the menu call the page by. */
-  crumb: site.menuItems.find((m) => m.href === "/deal")!.label,
+  crumb: defined(site.menuItems.find((m) => m.href === "/deal"), "site.menuItems.find((m) => m.href === /deal) is there").label,
   loading: "טוען…",
   failed: "הנתונים של העמוד לא נטענו. אפשר לרענן את הדף ולנסות שוב.",
   /** The four fees the records' bases do not list (shapes.ts), and the name of a fee of the person's own before they name it. */
@@ -3236,7 +3237,7 @@ function dealInputNames(): Readonly<Record<string, string>> {
   for (const [code, name] of Object.entries(feeDeal.rateNames)) out[`deal:rate:${code}`] = name;
   const kinds = [...Object.keys(guideBlocks.fees).filter((k) => typeof guideBlocks.fees[k] === "object" && guideBlocks.fees[k].name), ...Object.keys(feeDeal.names)];
   for (const k of kinds) {
-    const name: string = guideBlocks.fees[k]?.name ?? feeDeal.names[k]!;
+    const name: string = guideBlocks.fees[k]?.name ?? defined(feeDeal.names[k], "feeDeal.names[k] is there");
     out[`deal:${k}`] = name;
     out[`deal:${k}.min`] = `${name}: המינימום`;
     out[`deal:${k}.max`] = `${name}: המקסימום`;
@@ -5031,8 +5032,8 @@ export const invest = {
     planCase: (years: readonly { readonly from: number; readonly to: number }[] | null) =>
       years === null
         ? "בתוכנית"
-        : years.length === 1 && years[0]!.from === years[0]!.to
-          ? `בתוכנית: שנה ${years[0]!.from}`
+        : years.length === 1 && defined(years[0], "years[0] is there").from === defined(years[0], "years[0] is there").to
+          ? `בתוכנית: שנה ${defined(years[0], "years[0] is there").from}`
           : `בתוכנית: שנים ${years.map((y) => (y.from === y.to ? `${y.from}` : `⁦${y.from}–${y.to}⁩`)).join(", ")}`,
     offPlan: "לא בתוכנית",
     off: {

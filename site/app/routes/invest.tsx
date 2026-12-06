@@ -1,6 +1,7 @@
 // "השקעה במדד" (D28, spec 8dd1f013:research/specs/2026-10-25-invest-page/spec.md): for an index the person chooses (or adds), the options
 // for owning it, the cheapest broker for each, and the cheapest complete way for the plan. `/indices` chooses nothing (D27);
 // `/indices/<x>` opens the known index `index-<x>` (pre-rendered); a custom index lives on the device and opens at `/indices?custom=<id>`.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { gershayim } from "../lib/format";
@@ -218,7 +219,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pageDeals = heldDeals.current;
   const pageBundle = useMemo(() => (feesData ? withDeals(typedBundle, pageDeals, feesData.kinds) : typedBundle), [typedBundle, pageDeals, feesData]);
   const customId = new URLSearchParams(search).get("custom");
-  const pageIndex: IndexRef | null = useMemo(() => (exposureId ? indexById(wb, exposureId) : customId ? (customs.find((x) => x.id === customId) ? refOfCustom(customs.find((x) => x.id === customId)!) : null) : null), [wb, exposureId, customId, customs]);
+  const pageIndex: IndexRef | null = useMemo(() => (exposureId ? indexById(wb, exposureId) : customId ? (customs.find((x) => x.id === customId) ? refOfCustom(defined(customs.find((x) => x.id === customId), "customs.find((x) => x.id === customId) is there")) : null) : null), [wb, exposureId, customId, customs]);
   const known = knownOf(data);
   // the index shown is the one the fee page's link from a deal opens next (lib/deal-account/last-index.ts)
   useEffect(() => {

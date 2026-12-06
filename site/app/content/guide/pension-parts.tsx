@@ -1,6 +1,7 @@
 // Prose the guides for the comprehensive and the general pension fund and the provident fund for annuity share: the age-60
 // annuity exemption (TXP-14), its share as it stands this tax year and the shares the law already sets for the years after,
 // who counts as having reached retirement age for it, and which lump sums the law allows and how each is taxed.
+import { defined } from "@finance-tool/schema";
 import type { ReactElement } from "react";
 import { Fragment } from "react";
 import type { ContentProps } from "./types";
@@ -14,7 +15,7 @@ export function ExemptShare({ figure }: ContentProps): ReactElement {
   const share = figure("TXP-14", "exempt_share");
   const ceiling = figure("TXP-14", "annuity_ceiling");
   const later = share?.tax_year
-    ? Array.from({ length: 10 }, (_, i) => String(share.tax_year! + 1 + i)).flatMap((y) => {
+    ? Array.from({ length: 10 }, (_, i) => String(defined(share.tax_year, "share.tax_year is there") + 1 + i)).flatMap((y) => {
         const v = figure("TXP-14", `exempt_share@${y}`);
         return v ? [{ y, v }] : [];
       })

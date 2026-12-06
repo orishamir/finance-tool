@@ -3,6 +3,7 @@
 // Every kind of document and every kind of data starts folded, its head with its count. A folded group draws nothing, and the documents'
 // cards are not in the page's first HTML: they come from /documents-data.json when a kind of document is opened, or when the address
 // names a document (a rule's card, the search), which opens its group, and the fold of the short rows if it is one of them, and scrolls to it.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -29,7 +30,7 @@ export async function loader() {
   // cards of what the documents of companies with no page of their own say, and of what the site keeps that is not a rule
   const all = loadRules();
   const noPage = noPageCompanyTerms(all);
-  const rules = Object.fromEntries([...noPage.companies.flatMap((c) => c.ids), ...noPage.none].map((id) => [id, all[id]!]));
+  const rules = Object.fromEntries([...noPage.companies.flatMap((c) => c.ids), ...noPage.none].map((id) => [id, defined(all[id], "all[id] is there")]));
   return { sections: documentSections(loadDocuments()), data: await loadDocumentData(), today: today(), noPage, rules, ...pointedShipment(rules, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 

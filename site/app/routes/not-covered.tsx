@@ -2,6 +2,7 @@
 // yet, one row each (`notCoveredCards`, never every row of the glossary's section 3). A row says what the kind is, with its
 // source a tap away, and the open question that keeps it from a guide; one fold holds the rest of what is known. Built from the
 // rule base and the open questions, never typed. Each row's id is the anchor the search and other pages link to.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
@@ -40,7 +41,7 @@ export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
 function OpenLine({ s, titles }: { readonly s: GraduationStatusView; readonly titles: Readonly<Record<string, string>> }): ReactElement {
   const text =
     s.open.length === 1 ? (
-      <Tpl t={copy.openOne} vars={{ question: titles[s.open[0]!.code] ?? "" }} />
+      <Tpl t={copy.openOne} vars={{ question: titles[defined(s.open[0], "s.open[0] is there").code] ?? "" }} />
     ) : s.open.length > 1 ? (
       <Tpl t={copy.openMany} vars={{ n: <bdi dir="ltr">{s.open.length}</bdi> }} />
     ) : (
@@ -82,12 +83,12 @@ function Known({ s, r, titles }: { readonly s: GraduationStatusView; readonly r:
       {narrowed.map((o) => (
         <section key={o.code} className="flex flex-col gap-1 text-sm">
           <p>{copy.narrowed}</p>
-          <RuleList ids={[o.narrowedBy!]} />
+          <RuleList ids={[defined(o.narrowedBy, "o.narrowedBy is there")]} />
         </section>
       ))}
       {institution.map((o) => (
         <p key={o.code} className="text-sm text-caution-foreground">
-          <Ruled id={o.institutionAnswer!.ruleId}>{copy.institution.stated}</Ruled>
+          <Ruled id={defined(o.institutionAnswer, "o.institutionAnswer is there").ruleId}>{copy.institution.stated}</Ruled>
           {copy.institution.after}
         </p>
       ))}

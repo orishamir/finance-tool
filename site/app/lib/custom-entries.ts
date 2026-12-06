@@ -10,7 +10,7 @@
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
 // fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`), F-92 (a)'s own gap functions and the yearly gap
 // (`gapOverPeriod`, `gapToIndex`).
-import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
+import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject, defined } from "@finance-tool/schema";
 import { countryTaxesInFee, distributionTaxKnown, gapOverPeriod, gapToIndex, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
@@ -1178,7 +1178,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     // another country is no country a rule reads (`DOMICILE_OF`)
     domicile: DOMICILE_OF[f.country],
     // instrumentClassOf reads the two Israeli kinds from these words
-    legal_form: israeli ? copy.typeTags[f.kind]! : c.kinds[f.kind]!,
+    legal_form: israeli ? defined(copy.typeTags[f.kind], "copy.typeTags[f.kind] is there") : defined(c.kinds[f.kind], "c.kinds[f.kind] is there"),
     exposure_id: f.indexId,
     currency: fundCurrencyOf(f.kind, f.tradesIn, currencyOfIndex),
     trading_currency_on_tase: f.kind === "abroad" ? null : "NIS",

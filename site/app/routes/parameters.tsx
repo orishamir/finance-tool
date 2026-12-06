@@ -1,5 +1,6 @@
 // The parameters page (flows 6.15): the site's own judgement calls that a page on the site reads (lib/parameter-pages.ts), each
 // value a Num with its rationale, and links to the pages that use it. No code is shown: the card's id is the anchor links land on.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
@@ -47,7 +48,7 @@ export async function loader() {
       const entries: Entry[] = [];
       for (const [k, v] of Object.entries(p)) if (!skip.has(k)) walk(v, [k], entries);
       const values = entries.map((e) => ({ ...e, label: fieldLabel(p.method_id, e.path), value: { ...e.value, parameter: { rationale: p.rationale, rationaleHe: general } } }));
-      const pages = parameterPages[p.method_id]!.map((k) => ({ to: parameterPageRoutes[k].href, name: copy.pages[k] ?? "" }));
+      const pages = defined(parameterPages[p.method_id], "parameterPages[p.method_id] is there").map((k) => ({ to: parameterPageRoutes[k].href, name: copy.pages[k] ?? "" }));
       // the kinds of saving the first page names (P-10) hold no figure: the card lists them by name, in order
       const kinds = p.method_id === "P-10" ? loadHomeGuideDoor().map((k) => k.name) : [];
       return { methodId: p.method_id, name: copy.names[p.method_id] ?? "", why: general, values, kinds, pages };

@@ -1,4 +1,5 @@
 // The track page (flows 6.12): the fund's official record and its date, what to check, and the guide link.
+import { defined } from "@finance-tool/schema";
 import type { MetaDescriptor } from "react-router";
 import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
@@ -69,8 +70,8 @@ export async function loader({ params }: Route.LoaderArgs) {
         return { id: row.id, name: row.name, explanation: row.explanation, ...checklistMark(wrapper.dimensions[row.id]), rules: carrying };
       })
     : [];
-  const fees = loadCmaFees().get(track.fundId)!;
-  const file = cma.files.find((f) => f.dataset === track.dataset)!;
+  const fees = defined(loadCmaFees().get(track.fundId), "loadCmaFees().get(track.fundId) is there");
+  const file = defined(cma.files.find((f) => f.dataset === track.dataset), "cma.files.find((f) => f.dataset === track.dataset) is there");
   const t = today();
   const sourced = (value: string | number | null, unit: SiteValue["unit"], notes = ""): SiteValue => ({
     value,
@@ -111,8 +112,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     isDefault,
     feePage,
     others: others.map((o) => ({ fundId: o.fundId, href: trackPath(o.companyId, o.fundId) })),
-    wrapper: wrapper ? { id: wrapper.id, name: wrapper.names.he[0]! } : null,
-    listedIn: listedIn ? { id: listedIn.id, name: listedIn.names.he[0]! } : null,
+    wrapper: wrapper ? { id: wrapper.id, name: defined(wrapper.names.he[0], "wrapper.names.he[0] is there") } : null,
+    listedIn: listedIn ? { id: listedIn.id, name: defined(listedIn.names.he[0], "listedIn.names.he[0] is there") } : null,
     checklist,
     childAge,
     // of the rules, what the first view shows: each one's head; its card comes from its own file when it opens
