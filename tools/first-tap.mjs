@@ -131,7 +131,7 @@ try {
   await browser.close();
   server.close();
 }
-const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const median = (a) => [...a].toSorted((x, y) => x - y)[Math.floor(a.length / 2)];
 console.log(`${o.page}, ${o.fast ? "no throttling" : "slow 4G, processor slowed 4x"}, ms from the finger or first key to the answer (median of ${o.runs}; each run)`);
 for (const name of absent) console.log(`${name.padEnd(44)} not on this page`);
 for (const [k, v] of Object.entries(results)) console.log(`${k.padEnd(44)} ${String(median(v)).padStart(6)}   ${v.join(", ")}`);

@@ -82,7 +82,7 @@ for (let i = 0; i < count; i++) {
     }
   }
   let bad = 0;
-  for (const [v, list] of [...seen].sort((a, b) => a[0] - b[0])) {
+  for (const [v, list] of [...seen].toSorted((a, b) => a[0] - b[0])) {
     const first = list[0];
     const other = list.find((x) => x.t !== first.t);
     if (!other) continue;

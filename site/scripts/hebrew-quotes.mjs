@@ -74,7 +74,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   }
   if (cli.includes("--write")) {
-    writeFileSync(LEFT, JSON.stringify(Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2) + "\n");
+    writeFileSync(LEFT, JSON.stringify(Object.fromEntries(Object.entries(counts).toSorted(([a], [b]) => (a < b ? -1 : 1))), null, 2) + "\n");
     console.log(`hebrew-quotes: wrote ${Object.keys(counts).length} leftovers`);
     process.exit(0);
   }

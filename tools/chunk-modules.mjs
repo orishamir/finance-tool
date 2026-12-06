@@ -18,7 +18,7 @@ export function chunkModules(out) {
         const modules = Object.entries(c.modules)
           .map(([id, m]) => ({ id: relative(root, id.replace(/\?.*$/, "")), raw: m.renderedLength, gz: m.code ? gzipSync(m.code).length : 0 }))
           .filter((m) => m.raw > 0)
-          .sort((a, b) => b.raw - a.raw);
+          .toSorted((a, b) => b.raw - a.raw);
         chunks[file] = { imports: c.imports, dynamicImports: c.dynamicImports, modules };
       }
       mkdirSync(dirname(out), { recursive: true });

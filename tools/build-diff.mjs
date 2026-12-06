@@ -29,7 +29,7 @@ const decode = async (text) => {
   await r.done;
   return r.value;
 };
-const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).toSorted().map((k) => [k, canon(v[k])])) : v);
 const sameData = async (a, b) => JSON.stringify(canon(await decode(a))) === JSON.stringify(canon(await decode(b)));
 const markup = (s) => mask(s.replace(/<script[\s\S]*?<\/script>/g, ""));
 

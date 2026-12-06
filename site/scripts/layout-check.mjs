@@ -241,7 +241,7 @@ async function keysCheck() {
     if ((await cells.count()) >= 2) {
       await cells.first().focus();
       const start = await at();
-      const rowOf = (r) => grid.evaluate((g, row) => [...g.querySelectorAll(`[role=gridcell][data-row="${row}"]`)].map((c) => Number(c.dataset.from)).sort((a, b) => a - b), r);
+      const rowOf = (r) => grid.evaluate((g, row) => [...g.querySelectorAll(`[role=gridcell][data-row="${row}"]`)].map((c) => Number(c.dataset.from)).toSorted((a, b) => a - b), r);
       const row = start ? await rowOf(start.row) : [];
       const rows = await grid.evaluate((g) => new Set([...g.querySelectorAll("[role=gridcell]")].map((c) => c.dataset.row)).size);
       if (!start) fails.push("its first cell takes no focus");
@@ -1683,7 +1683,7 @@ function overlaps() {
         const across = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const down = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (across <= 2 || down <= 0.4 * Math.min(a.r.height, b.r.height)) continue;
-        const pair = [words(a.n), words(b.n)].sort((x, y) => x.localeCompare(y));
+        const pair = [words(a.n), words(b.n)].toSorted((x, y) => x.localeCompare(y));
         const id = pair.join(" | ");
         if (seen.has(id)) continue;
         seen.add(id);

@@ -155,7 +155,7 @@ export function fails({ rose, fell }, directives = []) {
 
 /** `Counts` with its keys sorted, so the record's diff shows only what changed. @param {Counts} counts @returns {Counts} */
 export function sorted(counts) {
-  const by = (o, f) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, f(o[k])]));
+  const by = (o, f) => Object.fromEntries(Object.keys(o).toSorted().map((k) => [k, f(o[k])]));
   return by(counts, (rules) => by(rules, (files) => by(files, (n) => n)));
 }
 

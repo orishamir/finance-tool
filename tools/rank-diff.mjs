@@ -45,7 +45,7 @@ for (const [k, a] of after) {
 for (const [k, b] of before) if (!after.has(k) && priced(b)) house(b.house).lost++;
 
 console.log("## Per house: priced cells whose money left changed by a shekel or more");
-const rows = Object.entries(byHouse).filter(([, v]) => v.changed || v.gained || v.lost).sort((x, y) => y[1].changed - x[1].changed);
+const rows = Object.entries(byHouse).filter(([, v]) => v.changed || v.gained || v.lost).toSorted((x, y) => y[1].changed - x[1].changed);
 if (rows.length === 0) console.log("  none: the two grids price every cell the same");
 for (const [h, v] of rows) {
   const w = v.widest;
@@ -101,8 +101,8 @@ for (const [k, as] of ga) {
     }
 }
 console.log(`\n## The house that leaves the most changed on ${firstChanged} of ${ga.size} plans`);
-for (const [k, v] of Object.entries(firstMoves).sort((x, y) => y[1].n - x[1].n).slice(0, 15)) console.log(`  ${k}: ${v.n} plans; e.g. ${plan(v.ex)}`);
+for (const [k, v] of Object.entries(firstMoves).toSorted((x, y) => y[1].n - x[1].n).slice(0, 15)) console.log(`  ${k}: ${v.n} plans; e.g. ${plan(v.ex)}`);
 console.log("\n## Pairs of houses whose order flipped (most often first)");
-const fl = Object.entries(flips).sort((x, y) => y[1].n - x[1].n);
+const fl = Object.entries(flips).toSorted((x, y) => y[1].n - x[1].n);
 if (fl.length === 0) console.log("  none");
 for (const [k, v] of fl.slice(0, 25)) console.log(`  ${k}: ${v.n} plans; e.g. ${plan(v.ex)}`);
