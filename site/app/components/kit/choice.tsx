@@ -6,6 +6,7 @@ import { CARD_PAD, type CardPad } from "./card";
 import { cx } from "./cx";
 import { gershayim } from "./name";
 import { fmt } from "../../lib/format";
+import { defined } from "@finance-tool/schema";
 
 /**
  * What a choice shows inside its box, as wide chosen or not: the chosen look (the check, then the words at the chosen weight) laid out
@@ -51,8 +52,8 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
     // right to left: the left arrow (and down) goes on
     const on = e.key === "ArrowLeft" || e.key === "ArrowDown";
     const next = e.key === "Home" ? 0 : e.key === "End" ? enabled.length - 1 : on ? (i + 1) % enabled.length : (i - 1 + enabled.length) % enabled.length;
-    onChange(enabled[next]!.value);
-    ref.current?.querySelectorAll("button")[options.indexOf(enabled[next]!)]?.focus();
+    onChange(defined(enabled[next], "next is inside enabled").value);
+    ref.current?.querySelectorAll("button")[options.indexOf(defined(enabled[next], "next is inside enabled"))]?.focus();
   };
   return (
     <div ref={ref} role="group" aria-label={label} aria-labelledby={labelledBy} onKeyDown={onKey} className={cx("inline-flex flex-wrap max-w-full rounded-[10px] border border-input", fit === "always" ? "w-fit" : cx("w-full", fit && "sm:w-fit"), className)}>
@@ -125,7 +126,7 @@ export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ar
     // right to left: the left arrow (and down) goes on
     const on = e.key === "ArrowLeft" || e.key === "ArrowDown";
     const next = e.key === "Home" ? 0 : e.key === "End" ? chips.length - 1 : on ? (i + 1) % chips.length : (i - 1 + chips.length) % chips.length;
-    chips[next]!.focus();
+    defined(chips[next], "next is inside chips").focus();
   };
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={layout} onKeyDown={onKey}>

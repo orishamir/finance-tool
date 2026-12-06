@@ -17,6 +17,7 @@ import { DollarSection, dollarSwing, useDollarCase, type DollarCase } from "./do
 import { StairsSection, useStairs } from "./stairs";
 import { pairVerdict } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
+import { defined } from "@finance-tool/schema";
 
 type Share = { readonly min: number; readonly max: number; readonly step: number; readonly start: number };
 
@@ -80,7 +81,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   if (changes) {
     const { run, held } = changes;
     const rows = changesAt(run, at, share, today);
-    const first = rows[0]!;
+    const first = defined(rows[0], "rows has a first item");
     const d = first.diff;
     tabs.push({
       key: "sens",
@@ -96,7 +97,7 @@ export function BeforeDeciding({ view, bundle, plan, livePlan, share, pick, chos
   if (st) {
     const steps = st.levels.length - 1;
     const climb = st.climb.value as number;
-    const start = st.levels[0]!;
+    const start = defined(st.levels[0], "st.levels has a first item");
     tabs.push({
       key: "stairs",
       question: c.before.stairs.question,

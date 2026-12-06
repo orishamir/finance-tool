@@ -12,6 +12,7 @@ import { parseFilters } from "../../lib/rules-filter";
 import { loader } from "../../routes/home";
 import { ProvenanceProvider } from "../provenance";
 import { HOME_CLAIMS, HomeBody, claimHref, type HomeDeposit } from "./body";
+import { defined } from "@finance-tool/schema";
 
 const render = (deposit: HomeDeposit | null, guideTypes = [{ id: "keren-hishtalmut", name: "קרן השתלמות" }]) =>
   renderToString(
@@ -29,23 +30,23 @@ describe("the deposits row", () => {
     const pick = periodBest(data, START_TERM, START_KIND, data.start).pick;
     expect(pick).not.toBeNull();
     expect(got.deposit).not.toBeNull();
-    expect(got.deposit!.rate).toEqual(pick!.rate_offered);
+    expect(defined(got.deposit, "the test checked got.deposit is not null above").rate).toEqual(defined(pick, "the test checked pick is not null above").rate_offered);
     expect(got.deposit!.bank).toBe(data.banks.find((b) => b.id === pick!.bank)!.name);
-    expect(got.deposit!.amount).toBe(data.start);
+    expect(defined(got.deposit, "the test checked got.deposit is not null above").amount).toBe(data.start);
   });
 
   it("is open to everyone: unlinked, with no condition", () => {
-    const pick = periodBest(data, START_TERM, START_KIND, data.start).pick!;
+    const pick = defined(periodBest(data, START_TERM, START_KIND, data.start).pick, "pick is set on the result here");
     expect(pick.linkage).toBe("none");
     expect(pick.limited).toBe(false);
   });
 
   it("keeps the figure's own state and source, and writes no figure in its words", () => {
-    expect(got.deposit!.rate.source?.url).toBeTruthy();
+    expect(defined(got.deposit, "the test checked got.deposit is not null above").rate.source?.url).toBeTruthy();
     expect(JSON.stringify(home.compare.deposits)).not.toMatch(/\d/);
     const out = render(got.deposit);
-    expect(out).toContain(got.deposit!.bank);
-    expect(out).toContain(`${String(got.deposit!.rate.value)}%`);
+    expect(out).toContain(defined(got.deposit, "the test checked got.deposit is not null above").bank);
+    expect(out).toContain(`${String(defined(got.deposit, "the test checked got.deposit is not null above").rate.value)}%`);
   });
 
   it("says what the page answers in words when no offer is picked", () => {

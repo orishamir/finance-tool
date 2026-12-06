@@ -16,6 +16,7 @@ import type { WorthFactRow } from "../guide/worth-knowing";
 import { AxisLabels, ChartLegend, ChartTip, cx, Disclosure, HelpMark, PrintedText, InputSlot, pickDim, Sentence, Stat, StatRow, Swatch, TableCols, Tag, tickFade, useChartPick, useFadingTicks, useGlidingNumbers, useGlidingRows, useWidth, useYearZoom, YearLabels, ZoomBar, ZoomBrush, ticksOn, When, yearTicksIn, MixedName } from "../kit";
 import { LeadTail, Num, Ruled, Term } from "../provenance";
 import { CommonRateLine, Gap, isMajority, figure, inputSite, SigAmountField, SigYearsField, termInputs, typed, useSigInputs, SigView, type VisualProps } from "./kit";
+import { defined } from "@finance-tool/schema";
 
 const HEIGHT = 250;
 const TOP = 20;
@@ -55,10 +56,10 @@ function BrokenCondition({ c }: { readonly c: AccountCondition }) {
 }
 
 export function CurrentAccountVisual({ data, today, question }: VisualProps) {
-  const account = data.bundles["current-account"]!;
-  const fundBundle = data.bundles["money-market-fund-daily"]!;
+  const account = defined(data.bundles["current-account"], "current-account is inside data.bundles");
+  const fundBundle = defined(data.bundles["money-market-fund-daily"], "money-market-fund-daily is inside data.bundles");
   const inputs = useSigInputs(account);
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const commonRate = fact(data, "commonRate");
   const commonCount = fact(data, "commonCount");
   const bankCount = fact(data, "bankCount");
@@ -304,7 +305,7 @@ function AccountChart({ points, start, amount, years, cost, assumed, accountFigu
   const pts = useGlidingRows(points, ROW_KEYS);
   const axis = accountAxis([amount, ...points.filter((p) => zoom.seen(p.year)).flatMap((p) => [p.account, p.fund])]);
   const yGoal = scaleLinear().domain([axis.lo, axis.hi]).nice(4);
-  const [lo, hi, startNow] = useGlidingNumbers([yGoal.domain()[0]!, yGoal.domain()[1]!, start]) as readonly [number, number, number];
+  const [lo, hi, startNow] = useGlidingNumbers([defined(yGoal.domain()[0], "yGoal.domain() has a first item"), defined(yGoal.domain()[1], "1 is inside yGoal.domain()"), start]) as readonly [number, number, number];
   // the value labels sit in a gutter at the left edge; the lines start right of it, so a label never lies on the start of a line
   const x = scaleLinear().domain(zoom.domain).range([LEFT, plotW]);
   const y = scaleLinear().domain([lo, hi]).range([HEIGHT - BOTTOM, TOP]);

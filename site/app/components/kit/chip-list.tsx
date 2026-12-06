@@ -14,6 +14,7 @@ import { BinIcon, RemoveButton } from "./remove-button";
 import { cx } from "./cx";
 import { fixedOrigin, layerOf } from "./carry-layer";
 import { MixedName } from "./name";
+import { defined } from "@finance-tool/schema";
 
 /** Pixels the pointer travels before a press on a chip becomes a drag; a shorter press is a click. */
 const DRAG_START = 6;
@@ -251,7 +252,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
                     // a plain tap on another chip: the page follows it itself; a new tab, or the chip already shown, stays the browser's
                     if (!onFollow || on || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();
-                    onFollow(i.href!);
+                    onFollow(defined(i.href, "i.href is set here"));
                   }}
                 >
                   {inside(i)}
@@ -322,16 +323,16 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
             <span className={cx("sec-chip gap-1.5 ps-2.5", drag.id === value && "sec-chip-on")}>
               <GripVertical size={14} className="opacity-60 shrink-0" {...ic} />
               {drag.id === value && <IconCheck size={16} className="shrink-0" />}
-              <MixedName>{byId.get(drag.id)!.label}</MixedName>
+              <MixedName>{defined(byId.get(drag.id), "byId has an entry for drag.id").label}</MixedName>
             </span>
             {drag.id === value && (
               <span className="inline-flex text-foreground">
-                {hasRename(byId.get(drag.id)!) && (
+                {hasRename(defined(byId.get(drag.id), "byId has an entry for drag.id")) && (
                   <span className="size-9 inline-flex items-center justify-center">
                     <Pencil size={16} {...ic} />
                   </span>
                 )}
-                {hasBin(byId.get(drag.id)!) && (
+                {hasBin(defined(byId.get(drag.id), "byId has an entry for drag.id")) && (
                   <span className="size-9 max-md:size-target inline-flex items-center justify-center text-muted-foreground">
                     <BinIcon />
                   </span>

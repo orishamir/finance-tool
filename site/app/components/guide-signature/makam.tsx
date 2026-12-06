@@ -14,15 +14,16 @@ import { Callout, InputSlot, LongestCase, Marker, MarkerMark, Sentence, Stat, St
 import { Num, Ruled, Term } from "../provenance";
 import { blockedFigure, figure, inputSite, SigAmountField, termInputs, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { onTaxFigure, rulesOfRun } from "../../lib/run-rules";
+import { defined } from "@finance-tool/schema";
 
 const HEIGHT = 230;
 const TOP = 24;
 const BOTTOM = 28;
 
 export function MakamVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["makam"]!;
+  const bundle = defined(data.bundles["makam"], "makam is inside data.bundles");
   const inputs = useSigInputs(bundle);
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const discountRate = fact(data, "discountRate");
   const gainRate = fact(data, "gainRate");
   const depositLo = fact(data, "depositLo");
@@ -46,7 +47,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   // the line is the holding's worth in shekels, the price times what was paid over the purchase price: one scale, so it is drawn on the
   // prices, and only its labels are in shekels (what was paid, and the face value at redemption)
   const prices = model?.prices ?? [];
-  const lo = prices.length ? Math.floor(prices[0]! * 2) / 2 : 96;
+  const lo = prices.length ? Math.floor(defined(prices[0], "prices has a first item") * 2) / 2 : 96;
   const x = scaleLinear().domain([0, term]).range([0, plotW]);
   const y = scaleLinear().domain([lo, 100]).range([HEIGHT - BOTTOM, TOP]);
   const pts = prices.map((p, i) => ({ i, p }));
@@ -151,7 +152,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
           <div ref={box} className="relative w-full" dir="ltr" style={{ height: HEIGHT + 18 }}>
             <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={copy.makam.chart.aria} className="block select-none">
               <line x1={0} x2={plotW} y1={y(100)} y2={y(100)} className="stroke-chart-baseline" strokeWidth="1.5" strokeDasharray="5 4" />
-              <line x1={0} x2={plotW} y1={y(prices[0]!)} y2={y(prices[0]!)} className="stroke-chart-grid" strokeWidth="1" />
+              <line x1={0} x2={plotW} y1={y(defined(prices[0], "prices has a first item"))} y2={y(defined(prices[0], "prices has a first item"))} className="stroke-chart-grid" strokeWidth="1" />
               <path d={gain(pts.slice(0, m + 1)) ?? ""} className="fill-chart-net" fillOpacity="0.25" />
               <path d={curve(pts) ?? ""} fill="none" className="stroke-chart-net" strokeWidth="2.5" strokeLinejoin="round" />
               <line x1={0} x2={plotW} y1={HEIGHT - BOTTOM} y2={HEIGHT - BOTTOM} className="stroke-chart-axis" strokeWidth="1" />
@@ -160,13 +161,13 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                   {t}
                 </text>
               ))}
-              <circle cx={x(m)} cy={y(prices[m]!)} r="4.5" className="fill-chart-net stroke-card" strokeWidth="2" />
+              <circle cx={x(m)} cy={y(defined(prices[m], "m is inside prices"))} r="4.5" className="fill-chart-net stroke-card" strokeWidth="2" />
               <MarkerMark x={x(m)} y1={TOP - 6} y2={HEIGHT - BOTTOM + 2} />
             </svg>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(100) - 17 }}>
               {copy.makam.chart.face} <Num value={v.face} />
             </span>
-            <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(prices[0]!) - 19 }}>
+            <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: y(defined(prices[0], "prices has a first item")) - 19 }}>
               {copy.makam.chart.paid} <Num value={amountIn} />
             </span>
             <span className="absolute text-xs text-chart-text whitespace-nowrap" dir="rtl" style={{ right: 0, top: HEIGHT }}>
@@ -205,7 +206,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
                     <>
                       {" "}
                       <span className="whitespace-nowrap">
-                        (<Num value={(model.atRedemption ? discountRate : gainRate)!} />)
+                        (<Num value={defined(model.atRedemption ? discountRate : gainRate, "model.atRedemption ? discountRate... is set here")} />)
                       </span>
                     </>
                   )}

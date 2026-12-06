@@ -6,6 +6,7 @@ import { dealCases as words } from "../../copy";
 import type { FeeKindId } from "../../lib/fee-deal/shapes";
 import { Button, ChoiceChips } from "../kit";
 import { feeName } from "./words";
+import { defined } from "@finance-tool/schema";
 
 export interface HouseToCopy {
   readonly id: string;
@@ -30,7 +31,7 @@ export function CopyFee({ houses, has, alone, onCopy }: { readonly houses: reado
     setKind(null);
   };
   const copy = (k: FeeKindId, how: "beside" | "replace") => {
-    onCopy(house!, k, how);
+    onCopy(defined(house, "house is set here"), k, how);
     close();
   };
   const h = houses.find((x) => x.id === house);

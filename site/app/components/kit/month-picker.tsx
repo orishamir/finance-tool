@@ -12,6 +12,7 @@ import { kit as kitCopy } from "../../copy";
 import { fmt } from "../../lib/format";
 import { IconBack, IconDrillIn } from "../icons";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 /** The months a box takes from its picker, as `YYYY-MM` keys, both ends included; either may be open; `taken`, months between them it refuses. */
 export interface MonthBounds {
@@ -119,7 +120,7 @@ function useFloat(surface: RefObject<HTMLDivElement | null>, anchor: RefObject<H
       const vv = window.visualViewport;
       const view = { top: vv?.offsetTop ?? 0, bottom: vv ? vv.offsetTop + vv.height : window.innerHeight, width: document.documentElement.clientWidth };
       const ceiling = Math.max(0, document.querySelector("[data-site-header]")?.getBoundingClientRect().bottom ?? 0);
-      const at = floatAt(box, { w: el.offsetWidth, h: el.offsetHeight }, view, ceiling, getComputedStyle(anchor.current!).direction === "rtl");
+      const at = floatAt(box, { w: el.offsetWidth, h: el.offsetHeight }, view, ceiling, getComputedStyle(defined(anchor.current, "anchor.current is set here")).direction === "rtl");
       el.style.top = `${at.top}px`;
       el.style.left = `${at.left}px`;
     };

@@ -29,6 +29,7 @@ import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 import { BinIcon } from "./remove-button";
 import { fixedOrigin, layerOf } from "./carry-layer";
+import { defined } from "@finance-tool/schema";
 
 /** How far a mouse moves before a press lifts; how long a finger holds before it lifts, and how far it may stray meanwhile. */
 const MOUSE_SLOP = 4;
@@ -136,7 +137,7 @@ function viewOf(s: Scroller): { top: number; bottom: number } {
 /** The nearest element around all of `els` that draws a box of its own (a row drawn as `contents` has none). */
 function commonAncestor(els: readonly Element[]): Element | null {
   let up: Element | null = els[0] ?? null;
-  while (up && (!els.every((e) => up!.contains(e)) || getComputedStyle(up).display === "contents")) up = up.parentElement;
+  while (up && (!els.every((e) => defined(up, "up is set here").contains(e)) || getComputedStyle(up).display === "contents")) up = up.parentElement;
   return up;
 }
 
@@ -380,29 +381,29 @@ function freeze(item: string, from: HTMLElement, scroller: Scroller): { zones: M
   for (const keys of byList.values()) {
     const axis = zones.get(keys[0]!)!.hands.sort!.axis;
     // a list's members in what scrolls under the carry, as the pointer is read in it (`listTarget`)
-    const raw = keys.map((k) => box(els.get(k)!));
+    const raw = keys.map((k) => box(defined(els.get(k), "els has an entry for k")));
     const order = readingOrder(raw, axis);
-    const sorted = order.map((i) => keys[i]!);
+    const sorted = order.map((i) => defined(keys[i], "i is inside keys"));
     // the member the thing was lifted from: the place around it (a list inside the thing, a fee's columns, is not its list)
-    const source = sorted.findIndex((k) => els.get(k)!.contains(from));
+    const source = sorted.findIndex((k) => defined(els.get(k), "els has an entry for k").contains(from));
     if (source >= 0) inList = true;
-    if (!sorted.some((k, i) => i !== source && zones.get(k)!.takes)) continue;
-    const boxes = order.map((i) => raw[i]!);
-    const common = commonAncestor(sorted.map((k) => els.get(k)!));
+    if (!sorted.some((k, i) => i !== source && defined(zones.get(k), "zones has an entry for k").takes)) continue;
+    const boxes = order.map((i) => defined(raw[i], "i is inside raw"));
+    const common = commonAncestor(sorted.map((k) => defined(els.get(k), "els has an entry for k")));
     lists.push({ axis, keys: sorted, boxes, source: source >= 0 ? source : null, area: around(common ? [...boxes, box(common)] : boxes) });
   }
   // liftable things side by side, each with a place that takes the thing: a list that slides by itself
   if (!inList && from.parentElement) {
     const sibs = [...from.parentElement.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-liftable"));
-    const keyIn = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => z.dataset.dropKey!).find((k) => zones.get(k)?.takes) ?? null;
+    const keyIn = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>("[data-drop-key]")].map((z) => defined(z.dataset.dropKey, "z.dataset.dropKey is set here")).find((k) => zones.get(k)?.takes) ?? null;
     const keys = sibs.map((el) => (el === from ? null : keyIn(el)));
     if (keys.some((k) => k !== null)) {
       const raw = sibs.map(box);
-      const axis: Axis = raw.length > 1 && Math.abs(raw[1]!.top - raw[0]!.top) > Math.abs(raw[1]!.left - raw[0]!.left) ? "y" : "x";
+      const axis: Axis = raw.length > 1 && Math.abs(defined(raw[1], "1 is inside raw").top - defined(raw[0], "raw has a first item").top) > Math.abs(defined(raw[1], "1 is inside raw").left - defined(raw[0], "raw has a first item").left) ? "y" : "x";
       const order = readingOrder(raw, axis);
-      const members = order.map((i) => sibs[i]!);
-      const boxes = order.map((i) => raw[i]!);
-      lists.push({ axis, keys: order.map((i) => keys[i]!), boxes, source: members.indexOf(from), area: around([...boxes, box(from.parentElement)]), slide: members });
+      const members = order.map((i) => defined(sibs[i], "i is inside sibs"));
+      const boxes = order.map((i) => defined(raw[i], "i is inside raw"));
+      lists.push({ axis, keys: order.map((i) => defined(keys[i], "i is inside keys")), boxes, source: members.indexOf(from), area: around([...boxes, box(from.parentElement)]), slide: members });
     }
   }
   return { zones, lists };
@@ -421,9 +422,9 @@ function holdBlocks(): () => void {
   const heights = els.map((el) => getComputedStyle(el).height);
   const was = els.map((el) => el.style.height);
   const letFloorsGo = holdFloors();
-  els.forEach((el, i) => (el.style.height = heights[i]!));
+  els.forEach((el, i) => (el.style.height = defined(heights[i], "i is inside heights")));
   return () => {
-    els.forEach((el, i) => (el.style.height = was[i]!));
+    els.forEach((el, i) => (el.style.height = defined(was[i], "i is inside was")));
     letFloorsGo();
   };
 }
@@ -989,7 +990,7 @@ function LiveSpanKnob({ edge, from, to, min, max, label, valueText, onReach, axi
           e.preventDefault();
           e.stopPropagation();
           e.currentTarget.setPointerCapture(e.pointerId);
-          const cell = (e.currentTarget.closest("[role=gridcell]") ?? e.currentTarget.closest("[data-liftable]") ?? e.currentTarget.parentElement!).getBoundingClientRect();
+          const cell = (e.currentTarget.closest("[role=gridcell]") ?? e.currentTarget.closest("[data-liftable]") ?? defined(e.currentTarget.parentElement, "e.currentTarget.parentElement is set here")).getBoundingClientRect();
           const frame = document.createElement("div");
           frame.setAttribute("data-reach-frame", "");
           frame.setAttribute("aria-hidden", "true");

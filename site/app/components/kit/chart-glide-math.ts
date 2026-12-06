@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // The arithmetic of a chart's glide (sliding a number made the graphs jump). Pure: no React, no DOM.
 
 export interface GlidePoint {
@@ -11,9 +12,9 @@ export type GlideSeries = Record<string, readonly GlidePoint[]>;
 export function valueOn(pts: readonly GlidePoint[], year: number): number {
   const i = pts.findIndex((p) => p.year >= year);
   if (i === -1) return pts[pts.length - 1]?.v ?? 0;
-  const b = pts[i]!;
+  const b = defined(pts[i], "i is inside pts");
   if (i === 0 || b.year === year) return b.v;
-  const a = pts[i - 1]!;
+  const a = defined(pts[i - 1], "i - 1 is inside pts");
   return a.v + ((b.v - a.v) * (year - a.year)) / (b.year - a.year || 1);
 }
 
@@ -25,11 +26,11 @@ export function sameSeries(a: GlideSeries, b: GlideSeries): boolean {
   return ids.every((id) => {
     const p = a[id];
     const q = b[id];
-    return !!p && !!q && p.length === q.length && p.every((pt, i) => pt.year === q[i]!.year && Object.is(pt.v, q[i]!.v));
+    return !!p && !!q && p.length === q.length && p.every((pt, i) => pt.year === defined(q[i], "i is inside q").year && Object.is(pt.v, defined(q[i], "i is inside q").v));
   });
 }
 
-const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && year >= pts[0]!.year && year <= pts[pts.length - 1]!.year;
+const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && year >= defined(pts[0], "pts has a first item").year && year <= defined(pts[pts.length - 1], "pts has a last item").year;
 
 /**
  * A line on its way from what is drawn to what it should be, on the years of both. A year only one of them has does not move: a longer

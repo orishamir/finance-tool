@@ -63,6 +63,7 @@ import { NoticeRow } from "../fee-deal/deal-notices";
 import type { MoveLeft } from "../../lib/deal-account/move-run";
 import { Button, Card, DocLink, HouseAverageLine, MixedName, ReadForBand, RemoveButton, Sentence, StatRow, StatTile, Tag, TextField, TextLink, When, cx, useReadOnly, useStuckRoom, type FeeHeadSlot } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
+import { defined } from "@finance-tool/schema";
 
 const w = root.dealAccount;
 
@@ -350,11 +351,11 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
     // the cases the plan reads, a step of the account's size with the years the plan spends in it (B, F), any other step the plan reaches
     // plainly, where the plan charges the fee and it is counted
     const marks = countedRead && countedOn && !switchedOff && x?.on === "charged" && hasCases(fee) ? planCases(countedRead, fee.id, countedOn, at?.kind === "ok" ? at.reach : null) : null;
-    const caseMark = marks && marks.size ? (id: string) => (marks.has(id) ? w.planCase(marks.get(id)!.years) : undefined) : undefined;
+    const caseMark = marks && marks.size ? (id: string) => (marks.has(id) ? w.planCase(defined(marks.get(id), "marks has an entry for id").years) : undefined) : undefined;
     return { ...slot, ...(foot ? { foot } : {}), ...(caseMark ? { caseMark } : {}) };
   };
   const own = picks?.things.filter((t) => !PLAN_KEYS.includes(t.by)) ?? [];
-  const where = run ? (run.instrumentClass === "mutual_fund_units" ? w.where.manager! : w.where[whatOfRun(run) === "tase" ? "tase" : (run.listing ?? "world")]!) : "";
+  const where = run ? (run.instrumentClass === "mutual_fund_units" ? defined(w.where.manager, "w.where.manager is set here") : defined(w.where[whatOfRun(run) === "tase" ? "tase" : (run.listing ?? "world")], "whatOfRun(run) === tase ? tase : (... is inside w.where")) : "";
   const fund = fundId ? allFunds(view).find((f) => f.rec.id === fundId) : undefined;
   const p = world.plan;
   // the tiles' figures, each computed from the run with its formula (F-128): what is left, the place, the difference from the house's row
@@ -364,7 +365,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   const placeFig = tiles?.place ? onlyFrom(computed(tiles.place.k, "count", "F-128", leftFig ? { [w.tiles.leftAbout]: leftFig } : {}, { today: world.bundle.today, about: w.tiles.placeAbout(tiles.place.of) }), () => false) : null;
   const diffFig = leftFig && tiles?.house && house ? differenceOf([w.tiles.leftAbout, leftFig], [w.tiles.houseAbout(house.short), tiles.house.value], "F-128", { today: world.bundle.today, about: w.tiles.diffAbout, round: Math.round, signed: true }) : null;
   const leftNum = leftFig && <Num value={leftFig} display={(n) => fmt.nisWhole(n)} />;
-  const placeNum = placeFig && tiles?.place && <Num value={placeFig} display={() => w.tiles.placeValue(tiles.place!.k, tiles.place!.of)} />;
+  const placeNum = placeFig && tiles?.place && <Num value={placeFig} display={() => w.tiles.placeValue(defined(tiles.place, "tiles.place is set here").k, defined(tiles.place, "tiles.place is set here").of)} />;
   const diffNum = diffFig && <Num value={diffFig} display={(n) => fmt.signedNisWhole(n)} />;
   const planLine = fund ? w.plan(fmt.nisWhole(p.amountNow), fmt.nisWhole(p.monthly), p.years, fmt.pct(p.grossReturn * 100), fund.name, where) : null;
   return { head, average, at, run, tiles, house, fund, own, where, leftNum, placeNum, diffNum, planLine };
@@ -586,7 +587,7 @@ function bringUnderTop(root: HTMLElement | null, feeId: string) {
   const block = root?.querySelector<HTMLElement>(`li[data-fee="${CSS.escape(feeId)}"]`);
   const body = block?.closest<HTMLElement>(".sheet-body");
   if (!block || !body) return;
-  const top = root!.querySelector("[data-deal-top]")?.getBoundingClientRect().bottom ?? body.getBoundingClientRect().top;
+  const top = defined(root, "root is set here").querySelector("[data-deal-top]")?.getBoundingClientRect().bottom ?? body.getBoundingClientRect().top;
   body.scrollTop += block.getBoundingClientRect().top - top - 8;
 }
 
@@ -599,7 +600,7 @@ type FeeCost = SiteValue | null | "off";
  * it with why under the head, or, under the head, what it lacks for a price.
  */
 function feeHeadOf(x: FeeOnPlan, cost: FeeCost): FeeHeadSlot {
-  if (x.on === "missing") return { under: <p>{w.missing[x.missing.why]!(feeNameOf(x.missing.kind, x.missing.name))}</p> };
+  if (x.on === "missing") return { under: <p>{defined(w.missing[x.missing.why], "x.missing.why is inside w.missing")(feeNameOf(x.missing.kind, x.missing.name))}</p> };
   if (x.on === "off") return { end: <Tag>{w.offPlan}</Tag>, under: <p>{w.off[x.why]}</p> };
   if (cost === "off")
     return {
@@ -691,7 +692,7 @@ function addAbroadCase(ed: DealEditor, fee: Fee, gap: AbroadGap) {
   if (next === fee || !hasCases(next)) return;
   ed.doc.change(updateFee(ed.deal, fee.id, () => next));
   ed.doc.setChosen(fee.id);
-  ed.oc.onOpenCase(fee.id, next.cases.at(-1)!.id, "pointer");
+  ed.oc.onOpenCase(fee.id, defined(next.cases.at(-1), "next.cases has a last item").id, "pointer");
 }
 
 /**
@@ -782,7 +783,7 @@ export function DealMissing({ id, missing }: { id: string; missing: Missing }) {
   if (!api || !deal) return null;
   return (
     <span className="block pb-1 text-sm leading-snug text-muted-foreground">
-      {w.missing[missing.why]!(feeNameOf(missing.kind, missing.name))}{" "}
+      {defined(w.missing[missing.why], "missing.why is inside w.missing")(feeNameOf(missing.kind, missing.name))}{" "}
       <Button variant="inline" bold onClick={() => api.open({ dealId: deal.id, fee: missing.fee })}>
         <Pencil size={14} aria-hidden className="me-1 inline align-[-2px]" />
         {w.complete}

@@ -10,6 +10,7 @@ import { useInputs } from "../../lib/inputs";
 import { p05Units, asField, computed, entered as enteredValue, feeLabel, feeYear, type FlagIn, type SiteValue, type Strength } from "../../lib/value";
 import { GapNote, HeldMark, NumberField, RangeField, amountCheck, rangeScale, yearsCheck } from "../kit";
 import { CatchesSaid, IdText, ListCatchMark, Num, useViewCatches, type ViewCatches, type ViewFigure } from "../provenance";
+import { defined } from "@finance-tool/schema";
 
 // ---------------------------------------------------------------- the guide inputs a visual starts from
 
@@ -67,7 +68,7 @@ const GAPS = { common: copy.common.gaps, g2: copy.g2.gaps };
 
 /** "עוד לא חושב" with its reason, for a part the data cannot compute yet: the part's id (before any ":") in the table `from` names. */
 export function Gap({ id, from = "common", className }: { id: string; from?: keyof typeof GAPS; className?: string }) {
-  const reason = GAPS[from][id.split(":")[0]!] ?? copy.common.gapFallback;
+  const reason = GAPS[from][defined(id.split(":")[0], "id.split(:) has a first item")] ?? copy.common.gapFallback;
   return <GapNote reason={<IdText text={reason} />} className={className} />;
 }
 
@@ -104,7 +105,7 @@ export function termInputs(bundle: Bundle): Record<string, SiteValue> {
 /** The bundle's term (a deposit's, a makam series'), under the name termInputs gives it, for a figure that reads the term alone (a price on the curve). */
 export function termOf(bundle: Bundle | undefined): Record<string, SiteValue> {
   const v = bundle?.feeValues.term;
-  return v && typeof v.value === "number" ? { [feeLabel(guideBlocks.terms.labels.term!, null)]: v } : {};
+  return v && typeof v.value === "number" ? { [feeLabel(defined(guideBlocks.terms.labels.term, "guideBlocks.terms.labels.term is set here"), null)]: v } : {};
 }
 
 /**

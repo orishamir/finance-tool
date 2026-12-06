@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord } from "@finance-tool/schema";
+import { assertNever, companyTermRule, isOwnDocument, type CompanyTermRef, type RuleRecord, defined } from "@finance-tool/schema";
 import { flagCard, flags as flagCopy, help as helpCopy, numbers, parametersPage, provenance as copy, rule as ruleCopy, scopeWords, strength as strengthCopy, type RuleFigureRef } from "../copy";
 import { type ChipDate, type DatedKind, type ReaderKind, type WeakStrength } from "../lib/reader-kind";
 import type { RuleFigures, RuleHead } from "../lib/rule-card-file";
@@ -242,7 +242,7 @@ export function TermFromAddress({ hash }: { hash: string }) {
   useEffect(() => {
     const m = /^#term=(.+)$/.exec(hash);
     if (!m || !terms) return;
-    const id = decodedPart(m[1]!);
+    const id = decodedPart(defined(m[1], "1 is inside m"));
     if (id === null || !terms[id]) return;
     const el = [...document.querySelectorAll<HTMLElement>("[data-term]")].find((n) => n.dataset.term === id) ?? null;
     el?.scrollIntoView({ block: "center" });
@@ -1069,7 +1069,7 @@ export function glideFrame(shown: number | null, landing: string | null): number
 export function useAnimatedValue(target: number | null, enabled: boolean): number | null {
   // not a number to glide to: NaN takes its goal at once, either way
   const moves = enabled && target !== null;
-  const shown = useGlidingNumbers([moves ? target : Number.NaN])[0]!;
+  const shown = defined(useGlidingNumbers([moves ? target : Number.NaN])[0], "useGlidingNumbers([moves ? target... has a first item");
   return moves && Number.isFinite(shown) ? shown : target;
 }
 
@@ -1214,12 +1214,12 @@ export function IdText({ text, assumptions }: { text: string; assumptions?: bool
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 0) {
       // the punctuation right after a chip went to the chip
-      const rest = i > 0 && /^[.,;:]/.test(parts[i]!) ? parts[i]!.slice(1) : parts[i]!;
+      const rest = i > 0 && /^[.,;:]/.test(defined(parts[i], "i is inside parts")) ? defined(parts[i], "i is inside parts").slice(1) : defined(parts[i], "i is inside parts");
       if (rest) out.push(rest);
       continue;
     }
-    const end = /^[.,;:]/.test(parts[i + 1] ?? "") ? parts[i + 1]![0] : undefined;
-    out.push(<IdRef key={i} id={parts[i]!} {...(end ? { end } : {})} />);
+    const end = /^[.,;:]/.test(parts[i + 1] ?? "") ? defined(parts[i + 1], "i + 1 is inside parts")[0] : undefined;
+    out.push(<IdRef key={i} id={defined(parts[i], "i is inside parts")} {...(end ? { end } : {})} />);
   }
   return <>{out}</>;
 }
@@ -1240,7 +1240,7 @@ export function RuleRef({ id, className, end, figure }: { id: string; className?
     <ChipEnd
       end={end}
       chip={
-        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(rule!, data?.ownDocs)}`} data-opens={id}>
+        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(defined(rule, "rule is set here"), data?.ownDocs)}`} data-opens={id}>
           <bdi className="whitespace-nowrap">{name}</bdi>
         </button>
       }
@@ -1286,7 +1286,7 @@ export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, clas
 }
 
 /** What words resting on rules open: one rule's card at once, or the list of their titles under `name`. */
-const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: ids[0]! } : { kind: "rules", ids, ...(name ? { name } : {}) });
+const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: defined(ids[0], "ids has a first item") } : { kind: "rules", ids, ...(name ? { name } : {}) });
 
 /**
  * The statements math proves that a fact rests on (docs/method.md section 14), as one chip: "הוכחה" for one, which opens its sheet at
@@ -1295,7 +1295,7 @@ const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length =
  */
 export function ProofsChip({ ids, className }: { ids: readonly string[]; className?: string }) {
   const open = useOpen();
-  const only = ids.length === 1 ? ids[0]! : null;
+  const only = ids.length === 1 ? defined(ids[0], "ids has a first item") : null;
   if (ids.length === 0) return null;
   const item: Item = only ? { kind: "proof", id: only } : { kind: "proofs", ids };
   return (

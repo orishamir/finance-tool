@@ -34,14 +34,15 @@ import { PairReceipt } from "./receipt";
 import { BeforeDeciding, hedgeCard, mapTab } from "./before";
 import { useDollarCase } from "./dollar";
 import { bundle, t, plan, data, shown, html, inHost, lists, fundRow, StairsFor } from "./render-fixtures";
+import { defined } from "@finance-tool/schema";
 
 /** The catches a figure's "?" says in a line of the page: on no company's page, with no notice around it. */
 const catchesHere = (v: SiteValue) => catchesOf(v, { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (x) => x });
 
 describe("the index page's sections render", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan: plan, yourBroker: "leumi" });
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan: plan, yourBroker: "leumi" });
   it("all sections of a known index: the title, the plan, the receipt with its account and fund parts and the two linked lists", () => {
-    const pick = pickOfHeadline(view)!;
+    const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
     const leumi = { house: "leumi", fund: pick.fund };
     const out = html(createElement("div", null,
       createElement(TitleRow, { known: knownIndices(bundle), customs: [], index: view.index, others: knownIndices(bundle), bundle, writable: true, onRemove: () => undefined, onRename: () => undefined, onSave: () => undefined, onGo: () => undefined }),
@@ -78,15 +79,15 @@ describe("the index page's sections render", () => {
   });
 
   it("before any pick, the page's own pair is never called the person's, and each tile names its account and fund (2026-11-05)", () => {
-    const pick = pickOfHeadline(view)!;
+    const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
     const out = shown(html(createElement(PairReceipt, { view, bundle, plan: plan, pick, chosen: false })));
     expect(out).not.toContain("הבחירה שלכם");
-    const fund = view.options.flatMap((o) => o.funds).find((f) => f.rec.id === pick.fund)!;
+    const fund = defined(view.options.flatMap((o) => o.funds).find((f) => f.rec.id === pick.fund), "the find over view.options.flatMap((o) => o.fund... matches an item");
     // an index's name keeps its number on the line ("S&P\u00a0500")
     expect(out.replace(/\u00a0/g, " ")).toContain(fund.name);
   });
   it("neither list leaves a row out: every account and every fund is listed, priced or with its reason", () => {
-    const pick = pickOfHeadline(view)!;
+    const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
     const out = lists(view, bundle, plan, pick);
     for (const p of view.providers) expect(out).toContain(`data-pick-key="${p.id}"`);
     for (const f of view.options.filter((o) => o.exists).flatMap((o) => o.funds)) expect(out).toContain(`data-pick-key="${f.rec.id}"`);
@@ -104,7 +105,7 @@ describe("the index page's sections render", () => {
       // every house keeps a row, and the priced ones stand in the order of what they charge
       for (const h of v.houses) expect(out, `beside ${beside}`).toContain(`data-pick-key="${h.provider.id}"`);
       const costs = v.houses.filter((h) => h.generic).map((h) => h.generic!.costN!).sort((a, b) => a - b);
-      const shownIds = [...out.matchAll(/data-pick-key="([^"]+)"/g)].map((m) => m[1]!).filter((id) => v.houses.find((h) => h.provider.id === id)?.generic);
+      const shownIds = [...out.matchAll(/data-pick-key="([^"]+)"/g)].map((m) => defined(m[1], "1 is inside m")).filter((id) => v.houses.find((h) => h.provider.id === id)?.generic);
       expect(shownIds.map((id) => v.houses.find((h) => h.provider.id === id)!.generic!.costN!), `beside ${beside}`).toEqual(costs);
     }
   });
@@ -182,9 +183,9 @@ describe("the index page's sections render", () => {
     // on a custom index abroad (every kind exists there) One Zero prices nothing: its Israeli funds are unknown (BRK-38) and it trades
     // only US securities. A planted one, Interactive Israel with its foreign securities not sold either, stands for a house its documents
     // shut out, its entries and rule as the record writes them
-    const ii = bundle.snapshots.find((s) => s.id === "interactive-israel")!;
+    const ii = defined(bundle.snapshots.find((s) => s.id === "interactive-israel"), "the find over bundle.snapshots matches an item");
     const no = ii.availability!.find((a) => a.available === false)!;
-    const planted: typeof bundle = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...s.availability!, { ...no, applies_to: ["foreign_securities"] }] } : s)) };
+    const planted: typeof bundle = { ...bundle, snapshots: bundle.snapshots.map((s) => (s === ii ? { ...s, availability: [...defined(s.availability, "s.availability is set here"), { ...no, applies_to: ["foreign_securities"] }] } : s)) };
     const v = buildInvest({ bundle: planted, index: refOfCustom({ id: "custom-nikkei", name: "ניקיי 225", added: t, years: null }), plan });
     const out = html(createElement(NoFundLists, { view: v, bundle: planted, years: 20, monthly: plan.monthly, mayaHref: null, beside: false }));
     // in the order the list draws them: "not possible there" after "not clear"
@@ -220,15 +221,15 @@ describe("an account whose run an open question stopped", () => {
 });
 
 describe("an account that prices no fund on an index says why, over every kind of fund the index has", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-ta125")!, plan });
-  const pick = pickOfHeadline(view)!;
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-ta125"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   const out = lists(view, bundle, plan, pick);
   it("Interactive Israel on TA-125: not possible there, the ETF by its written answer, a limited company's account only, and the mutual fund by its terms and Interactive Brokers' fund list (second pass, 2026-11-12)", () => {
     const w = whyNoFundAt(bundle, "interactive-israel", allFunds(view));
     expect(w.state).toBe("notSold");
     expect(w.why).toContain("חברה בע״מ");
     expect(w.why).toContain("תנאי השימוש");
-    expect(w.why).toContain(invest.stairs.kinds["il-etf"]!);
+    expect(w.why).toContain(defined(invest.stairs.kinds["il-etf"], "il-etf is inside invest.stairs.kinds"));
     expect(fundRow(out, "interactive-israel")).toContain(invest.pair.noFund.notSold);
     expect(fundRow(out, "interactive-israel")).not.toContain(invest.pair.noFund.doubt);
     // its words open the company's rule and the Tax Authority's on whom it exempts, and no document's title in the reasons carries a rule's code
@@ -243,7 +244,7 @@ describe("an account that prices no fund on an index says why, over every kind o
     // the row's words open the rule that says it, in place of the reasons; the reasons, kept for a row with no rule behind it, each carry
     // their own document, the FAQ among them (the row's one "source" link led to the fund list only)
     expect(w.rules).toEqual(["BRK-64"]);
-    expect(w.parts.map((p) => p.head)).toEqual(expect.arrayContaining([invest.stairs.kinds["il-tracking"]!, invest.stairs.kinds["il-etf"]!]));
+    expect(w.parts.map((p) => p.head)).toEqual(expect.arrayContaining([defined(invest.stairs.kinds["il-tracking"], "il-tracking is inside invest.stairs.kinds"), defined(invest.stairs.kinds["il-etf"], "il-etf is inside invest.stairs.kinds")]));
     expect(w.parts.map((p) => p.doc?.href ?? "").join(" ")).toContain("faq/#/content/56713690");
     expect(w.parts.map((p) => p.doc?.href ?? "").join(" ")).toContain("products-mutual-funds.php");
     // the label is the button: no "?" beside the name and no link beside the label
@@ -286,8 +287,8 @@ describe("an account that prices no fund on an index says why, over every kind o
 });
 
 describe("every house keeps a row in the account list (founder, 2026-10-31)", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const pick = pickOfHeadline(view)!;
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   const out = lists(view, bundle, plan, pick);
   it("lists every house; one that prices no fund on an index stands last, with no data or not possible there", () => {
     for (const p of view.providers) expect(out).toContain(p.short.replace(/"/g, "&quot;"));
@@ -316,7 +317,7 @@ describe("every house keeps a row in the account list (founder, 2026-10-31)", ()
 });
 
 describe("a bank's standing-order price the figure leaves out is said first in its terms, which the file icon beside its name opens (D41, D56, D104, D106)", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
   const tracking = view.options.find((o) => o.id === "il-tracking")!.funds[0]!;
   it("no row carries a star or a line under the lists; the bank's terms lead with the other price and its reason, and the icon beside its name opens them", () => {
     for (const id of ["leumi", "massad", "fibi"]) {
@@ -364,10 +365,10 @@ describe("a bank's standing-order price the figure leaves out is said first in i
 });
 
 describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const ids = (id: string) => brokerLabels(view.providers.find((p) => p.id === id)!).map((l) => l.id);
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const ids = (id: string) => brokerLabels(defined(view.providers.find((p) => p.id === id), "the find over view.providers matches an item")).map((l) => l.id);
   it("a fund bought abroad carries no reporting label; a bank none, Interactive Brokers reports, Interactive Israel offers its service", () => {
-    const abroad = view.options.find((o) => o.id === "abroad")!;
+    const abroad = defined(view.options.find((o) => o.id === "abroad"), "the find over view.options matches an item");
     expect(optionLabels(abroad.id).map((l) => l.id)).not.toContain("ask-self-report");
     for (const f of abroad.funds) expect(fundLabels(f.rec, view.index, f.option, rulesRate(bundle), bundle.rules).map((l) => l.id)).not.toContain("ask-self-report");
     expect(ids("leumi")).toEqual([]);
@@ -376,12 +377,12 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(ids("interactive-israel")).not.toContain("ask-self-report");
   });
   it("a foreign fund says it has no variable or trustee fee, and an Israeli fund's missing fee stays not collected", () => {
-    const foreign = allFunds(view).find((f) => f.rec.id === "1159250")!.rec;
+    const foreign = defined(allFunds(view).find((f) => f.rec.id === "1159250"), "the find over allFunds(view) matches an item").rec;
     for (const key of ["variable_management", "trustee"] as const) expect(feeAbsent(foreign, key)).toBe(true);
     expect(feeAbsent(foreign, "fixed_management")).toBe(false);
     expect(feeAbsent(foreign, "tracking_difference_12m")).toBe(false);
     expect(feeAbsent({ ...foreign, domicile: "IL" }, "trustee")).toBe(false);
-    const unknown = { ...foreign.fees.fixed_management!, value: null };
+    const unknown = { ...defined(foreign.fees.fixed_management, "foreign.fees.fixed_management is set here"), value: null };
     expect(feeAbsent({ ...foreign, fees: { ...foreign.fees, trustee: unknown } }, "trustee")).toBe(false);
     const cell = html(createElement(Fees, { rec: foreign }));
     expect(cell).toContain(invest.funds.noSuchFee);
@@ -392,9 +393,9 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(israeli).not.toContain(invest.funds.noSuchFee);
   });
   it("a foreign fund with no yearly figures says they were not collected, never that it has no full year", () => {
-    const rec125 = () => bundle.funds.find((f) => f.exposure_id === "index-ta125" && f.tracking_record)!;
+    const rec125 = () => defined(bundle.funds.find((f) => f.exposure_id === "index-ta125" && f.tracking_record), "the find over bundle.funds matches an item");
     const today = "2026-11-01";
-    const iusa = allFunds(view).find((f) => f.rec.id === "ie0031442068")!.rec;
+    const iusa = defined(allFunds(view).find((f) => f.rec.id === "ie0031442068"), "the find over allFunds(view) matches an item").rec;
     const none = { ...iusa, tracking_record: undefined, fees: { ...iusa.fees, tracking_difference_12m: null } };
     const cell = html(createElement(GapCell, { rec: none, today }));
     expect(cell).toContain(invest.kinds.gapNotCollected);
@@ -450,7 +451,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     const cell = (id: string) => html(createElement(GapCell, { rec: rec(id), today }));
     const sheet = (id: string) => gapValue(rec(id), today);
     // the sheet's "סוג המדד" input: the word and the document that says it, at its page
-    const kindIn = (id: string) => kindOf(sheet(id)!);
+    const kindIn = (id: string) => kindOf(defined(sheet(id), "sheet gives a value for these arguments"));
     // IUSA's factsheet and prospectus, IVV's and VOO's pages name the index and not whether it counts dividends after the tax withheld at
     // source; their printed index returns show it beside CSPX's, whose prospectus names the net version: IUSA's equal it, VOO's and IVV's
     // are above it in every year. The gap stands with its years at that version, its sheet saying the version was read from the returns
@@ -467,7 +468,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindRead[version]);
       // with nothing read, its version is not known, and its sheet says it is read at the net version
       const u = unread(id);
-      const us = gapValue(u, today)!;
+      const us = defined(gapValue(u, today), "gapValue gives a value for these arguments");
       expect(gapStateOf(u), id).toBe("unstated");
       expect(html(createElement(GapCell, { rec: u, today })), id).toContain(invest.kinds.gapYearsUnstated(t.years.length, t.years[0]?.year));
       expect(us.about, id).toBe(invest.kinds.gapHead.unstated);
@@ -477,7 +478,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // iShares VII plc's prospectus and CSPX's Israeli annex ("net total return performance", "תשואתו הכוללת הנקייה"), Invesco's Israeli annexes
     // ("התשואה הכוללת נטו"): the issuer's binding document states the benchmark is the net index, so the gap stands with its source and page
     for (const [id, years] of [["ie00b5bmr087", 10], ["1159250", 10], ["ie00b53szb19", 10], ["1159243", 10], ["1183441", 10], ["1185164", 10], ["1186063", 4]] as const) {
-      const b = rec(id).tracking_record!.benchmark;
+      const b = defined(rec(id).tracking_record, "tracking_record is set on the result here").benchmark;
       expect(b.dividends, id).toBe("net");
       expect(b.source?.url, id).toMatch(/^https:\/\/mayafiles\.tase\.co\.il\//);
       expect(b.page, id).toBeGreaterThan(0);
@@ -485,14 +486,14 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       expect(cell(id), id).not.toContain("גרסה לא ידועה");
       expect(kindIn(id).value, id).toBe(invest.kinds.gapKindWord.net);
       // a foreign fund's years are in its own currency, from its issuer's documents
-      expect(sheet(id)!.lead, id).toContain(invest.kinds.currencyIn.USD);
+      expect(defined(sheet(id), "sheet gives a value for these arguments").lead, id).toContain(invest.kinds.currencyIn.USD);
     }
     // the kind is said once, in the column's head and the note: never under every figure
     expect(cell("1159250")).not.toContain(invest.kinds.gapHead.net);
     // the issuer's own factsheet names the net index as the benchmark: its statement about its own product, accepted for which index the fund
     // measures against (F-92 (d), D31), since no prospectus of these six is in the library
     for (const id of ["1159235", "ie00b4l5y983", "ie00b6r52259", "us-acwi", "ie00bfmxxd54", "ie00b3xxrp09"]) {
-      const t = rec(id).tracking_record!;
+      const t = defined(rec(id).tracking_record, "tracking_record is set on the result here");
       expect(t.benchmark.dividends, id).toBe("net");
       expect((t.benchmark.source ?? t.source).title, id).toMatch(/fact ?sheet/i);
     }
@@ -501,25 +502,25 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(cell("ie00bfmxxd54")).toContain(invest.kinds.gapYears(6));
     expect(rec("ie00bfmxxd54").tracking_record?.benchmark?.name).toBe("S&P 500 Net Total Return");
     // an Israeli fund's annual report states how its index is computed ("מדד השקעה נטו ממס (NTR)"): its gap stands against the net index, in shekels
-    expect(rec("1144385").tracking_record!.benchmark).toMatchObject({ name: "S&P 500 - NTR", dividends: "net", page: 2 });
-    expect(cell("1144385")).toContain(invest.kinds.gapYears(rec("1144385").tracking_record!.years.length));
-    expect(sheet("1144385")!.lead).toContain(invest.kinds.currencyIn.ILS);
+    expect(defined(rec("1144385").tracking_record, "tracking_record is set on the result here").benchmark).toMatchObject({ name: "S&P 500 - NTR", dividends: "net", page: 2 });
+    expect(cell("1144385")).toContain(invest.kinds.gapYears(defined(rec("1144385").tracking_record, "tracking_record is set on the result here").years.length));
+    expect(defined(sheet("1144385"), "sheet gives a value for these arguments").lead).toContain(invest.kinds.currencyIn.ILS);
     // the sheet heads with the definition and the figure's sign
-    expect(sheet("1144385")!.signed).toBe(true);
-    expect(sheet("1144385")!.about).toBe(invest.kinds.gapHead.net);
+    expect(defined(sheet("1144385"), "sheet gives a value for these arguments").signed).toBe(true);
+    expect(defined(sheet("1144385"), "sheet gives a value for these arguments").about).toBe(invest.kinds.gapHead.net);
     // the sheet says the fund's return is after its costs and a lead is not a gain
-    expect(sheet("1144385")!.lead).toContain("אחרי כל העלויות");
-    expect(sheet("1144385")!.lead).toContain("לא נספרת כרווח");
+    expect(defined(sheet("1144385"), "sheet gives a value for these arguments").lead).toContain("אחרי כל העלויות");
+    expect(defined(sheet("1144385"), "sheet gives a value for these arguments").lead).toContain("לא נספרת כרווח");
     // Tel Aviv's indices are gross total return by TASE's own guidelines (ETF-42, ETF-44, ETF-45), at the index page the report links to
-    expect(rec("1143783").tracking_record!.benchmark).toMatchObject({ name: 'ת"א 90', dividends: "gross", rule_ids: ["ETF-45"], source: { url: "https://market.tase.co.il/he/market_data/index/143/about" } });
-    expect(rec("1209444").tracking_record!.benchmark).toMatchObject({ dividends: "gross", page: 2, rule_ids: ["ETF-45"] });
+    expect(defined(rec("1143783").tracking_record, "tracking_record is set on the result here").benchmark).toMatchObject({ name: 'ת"א 90', dividends: "gross", rule_ids: ["ETF-45"], source: { url: "https://market.tase.co.il/he/market_data/index/143/about" } });
+    expect(defined(rec("1209444").tracking_record, "tracking_record is set on the result here").benchmark).toMatchObject({ dividends: "gross", page: 2, rule_ids: ["ETF-45"] });
     const telAviv = bundle.funds.filter((f) => /^index-ta(35|90|125)$/.test(f.exposure_id) && f.tracking_record);
     expect(telAviv).toHaveLength(17);
-    for (const f of telAviv) expect(f.tracking_record!.benchmark.dividends, f.id).toBe("gross");
+    for (const f of telAviv) expect(defined(f.tracking_record, "f.tracking_record is set here").benchmark.dividends, f.id).toBe("gross");
     // a fund whose index is gross by its own guidelines: its gap stands against the gross index (F-92 (d))
     // one year is named, not called a yearly mean; three years are a yearly mean over the three the report prints
     for (const [id, n] of [["1209444", 1], ["1143783", 3]] as const) {
-      expect(rec(id).tracking_record!.years, id).toHaveLength(n);
+      expect(defined(rec(id).tracking_record, "tracking_record is set on the result here").years, id).toHaveLength(n);
       expect(cell(id), id).toContain(invest.kinds.gapYears(n, rec(id).tracking_record!.years[0]!.year));
       expect(cell(id), id).not.toContain("שנה אחת");
       expect(cell(id), id).not.toContain("גרסה לא ידועה");
@@ -529,13 +530,13 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     // the document that says the index is net opens from the sheet, at its page (every number traces to its source)
     expect(kindIn("1159250").source).toMatchObject({ url: "https://mayafiles.tase.co.il/rpdf/1244001-1245000/P1244042-01.pdf", page: 9 });
     // the same report as the years': one citation for the three inputs
-    expect(kindIn("1144385").source.url).toBe(rec("1144385").tracking_record!.source.url);
+    expect(kindIn("1144385").source.url).toBe(defined(rec("1144385").tracking_record, "tracking_record is set on the result here").source.url);
     // every record with years says what its benchmark is (F-92 (d) applies to all alike)
     for (const f of bundle.funds) if (f.tracking_record) expect(f.tracking_record.benchmark?.dividends, f.id).toMatch(/^(net|gross|unstated)$/);
   });
   it("the gap column names its kind of index once, and the note says only what the list shows (re-check F1, F5)", () => {
-    const rec = (id: string) => bundle.funds.find((f) => f.id === id)!;
-    const recsOn = (id: string) => allFunds(buildInvest({ bundle, index: indexById(bundle, id)!, plan })).map((f) => f.rec);
+    const rec = (id: string) => defined(bundle.funds.find((f) => f.id === id), "the find over bundle.funds matches an item");
+    const recsOn = (id: string) => allFunds(buildInvest({ bundle, index: defined(indexById(bundle, id), "indexById gives a value for these arguments"), plan })).map((f) => f.rec);
     const statesOn = (id: string) => recsOn(id).map((r) => gapStateOf(r));
     const sp = statesOn("index-sp500"), ta = statesOn("index-ta125");
     // on the S&P 500, VOO's and IVV's printed returns show the gross version (F-92 (e)), every other fund's documents name the net one
@@ -573,20 +574,20 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
   });
   it("an accumulating iShares fund's name says so, as the distributing one's does", () => {
     const funds = allFunds(view);
-    expect(funds.find((f) => f.rec.id === "ie00b5bmr087")!.name).toContain("Accumulating");
-    expect(funds.find((f) => f.rec.id === "1159250")!.name).toContain("Accumulating");
-    expect(funds.find((f) => f.rec.id === "ie0031442068")!.name).toContain("Dist");
+    expect(defined(funds.find((f) => f.rec.id === "ie00b5bmr087"), "the find over funds matches an item").name).toContain("Accumulating");
+    expect(defined(funds.find((f) => f.rec.id === "1159250"), "the find over funds matches an item").name).toContain("Accumulating");
+    expect(defined(funds.find((f) => f.rec.id === "ie0031442068"), "the find over funds matches an item").name).toContain("Dist");
   });
   it("the same fund on Tel Aviv and abroad is a row each, told apart by where it is listed", () => {
     const funds = allFunds(view);
-    expect(funds.find((f) => f.rec.id === "1159250")!.option).toBe("tase-foreign");
-    expect(funds.find((f) => f.rec.id === "ie00b5bmr087")!.option).toBe("abroad");
-    expect(funds.find((f) => f.rec.id === "1159250")!.number).toBe("1159250");
-    expect(funds.find((f) => f.rec.id === "ie00b5bmr087")!.number).toBe("IE00B5BMR087");
+    expect(defined(funds.find((f) => f.rec.id === "1159250"), "the find over funds matches an item").option).toBe("tase-foreign");
+    expect(defined(funds.find((f) => f.rec.id === "ie00b5bmr087"), "the find over funds matches an item").option).toBe("abroad");
+    expect(defined(funds.find((f) => f.rec.id === "1159250"), "the find over funds matches an item").number).toBe("1159250");
+    expect(defined(funds.find((f) => f.rec.id === "ie00b5bmr087"), "the find over funds matches an item").number).toBe("IE00B5BMR087");
   });
   it("a foreign fund in Tel Aviv whose annex states no index, and an Israeli fund whose documents name it a foreign-investment fund, wear no doubt: their caution mark opens a sheet that tags the site's reading and names its rule; no note says it elsewhere (D84, D119, F-04)", () => {
-    const sp = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-    const pick = pickOfHeadline(sp)!;
+    const sp = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+    const pick = defined(pickOfHeadline(sp), "pickOfHeadline gives a value for these arguments");
     const raw = lists(sp, bundle, plan, pick);
     // the row's own markup, from its key to the next row's
     const rowOf = (id: string) => { const a = raw.indexOf(`data-pick-key="${id}"`); const rest = raw.slice(a + 1); const b = rest.search(/data-pick-key=|data-case-of=/); return a < 0 ? "" : b < 0 ? rest : rest.slice(0, b); };
@@ -600,7 +601,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     const cases = [{ id: "1183441", rule: "TXF-04" }, ...named.map((f) => ({ id: f.rec.id, rule: "TXS-14" }))];
     expect(named.length).toBeGreaterThan(0);
     for (const { id, rule } of cases) {
-      const f = allFunds(sp).find((x) => x.rec.id === id)!;
+      const f = defined(allFunds(sp).find((x) => x.rec.id === id), "the find over allFunds(sp) matches an item");
       const at = f.byHouse[pick.house];
       if (!at || !("valueN" in at)) throw new Error(`${id} is priced at the chosen account`);
       // the figure in its own row carries no caution mark
@@ -713,7 +714,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(sheet.slice(sheet.indexOf(numbers.reading))).toContain(record.title_he);
   });
   it("a fund in Tel Aviv and abroad is counted once", () => {
-    const sp = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
+    const sp = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
     const funds = allFunds(sp).filter((f) => kindOf(f.rec) === "unhedged");
     const distinct = new Set(funds.map((f) => f.rec.identifiers?.isin ?? f.rec.id)).size;
     expect(distinct).toBeLessThan(funds.length);
@@ -724,19 +725,19 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
     expect(stated).toBeDefined();
     expect(stated?.reason).toBeUndefined();
     // the list counts funds, so the head names no count of rows that would differ from it
-    expect(shown(lists(sp, bundle, plan, pickOfHeadline(sp)!))).not.toContain("בשתי שורות");
+    expect(shown(lists(sp, bundle, plan, defined(pickOfHeadline(sp), "pickOfHeadline gives a value for these arguments")))).not.toContain("בשתי שורות");
   });
 });
 
 describe("the receipt's fund line names the variable fee the site prices beside the listed rate (independent check of pass 7: no test held it)", () => {
   it("1147362 on the MSCI ACWI: 0.3% listed, the mean charged over 2024 and 2025 priced; a fund charged its listed rate every year shows one figure", () => {
-    const rec = bundle.funds.find((f) => f.id === "1147362")!;
-    const priced = pricedVariable(rec, t)!;
+    const rec = defined(bundle.funds.find((f) => f.id === "1147362"), "the find over bundle.funds matches an item");
+    const priced = defined(pricedVariable(rec, t), "pricedVariable gives a value for these arguments");
     // recomputed from the record: 0.249 (2025) and 0.201 (2024), the years from 1.1.2024, when the rate changed
     expect(priced.years).toEqual([2025, 2024]);
     expect(priced.value.value).toBeCloseTo((0.249 + 0.201) / 2, 9);
     // 1144237 charged 0.3% in each of its years at a 0.3% rate: nothing to name beside it
-    const same = bundle.funds.find((f) => f.id === "1144237")!;
+    const same = defined(bundle.funds.find((f) => f.id === "1144237"), "the find over bundle.funds matches an item");
     expect(pricedVariable(same, t)).toBeNull();
     // the receipt draws a priced pair: of every index's priced Israeli funds, each one's ticket
     // shows one variable line, its figure the mean charged where the site prices one (the run's), not the listed rate beside it
@@ -772,8 +773,8 @@ describe("a fund row is its name: a label only where it tells two rows apart (D1
   const accumulating = invest.labels?.["pays-accumulating"]?.text ?? "צוברת";
   it("no fund row on the index pages says a label every fund shares; two funds of one name (none in the data today) say what tells them apart", () => {
     for (const id of ["index-ta125", "index-ta35", "index-ta90", "index-sp500", "index-nasdaq100", "index-msci-world"]) {
-      const view = buildInvest({ bundle, index: indexById(bundle, id)!, plan });
-      const pick = pickOfHeadline(view)!;
+      const view = buildInvest({ bundle, index: defined(indexById(bundle, id), "indexById gives a value for these arguments"), plan });
+      const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
       const out = lists(view, bundle, plan, pick).replace(/<!-- -->/g, "");
       const priced = allFunds(view).filter((f) => "valueN" in (f.byHouse[pick.house] ?? {}));
       const names = new Map<string, number>();
@@ -804,7 +805,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       const v = gapValue(f, t);
       if (!v) continue;
       said[f.id] = sheetOf(v).includes(words);
-      expect(said[f.id], f.id).toBe(!!f.tracking_record!.variable_positive_only && unprintedPaybackMove(f) !== null);
+      expect(said[f.id], f.id).toBe(!!defined(f.tracking_record, "f.tracking_record is set here").variable_positive_only && unprintedPaybackMove(f) !== null);
     }
     expect(bundle.funds.filter((f) => f.tracking_record?.variable_positive_only).map((f) => f.id).sort()).toEqual(["1165810", "1165844"]);
     // both cases, by name: 1165810 is floored (its shortfall is within its fees) and says it; 1165844 falls 2.62 points short beyond its
@@ -851,13 +852,13 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
       expect(head, f.id).not.toBe("");
       // the head carries the row's full words: "בשנה · 3 שנים", not "בשנה"
       expect(head, `${f.id}: head "${head}", row "${row}"`).toBe(row);
-      if (f.tracking_record!.years.length === 1) {
+      if (defined(f.tracking_record, "f.tracking_record is set here").years.length === 1) {
         one++;
         expect(head, f.id).toBe(`ב־${f.tracking_record!.years[0]!.year}`);
         expect(head, f.id).not.toContain("בשנה");
       } else {
         many++;
-        const n = f.tracking_record!.years.length;
+        const n = defined(f.tracking_record, "f.tracking_record is set here").years.length;
         const plain = `בשנה · ${n === 2 ? "שנתיים" : `${n} שנים`}`;
         // years whose index's version the fund's documents do not state, nor its printed returns show (F-92 (e)), say it after them
         expect(head, f.id).toBe(gapStateOf(f) === "unstated" ? invest.kinds.gapYearsUnstated(n) : plain);
@@ -871,7 +872,7 @@ describe("a gap's catch sheet says its unit as its row does, in full (recheck 3 
 describe("the page's finish line (2026-10-31)", () => {
   it("on every index, every house has a price on a fund or a named reason on each", () => {
     for (const i of knownIndices(bundle)) {
-      const view = buildInvest({ bundle, index: indexById(bundle, i.id)!, plan });
+      const view = buildInvest({ bundle, index: defined(indexById(bundle, i.id), "indexById gives a value for these arguments"), plan });
       for (const f of allFunds(view)) {
         // a fund priced nowhere names why on its own row, the same at every house
         if (Object.keys(f.byHouse).length === 0) {
@@ -889,9 +890,9 @@ describe("the page's finish line (2026-10-31)", () => {
 });
 
 describe("no price on what no document says can be done (2026-10-31)", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
   // a fund's entry at a house, for the funds the page prices house by house
-  const at = (option: string, house: string) => view.options.find((o) => o.id === option)!.funds.filter((f) => !f.reason).map((f) => f.byHouse[house]!);
+  const at = (option: string, house: string) => defined(view.options.find((o) => o.id === option), "the find over view.options matches an item").funds.filter((f) => !f.reason).map((f) => defined(f.byHouse[house], "house is inside f.byHouse"));
   it("PEPPER is no house of its own (its prices stand under Leumi, D43 amended 2026-11-04)", () => {
     expect(view.providers.map((p) => p.id)).not.toContain("pepper");
     expect(view.providers.map((p) => p.id)).toContain("leumi");
@@ -905,14 +906,14 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
   });
   it("a house whose document names funds abroad is priced there, on the row that names them", () => {
     // a distributing fund is priced nowhere until its yield is known, so it has no row at any house
-    const funds = view.options.find((o) => o.id === "abroad")!.funds.filter((f) => f.rec.distribution_policy === "accumulating");
+    const funds = defined(view.options.find((o) => o.id === "abroad"), "the find over view.options matches an item").funds.filter((f) => f.rec.distribution_policy === "accumulating");
     expect(funds.length).toBeGreaterThan(0);
-    for (const house of ["hapoalim", "yahav"]) for (const f of funds) expect("valueN" in f.byHouse[house]!).toBe(true);
+    for (const house of ["hapoalim", "yahav"]) for (const f of funds) expect("valueN" in defined(f.byHouse[house], "house is inside f.byHouse")).toBe(true);
   });
   it("on every index, a house and fund whose documents leave the sale in doubt are a grey row, never priced or ranked (D42, pass 5)", () => {
     let doubts = 0;
     for (const i of knownIndices(bundle)) {
-      const v = buildInvest({ bundle, index: indexById(bundle, i.id)!, plan });
+      const v = buildInvest({ bundle, index: defined(indexById(bundle, i.id), "indexById gives a value for these arguments"), plan });
       for (const o of v.options)
         for (const f of o.funds)
           for (const p of v.providers) {
@@ -934,7 +935,7 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
       const seen = out.replace(/<div aria-hidden="true" class="invisible">[\s\S]*?<\/div>/g, "");
       const lane = seen.split(invest.stairs.lanes.account.title)[1]?.split(/<h5/)[0] ?? "";
       // the line's words are a button that opens why (D105): the tags inside the bold are left out
-      const lines = [...lane.matchAll(/<b class="font-medium[^"]*">([\s\S]*?):<\/b>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").replace(/[\u2066-\u2069]/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, "\""));
+      const lines = [...lane.matchAll(/<b class="font-medium[^"]*">([\s\S]*?):<\/b>/g)].map((m) => defined(m[1], "1 is inside m").replace(/<[^>]+>/g, "").replace(/[\u2066-\u2069]/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, "\""));
       for (const m of lane.matchAll(/<b class="font-medium[^"]*">([\s\S]*?):<\/b>/g)) expect(m[1], `${index.id}: a grey line's words open why`).toMatch(/class="(?:term|ruled)"/);
       const names = [...new Set(allFunds(v).map((f) => f.name))];
       for (const line of lines) {
@@ -946,15 +947,15 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
     expect(grey, "no grey line rendered in any account lane").toBeGreaterThan(0);
   });
   it("One Zero prices an Israeli fund where a distribution agreement its manager reports names it; any other is open, never \"not sold\" (BRK-38, BRK OQ24); no ETF; and no fund traded outside the US", () => {
-    const snap = bundle.snapshots.find((s) => s.id === "one-zero")!;
-    const ff = snap.fundByFund!;
+    const snap = defined(bundle.snapshots.find((s) => s.id === "one-zero"), "the find over bundle.snapshots matches an item");
+    const ff = defined(snap.fundByFund, "snap.fundByFund is set here");
     // every index's tracking funds the page prices house by house
     const funds = knownIndices(bundle).flatMap((i) => buildInvest({ bundle, index: i, plan }).options.find((o) => o.id === "il-tracking")?.funds.filter((f) => !f.reason) ?? []);
     expect(funds.length).toBeGreaterThan(0);
     let priced = 0;
     let open = 0;
     for (const f of funds) {
-      const at = f.byHouse["one-zero"]!;
+      const at = defined(f.byHouse["one-zero"], "one-zero is inside f.byHouse");
       if (ff.named.includes(f.rec.id)) priced += "valueN" in at ? 1 : 0;
       else {
         open++;
@@ -969,8 +970,8 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
     expect(priced).toBeGreaterThan(0);
     expect(open).toBeGreaterThan(0);
     for (const x of at("il-etf", "one-zero")) expect("valueN" in x).toBe(false);
-    const uk = view.options.find((o) => o.id === "abroad")!.funds.find((f) => /UCITS/.test(f.rec.names.en[0] ?? ""));
-    if (uk) expect("valueN" in uk.byHouse["one-zero"]!).toBe(false);
+    const uk = defined(view.options.find((o) => o.id === "abroad"), "the find over view.options matches an item").funds.find((f) => /UCITS/.test(f.rec.names.en[0] ?? ""));
+    if (uk) expect("valueN" in defined(uk.byHouse["one-zero"], "one-zero is inside uk.byHouse")).toBe(false);
   });
   it("each new kind of no price says its own words, never a missing line or a line without value (sold fund by fund, a fund no agreement names, a bound not printed for the currency)", () => {
     const words = [reasonText({ code: "sold-fund-by-fund" }, "mutual_fund_units"), reasonText({ code: "no-agreement-found" }, "mutual_fund_units"), reasonText({ code: "not-printed-for-currency", detail: "", lineName: "מניות ותעודות סל הנסחרות באירופה", currency: "USD", printed: ["EUR", "GBP", "CHF"] }, "foreign_securities")];
@@ -982,18 +983,18 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
     // the first index whose tracking funds priced house by house hold one no report names and one One Zero prices
     const found = knownIndices(bundle).map((index) => {
       const funds = buildInvest({ bundle, index, plan }).options.find((o) => o.id === "il-tracking")?.funds.filter((f) => !f.reason) ?? [];
-      return { index, unnamed: funds.find((f) => !ff.named.includes(f.rec.id)), named: funds.find((f) => ff.named.includes(f.rec.id) && "valueN" in f.byHouse["one-zero"]!) };
+      return { index, unnamed: funds.find((f) => !ff.named.includes(f.rec.id)), named: funds.find((f) => ff.named.includes(f.rec.id) && "valueN" in defined(f.byHouse["one-zero"], "one-zero is inside f.byHouse")) };
     }).find((c) => c.unnamed && c.named);
     if (!found) throw new Error("no index has a tracking fund no One Zero report names and one it prices");
     // and, built for the test, a second fund a One Zero report names (the named one's twin under its own number), the pick the named
     // fund's row is set against,
     // and a manager's fee of 0.5% a year, so the two rows differ
-    const base = found.named!.rec;
-    const twin = { ...base, id: "9999901", names: { ...base.names, he: ["קרן תאומה לבדיקה"] }, identifiers: { ...base.identifiers, tase_number: "9999901" }, fees: { ...base.fees, fixed_management: { ...base.fees.fixed_management!, value: 0.5 } } };
+    const base = defined(found.named, "found.named is set here").rec;
+    const twin = { ...base, id: "9999901", names: { ...base.names, he: ["קרן תאומה לבדיקה"] }, identifiers: { ...base.identifiers, tase_number: "9999901" }, fees: { ...base.fees, fixed_management: { ...defined(base.fees.fixed_management, "base.fees.fixed_management is set here"), value: 0.5 } } };
     const b = { ...bundle, funds: [...bundle.funds, twin], snapshots: bundle.snapshots.map((s) => (s.id === "one-zero" ? { ...s, fundByFund: { ...ff, named: [...ff.named, twin.id] } } : s)) };
     const sp = buildInvest({ bundle: b, index: found.index, plan });
-    const unnamed = found.unnamed!;
-    const named = found.named!;
+    const unnamed = defined(found.unnamed, "found.unnamed is set here");
+    const named = defined(found.named, "found.named is set here");
     // what the row says and what its words open: the fund's own reason, the search as its document, BRK-38 and BRK OQ24
     const why = whyNoFundAt(bundle, "one-zero", [unnamed]);
     expect(why.state).toBe("doubt");
@@ -1012,9 +1013,9 @@ describe("no price on what no document says can be done (2026-10-31)", () => {
 });
 
 describe("before deciding: the tab cards", () => {
-  const index = indexById(bundle, "index-sp500")!;
+  const index = defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments");
   const view = buildInvest({ bundle, index, plan });
-  const pick = pickOfHeadline(view)!;
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   const share = { min: -50, max: 50, step: 10, start: 20 };
   const stairs = { view, bundle, startHouse: null, startFund: null };
   // each render works out the account map, a second or two: one render of each kind serves every test below

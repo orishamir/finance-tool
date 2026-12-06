@@ -37,6 +37,7 @@ import { crossesWith, crossOf, kindRank, kindsShown, pickKeyOf, pricedOrderAt, t
 import { providerName } from "./sections";
 import { ANCHOR, FundFoot, fundFootOf, fundLeftOutOf, noSpreadOnPage, receiptFigures, receiptSays, verdictOf } from "./receipt";
 import { listChipsOf, pairVerdict, pickHalf, whyNoFundAt, NoFundWords, type Moved, type OnPick, type WhyNone } from "./pair";
+import { defined } from "@finance-tool/schema";
 
 export interface ListsProps {
   view: InvestView;
@@ -185,7 +186,7 @@ export function withDeletedLine<R extends ListedRow>(rows: readonly R[], deleted
   if (!deleted) return out;
   const at = Math.min(deleted.at ?? ranked, out.length);
   const line = <DeletedLine name={deleted.name} />;
-  if (at < out.length) out[at] = { ...out[at]!, heading: line };
+  if (at < out.length) out[at] = { ...defined(out[at], "at is inside out"), heading: line };
   else out.push({ key: "deleted-deal", selected: false, disabled: true, onSelect: () => undefined, cells: <span className="col-span-full">{line}</span> });
   return out;
 }
@@ -262,7 +263,7 @@ export function PairLists(props: ListsProps) {
   const shortOf = (id: string) => providerName(view, id)?.short ?? id;
 
   // ---------------------------------------------------------------- the accounts
-  const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => stretches.get(b.id)!.best - stretches.get(a.id)!.best || a.short.localeCompare(b.short, "he"));
+  const pricedHouses = providers.filter((p) => stretches.get(p.id)).toSorted((a, b) => defined(stretches.get(b.id), "stretches has an entry for b.id").best - defined(stretches.get(a.id), "stretches has an entry for a.id").best || a.short.localeCompare(b.short, "he"));
   const pricesAny = (id: string) => funds.some((f) => priced(f.byHouse[id]));
   // why a house prices no fund the list ranks: a house with no price for any fund on the index says it over every kind of fund on the index,
   // not only the chosen fund's kind ("instead of the ? just have the label be clickable for information and source", 2026-11-12)
@@ -282,9 +283,9 @@ export function PairLists(props: ListsProps) {
       : null;
   const accountRows: PickRow[] = [
     ...pricedHouses.map((p): PickRow => {
-      const s = stretches.get(p.id)!;
+      const s = defined(stretches.get(p.id), "stretches has an entry for p.id");
       const selected = p.id === pick.house;
-      const best = funds.find((f) => f.rec.id === s.bestFund)!.byHouse[p.id];
+      const best = defined(funds.find((f) => f.rec.id === s.bestFund), "the find over funds matches an item").byHouse[p.id];
       return {
         key: p.id,
         selected,
@@ -442,7 +443,7 @@ export function PairLists(props: ListsProps) {
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
           {abroadLacks.kind === "trade" ? c.dealAccount.abroad.fold : c.dealAccount.abroad.foldCase(feeNameOf(abroadLacks.kind, abroadLacks.name))}
-          <Button variant="inline" bold onClick={() => dealApi!.open({ dealId, fee: abroadLacks.fee })}>
+          <Button variant="inline" bold onClick={() => defined(dealApi, "dealApi is set here").open({ dealId, fee: abroadLacks.fee })}>
             {c.dealAccount.abroad.foldAdd}
           </Button>
         </p>

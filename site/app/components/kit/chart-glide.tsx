@@ -5,6 +5,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { alignLine, cssMs, follow, mergeTicks, sameSeries, type GlideSeries, type GlideTick } from "./chart-glide-math";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export { valueOn, type GlidePoint, type GlideSeries, type GlideTick } from "./chart-glide-math";
 
@@ -55,8 +56,8 @@ export function useGlidingSeries(target: GlideSeries): GlideSeries {
       const k = 1 - Math.exp(-step / tau);
       const next: GlideSeries = {};
       for (const l of lines) {
-        l.now = l.now.map((v, i) => follow(v, l.goal[i]!, k));
-        next[l.id] = l.years.map((year, i) => ({ year, v: l.now[i]! }));
+        l.now = l.now.map((v, i) => follow(v, defined(l.goal[i], "i is inside l.goal"), k));
+        next[l.id] = l.years.map((year, i) => ({ year, v: defined(l.now[i], "i is inside l.now") }));
       }
       cur.current = next;
       setShown(next);
@@ -79,7 +80,7 @@ export function useGlidingRows<R extends { readonly year: number }>(rows: readon
   const series: GlideSeries = {};
   for (const k of keys) series[k] = rows.map((r) => ({ year: r.year, v: r[k] as number }));
   const shown = useGlidingSeries(series);
-  const first = shown[keys[0]!] ?? [];
+  const first = shown[defined(keys[0], "keys has a first item")] ?? [];
   return first.map((p, i) => {
     const row: Record<string, number> = { year: p.year };
     for (const k of keys) row[k] = shown[k]?.[i]?.v ?? 0;
@@ -141,7 +142,7 @@ type FlipKey = string | Element;
 /** A list's rows: each `[data-flip]` (named by its id), and each child of a `[data-flip-list]` (named by itself: React keeps a kept row's
  *  element). A row that is not shown (folded away, the other screen size's layout) is left out. */
 function flipRows(root: HTMLElement): readonly { readonly el: HTMLElement; readonly key: FlipKey; readonly box: Element }[] {
-  const named = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map((el) => ({ el, key: el.dataset.flip! as FlipKey, box: root as Element }));
+  const named = [...root.querySelectorAll<HTMLElement>("[data-flip]")].map((el) => ({ el, key: defined(el.dataset.flip, "el.dataset.flip is set here") as FlipKey, box: root as Element }));
   const children = [...root.querySelectorAll<HTMLElement>("[data-flip-list]")].flatMap((list) => [...list.children].map((el) => ({ el: el as HTMLElement, key: el as FlipKey, box: list })));
   return [...named, ...children].filter((r) => r.el.offsetParent);
 }
@@ -194,7 +195,7 @@ export function useFlip<E extends HTMLElement = HTMLOListElement>(order: string 
     for (const r of rows) {
       const now = r.el.getBoundingClientRect();
       const was = before.get(r.key);
-      const from = was === undefined ? null : was - next.get(r.key)! - shift;
+      const from = was === undefined ? null : was - defined(next.get(r.key), "next has an entry for r.key") - shift;
       if (from === null) {
         if (now.bottom > 0 && now.top < screen) sliding.set(r.el, r.el.animate([{ opacity: 0 }, { opacity: 1 }], timing));
         continue;

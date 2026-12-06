@@ -11,6 +11,7 @@ import { ChartTip, pickDim, useChartPick } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
 import { MixedName } from "./name";
+import { defined } from "@finance-tool/schema";
 
 const H = 250;
 /** Air above the highest figure. */
@@ -95,8 +96,8 @@ export function pairFigures(items: readonly PairBarYear[], g: PairGeometry, y: (
     figs.forEach((f, k) => {
       const o = 1 - k;
       const left = g.barX(i, o as 0 | 1);
-      if (vs[o]! >= 0 !== f.up || f.x + f.w / 2 <= left - 1 || f.x - f.w / 2 >= left + g.bw + 1) return;
-      f.y = f.up ? Math.min(f.y, y(vs[o]!) - ABOVE) : Math.max(f.y, y(vs[o]!) + BELOW);
+      if (defined(vs[o], "o is inside vs") >= 0 !== f.up || f.x + f.w / 2 <= left - 1 || f.x - f.w / 2 >= left + g.bw + 1) return;
+      f.y = f.up ? Math.min(f.y, y(defined(vs[o], "o is inside vs")) - ABOVE) : Math.max(f.y, y(defined(vs[o], "o is inside vs")) + BELOW);
     });
     // two figures on the same side that meet: the one further from zero goes one line further out
     const [fa, fb] = figs;
@@ -165,8 +166,8 @@ export function PairBars({ items: goal, format, label, fillA, fillB, nameA, name
           return (
             <g key={it.year} {...pick.bind(it.year)} className={pickDim(pick.active === null ? null : String(pick.active), String(it.year))} cursor="pointer">
               <rect x={cx - g.step / 2} y={0} width={g.step} height={H} fill="transparent" />
-              {bar(i, 0, it.a, fillA, figures[i]![0])}
-              {bar(i, 1, it.b, fillB, figures[i]![1])}
+              {bar(i, 0, it.a, fillA, defined(figures[i], "i is inside figures")[0])}
+              {bar(i, 1, it.b, fillB, defined(figures[i], "i is inside figures")[1])}
               <text x={cx} y={H - 6} textAnchor="middle" className="fill-chart-text text-xs tabular-nums">
                 {it.year}
               </text>

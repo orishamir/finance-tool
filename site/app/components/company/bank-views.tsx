@@ -16,6 +16,7 @@ import { AmountRange, AnchorSpread, ChoiceChips, DateSpanText, Disclosure, GoLin
 import type { ProductRowData } from "../decoder/institutions/types";
 import type { DateSpan } from "../../lib/date-span";
 import { asOfDay } from "../../lib/bank-table";
+import { defined } from "@finance-tool/schema";
 
 const muted = "text-sm text-muted-foreground";
 
@@ -55,7 +56,7 @@ function RateType({ p }: { readonly p: ProductRowData }) {
 
 /** The row's first cell: the bank's name for the deposit and its kinds' labels, then a quiet line, "דגם 401/0 · צמוד למדד" (the designer's mocks: the period is the kind's heading and the name's). */
 function NameCell({ row, known }: { readonly row: TableRow; readonly known: ReadonlySet<string> }) {
-  const p = row.lines[0]!;
+  const p = defined(row.lines[0], "row.lines has a first item");
   const tags = p.variant.length > 0;
   const linked = p.linkage !== "none" ? copy.linkage[p.linkage] : null;
   return (
@@ -99,7 +100,7 @@ const SAYS_READ_BEFORE_DATE: boolean = false;
  * renewal or the tax the shared box does not say, the bank's own words, a doubt, a late or stale date. Null when there is nothing.
  */
 export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { readonly body: ReactNode; readonly marks: readonly FoldMark[]; readonly label: string } | null {
-  const p = row.lines[0]!;
+  const p = defined(row.lines[0], "row.lines has a first item");
   const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => Boolean(x)))];
   const late = SAYS_READ_BEFORE_DATE && row.lines.some((x) => x.asOfAfterRead);
   const note = Boolean(p.conditions) && !p.currentAccount && !shared.conditions;
@@ -120,7 +121,7 @@ export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<stri
     <span className="flex flex-col items-start gap-1.5 text-sm max-w-measure">
       {note && (
         <span>
-          <span className="text-muted-foreground">{copy.conditionsLead}</span> <PrintedText text={p.conditions!} />
+          <span className="text-muted-foreground">{copy.conditionsLead}</span> <PrintedText text={defined(p.conditions, "p.conditions is set here")} />
         </span>
       )}
       {p.alsoCalled.length > 0 && (
@@ -250,7 +251,7 @@ function TaxByLinkage({ products }: { readonly products: readonly ProductRowData
 }
 
 function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { readonly row: TableRow; readonly shared: Shared; readonly known: ReadonlySet<string>; readonly bands: readonly AmountBand[] | null; readonly amount: string; readonly fromOnly: boolean; readonly deposits: boolean }) {
-  const p = row.lines[0]!;
+  const p = defined(row.lines[0], "row.lines has a first item");
   const [open, setOpen] = useState(false);
   const detail = rowDetail(row, shared, known);
   const id = useId();
@@ -307,7 +308,7 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
   // one amount for every row: no amount column, and no choice of amount
   const oneAmount = !bands || bands.length === 1;
   const amountColumn = !bands && new Set(products.map(rangeKey)).size > 1;
-  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].toSorted((a, b) => (numberOf(a.lines[0]!.term) ?? 0) - (numberOf(b.lines[0]!.term) ?? 0)) }];
+  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].toSorted((a, b) => (numberOf(defined(a.lines[0], "a.lines has a first item").term) ?? 0) - (numberOf(defined(b.lines[0], "b.lines has a first item").term) ?? 0)) }];
   // ranges that follow one another with no gap and run on with no top are said by where each starts
   const fromOnly = !!bands && saidByStart(bands);
   const columns: readonly ProductColumn[] = [
@@ -329,7 +330,7 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
     ...(!shared.exits ? [rowExits(p, shared)] : []),
   ];
   const tableRow = (row: TableRow): ProductRow => {
-    const p = row.lines[0]!;
+    const p = defined(row.lines[0], "row.lines has a first item");
     const many = !bands && row.lines.length > 1;
     const detail = rowDetail(row, shared, known);
     return {

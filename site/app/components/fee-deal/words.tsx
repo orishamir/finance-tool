@@ -13,7 +13,7 @@ import { amountWords, computedSum, fmt, formatValue, typedSum, wholeSum } from "
 import { ruleFigure, type SiteValue } from "../../lib/value";
 import { Button, GapNote, HelpMark, Swatch, Tag, When, cx, useReadOnly } from "../kit";
 import { Num, Ruled, useProvenanceData } from "../provenance";
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, defined } from "@finance-tool/schema";
 
 /**
  * A fee's name: the person's own for a fee of their own, the guide's for a base the records list, else the page's; and after it the house
@@ -40,7 +40,7 @@ export const refName = (r: FeeRef): string => {
 };
 
 /** What a price charged on each action is per ("לכל פעולה"), by the fee's kind. */
-export const perActionWord = (kind: FeeKindId): string => copy.price.perAction[kind] ?? copy.price.perAction.default!;
+export const perActionWord = (kind: FeeKindId): string => copy.price.perAction[kind] ?? defined(copy.price.perAction.default, "copy.price.perAction.default is set here");
 
 /**
  * Each fee's one colour on the whole page (theme.css, the `--fee-*` roles): a `bg-*` for its swatch, a `fill-*` and a `stroke-*` for its
@@ -182,11 +182,11 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
             <>
               {price.form === "action" ? (
                 <>
-                  <Fig value={f.rate!} /> {of}
+                  <Fig value={defined(f.rate, "f.rate is set here")} /> {of}
                 </>
               ) : (
                 <>
-                  <Fig value={f.amount!} /> {p.perUnit}
+                  <Fig value={defined(f.amount, "f.amount is set here")} /> {p.perUnit}
                 </>
               )}
               {f.min && <Bound lead={p.min} value={f.min} />}
@@ -209,9 +209,9 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
     case "held":
       body = (
         <>
-          <Fig value={f.rate!} /> {p.per[price.per!]}
+          <Fig value={defined(f.rate, "f.rate is set here")} /> {p.per[defined(price.per, "price.per is set here")]}
           {ofSaid ? "" : ` ${insideFund ? p.insideFund : saved ? p.heldSaved : p.held}`}
-          {price.every !== price.per && <>, {p.charged[price.every!]}</>}
+          {price.every !== price.per && <>, {p.charged[defined(price.every, "price.every is set here")]}</>}
           {f.min && <Bound lead={p.min} value={f.min} {...(price.boundsEvery ? { per: p.per[price.boundsEvery] } : {})} />}
           {f.max && <Bound lead={p.max} value={f.max} {...(price.boundsEvery ? { per: p.per[price.boundsEvery] } : {})} />}
         </>
@@ -220,14 +220,14 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
     case "sum":
       body = (
         <>
-          <Fig value={f.amount!} /> {p.per[price.every!]}
+          <Fig value={defined(f.amount, "f.amount is set here")} /> {p.per[defined(price.every, "price.every is set here")]}
         </>
       );
       break;
     case "perAction":
       body = (
         <>
-          <Fig value={f.amount!} /> {perActionWord(kind)}
+          <Fig value={defined(f.amount, "f.amount is set here")} /> {perActionWord(kind)}
           {/* a percent maximum over the sum, said as a share's is ("11 $ לכל פעולה, מקסימום 2% מהפעולה") */}
           {f.cap && (
             <>
@@ -412,7 +412,7 @@ export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<Fee
 /** Why a fee is not read (`unreadReason`), as its card and its line in what the reading leaves out say it. `fee`: its name, heading the list the ban's words open. */
 export function UnreadWords({ banned, noCurrency, notPrinted, unmatched, fee }: { readonly banned?: BanSaid | undefined; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly unmatched?: boolean; readonly fee?: string }) {
   const why = unreadReason({ banned, noCurrency, notPrinted, unmatched });
-  if (why === "banned") return <BannedWords ban={banned!} {...(fee ? { fee } : {})} />;
+  if (why === "banned") return <BannedWords ban={defined(banned, "banned is set here")} {...(fee ? { fee } : {})} />;
   return <>{why === "noCurrency" ? copy.cases.noCurrency : why === "notPrinted" ? copy.cases.notPrinted : why === "unmatched" ? copy.cases.unmatched : copy.builder.facts.noPrice}</>;
 }
 
@@ -496,7 +496,7 @@ function CapBlock({ row, name, tag, children }: { readonly row: LawRow; /** The 
  * `name`: the fee's name as the place draws it, told whether words run on after it on its line (`inLine`).
  */
 export function LawBlock({ row, saved, first, name }: { readonly row: LawRow; readonly saved: boolean; readonly first: MonthKey; readonly name?: (inLine: boolean) => ReactNode }) {
-  const one = row.prices.length === 1 && row.prices[0]!.side === "all" && !standingSays(row.prices[0]!.standing) ? row.prices[0]! : null;
+  const one = row.prices.length === 1 && defined(row.prices[0], "row.prices has a first item").side === "all" && !standingSays(defined(row.prices[0], "row.prices has a first item").standing) ? defined(row.prices[0], "row.prices has a first item") : null;
   if (one)
     return (
       <CapBlock

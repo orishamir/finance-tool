@@ -11,6 +11,7 @@ import type { SiteValue } from "../../lib/value";
 import { fromKey } from "../../lib/fee-deal/band-layout";
 import type { FigureFroms } from "../../lib/fee-deal/case-words";
 import { FigureField, percentCheck } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 /** A sum above the largest a deal keeps is refused as it is typed: reading the deal back would drop it (model.ts). */
 const amountCheck = (n: number): string | null => (n < 0 ? valuesCopy.errors.negative : n > SUM_MAX ? copy.panel.tooLarge : null);
@@ -141,7 +142,7 @@ export function PriceFigure({
 }) {
   // the figure as it stood when the box took the focus
   const atFocus = useRef<Num | undefined>(undefined);
-  const price = () => pricesOn(fee, side, caseId)[k]!.price;
+  const price = () => defined(pricesOn(fee, side, caseId)[k], "k is inside pricesOn(fee, side, caseId)").price;
   const set = (n: number | null) => onFee(editPrice(fee, side, k, (p) => withFigure(p, figure, n), caseId));
   const pct = sign === "pct";
   // a price per unit is a rate's figure: a comma typed in it is a decimal point ("0,005")

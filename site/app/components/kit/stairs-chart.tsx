@@ -9,6 +9,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { cx } from "./cx";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 export type StairHue = "start" | "account" | "kind" | "fund";
 
@@ -242,13 +243,13 @@ export function StairsChart({
         <g pointerEvents="none">
           {columns.map((c, i) => (
             <g key={c.id}>
-              <Txt x={marks[i]!.x} y={marks[i]!.base} a="mid" size={topPx} className="fill-foreground" weight={600}>
+              <Txt x={defined(marks[i], "i is inside marks").x} y={defined(marks[i], "i is inside marks").base} a="mid" size={topPx} className="fill-foreground" weight={600}>
                 {c.top}
               </Txt>
               {c.current && (
                 <>
-                  <path d={`M${bx(i) + bw / 2 - 6} ${marks[i]!.base - 23}h12l-6 7z`} className="fill-primary" />
-                  <Txt x={marks[i]!.x} y={marks[i]!.base - 27} a="mid" size={CHART_TEXT_PX} className="fill-primary" weight={600}>
+                  <path d={`M${bx(i) + bw / 2 - 6} ${defined(marks[i], "i is inside marks").base - 23}h12l-6 7z`} className="fill-primary" />
+                  <Txt x={defined(marks[i], "i is inside marks").x} y={defined(marks[i], "i is inside marks").base - 27} a="mid" size={CHART_TEXT_PX} className="fill-primary" weight={600}>
                     {now}
                   </Txt>
                 </>

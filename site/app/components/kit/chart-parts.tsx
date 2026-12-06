@@ -14,6 +14,7 @@ import { PHONE_GONE, TableCols } from "./table-cols";
 import { HeldMark } from "./help-mark";
 import { CatchesSaid, ListCatchMark, NO_VIEW_CATCHES, useViewCatches, type ViewCatches } from "../provenance";
 import type { SiteValue } from "../../lib/value";
+import { defined } from "@finance-tool/schema";
 
 /** A sideways-scrolling table wrapper's cue without script: a card-colour fade at each end that is still hidden content, and a soft edge shadow. */
 export const scrollCueStyle: CSSProperties = {
@@ -101,7 +102,7 @@ export function ChartLegend({ items, pick }: { readonly items: readonly LegendIt
   // read as the last item of the group before it
   const rows: { head?: LegendItem; it: LegendItem }[] = [];
   for (let i = 0; i < items.length; i++) {
-    const it = items[i]!;
+    const it = defined(items[i], "i is inside items");
     const next = items[i + 1];
     if (!it.swatch && next?.swatch) {
       rows.push({ head: it, it: next });

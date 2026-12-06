@@ -7,7 +7,7 @@ import { mayaFundHref } from "../../lib/sources";
 import { type ReactNode } from "react";
 import { isTie } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
-import { assertNever, isShekel } from "@finance-tool/schema";
+import { assertNever, isShekel, defined } from "@finance-tool/schema";
 import { isCustomFund } from "../../lib/custom-entries";
 import { allFunds, doubtAt, doubtOf, entryRules, tieShareOf, unprintedPaybackMove, gapOf, indexSeenBy, kindOf, opensOn, pairCostsKept, phoneOnlyValue, rulesRate, type AsideLine as AsideLineRecord, type Availability, type OtherCurrency, type FundWay, type OptionId, type InvestView, type Kind, type Reason, type WayPrice } from "../../lib/invest";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
@@ -132,11 +132,11 @@ export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, h
   const questionOf = (f: KindAt) => (f.at?.reason?.code === "rule-open" ? f.at.reason.question : undefined);
   const reasons = kinds.map((f) => ({ kind: c.stairs.kinds[named(f)] ?? named(f), why: whyOfKind(bundle, houseId, f), at: entryOfWhy(bundle, houseId, f), question: questionOf(f) }));
   const told = reasons.filter((r, i) => reasons.findIndex((x) => x.why === r.why) === i);
-  const why = told.length === 1 ? told[0]!.why : told.map((r) => `${r.kind}: ${r.why}`).join(" ");
+  const why = told.length === 1 ? defined(told[0], "told has a first item").why : told.map((r) => `${r.kind}: ${r.why}`).join(" ");
   const state: "doubt" | "missing" | "notSold" | "other" = kinds.some((f) => f.at?.doubt || doubtOf(snap, f.option)) ? "doubt" : snap?.missing ? "missing" : kinds.length > 0 && kinds.every((f) => Boolean(f.at?.availability)) ? "notSold" : "other";
   const parts = told.map((r) => ({ ...(told.length > 1 ? { head: r.kind } : {}), text: r.why, ...(r.at ? { doc: { href: sourceHref(r.at.source), title: withoutCodes(r.at.source.title) } } : {}), ...(r.question ? { question: r.question } : {}) }));
   // a rule's card replaces the reasons, so it opens only where every reason has a rule behind it: a kind with none would lose its reason
-  const rules = told.every((r) => r.at?.rule_ids?.length) ? [...new Set(told.flatMap((r) => entryRules(r.at!)))] : [];
+  const rules = told.every((r) => r.at?.rule_ids?.length) ? [...new Set(told.flatMap((r) => entryRules(defined(r.at, "r.at is set here"))))] : [];
   return { state, why: why || c.funds.cannot, parts: parts.length ? parts : [{ text: c.funds.cannot }], rules };
 }
 
@@ -394,7 +394,7 @@ export const listChipsOf = (view: InvestView, bundle: IndicesBundle): Label[] =>
  * each), then what the record says about it, and where it is in a currency other than its index's (F-65), how its run moves it for that.
  */
 export const labelsOf = (view: InvestView, f: FundWay, bundle: IndicesBundle): Label[] => [
-  f.option === "tase-foreign" ? optionLabels(f.option)[0]! : optionLabels(f.option)[1] ?? optionLabels(f.option)[0]!,
+  f.option === "tase-foreign" ? defined(optionLabels(f.option)[0], "optionLabels(f.option) has a first item") : optionLabels(f.option)[1] ?? defined(optionLabels(f.option)[0], "optionLabels(f.option) has a first item"),
   ...fundLabels(f.rec, indexSeenBy(view.index, f.rec, bundle), f.option, rulesRate(bundle), bundle.rules),
   ...(f.otherCurrency ? otherCurrencyLabels(f.otherCurrency, f.rec.domicile) : []),
 ];
@@ -428,7 +428,7 @@ export function gapStateOf(rec: FundWay["rec"]): GapState {
   const e = rec.entered_tracking;
   if (e?.gap) return "entered";
   if (!gapOf(rec) || !rec.fees.tracking_difference_12m) return "none";
-  const b = rec.tracking_record!.benchmark;
+  const b = defined(rec.tracking_record, "rec.tracking_record is set here").benchmark;
   return b.read?.dividends ?? b.dividends;
 }
 
@@ -439,7 +439,7 @@ export function gapStateOf(rec: FundWay["rec"]): GapState {
  */
 export function gapKindOf(states: readonly (GapState | "net" | "gross")[]): "net" | "gross" | "mixed" | null {
   const kinds = new Set(states.filter((x): x is "net" | "gross" => x === "net" || x === "gross"));
-  return kinds.size === 0 ? null : kinds.size > 1 ? "mixed" : [...kinds][0]!;
+  return kinds.size === 0 ? null : kinds.size > 1 ? "mixed" : defined([...kinds][0], "[...kinds] has a first item");
 }
 
 /**
@@ -477,7 +477,7 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
   }
   // the returns are in shekels in an Israeli fund's annual report, in the fund's own currency in a foreign issuer's documents
   const israeli = rec.domicile === "IL" && !isCustomFund(rec);
-  const lead = c.kinds.gapLead(state, israeli ? c.kinds.currencyIn.ILS! : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);
+  const lead = c.kinds.gapLead(state, israeli ? defined(c.kinds.currencyIn.ILS, "c.kinds.currencyIn.ILS is set here") : (c.kinds.currencyIn[rec.currency] ?? c.kinds.currencyInOther), israeli, g.years);
   // Mor's footnote, a caveat of the gap, where an unprinted payback can move the cost (F-92 (b)): lower where A-07 is floored at 0 over the
   // same years as the mean, either way where the two are over different years; none above the floor over the same years, where the
   // variable fee charged cancels out of the forward cost
@@ -497,13 +497,13 @@ const comparedKindsOf = (recs: readonly FundWay["rec"][], states: readonly GapSt
 
 /** The note under the gap column: a sentence for each state the list shows and none for the others. */
 export function gapNoteOf(recs: readonly FundWay["rec"][], states: readonly GapState[]): string {
-  const israeliNone = (i: number) => states[i] === "none" && recs[i]!.domicile === "IL" && !isCustomFund(recs[i]!);
+  const israeliNone = (i: number) => states[i] === "none" && defined(recs[i], "i is inside recs").domicile === "IL" && !isCustomFund(defined(recs[i], "i is inside recs"));
   return c.funds.gapNote({
     kind: gapKindOf(comparedKindsOf(recs, states)),
     unstated: states.filter((x) => x === "unstated").length,
     noYear: states.filter((_, i) => israeliNone(i)).length,
-    notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(recs[i]!)).length,
-    typed: states.filter((x, i) => x === "none" && isCustomFund(recs[i]!)).length,
+    notCollected: states.filter((x, i) => x === "none" && !israeliNone(i) && !isCustomFund(defined(recs[i], "i is inside recs"))).length,
+    typed: states.filter((x, i) => x === "none" && isCustomFund(defined(recs[i], "i is inside recs"))).length,
     typedUnstated: states.filter((x, i) => x === "entered" && recs[i]?.entered_tracking?.benchmark === "unstated").length,
     entered: states.filter((x) => x === "entered").length,
   });

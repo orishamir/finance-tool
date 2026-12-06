@@ -16,6 +16,7 @@ import { fact } from "../../lib/guide-signature";
 import { studyYears, waitFigures } from "../../lib/guide-signature-g2";
 import { p05Number } from "../../lib/engine";
 import { fmt } from "../../lib/format";
+import { defined } from "@finance-tool/schema";
 
 const inProviders = (p: NonNullable<ReturnType<typeof buildGuidePage>>, child: ReactNode) =>
   createElement(MemoryRouter, null, createElement(InputsProvider, { children: createElement(ProvenanceProvider, { data: { rules: p.rules, terms: {}, dimensions: {}, today: p.today }, children: child }) }));
@@ -23,8 +24,8 @@ const inProviders = (p: NonNullable<ReturnType<typeof buildGuidePage>>, child: R
 describe("signature visuals render", () => {
   for (const id of Object.keys(signatureRegistry)) {
     it(id, () => {
-      const p = buildGuidePage(id)!;
-      const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: p.signature!, today: p.today, timeline: null })));
+      const p = defined(buildGuidePage(id), "buildGuidePage gives a value for these arguments");
+      const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: defined(p.signature, "p.signature is set here"), today: p.today, timeline: null })));
       expect(html.length).toBeGreaterThan(500);
       expect(html).toContain("num");
     });
@@ -32,8 +33,8 @@ describe("signature visuals render", () => {
 });
 
 describe("current account page", () => {
-  const p = buildGuidePage("current-account")!;
-  const html = renderToString(inProviders(p, createElement(SignatureFrame, { id: "current-account", data: p.signature!, today: p.today, timeline: null })));
+  const p = defined(buildGuidePage("current-account"), "buildGuidePage gives a value for these arguments");
+  const html = renderToString(inProviders(p, createElement(SignatureFrame, { id: "current-account", data: defined(p.signature, "p.signature is set here"), today: p.today, timeline: null })));
   const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");
 
   it("leads with the loss: idle money is worth less in today's money, and the most common rate is nothing", () => {
@@ -79,7 +80,7 @@ describe("current account page", () => {
 });
 
 describe("the worth-knowing row of the current account", () => {
-  const p = buildGuidePage("current-account")!;
+  const p = defined(buildGuidePage("current-account"), "buildGuidePage gives a value for these arguments");
   const row = accountWorthRow(p.signature!)!;
   it("is a computed fact beside the rule rows, not a rule", () => {
     expect(row.kind).toBe("fact");
@@ -93,17 +94,17 @@ describe("the worth-knowing row of the current account", () => {
     expect(text).toContain("אצל דיסקונט");
     expect(html).toContain('href="#current-account-banks"');
     // every figure goes through the provenance component: a sourced one a button (`num`), a calculated one plain text (`num-plain`)
-    expect(html.match(/class="num(?:-plain)?[ "]/g)!.length).toBeGreaterThanOrEqual(4);
+    expect(defined(html.match(/class="num(?:-plain)?[ "]/g), "html.match gives a value for these arguments").length).toBeGreaterThanOrEqual(4);
   });
   it("is absent for a page with no bank records", () => {
-    expect(accountWorthRow({ ...p.signature!, banks: [] })).toBeNull();
+    expect(accountWorthRow({ ...defined(p.signature, "p.signature is set here"), banks: [] })).toBeNull();
   });
 });
 
 describe("the pension visuals", () => {
   const textOf = (id: string) => {
-    const p = buildGuidePage(id)!;
-    const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: p.signature!, today: p.today, timeline: null })));
+    const p = defined(buildGuidePage(id), "buildGuidePage gives a value for these arguments");
+    const html = renderToString(inProviders(p, createElement(SignatureFrame, { id, data: defined(p.signature, "p.signature is set here"), today: p.today, timeline: null })));
     return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");
   };
   it("says what the balance assumes: the net outlay flat in shekels, so the gross deposit can grow from 2028, and no insurance until it is entered", () => {
@@ -130,8 +131,8 @@ describe("the pension visuals", () => {
 });
 
 describe("study fund page", () => {
-  const p = buildGuidePage("keren-hishtalmut")!;
-  const d = p.signature!;
+  const p = defined(buildGuidePage("keren-hishtalmut"), "buildGuidePage gives a value for these arguments");
+  const d = defined(p.signature, "p.signature is set here");
   const html = renderToString(inProviders(p, createElement(SignatureFrame, { id: "keren-hishtalmut", data: d, today: p.today, timeline: null })));
   // the sentences' words, without the caution "?" a calculated figure with a catch carries after it
   const text = html.replace(/<button[^>]*data-catch[^>]*>[\s\S]*?<\/button>/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|\s+/g, " ");
@@ -150,10 +151,10 @@ describe("study fund page", () => {
   });
 
   it("counts what waiting adds above the deposits of the years between, which are paid either way (F-96)", () => {
-    const income = p05Number(d.bundles["keren-hishtalmut"]!.p05, "annual_income") / 12;
-    const plan = { employment: "employee" as const, income, ownMonthly: (income * Number(fact(d, "ownPct")!.value)) / 100, employerMonthly: (income * Number(fact(d, "employerPct")!.value)) / 100, returnPct: p05Number(d.bundles["keren-hishtalmut"]!.p05, "A-01"), feePct: null };
+    const income = p05Number(defined(d.bundles["keren-hishtalmut"], "keren-hishtalmut is inside d.bundles").p05, "annual_income") / 12;
+    const plan = { employment: "employee" as const, income, ownMonthly: (income * Number(defined(fact(d, "ownPct"), "fact gives a value for these arguments").value)) / 100, employerMonthly: (income * Number(defined(fact(d, "employerPct"), "fact gives a value for these arguments").value)) / 100, returnPct: p05Number(defined(d.bundles["keren-hishtalmut"], "keren-hishtalmut is inside d.bundles").p05, "A-01"), feePct: null };
     const years = studyYears(d, plan, 12);
-    const lock = Number(fact(d, "lockYears")!.value);
+    const lock = Number(defined(fact(d, "lockYears"), "fact gives a value for these arguments").value);
     const at = (y: number) => years[y - 1]!.slice!;
     const more = Math.round(waitFigures(at(lock - 1), at(lock)).more);
     expect(more).toBeLessThan(Math.round(at(lock).net - at(lock - 1).net));

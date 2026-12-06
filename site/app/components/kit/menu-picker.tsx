@@ -19,6 +19,7 @@ import { RenameInput, type ChipListWords } from "./chip-list";
 import { RemoveButton } from "./remove-button";
 import { cx } from "./cx";
 import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
+import { defined } from "@finance-tool/schema";
 
 export interface MenuItem {
   readonly id: string;
@@ -117,7 +118,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     if (all.length === 0) return;
     const at = all.indexOf(document.activeElement as HTMLElement);
     const next = by === "first" ? 0 : by === "last" ? all.length - 1 : (at + by + all.length) % all.length;
-    all[next]!.focus();
+    defined(all[next], "next is inside all").focus();
   };
   const onListKey = (e: KeyboardEvent) => {
     if (renaming) return;
@@ -206,7 +207,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
                     close();
                     if (!onFollow || on) return;
                     e.preventDefault();
-                    onFollow(item.href!);
+                    onFollow(defined(item.href, "item.href is set here"));
                   }}
                 >
                   {inner}

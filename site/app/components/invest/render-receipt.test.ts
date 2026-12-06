@@ -1,5 +1,5 @@
 // The receipt, with its account and fund parts, rendered on the collected data (part of render.test.ts, which says why it is split).
-import { asPercent } from "@finance-tool/schema";
+import { asPercent, defined } from "@finance-tool/schema";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { feeDeal, help, invest, numbers } from "../../copy";
@@ -39,11 +39,11 @@ function lines(out: string): Record<string, number> {
 }
 
 describe("the receipt", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const pick = pickOfHeadline(view)!;
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   it("its lines add up as a reader adds them, top to bottom to one total: the horizon's shekels down to the value before tax, the inflation, the tax in today's money", () => {
     const out = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false }));
-    const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house })!;
+    const pc = defined(pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house }), "pairCostsKept gives a value for these arguments");
     const ch = receiptChain(pc);
     const r = ch.nominal;
     const l = lines(out);
@@ -173,8 +173,8 @@ describe("the receipt", () => {
     expect(shown(sp)).toContain(steady);
     expect(sp).not.toContain(leftMark);
     expect(steadyOf(view, bundle, pick.fund)).toBe(w.pair.steadyIn(invest.currencies.USD ?? ""));
-    const ta = buildInvest({ bundle, index: indexById(bundle, "index-ta125")!, plan });
-    const p = pickOfHeadline(ta)!;
+    const ta = buildInvest({ bundle, index: defined(indexById(bundle, "index-ta125"), "indexById gives a value for these arguments"), plan });
+    const p = defined(pickOfHeadline(ta), "pickOfHeadline gives a value for these arguments");
     const out = html(createElement(PairReceipt, { view: ta, bundle, plan, pick: p, chosen: false }));
     expect(shown(out)).not.toContain(steady);
   });
@@ -274,8 +274,8 @@ describe("the receipt", () => {
 });
 
 describe("the receipt's account and fund parts", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const pick = pickOfHeadline(view)!;
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   it("say when the account's price list was collected, and the fund's number, kind, labels and gap", () => {
     const out = shown(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false, layout: "ticket" })));
     expect(out).not.toContain(w.shownPair(true).name);
@@ -297,7 +297,7 @@ describe("in whole units, the fees charged and the waiting cash apart (F-91, F-1
   for (const returnPct of [-5, 7]) {
     it(`at ${returnPct}%: the receipt writes the account's fees with a minus, and the waiting cash on its own line`, () => {
       const p = planOf(t, { years: 10, monthly: 500, returnPct });
-      const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan: p });
+      const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan: p });
       const pc = pairCostsKept({ bundle, index: view.index, plan: p, fundId: pick.fund, providerId: pick.house });
       // in whole units while the house's record says nothing of selling that listing by amount (F-109); a record that does moves the case
       expect(pc?.units, "the pair is no longer bought in whole units: pick another").toBeTruthy();
@@ -419,7 +419,7 @@ describe("a house with customer-group prices is priced at its general price (D43
 });
 
 describe("a standing order's price the figure leaves out, under the lists (D41, D56)", () => {
-  const index = indexById(bundle, "index-sp500")!;
+  const index = defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments");
   const view = buildInvest({ bundle, index, plan });
   // every house and fund whose price leaves out a standing order's price its list prints
   const ways = view.houses.flatMap((h) => {
@@ -476,8 +476,8 @@ describe("a standing order's price the figure leaves out, under the lists (D41, 
 });
 
 describe("the lists beside the receipt", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
-  const pick = pickOfHeadline(view)!;
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
   const props = { view, bundle, plan, livePlan: plan, today: t, pick, chosen: false, onPick: () => undefined, moved: null };
   it("a row is one line: the name and one figure, no fee bar and no fees column, and the column's head names the figure", () => {
     const out = html(createElement(PairLists, props));
@@ -491,17 +491,17 @@ describe("the lists beside the receipt", () => {
   it("the accounts are sorted by what is left with their cheapest fund, each with its stretch on one scale", () => {
     const out = html(createElement(PairLists, props));
     const funds = allFunds(view);
-    const mine = kindOf(funds.find((f) => f.rec.id === pick.fund)!.rec);
+    const mine = kindOf(defined(funds.find((f) => f.rec.id === pick.fund), "the find over funds matches an item").rec);
     const houses = view.providers.map((p) => p.id);
     // the chosen fund's kind only, ranked pairs only (D104)
     const stretches = stretchesOf(funds.filter((f) => kindOf(f.rec) === mine), houses);
     const order = stretches.map((s) => ({ s, at: out.indexOf(`data-pick-key="${s.house}"`) })).filter((x) => x.at > 0).sort((a, b) => a.at - b.at);
     expect(order.length).toBeGreaterThan(2);
-    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.s.best).toBeGreaterThanOrEqual(order[i]!.s.best);
+    for (let i = 1; i < order.length; i++) expect(defined(order[i - 1], "i - 1 is inside order").s.best).toBeGreaterThanOrEqual(defined(order[i], "i is inside order").s.best);
     // an account not chosen says its best in whole shekels, with no word before it: the column's head says it is with the cheapest fund there
-    const second = order.find((x) => x.s.house !== pick.house)!;
+    const second = defined(order.find((x) => x.s.house !== pick.house), "the find over order matches an item");
     const row = fundRow(out, second.s.house).replace(/[\u2066-\u2069\u200e\u200f]/g, "").replace(/\u00a0/g, " ");
-    const best = funds.find((f) => f.rec.id === second.s.bestFund)!.byHouse[second.s.house] as { value: unknown; valueN: number };
+    const best = defined(funds.find((f) => f.rec.id === second.s.bestFund), "the find over funds matches an item").byHouse[second.s.house] as { value: unknown; valueN: number };
     expect(row).not.toContain("עד");
     expect(row).toContain(`${Math.round(best.valueN).toLocaleString("en-US")} ₪`);
     expect((out.match(/data-stretch-bar=""/g) ?? []).length).toBeGreaterThanOrEqual(order.length);
@@ -518,7 +518,7 @@ describe("the lists beside the receipt", () => {
   });
   it("on an index with both kinds, the stretch counts the chosen fund's kind only: a hedged fund sets no account's stretch (D28)", () => {
     const funds = allFunds(view);
-    const mine = kindOf(funds.find((f) => f.rec.id === pick.fund)!.rec);
+    const mine = kindOf(defined(funds.find((f) => f.rec.id === pick.fund), "the find over funds matches an item").rec);
     const ranked = (f: (typeof funds)[number]) => { const a = f.byHouse[pick.house]; return a && "valueN" in a ? a.valueN : null; };
     const kindValues = funds.filter((f) => kindOf(f.rec) === mine).map(ranked).filter((v): v is number => v !== null);
     const otherValues = funds.filter((f) => kindOf(f.rec) !== mine).map(ranked).filter((v): v is number => v !== null);
@@ -534,7 +534,7 @@ describe("the lists beside the receipt", () => {
     expect(Number(spot)).toBeCloseTo(Number(top) + Number(height), 2);
   });
   it("on a wide screen the receipt is a ticket: the account with its own lines, the middle with what is left large, the fund with its own lines", () => {
-    const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house })!;
+    const pc = defined(pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house }), "pairCostsKept gives a value for these arguments");
     const out = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false, layout: "ticket" }));
     expect(out).toContain("text-total");
     expect(shown(out)).toContain(w.receipt.accountCharges);
@@ -543,7 +543,7 @@ describe("the lists beside the receipt", () => {
     expect(lines(out)).toEqual(lines(html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false }))));
   });
   it("the stub shows what the receipt shows is left, on the same plan and pick, and stays inert until the receipt is out of sight", () => {
-    const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house })!;
+    const pc = defined(pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house }), "pairCostsKept gives a value for these arguments");
     const target = { current: null };
     const out = html(createElement(PairStub, { view, bundle, plan, pick, fundName: "x", target, area: target }));
     expect(shown(out)).toContain(receiptAmounts(pc).left.toLocaleString("en-US"));

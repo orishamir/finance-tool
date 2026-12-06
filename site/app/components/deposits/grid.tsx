@@ -11,6 +11,7 @@ import { TERMS, cellOf, columnBest, scaleTop, sheetNames, type DbCell, type DbDa
 import { fmt } from "../../lib/format";
 import { IconAlert } from "../icons";
 import { HelpMark, MixedName, cx } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 /** The shade's strength for a rate on the scale `0..top`: never so faint a low rate disappears into the card. */
 const strength = (rate: number, top: number) => 0.14 + 0.76 * Math.min(1, Math.max(0, rate / top));
@@ -20,7 +21,7 @@ const DARK_TEXT_FROM = 0.58;
 function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell: DbCell; readonly kind: RateKind; readonly top: number; readonly best: boolean; readonly bankName: string; readonly canGo: boolean; readonly onGo: () => void }) {
   const frame = cx("relative w-full min-h-12 rounded-md flex flex-col items-center justify-center text-center px-0.5 py-1", best && "ring-2 ring-foreground ring-inset");
   const rate = cell.rate ? Number(cell.rate.value) : null;
-  const words = rate === null ? (cell.gap === "none" ? t.grid.gap.none : cell.gap === "otherKind" ? t.grid.gap.otherKind[kind] : cell.gap === "otherOffers" ? t.grid.gap.otherOffers : t.grid.gap[cell.gap!]) : null;
+  const words = rate === null ? (cell.gap === "none" ? t.grid.gap.none : cell.gap === "otherKind" ? t.grid.gap.otherKind[kind] : cell.gap === "otherOffers" ? t.grid.gap.otherOffers : t.grid.gap[defined(cell.gap, "cell.gap is set here")]) : null;
   const a = rate !== null ? strength(rate, top) : 0;
   const dark = a >= DARK_TEXT_FROM;
   // the picked offer's record doubts its rate: the cell carries the caution mark, as the rate does in the list it scrolls to
@@ -97,7 +98,7 @@ export function DepositGrid({ data, kind, amount, onCell }: { readonly data: DbD
     [data, kind, amount, names],
   );
   const { top } = useMemo(() => scaleTop(data, kind), [data, kind]);
-  const best = Object.fromEntries(TERMS.map((x, i) => [x, columnBest(rows.map((r) => r.cells[i]!))?.bank ?? null]));
+  const best = Object.fromEntries(TERMS.map((x, i) => [x, columnBest(rows.map((r) => defined(r.cells[i], "i is inside r.cells")))?.bank ?? null]));
   // a cell scrolls only where the list has the bank's rows of the term in this kind that the amount opens
   const hasRows = (bank: string, x: TermId) => amount !== null && data.offers.some((o) => o.bank === bank && o.term === x && o.kind === kind);
   const halves = [TERMS.slice(0, 4), TERMS.slice(4)] as const;

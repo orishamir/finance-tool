@@ -7,6 +7,7 @@ import { entered } from "../../lib/value";
 import { repick } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { wholeParts } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 describe("wholeParts", () => {
   it("rounds each part so they add up to the rounded sum", () => {
@@ -25,7 +26,7 @@ describe("wholeParts", () => {
     const xs = [0.5, 0.5, 0.5, -0.4];
     const out = wholeParts(xs);
     expect(out.reduce((a, x) => a + x, 0)).toBe(Math.round(1.1));
-    out.forEach((x, i) => expect(Math.abs(x - xs[i]!)).toBeLessThan(1));
+    out.forEach((x, i) => expect(Math.abs(x - defined(xs[i], "i is inside xs"))).toBeLessThan(1));
   });
 });
 
@@ -34,7 +35,7 @@ describe("wholeParts with a set total", () => {
     const xs = [0.75, -57.71, 14.21]; // sums to -42.75
     expect(wholeParts(xs, -42).reduce((a, x) => a + x, 0)).toBe(-42);
     expect(wholeParts(xs, -44).reduce((a, x) => a + x, 0)).toBe(-44);
-    wholeParts(xs, -44).forEach((x, i) => expect(Math.abs(x - xs[i]!)).toBeLessThan(2));
+    wholeParts(xs, -44).forEach((x, i) => expect(Math.abs(x - defined(xs[i], "i is inside xs"))).toBeLessThan(2));
   });
   it("never hands the rounding to a part whose amount is not written (pass 6: the hidden remainder took the missing shekels)", () => {
     const xs = [693.4, 354.3, 2.9, 719.3, 5553.4]; // 7,323.3; the remainder's .9 would take a shekel first
@@ -79,17 +80,17 @@ describe("a click on a house moves to a way it has (founder, 2026-10-31)", () =>
       const funds = allFunds(view);
       for (const from of funds) for (const p of view.providers) {
         if (!funds.some((f) => pricedAt(f, p.id))) continue;
-        const to = repick(view, { house: view.providers[0]!.id, fund: from.rec.id }, { house: p.id });
+        const to = repick(view, { house: defined(view.providers[0], "view.providers has a first item").id, fund: from.rec.id }, { house: p.id });
         expect(pricedAt(funds.find((f) => f.rec.id === to.fund), p.id), `${index.id}, ${p.id}, from ${from.rec.id}`).toBe(true);
       }
     }
   });
 
   it("Interactive Brokers on the S&P 500 moves from the Israeli fund the page opens on to the fund that leaves most there", () => {
-    const view = buildInvest({ bundle, index: knownIndices(bundle).find((i) => i.id === "index-sp500")!, plan });
+    const view = buildInvest({ bundle, index: defined(knownIndices(bundle).find((i) => i.id === "index-sp500"), "the find over knownIndices(bundle) matches an item"), plan });
     // bought in whole units (F-109), cheap units leave more there than CSPX (USD 815), whose monthly deposit waits for a unit; Invesco's
     // swap share class bought abroad keeps its income and bears no tax on the index's dividends (F-133 (b)), so it leaves more than VOO,
     // whose distributions are taxed each year, and the most
-    expect(repick(view, pickOfHeadline(view)!, { house: "interactive-brokers" }).fund).toBe("ie00b3ycgj38");
+    expect(repick(view, defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments"), { house: "interactive-brokers" }).fund).toBe("ie00b3ycgj38");
   });
 });

@@ -11,6 +11,7 @@ import { DocLink } from "./doc-link";
 import { TableCols } from "./table-cols";
 import { MixedName } from "./name";
 import { Term, type SheetPart } from "../provenance";
+import { defined } from "@finance-tool/schema";
 
 type Groups = NonNullable<FeesSnapshot["groups"]>;
 export type GroupEntry = Groups["entries"][number];
@@ -40,12 +41,12 @@ export function groupBlocks(entries: readonly GroupEntry[]): GroupBlock[] {
   const out: GroupBlock[] = [];
   for (const e of entries) {
     const cheaper = e.cheaper_he ?? e.name_he;
-    const b = out.find((x) => x.cheaper === cheaper && priced(x.entries[0]!) === priced(e));
+    const b = out.find((x) => x.cheaper === cheaper && priced(defined(x.entries[0], "x.entries has a first item")) === priced(e));
     if (b) b.entries.push(e);
     else out.push({ cheaper, entries: [e], sameEnd: true, funds: "all" });
   }
   for (const b of out) {
-    b.sameEnd = b.entries.every((e) => ends(e) === ends(b.entries[0]!));
+    b.sameEnd = b.entries.every((e) => ends(e) === ends(defined(b.entries[0], "b.entries has a first item")));
     // a fee names funds when one of the documents behind the sub-row says the price is for funds too
     const fees = FEES.filter((f) => b.entries.some((e) => e.prices.some((x) => x.fee === f)));
     const named = fees.filter((f) => b.entries.some((e) => e.prices.some((x) => x.fee === f && x.names_fund)));
@@ -59,8 +60,8 @@ function fundWords(named: Fee[]): string[] {
   const out: string[] = [];
   for (const base of ["trade", "custody"] as const) {
     const both = named.includes(`${base}_israel`) && named.includes(`${base}_abroad`);
-    if (both) out.push(copy.fees[base]!);
-    else for (const f of named) if (f.startsWith(base)) out.push(copy.fees[f]!);
+    if (both) out.push(defined(copy.fees[base], "base is inside copy.fees"));
+    else for (const f of named) if (f.startsWith(base)) out.push(defined(copy.fees[f], "f is inside copy.fees"));
   }
   return out;
 }
@@ -76,7 +77,7 @@ function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
   const urls = [...new Set(all.map((s) => s.url))];
   const links = urls.flatMap((url) => {
     const here = all.filter((s) => s.url === url);
-    const title = here[0]!.title;
+    const title = defined(here[0], "here has a first item").title;
     const rows = [...new Set(here.flatMap((s) => (s.row ? [s.row] : [])))].toSorted((x, y) => x - y);
     if (rows.length) return [{ href: sourceHref({ url }), title, word: `${title}, ${copy.atRows(rows)}` }];
     const pdf = isPdfUrl(url);

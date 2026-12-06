@@ -15,6 +15,7 @@ import { MQ, useMedia } from "../../lib/hooks";
 import { Switch } from "./switch";
 import { useReadOnly } from "./read-only";
 import { Tag } from "./tag";
+import { defined } from "@finance-tool/schema";
 
 /** A short line that heads a menu, in the muted ink: what is chosen there ("מה קונים במקרה הזה. אפשר לסמן כמה."). */
 function MenuTitle({ id, children }: { readonly id?: string; readonly children: ReactNode }) {
@@ -223,7 +224,7 @@ const anchors = new WeakMap<HTMLElement, number>();
 let lastAnchor = 0;
 const anchorKey = (el: HTMLElement): number => {
   if (!anchors.has(el)) anchors.set(el, ++lastAnchor);
-  return anchors.get(el)!;
+  return defined(anchors.get(el), "anchors has an entry for el");
 };
 
 /** The fields the focus goes to first in a menu: a figure's box or a name typed in it, before a box to tick or a choice. */

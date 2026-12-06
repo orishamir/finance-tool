@@ -22,6 +22,7 @@ import { distributionRuleIds, type AccountFees, type AvailabilityRow, type Insti
 import { isPdfUrl, withoutCodes, type CitedPlace } from "../../../lib/sources";
 import { wholeSum } from "../../../lib/format";
 import { accountSectionIds, feeKindName, feeKindOf, feeKinds } from "./sections";
+import { defined } from "@finance-tool/schema";
 
 /** What a kind of fee is charged on, in the guides' words ("מכל המרה של שקלים למטבע זר או חזרה"). */
 const baseDesc = (b: string) => (guideBlocks.fees as Record<string, { base?: string }>)[b]?.base ?? null;
@@ -169,7 +170,7 @@ const onAccount = copy.card.onAccount as Record<string, string>;
 /** What the line is charged on: the kinds of securities, a conversion between two foreign currencies, or the account itself. */
 function coversText(l: TariffLineRow): string {
   if (l.fxToFx) return copy.card.fxToFx;
-  if (onAccount[l.base]) return onAccount[l.base]!;
+  if (onAccount[l.base]) return defined(onAccount[l.base], "l.base is inside onAccount");
   return classWords(l.classes) || (baseDesc(l.base) ?? "");
 }
 
@@ -230,13 +231,13 @@ function channelRows(lines: readonly TariffLineRow[]): readonly { readonly key: 
   const out: { key: string; line: TariffLineRow; pair: Record<Channel, TariffLineRow> | null; same: boolean }[] = [];
   const done = new Set<string>();
   for (const l of lines) {
-    const group = l.channel ? by.get(channelKey(l))! : null;
+    const group = l.channel ? defined(by.get(channelKey(l)), "by has an entry for channelKey(l)") : null;
     const direct = group?.filter((x) => x.channel === "direct") ?? [];
     const branch = group?.filter((x) => x.channel === "branch") ?? [];
     if (group && group.length === 2 && direct.length === 1 && branch.length === 1) {
       if (done.has(channelKey(l))) continue;
       done.add(channelKey(l));
-      const pair = { direct: direct[0]!, branch: branch[0]! };
+      const pair = { direct: defined(direct[0], "direct has a first item"), branch: defined(branch[0], "branch has a first item") };
       out.push({ key: `${pair.direct.id}|${pair.branch.id}`, line: pair.direct, pair, same: samePrice(pair.direct, pair.branch) });
     } else out.push({ key: l.id, line: l, pair: null, same: false });
   }
@@ -361,7 +362,7 @@ function CanBuy({ rows }: { readonly rows: readonly AvailabilityRow[] }) {
         </RowList>
         {one && (
           <span className="inline-flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-            {copy.card.canBuyFrom} <WhereLink w={placeOf(rows[0]!)} />
+            {copy.card.canBuyFrom} <WhereLink w={placeOf(defined(rows[0], "rows has a first item"))} />
           </span>
         )}
       </div>
@@ -565,7 +566,7 @@ export function BrokerageGroupCard({ id, tariff, fees, kind, className, advertis
             </>
           )}
           {" · "}
-          <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={tariff.published!} />} />
+          <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={defined(tariff.published, "tariff.published is set here")} />} />
           <NumAfter lead={copy.card.collectedAt} value={tariff.snapshot} />
         </Sentence>
         {tariff.stale && (

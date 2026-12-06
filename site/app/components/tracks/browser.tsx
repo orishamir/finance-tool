@@ -23,6 +23,7 @@ import { ChoicePair, HelpMark, PhoneFold, SelectField, TextField, TextLink, gers
 /** The kind chip that stands for every kind (the regulator never names a kind so). */
 const ALL_KINDS = "*";
 import { childFeeHelp, TrackList } from "./list";
+import { defined } from "@finance-tool/schema";
 
 /** The rows drawn at once when the list is new (a product, a kind): the first screens. The rest are drawn the moment after, in a transition, so a click is answered at once. */
 const FIRST_ROWS = 12;
@@ -37,7 +38,7 @@ function keepFor(search: URLSearchParams): string {
 
 /** The product the address names, or the default one. */
 function productOf(data: TbData, param: string | undefined): TbProduct {
-  return data.products.find((p) => p.id === param) ?? data.products.find((p) => p.id === defaultProduct) ?? data.products[0]!;
+  return data.products.find((p) => p.id === param) ?? data.products.find((p) => p.id === defaultProduct) ?? defined(data.products[0], "data.products has a first item");
 }
 
 /**
@@ -67,8 +68,8 @@ export function TrackBrowser({ data, childAge = null }: { readonly data: TbData;
   const product = productOf(data, params.product);
   const productId = product.id;
   // every product's view is built once: a switch of product then only redraws
-  const views = useMemo(() => data.products.map((p) => buildProductView(data, p.id)!), [data]);
-  const view = views.find((v) => v.id === productId)!;
+  const views = useMemo(() => data.products.map((p) => defined(buildProductView(data, p.id), "buildProductView gives a value for these arguments")), [data]);
+  const view = defined(views.find((v) => v.id === productId), "the find over views matches an item");
   // the kind and the sort live in the address, so a link opens the same list:
   // ?kind=מניות&sort=assets&order=reverse; the defaults are left out. The page is pre-rendered without them, so they are
   // read once the page is in the browser (reading them while hydrating would not match the pre-rendered page).

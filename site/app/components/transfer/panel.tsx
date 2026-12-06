@@ -36,7 +36,7 @@ import { IconAlert, IconCopy, IconDownload, IconFileUp, IconShare } from "../ico
 import { Num } from "../provenance";
 import { askToKeepStorage } from "../../lib/keep-storage";
 import { Button, Callout, Card, cx, PageHead, Section, SegmentedControl, Sentence, Tpl, When } from "../kit";
-import { assertNever, settled } from "@finance-tool/schema";
+import { assertNever, settled, defined } from "@finance-tool/schema";
 
 type Site = { readonly version: string; readonly data: string };
 
@@ -235,7 +235,7 @@ function ExportHalf({ site }: { readonly site: Site }) {
 // ---------------------------------------------------------------- import
 
 const refusalField = (path: string): string => {
-  const seg = path.split(".")[0]!;
+  const seg = defined(path.split(".")[0], "path.split(.) has a first item");
   return (copy.refusalFields as Readonly<Record<string, string>>)[seg] ?? seg;
 };
 

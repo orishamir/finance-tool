@@ -21,7 +21,7 @@ import { FeeOpen, useFeeLinks } from "./links";
 import { LeftOutList, LeftOutNotes, type NoneRead } from "./left-out";
 import { CapRules, Fig, LawBlock, PriceWords, feeColour, feeName, formOf, refName, sumDisplay } from "./words";
 import { sumUnit } from "../../lib/fee-deal/values";
-import { assertNever } from "@finance-tool/schema";
+import { assertNever, defined } from "@finance-tool/schema";
 import { ToolBoundary } from "../tool-boundary";
 
 const w = copy.read;
@@ -226,10 +226,10 @@ function Undrawn({ view }: { view: UndrawnView }) {
 function UnpricedBody({ view, tab }: { view: UnpricedView; tab: ActionTab }) {
   const links = useFeeLinks();
   const u = copy.unpriced;
-  const first = view.fees[0]!;
+  const first = defined(view.fees[0], "view.fees has a first item");
   const lines = view.fees.map(({ fee, unpriced }) => {
     const name = refName(fee);
-    return u.feeLine(`${joinLead(u.feeIn, name)}${name}`, u.missing[unpriced.missing]!, unpriced.where);
+    return u.feeLine(`${joinLead(u.feeIn, name)}${name}`, defined(u.missing[unpriced.missing], "unpriced.missing is inside u.missing"), unpriced.where);
   });
   return (
     <EmptyState inPanel title={u.tab(tabWord(w.action.tabs, tab), Boolean(w.action.male[tab.action]))} action={{ label: u.enter[first.unpriced.missing], onClick: () => links?.openCase(first.fee.fee, first.unpriced.cases[0] ?? null) }}>
@@ -561,11 +561,11 @@ function LeftNotes({ left }: { left: LeftOut | undefined }) {
 
 function ActionPanel({ reading, fx, saved, unitPrice, onUnitPrice, left }: { reading: Reading; fx: FxSnapshot | null; saved: boolean; unitPrice: number | null; onUnitPrice: (n: number | null) => void; left: Record<string, LeftOut> }) {
   const tabs = reading.panels.actions;
-  const [key, setKey] = useState(tabs[0]!.key);
+  const [key, setKey] = useState(defined(tabs[0], "tabs has a first item").key);
   const [k, setK] = useState(0);
-  const tab = tabs.find((t) => t.key === key) ?? tabs[0]!;
-  const view = tab.views[Math.min(k, tab.views.length - 1)]!;
-  const periods = tab.views.map((v) => ("chart" in v ? v.chart.periods : "one" in v ? v.one.periods : "undrawn" in v ? v.undrawn.periods : v.unpriced.periods)[0]!);
+  const tab = tabs.find((t) => t.key === key) ?? defined(tabs[0], "tabs has a first item");
+  const view = defined(tab.views[Math.min(k, tab.views.length - 1)], "Math.min(k, tab.views.length - 1) is inside tab.views");
+  const periods = tab.views.map((v) => defined(("chart" in v ? v.chart.periods : "one" in v ? v.one.periods : "undrawn" in v ? v.undrawn.periods : v.unpriced.periods)[0], "(chart in v ? v.chart.periods : on... has a first item"));
   const unitFee = reading.unitPrice && tab.action === "trade" && !("unpriced" in view) ? unitFeeOf(reading, tab) : null;
   return (
     <Card className="flex flex-col gap-4">
@@ -820,12 +820,12 @@ function HeldPanel({ reading, saved, fx, left }: { reading: Reading; saved: bool
   const [chosen, setK] = useState(0);
   // an edit can join the periods under the one chosen: the last one left stands
   const k = Math.min(chosen, views.length - 1);
-  const view = views[k]!;
-  const periods = views.map((v) => ("chart" in v ? v.chart.periods : "one" in v ? v.one.periods : v.undrawn.periods)[0]!);
+  const view = defined(views[k], "k is inside views");
+  const periods = views.map((v) => defined(("chart" in v ? v.chart.periods : "one" in v ? v.one.periods : v.undrawn.periods)[0], "(chart in v ? v.chart.periods : on... has a first item"));
   return (
     <Card className="flex flex-col gap-4">
       <PanelHead wideSub kicker={saved ? w.held.kickerSaved : w.held.kicker} sub={"chart" in view ? <HeldSub view={view.chart} saved={saved} /> : null} end={views.length > 1 ? <PeriodChoice periods={periods} reading={reading} value={k} onChange={setK} /> : undefined}>
-        {"chart" in view ? <HeldHeadline view={view.chart} later={k > 0} from={periods[k]!} /> : "one" in view ? <OneHeadline one={view.one} noun="" held /> : saved ? w.held.kickerSaved : w.held.kicker}
+        {"chart" in view ? <HeldHeadline view={view.chart} later={k > 0} from={defined(periods[k], "k is inside periods")} /> : "one" in view ? <OneHeadline one={view.one} noun="" held /> : saved ? w.held.kickerSaved : w.held.kicker}
       </PanelHead>
       {"chart" in view ? (
         <HeldChart key={k} view={view.chart} stated={reading.panels.stated.held ?? []} saved={saved} left={left} />
@@ -848,7 +848,7 @@ function PeriodsHeadline({ head }: { head: PeriodsHead }) {
       const c = head.change;
       return (
         <>
-          <When iso={c.at} lead={p.at} /> {fill(p.one[c.change]!, { name: refName(c.fee) })}
+          <When iso={c.at} lead={p.at} /> {fill(defined(p.one[c.change], "c.change is inside p.one"), { name: refName(c.fee) })}
           {c.change === "rises" && c.cap ? p.toCap[c.cap] : ""}
         </>
       );
@@ -871,7 +871,7 @@ function PeriodsHeadline({ head }: { head: PeriodsHead }) {
           <>
             {m.lead}
             {countPhrase(head.n, m.count)}
-            <When iso={head.months[0]!} lead={m.first} />
+            <When iso={defined(head.months[0], "head.months has a first item")} lead={m.first} />
           </>
         );
       return (
@@ -932,7 +932,7 @@ function ChangeRow({ row, before, covers, saved }: { row: PeriodRow; before: Per
       {covers
         .filter((c) => c.fee.fee === row.fee)
         .map((c, k) => {
-          const g = t.covers[formOf(row)]!;
+          const g = defined(t.covers[formOf(row)], "formOf(row) is inside t.covers");
           const noun = t.coverNoun[`${c.action}:${c.side}`] ?? t.coverNoun[`${c.action}:all`] ?? "";
           return (
             <p key={k} className="text-muted-foreground">

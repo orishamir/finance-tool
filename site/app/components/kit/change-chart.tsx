@@ -9,6 +9,7 @@ import { cx } from "./cx";
 import { ChoiceChips } from "./choice";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 export interface ChangeLine {
   readonly id: string;
@@ -91,9 +92,9 @@ export function ChangeChart({
   const [drag, setDrag] = useState(false);
   // a row of the table sets its line apart; the marker already answers the pointer on the plot
   const pick = useChartPick();
-  const lo = shares[0]!;
-  const hi = shares[shares.length - 1]!;
-  const step = shares.length > 1 ? shares[1]! - shares[0]! : 1;
+  const lo = defined(shares[0], "shares has a first item");
+  const hi = defined(shares[shares.length - 1], "shares has a last item");
+  const step = shares.length > 1 ? defined(shares[1], "1 is inside shares") - defined(shares[0], "shares has a first item") : 1;
   const all = lines.flatMap((l) => l.ys.filter((v): v is number => v !== null));
   const maxGoal = Math.max(1, ...all);
   const minGoal = Math.min(0, ...all);
@@ -103,7 +104,7 @@ export function ChangeChart({
   // round amounts on the axis: a step of 1, 2 or 5 times a power of ten
   const raw = (maxGoal - minGoal) / 4;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const gstep = [1, 2, 5, 10].map((m) => m * mag).find((v) => v >= raw)!;
+  const gstep = defined([1, 2, 5, 10].map((m) => m * mag).find((v) => v >= raw), "the find over [1, 2, 5, 10].map((m) => m * mag) matches an item");
   const gridAt = Array.from({ length: Math.floor((maxGoal - minGoal) / gstep) + 1 }, (_, i) => Math.ceil(minGoal / gstep) * gstep + i * gstep).filter((v) => v <= maxGoal);
   // the gutter holds the widest label the axis draws, a fading one too, measured (chart-text.ts): a large plan's "100,000,000" lost its
   // leading digits past a fixed 64 px
@@ -129,8 +130,8 @@ export function ChangeChart({
     .map((e) => ({ l: e.l, y: y(e.v) }))
     .toSorted((a, b) => a.y - b.y);
   // a name and its value take two 13 px lines: each label starts at least END_GAP under the one above it, and the lowest stays in the plot
-  for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < END_GAP) ends[i]!.y = ends[i - 1]!.y + END_GAP;
-  const over = ends.length ? ends.at(-1)!.y + END_LINE - (H - BOTTOM) : 0;
+  for (let i = 1; i < ends.length; i++) if (defined(ends[i], "i is inside ends").y - defined(ends[i - 1], "i - 1 is inside ends").y < END_GAP) defined(ends[i], "i is inside ends").y = defined(ends[i - 1], "i - 1 is inside ends").y + END_GAP;
+  const over = ends.length ? defined(ends.at(-1), "ends has a last item").y + END_LINE - (H - BOTTOM) : 0;
   if (over > 0) for (const e of ends) e.y -= over;
   // the shares written under the plot, each measured (chart-text.ts): the two ends, then the plan, then the halves where they fit. The plan
   // that would meet an end goes to a second line under them (at 13 px on a phone, "התוכנית שלכם" ran into both ends)

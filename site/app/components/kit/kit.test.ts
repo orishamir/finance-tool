@@ -18,6 +18,7 @@ import { chipName } from "./choice";
 import { markLabels, ShareChart } from "./share-chart";
 import { AmountLanes } from "./amount-lanes";
 import { computed } from "../../lib/value";
+import { defined } from "@finance-tool/schema";
 
 const today = "2026-10-25";
 const data = { rules: {}, terms: {}, dimensions: {}, today };
@@ -161,7 +162,7 @@ describe("the shared pieces' choices are props, never an overriding class", () =
     expect(flush).toContain("px-0");
     expect(flush).not.toContain("px-2");
     // the piece alone, before the provenance sheet the test frame draws after it
-    const own = (h: string) => h.split("<dialog")[0]!;
+    const own = (h: string) => defined(h.split("<dialog")[0], "h.split(<dialog) has a first item");
     for (const el of [flush, html(createElement(Tag, { tone: "primary", children: "x" })), html(createElement(Tag, { tone: "outline", children: "x" })), html(createElement(Tag, { shape: "roomy", size: "sm", children: "x" }))]) expect(own(el)).not.toMatch(/class="[^"]*(?<=["\s])!/);
   });
   it("a roomy tag has 6 px corners and no round ends, a tag of the primary tone is roomy by default with semibold words, and a framed tone keeps its frame", () => {
@@ -219,7 +220,7 @@ describe("the shared pieces' choices are props, never an overriding class", () =
         groups: [{ key: "g", rows: [{ key: "r", cells: ["one", "two", "three"], phone: null }] }],
       }),
     );
-    const cells = [...out.matchAll(/<td class="([^"]*)">/g)].map((m) => m[1]!);
+    const cells = [...out.matchAll(/<td class="([^"]*)">/g)].map((m) => defined(m[1], "1 is inside m"));
     expect(cells[0]).not.toContain("whitespace-nowrap");
     expect(cells[1]).toContain("px-1");
     expect(cells[2]).toContain("whitespace-nowrap");
@@ -278,7 +279,7 @@ describe("the field checks say one message each", () => {
 
 describe("the third kit job's options", () => {
   // the piece alone, before the provenance sheet the test frame draws after it
-  const own = (el: React.ReactElement) => html(el).split("<dialog")[0]!;
+  const own = (el: React.ReactElement) => defined(html(el).split("<dialog")[0], "html(el).split(<dialog) has a first item");
   it("an inline button wraps with its sentence: no flex box, underlined, a tap layer 12 px past its words and never under 44 px", () => {
     const out = own(createElement(Button, { variant: "inline", children: "x" }));
     expect(out).not.toContain("inline-flex");
@@ -319,7 +320,7 @@ describe("the third kit job's options", () => {
 
 describe("AddLine", () => {
   it("stands with no frame, each chip a soft fill with a teal plus before its words, the rarer ones on the quieter fill", () => {
-    const out = html(createElement(AddLine, { lead: "lead", items: [{ id: "a", label: "AAA", usual: true }, { id: "b", label: "BBB" }], onAdd: () => {} })).split("<dialog")[0]!;
+    const out = defined(html(createElement(AddLine, { lead: "lead", items: [{ id: "a", label: "AAA", usual: true }, { id: "b", label: "BBB" }], onAdd: () => {} })).split("<dialog")[0], "html(createElement(AddLine,  lead:... has a first item");
     expect(out).not.toContain("border");
     expect(out.match(/lucide-plus/g)).toHaveLength(3);
     expect(out).toMatch(/rounded-md [^"]*bg-secondary text-foreground font-medium[^>]*>.*?AAA/);
@@ -414,9 +415,9 @@ describe("ShareChart's mark labels", () => {
   it("never stand on a mark's drop or the reader's line, nor left of the plot's start", () => {
     const [b] = markLabels([{ cx: 100, cy: 100, half: 20 }], [], 600, [{ x: 100, top: 100, bottom: 200 }, { x: 115, top: 0, bottom: 200 }]);
     expect(b).not.toBeNull();
-    expect(b!.lx - 20 > 117 || b!.lx + 20 < 113).toBe(true);
+    expect(defined(b, "the test checked b is not null above").lx - 20 > 117 || defined(b, "the test checked b is not null above").lx + 20 < 113).toBe(true);
     const [c] = markLabels([{ cx: 50, cy: 100, half: 20 }], [], 600, [], 40);
-    expect(c!.lx - 20).toBeGreaterThanOrEqual(40);
+    expect(defined(c, "c is set here").lx - 20).toBeGreaterThanOrEqual(40);
   });
   it("set a drop's sentence beside the drop, after it and past the mark's own words, never tucked under another label", () => {
     const [own, note] = markLabels(
@@ -429,8 +430,8 @@ describe("ShareChart's mark labels", () => {
     );
     expect(own).toEqual({ lx: 300, by: 190, side: "over" });
     // its left edge starts past the mark's label, on the drop's right
-    expect(note!.lx - 80).toBeGreaterThanOrEqual(300 + 30 + 4);
-    expect(note!.lx - 80).toBeLessThanOrEqual(300 + 90);
+    expect(defined(note, "note is set here").lx - 80).toBeGreaterThanOrEqual(300 + 30 + 4);
+    expect(defined(note, "note is set here").lx - 80).toBeLessThanOrEqual(300 + 90);
     // a tall label just over the place after the drop: the sentence does not stand under it, it stands before the drop
     const [, , n2] = markLabels(
       [
@@ -441,7 +442,7 @@ describe("ShareChart's mark labels", () => {
       [],
       800,
     );
-    expect(n2!.lx + 60).toBeLessThanOrEqual(300);
+    expect(defined(n2, "n2 is set here").lx + 60).toBeLessThanOrEqual(300);
   });
 });
 

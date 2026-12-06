@@ -23,6 +23,7 @@ import { bringIntoView } from "./in-view";
 import { PriceFigure, partFieldId, partPlaceId } from "./figures";
 import { NEW_OWN, OwnValueForm, type OwnTyped } from "./own-value";
 import { PartLine, PendingEdit, PendingLanding, type PartPlace, type PendingHands } from "./part-edit";
+import { defined } from "@finance-tool/schema";
 
 /**
  * Where one price's parts stand and what they edit (part-edit.tsx `PartPlace`): price `stage.k` on `side` of `fee`'s case `caseId`, its
@@ -33,11 +34,11 @@ import { PartLine, PendingEdit, PendingLanding, type PartPlace, type PendingHand
 function partPlace(fee: Fee, caseId: string | undefined, side: Side, stage: OpenStage, name: string, deal: FeeDeal, onFee: (f: Fee) => void, tail = ""): PartPlace {
   const { k, until } = stage;
   const stages = pricesOn(fee, side, caseId);
-  const price = stages[k]!.price;
+  const price = defined(stages[k], "k is inside stages").price;
   const label = (field: string) => copy.builder.fieldName(name, field);
   const edit = (fn: (p: Price) => Price) => onFee(editPrice(fee, side, k, fn, caseId));
   const chooser = stage.chooser ? (
-    <InlineSelect chip plain={stage.chooser.plain} label={label(copy.panel.currency)} options={BOUND_CURRENCIES.map((c) => ({ id: c, name: copy.panel.signs[c]! }))} value={stage.chooser.currency} onChange={(v) => v && edit((x) => withCurrency(x, v as BoundCurrency))} />
+    <InlineSelect chip plain={stage.chooser.plain} label={label(copy.panel.currency)} options={BOUND_CURRENCIES.map((c) => ({ id: c, name: defined(copy.panel.signs[c], "c is inside copy.panel.signs") }))} value={stage.chooser.currency} onChange={(v) => v && edit((x) => withCurrency(x, v as BoundCurrency))} />
   ) : null;
   return {
     fee,
@@ -249,7 +250,7 @@ export function OpenParts({
   const side = (s: Side, stages: readonly OpenStage[], sideLand: Land | null = null) => (
     <>
       {stages.map((st, j) => {
-        const from = j > 0 ? stages[j - 1]!.until : undefined;
+        const from = j > 0 ? defined(stages[j - 1], "j - 1 is inside stages").until : undefined;
         const stageName = from ? `${name}, ${monthText(from)}` : name;
         const place: Place = { on: "price", side: s, k: st.k };
         return (
@@ -465,7 +466,7 @@ export function SlotMenu({ edit, fee, caseId, t, top, onFee }: { readonly edit: 
     <RangeMenu
       title={edit.title}
       side={over ? "over" : "upTo"}
-      onSide={(s) => onFee(setStep(fee, caseId, t, s === "over" ? null : tops.at(-1)!.v))}
+      onSide={(s) => onFee(setStep(fee, caseId, t, s === "over" ? null : defined(tops.at(-1), "tops has a last item").v))}
       figure={<FigureField value={top} label={edit.title} unit={unitChoice ?? sign} sign={sign} wide validate={refused} onCommit={(n) => onFee(over ? setTop(fee, t, tops.length - 1, n) : setStep(fee, caseId, t, n))} />}
       before={edit.before ? <WhenText words={edit.before} /> : undefined}
     />

@@ -7,6 +7,7 @@
 // `holdClick`), so it is tested without a page.
 import { useEffect, useRef } from "react";
 import { useCarried } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 /** The ring Tab goes round while a card is held: each place's landing copy, then the hold line's "ביטול". */
 export const HOLD_RING = "button[data-add-here], [data-tool-hold] button";
@@ -56,7 +57,7 @@ export function useLetGo(holding: boolean, letGo: (refocus: boolean) => void): v
       const k = holdKey(e.key, e.shiftKey, ring.length, ring.indexOf(document.activeElement as HTMLElement));
       if (!k) return;
       e.preventDefault();
-      if (k.k === "ring") return ring[k.to]!.focus();
+      if (k.k === "ring") return defined(ring[k.to], "k.to is inside ring").focus();
       e.stopPropagation();
       hand.current(true);
     };

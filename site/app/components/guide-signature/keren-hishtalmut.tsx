@@ -17,6 +17,7 @@ import { CatchesSaid, Num, ReadingTag, Ruled, Term, catchesOf, saidAround, useCa
 import { text } from "./g2-parts";
 import { figure, Gap, inputSite, SigAmountField, SigView, termInputs, useSigInputs, typed, type VisualProps } from "./kit";
 import { rulesOfRun, salaryTaxOnly, withoutSalaryTax, type RunParts } from "../../lib/run-rules";
+import { defined } from "@finance-tool/schema";
 
 const YEARS = 12;
 const story = copy.hishtalmut.story;
@@ -96,7 +97,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const range = useMemo(() => studyRange(data, plan, year), [data, plan, year]);
   const slices = useMemo(() => years.map((y) => y.slice), [years]);
   const standing = useMemo(() => studyStanding(data, plan, years), [data, plan, years]);
-  const picked = years[year - 1]!;
+  const picked = defined(years[year - 1], "year - 1 is inside years");
   const early = useMemo(() => (isEmployee ? earlySettlement(picked.runs) : null), [isEmployee, picked]);
   const slice = picked.slice;
   const overLimit = taxedAfterLock(years, lock);
@@ -107,7 +108,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const incomeIn: SiteValue = incomePick !== null ? typed(income, "nis", today, copy.hishtalmut.incomeAbout) : asField(figure(income, "nis", "F-67", { [copy.hishtalmut.incomeAnnual]: p05Value(base.p05, "annual_income") }, today, copy.hishtalmut.incomeAbout));
   const pctIn = (pick: number | null, shared: SiteValue | undefined, value: number, about: string): SiteValue => (pick === null && shared ? shared : typed(value, "pct", today, about));
   const monthlyIn = inputSite(base, "monthly_deposit", inputs.monthly, inputs.source.monthly, today, copy.common.inputNames.monthly);
-  const incomeEntry = { [copy.hishtalmut.income[employment]!]: incomeIn };
+  const incomeEntry = { [defined(copy.hishtalmut.income[employment], "employment is inside copy.hishtalmut.income")]: incomeIn };
   const ownShareEntry = { [story.fields.own]: pctIn(ownPick, ownPct, ownShare, story.fields.own) };
   const employerShareEntry = { [story.fields.employer]: pctIn(employerPick, employerPct, employerShare, story.fields.employer) };
   const monthlyEntry = { [copy.common.inputNames.monthly]: monthlyIn };

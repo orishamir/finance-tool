@@ -14,6 +14,7 @@ import { AskValues, FigureField, InlineSelect, TextField } from "../kit";
 import { fmt } from "../../lib/format";
 import { bringIntoView } from "./in-view";
 import { NEW_OWN, OwnValueForm, type OwnTyped } from "./own-value";
+import { defined } from "@finance-tool/schema";
 
 /**
  * The one question a thing to change by asks before it is added: for a list, its values to tick and one of the person's own
@@ -137,7 +138,7 @@ export function useAskThing(chosen: string | null, phone: boolean, fold: (folded
     requestAnimationFrame(() => {
       const li = document.querySelector(`li[data-fee="${CSS.escape(was.fee)}"]`);
       const pills = li?.querySelectorAll<HTMLElement>("[data-thing]");
-      const el = added && pills?.length ? pills[pills.length - 1]! : document.querySelector<HTMLElement>(`[data-part="by:${was.kind}"]`);
+      const el = added && pills?.length ? defined(pills[pills.length - 1], "pills has a last item") : document.querySelector<HTMLElement>(`[data-part="by:${was.kind}"]`);
       el?.focus({ preventScroll: true });
       bringIntoView(el);
     });
@@ -185,7 +186,7 @@ const escapeCloses = (onDone: (added: boolean) => void) => (e: KeyboardEvent) =>
 export function AskStep({ fee, t, within, onFee, onDone }: { fee: CasesFee; t: number; within?: { low: number; high: number | null }; onFee: (f: Fee) => void; onDone: (added: boolean) => void }) {
   const root = useAskFocus();
   const c = copy.cases;
-  const b = fee.by[t]!;
+  const b = defined(fee.by[t], "t is inside fee.by");
   const [top, setTop] = useState<number | null>(null);
   if (!isRange(b)) return null;
   const sign = rangeSign(b.unit);

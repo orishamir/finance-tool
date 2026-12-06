@@ -9,6 +9,7 @@ import { numbers, strength } from "../copy";
 import { asField, entered, type SiteValue } from "../lib/value";
 import { Num, ProvenanceProvider } from "./provenance";
 import { InputSlot, NumberField, RangeField, linearScale } from "./kit";
+import { defined } from "@finance-tool/schema";
 
 const today = "2026-11-08";
 /** A site parameter as the data holds it (update rule "founder", sourced): P-05's amount, or P-01's tie threshold. */
@@ -25,7 +26,7 @@ const parameter = (value: number, unit: SiteValue["unit"]): SiteValue => ({
 
 const data = { rules: {}, terms: {}, dimensions: {}, today };
 /** The markup of `child` alone, without the sheet the provider keeps closed after it. */
-const html = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: child }))).split("<dialog")[0]!;
+const html = (child: ReturnType<typeof createElement>) => defined(renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: child }))).split("<dialog")[0], "renderToStaticMarkup(createElement... has a first item");
 
 describe("a field's value in a sentence", () => {
   it("is plain text: no button, no parameter word, no state class", () => {

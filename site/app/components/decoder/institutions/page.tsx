@@ -22,6 +22,7 @@ import { BankLinks, BankTable } from "../../company/bank-views";
 import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
 import { countPhrase } from "../../../lib/count";
+import { defined } from "@finance-tool/schema";
 
 const groupTitle: Readonly<Record<string, string>> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
@@ -131,7 +132,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
     return {
       ...base,
       fact: { label: w.overviewFact.parts, value: hasAccount ? sections.map((s) => s.title).join(", ") : copy.missingTariff, words: true },
-      date: tariff?.published ? <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={tariff.published!} />} /> : tariff ? <NumAfter lead={copy.ledeTariff} value={tariff.snapshot} /> : undefined,
+      date: tariff?.published ? <TariffDate dated={tariff.dated} checked={false} date={(lead) => <NumAfter lead={lead} value={defined(tariff.published, "tariff.published is set here")} />} /> : tariff ? <NumAfter lead={copy.ledeTariff} value={tariff.snapshot} /> : undefined,
     };
   });
   const notCollected = isBank && !data.hasDeposits ? (

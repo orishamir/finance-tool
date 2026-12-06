@@ -24,6 +24,7 @@ import { KnobButton } from "./knob-button";
 import { RemoveButton } from "./remove-button";
 import { useReadOnly } from "./read-only";
 import { Tag } from "./tag";
+import { defined } from "@finance-tool/schema";
 
 const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true, className: "shrink-0" } as const;
 /** The open case's tile or cell: the action colour's outline, as the open case's own. */
@@ -87,7 +88,7 @@ function useCellKeys() {
       moved = go(order[order.indexOf(cell) + (e.shiftKey ? -1 : 1)]);
     } else if (e.key === "Enter" || e.key === "F2") {
       const figures = cell.querySelectorAll<HTMLElement>("[data-edit-in-place='']");
-      if (figures.length === 1) figures[0]!.click();
+      if (figures.length === 1) defined(figures[0], "figures has a first item").click();
       else cell.dispatchEvent(new CustomEvent("cell-open"));
       moved = true;
     } else if (e.key === "Delete") {
@@ -577,7 +578,7 @@ export function EveryCaseParts({ label, cells, asking, add, zone }: { readonly l
     }
     if (e.key === "Enter" || e.key === "F2") {
       const figures = target.querySelectorAll<HTMLElement>("[data-edit-in-place='']");
-      if (figures.length === 1) figures[0]!.click();
+      if (figures.length === 1) defined(figures[0], "figures has a first item").click();
       e.preventDefault();
     } else if (e.key === "Delete" && cell.onRemove) {
       cell.onRemove();
@@ -671,7 +672,7 @@ function useHeldTracks(root: RefObject<HTMLDivElement | null>, carrying: boolean
     if (!held.current) {
       // read once, as the grid stood when the thing was lifted, to the fraction of a pixel (a rounded size would move the page by it)
       const sizes = getComputedStyle(el).gridTemplateRows.split(/\s+/).filter(Boolean);
-      held.current = sizes.length === keys.length ? new Map(keys.map((k, i) => [k, sizes[i]!])) : new Map();
+      held.current = sizes.length === keys.length ? new Map(keys.map((k, i) => [k, defined(sizes[i], "i is inside sizes")])) : new Map();
     }
     const sizes = held.current;
     el.style.gridTemplateRows = sizes.size ? keys.map((k) => sizes.get(k) ?? "auto").join(" ") : "";
@@ -744,12 +745,12 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
   const template = `minmax(6rem, 7.5rem) repeat(${n}, minmax(${steps ? "11rem" : "8rem"}, 1fr))${addColumn ? " max-content" : ""}`;
   // each row stands on its tiles' line and its part lines under them: the line it starts on
   const height = rows.map((r) => 1 + (r.lines?.length ?? 0));
-  const start = height.reduce<readonly number[]>((acc, _, j) => [...acc, j === 0 ? 0 : acc[j - 1]! + height[j - 1]!], []);
-  const lines = start.at(-1)! + height.at(-1)!;
+  const start = height.reduce<readonly number[]>((acc, _, j) => [...acc, j === 0 ? 0 : defined(acc[j - 1], "j - 1 is inside acc") + defined(height[j - 1], "j - 1 is inside height")], []);
+  const lines = defined(start.at(-1), "start has a last item") + defined(height.at(-1), "height has a last item");
   /** The track line `line` of row `j` stands on: after the heads' track, and after the track of the line between each two rows above it. */
   const track = (line: number, j: number) => line + 2 + j;
   /** The track of the line under row `j`, between it and the next. */
-  const between = (j: number) => track(start[j]! + height[j]!, j);
+  const between = (j: number) => track(defined(start[j], "j is inside start") + defined(height[j], "j is inside height"), j);
   const gapOf = (j: number, from: number, span: number) => j === gapRow || (gapCol >= 0 && from === gapCol && span === 1);
   // each row track by what stands on it, in order: the heads, a row's tiles and each of its lines, the hairline after a row, the add
   const trackKeys = ["head", ...rows.flatMap((r, j) => [`row:${r.id}`, ...(r.lines ?? []).map((l) => `line:${r.id}:${l.id}`), ...(j < rows.length - 1 ? [`hair:${r.id}`] : [])]), ...(addRow ? ["add"] : [])];
@@ -778,7 +779,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
         </div>
         {rows.map((r, j) => {
           const head = <HeadWords head={r.head} grip={r.grip} onRename={r.onRename} />;
-          const line = start[j]!;
+          const line = defined(start[j], "j is inside start");
           const filled = r.cells.filter((c) => !c.empty);
           return (
             <div key={r.id} role="row" data-grid-row="" className="contents">
@@ -788,7 +789,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
               {r.cells.map((cell, i) => {
                 // a cell down over several rows spans their lines too, and the lines between them
                 const last = j + (cell.down ?? 1) - 1;
-                const spanned = start[last]! + height[last]! - line;
+                const spanned = defined(start[last], "last is inside start") + defined(height[last], "last is inside height") - line;
                 const place = { ...placeOf(cell.from, cell.span, track(line, j)), ...(cell.down ? { gridRow: `${track(line, j)} / span ${spanned + last - j}` } : {}) };
                 const cp = keys.cellProps(line, cell.from, cell.span, j === 0 && i === 0, cell.down ? spanned : 1, j);
                 if (cell.empty) {
@@ -862,7 +863,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
                 }),
               )}
               {r.addPart && filled.length > 0 && (
-                <RowAdd add={r.addPart} style={{ gridColumn: `${Math.min(...filled.map((c) => c.from)) + 2} / ${Math.max(...filled.map((c) => c.from + c.span)) + 2}`, gridRow: track(line + height[j]! - 1, j) }} />
+                <RowAdd add={r.addPart} style={{ gridColumn: `${Math.min(...filled.map((c) => c.from)) + 2} / ${Math.max(...filled.map((c) => c.from + c.span)) + 2}`, gridRow: track(line + defined(height[j], "j is inside height") - 1, j) }} />
               )}
             </div>
           );

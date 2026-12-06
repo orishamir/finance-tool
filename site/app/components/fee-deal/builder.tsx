@@ -35,6 +35,7 @@ import { UndoLine } from "./undo-line";
 import { feeColour, feeName } from "./words";
 import type { HouseAverages } from "../../lib/house-averages";
 import type { Refusal } from "./use-deal-document";
+import { defined } from "@finance-tool/schema";
 
 const b = copy.builder;
 
@@ -199,7 +200,7 @@ const groupRank = (key: string) => {
  */
 export function feeGroup(read: Pick<DealRead, "engine">, fee: Fee, saved: boolean): string {
   const stages = pricesOn(fee, "buy");
-  const stage = stages.find((s) => s.price.form !== "free") ?? stages[0]!;
+  const stage = stages.find((s) => s.price.form !== "free") ?? defined(stages[0], "stages has a first item");
   const on = groupOn(read, { id: fee.id, kind: fee.kind, stages }, stage.price);
   return on.on === "held" && saved ? "heldSaved" : groupKey(on);
 }
@@ -340,7 +341,7 @@ export function FeesColumn({
   const blockOf = (feeId: string) => root.current?.querySelector<HTMLElement>(`li[data-fee="${CSS.escape(feeId)}"]`);
   useIsoLayoutEffect(() => {
     pressedAway.current = null;
-    for (const li of root.current?.querySelectorAll<HTMLElement>("li[data-fee]") ?? []) heights.current.set(li.dataset.fee!, li.getBoundingClientRect().height);
+    for (const li of root.current?.querySelectorAll<HTMLElement>("li[data-fee]") ?? []) heights.current.set(defined(li.dataset.fee, "li.dataset.fee is set here"), li.getBoundingClientRect().height);
     if (!focus) return;
     const li = blockOf(focus.fee);
     // a part just added: its first box or choice, else the part itself (never its bin, which a second Enter would press); the open case's
@@ -438,7 +439,7 @@ export function FeesColumn({
   };
 
   const body = (
-      <DropZone accepts={(it) => draggedFee(it) !== null} onDrop={(it) => onAdd(draggedFee(it)!)}>
+      <DropZone accepts={(it) => draggedFee(it) !== null} onDrop={(it) => onAdd(defined(draggedFee(it), "draggedFee gives a value for these arguments"))}>
       <div ref={root} className="flex flex-col gap-6">
         {groups.map(([key, items]) => {
           const fees = items.filter((it): it is { fee: Fee; i: number } => it !== "line");
@@ -449,7 +450,7 @@ export function FeesColumn({
             </GroupHead>
             <ul className="flex flex-col gap-3">
               {items.flatMap((it) => {
-                if (it === "line") return [undoLine(line!)];
+                if (it === "line") return [undoLine(defined(line, "line is set here"))];
                 // a form's line stands in its open case (`formLine`), and nowhere while that case is closed
                 const cl = caseLine?.feeId === it.fee.id && !caseLine.inCase ? caseLine : null;
                 const li = (

@@ -33,6 +33,7 @@ import {
   cx,
   gershayim,
 } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 // ---------------------------------------------------------------- the list
 
@@ -96,7 +97,7 @@ export function CompanyList({
                     selected={state.focus === c.id}
                     dim={!matches(data.kinds, c, state)}
                     onSelect={() =>
-                      onFocus(c.id, document.getElementById(`co-${c.id}`)!)
+                      onFocus(c.id, defined(document.getElementById(`co-${c.id}`), "document.getElementById gives a value for these arguments"))
                     }
                   />
                 );
@@ -222,7 +223,7 @@ export function FocusPane({
   readonly childAge?: SiteValue | null;
   readonly headId?: string;
 }) {
-  const kindOf = (id: string) => data.kinds.find((k) => k.id === id)!;
+  const kindOf = (id: string) => defined(data.kinds.find((k) => k.id === id), "the find over data.kinds matches an item");
   const types = productTypes.filter((t) =>
     c.products.some((p) => kindOf(p.id).type === t),
   );

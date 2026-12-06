@@ -8,6 +8,7 @@ import { sourceHref } from "../../lib/sources";
 import type { SiteValue } from "../../lib/value";
 import { Num, Term, type SheetPart } from "../provenance";
 import { DotLine } from "./notes";
+import { defined } from "@finance-tool/schema";
 
 /** A column's figures: the lowest and, where it differs, "עד" the highest, a custody average with "בשנה"; a figure above zero never reads 0%. */
 function AverageFigures({ average, house }: { readonly average: ColumnAverage; readonly house: string }) {
@@ -64,7 +65,7 @@ export function HouseAverageTerm({ averages, house, from, to, page }: { readonly
   const figures = (a: ColumnAverage) =>
     [fmt.pctNonZero(a.lo.value as number), ...(a.lo.value === a.hi.value ? [] : [copy.to, fmt.pctNonZero(a.hi.value as number)]), ...(a.column.fee === "custody" ? [copy.perYear] : [])].join(" ");
   const parts: readonly SheetPart[] = [
-    ...averages.map((a) => ({ head: copy.columns[`${a.column.fee}_${a.column.securities}`]!, text: figures(a) })),
+    ...averages.map((a) => ({ head: defined(copy.columns[`${a.column.fee}_${a.column.securities}`], "a.column.fee_a.column.securities is inside copy.columns"), text: figures(a) })),
     { text: copy.periodLine(fmt.date(from), fmt.date(to)), doc: { href: sourceHref({ url: page.url }), title: copy.linkTitle } },
   ];
   return (

@@ -19,6 +19,7 @@ import { CatchesSaid, IdRef, ListCatchMark, Num, RuleRef, useViewCatches } from 
 import { Sheet } from "../Sheet";
 import { Button, Callout, Card, ChartLegend, FoldGroup, HeldMark, MixedName, ChartReadout, ChartTable, useChartPick, InputSlot, LongestCase, NumberField, RangeField, SegmentedControl, Swatch, cx, nonNegativeCheck, ageCheck, percentCheck, rangeScale, yearsCheck } from "../kit";
 import { ToolBoundary } from "../tool-boundary";
+import { defined } from "@finance-tool/schema";
 
 export interface TimelineProps {
   readonly bundle: Bundle;
@@ -159,12 +160,12 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // what was paid in, in today's money: each deposit deflated at its own month (F-06), which gives back the deposit as entered, so that
       // figure reads no inflation: F-106's sum in each year the run took every deposit as entered, else (a ceiling took part of one, and the
       // ceiling is in shekels of its year) the run's own sum, F-06, which rests on the inflation too
-      const paid: Record<string, SiteValue> = { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: enteredValue(p.year, "years", today) };
-      const asEntered = paidInAsEntered(Number(paid[ci.amountNow]!.value), lumpSum ? 0 : Number(paid[ci.monthly]!.value), p.year);
+      const paid: Record<string, SiteValue> = { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: enteredValue(p.year, "years", today) };
+      const asEntered = paidInAsEntered(Number(defined(paid[ci.amountNow], "ci.amountNow is inside paid").value), lumpSum ? 0 : Number(defined(paid[ci.monthly], "ci.monthly is inside paid").value), p.year);
       const whole = Math.abs(p.paidInReal - asEntered) < 0.5;
       // F-106's line, worked out with these values, where there is a monthly deposit to put in it
       const working = whole && !lumpSum ? { working: paidInWorking(ci.amountNow, ci.monthly, ci.years) } : {};
-      const contributions = computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: inputs[ci.inflation]! }, { today, about: `${ci.about.contributions} ${p.year}`, ...working });
+      const contributions = computed(p.paidInReal, "nis", whole ? "F-106" : "F-06", whole ? paid : { ...paid, [ci.inflation]: defined(inputs[ci.inflation], "ci.inflation is inside inputs") }, { today, about: `${ci.about.contributions} ${p.year}`, ...working });
       // the fees by type over the years are a series of the run (F-67): a balance fee is a share of a balance the whole plan grows
       // each year is its own run of that many years (`runTimeline`), so its figures list that year, not the horizon
       const yearIn = p.year === horizonYears ? inputValue("horizon_years") : enteredValue(p.year, "years", today);
@@ -191,10 +192,10 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       // a cash-like page taxes the interest as it is paid (F-21, F-24, F-26): the tax rests on the amount, the deposits, the years and the
       // rate, and on the inflation only for a CPI-linked deposit, whose real interest is taxed
       if (cash && Object.keys(taxInputs).length === 0) {
-        Object.assign(taxInputs, { [ci.amountNow]: inputs[ci.amountNow]!, ...(lumpSum ? {} : { [ci.monthly]: inputs[ci.monthly]! }), [ci.years]: yearIn, [returnLabel]: inputs[returnLabel]! });
+        Object.assign(taxInputs, { [ci.amountNow]: defined(inputs[ci.amountNow], "ci.amountNow is inside inputs"), ...(lumpSum ? {} : { [ci.monthly]: defined(inputs[ci.monthly], "ci.monthly is inside inputs") }), [ci.years]: yearIn, [returnLabel]: defined(inputs[returnLabel], "returnLabel is inside inputs") });
         Object.assign(taxInputs, ceilingInput);
         // in today's money each month's tax is deflated at its own month's index, so the figure reads the inflation too
-        taxInputs[ci.inflation] = inputs[ci.inflation]!;
+        taxInputs[ci.inflation] = defined(inputs[ci.inflation], "ci.inflation is inside inputs");
       }
       if (discountRate) taxInputs[ci.discountTaxRate] = discountRate;
       Object.assign(taxInputs, profile);
@@ -230,9 +231,9 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
   const tail = afterWhat ? `${afterWhat}, ${copy.headline.real}` : copy.headline.real;
 
   const readoutYear = hover ?? horizonYears;
-  const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? timeline.years[timeline.years.length - 1]!) : null;
+  const readoutPoint = timeline.kind === "ok" ? (readoutYear === 0 ? null : timeline.years.find((p) => p.year === readoutYear) ?? defined(timeline.years[timeline.years.length - 1], "timeline.years has a last item")) : null;
   const readout = values && readoutPoint ? values.yearValues(readoutPoint) : null;
-  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(timeline.years[timeline.years.length - 1]!) : null;
+  const atHorizon = values && timeline.kind === "ok" ? values.yearValues(defined(timeline.years[timeline.years.length - 1], "timeline.years has a last item")) : null;
   const headline = atHorizon?.net ?? null;
   // the horizon's run holds every year's deposits, so it kept money out if any year did; under half a shekel no figure shows
   const keptOut = timeline.kind === "ok" && (timeline.years[timeline.years.length - 1]?.notCounted ?? 0) >= 0.5;
@@ -318,16 +319,16 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
             {values ? (
               <>
                 {/* each number the reader sets is a fixed-width blank, so the line does not jump as it changes */}
-                {copy.headlineExample.lead} {keptOut ? `${copy.headlineExample.counted} ` : null}{slot("amount_now", <Num value={values.inputs[ci.amountNow]!} />)}
+                {copy.headlineExample.lead} {keptOut ? `${copy.headlineExample.counted} ` : null}{slot("amount_now", <Num value={defined(values.inputs[ci.amountNow], "ci.amountNow is inside values.inputs")} />)}
                 {lumpSum ? (
                   <>, {cash ? copy.headlineExample.lumpCash : copy.headlineExample.lump}</>
                 ) : (
                   <>
                     {" "}
-                    {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={values.inputs[ci.monthly]!} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
+                    {copy.headlineExample.plus} {slot("monthly_deposit", <Num value={defined(values.inputs[ci.monthly], "ci.monthly is inside values.inputs")} />)} {cash ? copy.headlineExample.perMonthCash : copy.headlineExample.perMonth}
                   </>
                 )}{" "}
-                {slot(returnKey, <Num value={values.inputs[returnLabel]!} />)} {keptOut ? copy.headlineExample.perYearCounted : copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
+                {slot(returnKey, <Num value={defined(values.inputs[returnLabel], "returnLabel is inside values.inputs")} />)} {keptOut ? copy.headlineExample.perYearCounted : copy.headlineExample.perYear} {slot("horizon_years", <Num value={horizonValue} display={fmt.years(horizonYears)} />)}, {tail}
               </>
             ) : (
               <>
@@ -524,7 +525,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
                     <MixedName>{name}</MixedName>{" "}
                   </span>
                 ))}
-                {managerTied.after} <MixedName>{bundle.pick.tied.names[0]!}</MixedName>. {managerTied.end}
+                {managerTied.after} <MixedName>{defined(bundle.pick.tied.names[0], "bundle.pick.tied.names has a first item")}</MixedName>. {managerTied.end}
               </>
             ) : bundle.pick.tied ? (
               <>
@@ -542,7 +543,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
                     , <Num value={bundle.pick.tied.theta} />
                   </>
                 )}
-                , {tiedCopy.after} <MixedName>{bundle.pick.tied.names[0]!}</MixedName>. {tiedCopy.end}
+                , {tiedCopy.after} <MixedName>{defined(bundle.pick.tied.names[0], "bundle.pick.tied.names has a first item")}</MixedName>. {tiedCopy.end}
               </>
             ) : (
               <>
@@ -557,7 +558,7 @@ function TermsList({ bundle }: { readonly bundle: Bundle }) {
         )}
         <dl className="readout">
           {rows.map(([key, label]) => {
-            const v = bundle.feeValues[key]!;
+            const v = defined(bundle.feeValues[key], "key is inside bundle.feeValues");
             return (
               <div key={key} className="readout-row">
                 <dt>{feeLabel(termLabel(bundle, key, label), feeYear(v))}</dt>

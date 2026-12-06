@@ -7,6 +7,7 @@ import { useEffect, useId, useState, type ReactNode, type Ref, type RefObject } 
 import { IconChevronUp, IconDrillIn } from "../icons";
 import { Sheet } from "../Sheet";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export function ReceiptPaper({ children, className, label }: { readonly children: ReactNode; readonly className?: string; /** The paper's spoken name, for a region. */ readonly label?: string }) {
   return (
@@ -183,7 +184,7 @@ function useOutOfSightAbove(target: RefObject<HTMLElement | null>, area: RefObje
     window.addEventListener("resize", later);
     // the area grows or shrinks without a scroll (a fold opens, a list re-sorts)
     const ro = area.current ? new ResizeObserver(later) : null;
-    if (area.current) ro!.observe(area.current);
+    if (area.current) defined(ro, "ro is set here").observe(area.current);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", later);

@@ -23,6 +23,7 @@ import { loadTermsCode } from "./terms-code";
 import { accountOf, type InstitutionKind, type TariffCardData, type TariffLineRow } from "./types";
 import type { SiteValue } from "../../../lib/value";
 import type { FeesSnapshot, RuleRecord } from "@finance-tool/schema";
+import { defined } from "@finance-tool/schema";
 
 type TariffGroups = FeesSnapshot["groups"];
 
@@ -62,8 +63,8 @@ describe("a company's brokerage fees, as the house's terms", () => {
   it("are in the server's HTML: each fee the deal its latest list fills holds, by its name, and none of the price list's table", () => {
     const { terms, text } = render("meitav-trade");
     expect(terms).not.toBeNull();
-    expect(terms!.deal.fees.length).toBeGreaterThan(0);
-    for (const f of terms!.deal.fees) expect(text).toContain(feeNameOf(f.kind, f.name));
+    expect(defined(terms, "the test checked terms is not null above").deal.fees.length).toBeGreaterThan(0);
+    for (const f of defined(terms, "the test checked terms is not null above").deal.fees) expect(text).toContain(feeNameOf(f.kind, f.name));
     expect(text).toContain(card.linesTitle);
     expect(text).not.toContain(card.cols.covers);
   });
@@ -133,9 +134,9 @@ describe("a company's brokerage terms, under each fee's name", () => {
 describe("the brokerage pages whose list fills no deal", () => {
   it("are those whose snapshot starts no deal, and only those keep the price list's table: Pepper, which stands under Leumi (D43)", () => {
     const snaps = new Map(latestSnapshots().map((s) => [s.id, s]));
-    const pages = [...institutionIds(), ...loadBrands().flatMap((b) => (b.brokerId ? [b.brokerId] : []))].filter((id) => snaps.get(id) && !snaps.get(id)!.missing && (buildInstitution(id)?.tariff || brokeragePart(id)));
+    const pages = [...institutionIds(), ...loadBrands().flatMap((b) => (b.brokerId ? [b.brokerId] : []))].filter((id) => snaps.get(id) && !defined(snaps.get(id), "snaps has an entry for id").missing && (buildInstitution(id)?.tariff || brokeragePart(id)));
     const keep = [...new Set(pages)].filter((id) => !houseTermsData(id, TODAY, NONE_HELD));
-    expect(keep).toEqual([...new Set(pages)].filter((id) => !startsDeal(snaps.get(id)!)));
+    expect(keep).toEqual([...new Set(pages)].filter((id) => !startsDeal(defined(snaps.get(id), "snaps has an entry for id"))));
     expect(keep).toContain("pepper");
     const { terms, text } = render("pepper");
     expect(terms).toBeNull();
@@ -143,9 +144,9 @@ describe("the brokerage pages whose list fills no deal", () => {
   });
   it("Pepper's trade line prints its 4 ₪ up to 30,000 ₪ with a link to page 11, not the rate's page 13", () => {
     const { part, out } = render("pepper");
-    const tase = part.tariff.lines.find((l) => l.id === "pepper-buy-sell-tase")!;
+    const tase = defined(part.tariff.lines.find((l) => l.id === "pepper-buy-sell-tase"), "the find over part.tariff.lines matches an item");
     expect(tase.where?.page).toBe(13);
-    expect(tase.flat!.where?.page).toBe(11);
+    expect(defined(tase.flat, "tase.flat is set here").where?.page).toBe(11);
     expect(out).toContain(card.flatUpTo.trade);
     expect(out).toContain(`>${card.page(11)}<`);
   });

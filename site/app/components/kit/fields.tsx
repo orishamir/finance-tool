@@ -10,6 +10,7 @@ import { useErrorRest } from "./error-rest";
 import { NameStack, useListSelect, type ListOption } from "./list-select";
 import { useReadOnly } from "./read-only";
 import { keyValue, placeOf, valueAt, type SliderScale } from "./slider-scale";
+import { defined } from "@finance-tool/schema";
 
 export interface FieldProps {
   readonly label: ReactNode;
@@ -222,7 +223,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { r
     caret.current = null;
     let seen = 0;
     let at = 0;
-    while (at < text.length && seen < want) if (/\d/.test(text[at++]!)) seen++;
+    while (at < text.length && seen < want) if (/\d/.test(defined(text[at++], "at++ is inside text"))) seen++;
     el.setSelectionRange(at, at);
   }, [text]);
   /** Takes in a text as typed, committing it where it is right; returns the text as the box holds it. */

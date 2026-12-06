@@ -14,6 +14,7 @@ import { MixedName, Callout, ChartLegend, DocLink, PanelHead, FixedTable, Longes
 import { kindPairs, LONGEST_AMOUNT, LONGEST_YEARS } from "./pair";
 import type { Pick } from "../../lib/pair-pick";
 import { providerName } from "./sections";
+import { defined } from "@finance-tool/schema";
 
 /** A percent isolated for a Hebrew sentence whose words already say up or down: "18.5%", without its sign. */
 const bare = (x: number) => fmt.unsignedPct(x, 1);
@@ -30,7 +31,7 @@ export function useDollarCase(view: InvestView | null, bundle: IndicesBundle, pl
   const reporting = useMemo(() => funds.filter((f) => reportsInShekels(f.rec)), [funds]);
   // the gaps (a return less its index) only over the years against a net index (`kindGapCounted`); the returns over every year of the reports
   const rec = useMemo(
-    () => kindRecord(reporting.map((f) => ({ hedged: kindOf(f.rec) === "hedged", years: f.rec.tracking_record!.years as readonly GapYear[], compared: kindGapCounted(f.rec.tracking_record) })), years),
+    () => kindRecord(reporting.map((f) => ({ hedged: kindOf(f.rec) === "hedged", years: defined(f.rec.tracking_record, "f.rec.tracking_record is set here").years as readonly GapYear[], compared: kindGapCounted(f.rec.tracking_record) })), years),
     [reporting, years],
   );
   const pairs = view && pick ? kindPairs(view, pick) : null;
@@ -73,14 +74,14 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const held = useHeldHeight<HTMLDivElement>(view.index.id);
   const legendPick = useChartPick();
 
-  const hedgedFunds = reporting.filter((f) => kindOf(f.rec) === "hedged" && f.rec.tracking_record!.years.some((y) => rec.years.some((r) => r.year === y.year)));
+  const hedgedFunds = reporting.filter((f) => kindOf(f.rec) === "hedged" && defined(f.rec.tracking_record, "f.rec.tracking_record is set here").years.some((y) => rec.years.some((r) => r.year === y.year)));
   // the sentence beside the gap range counts only the reports the range rests on (`kindGapCounted`), and names their years
   const gapFunds = hedgedFunds.filter((f) => kindGapCounted(f.rec.tracking_record));
-  const gapYears = [...new Set(gapFunds.flatMap((f) => f.rec.tracking_record!.years.map((y) => y.year)).filter((y) => rec.years.some((r) => r.year === y)))].toSorted((a, b) => a - b);
-  const single = gapFunds.length === 1 ? gapFunds[0]! : null;
-  const first = gapYears[0] ?? rec.years[0]!.year, last = gapYears[gapYears.length - 1] ?? rec.years[rec.years.length - 1]!.year;
+  const gapYears = [...new Set(gapFunds.flatMap((f) => defined(f.rec.tracking_record, "f.rec.tracking_record is set here").years.map((y) => y.year)).filter((y) => rec.years.some((r) => r.year === y)))].toSorted((a, b) => a - b);
+  const single = gapFunds.length === 1 ? defined(gapFunds[0], "gapFunds has a first item") : null;
+  const first = gapYears[0] ?? defined(rec.years[0], "rec.years has a first item").year, last = gapYears[gapYears.length - 1] ?? defined(rec.years[rec.years.length - 1], "rec.years has a last item").year;
   const lo = Math.min(...years.map((y) => y.pct)), hi = Math.max(...years.map((y) => y.pct));
-  const loYear = years.find((y) => y.pct === lo)!.year, hiYear = years.find((y) => y.pct === hi)!.year;
+  const loYear = defined(years.find((y) => y.pct === lo), "the find over years matches an item").year, hiYear = defined(years.find((y) => y.pct === hi), "the find over years matches an item").year;
   const from = years[0]?.year ?? 0, to = years[years.length - 1]?.year ?? 0;
   const many = view.index.exposure?.other_currencies === true;
 
@@ -89,7 +90,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const inputsOf = (kind: "unhedged" | "hedged", ys: readonly number[], every = false) => {
     const out: Record<string, SiteValue> = {};
     for (const f of reporting) {
-      const t = f.rec.tracking_record!;
+      const t = defined(f.rec.tracking_record, "f.rec.tracking_record is set here");
       if (kindOf(f.rec) !== kind || (every && !ys.every((y) => t.years.some((x) => x.year === y)))) continue;
       for (const y of t.years) if (ys.includes(y.year)) out[c.dollar.inputFund(f.name, y.year)] = reportFigure(f.rec, y.fund_pct, t.page);
     }
@@ -97,7 +98,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   };
   // the index in a year is the hedged funds' tracking asset as the first hedged report of that year prints it (kindRecord)
   const indexInputs = (year: number): Record<string, SiteValue> => {
-    const f = reporting.find((x) => kindOf(x.rec) === "hedged" && x.rec.tracking_record!.years.some((y) => y.year === year));
+    const f = reporting.find((x) => kindOf(x.rec) === "hedged" && defined(x.rec.tracking_record, "x.rec.tracking_record is set here").years.some((y) => y.year === year));
     const t = f?.rec.tracking_record;
     const y = t?.years.find((x) => x.year === year);
     return f && t && y ? { [c.kinds.gapInputBenchmark(t.benchmark.name, year)]: reportFigure(f.rec, y.tracking_pct, t.page) } : {};
@@ -140,10 +141,10 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
     };
   };
   const allYears = rec.years.map((y) => y.year);
-  const hedgedName = hedgedFunds.length === 1 ? c.dollar.legendHedgedOne(hedgedFunds[0]!.name) : c.dollar.legendHedgedMany(hedgedFunds.length);
-  const rows = rec.years.map((y) => rowOf(String(y.year), String(y.year), [y.year], yearFigs.get(y.year)!.dollar, yearFigs.get(y.year)!.index, y.dollar, y.index, y.unhedged, y.hedged, c.kinds.groupCount(y.unhedged.count)));
+  const hedgedName = hedgedFunds.length === 1 ? c.dollar.legendHedgedOne(defined(hedgedFunds[0], "hedgedFunds has a first item").name) : c.dollar.legendHedgedMany(hedgedFunds.length);
+  const rows = rec.years.map((y) => rowOf(String(y.year), String(y.year), [y.year], defined(yearFigs.get(y.year), "yearFigs has an entry for y.year").dollar, defined(yearFigs.get(y.year), "yearFigs has an entry for y.year").index, y.dollar, y.index, y.unhedged, y.hedged, c.kinds.groupCount(y.unhedged.count)));
   if (rec.together) {
-    const each = (k: "dollar" | "index", name: (year: number) => string) => Object.fromEntries(allYears.map((year) => [name(year), yearFigs.get(year)![k]]));
+    const each = (k: "dollar" | "index", name: (year: number) => string) => Object.fromEntries(allYears.map((year) => [name(year), defined(yearFigs.get(year), "yearFigs has an entry for year")[k]]));
     const t = rec.together;
     rows.push(rowOf("together", c.dollar.together(rec.years.length), allYears, fig(t.dollar, c.dollar.colDollar, "F-95", each("dollar", c.dollar.inputDollar)), fig(t.index, c.dollar.colIndex, "F-95", each("index", c.dollar.inputIndex)), t.dollar, t.index, t.unhedged, t.hedged, c.dollar.togetherFunds(t.unhedged.count, rec.years.length), true));
   }
@@ -160,7 +161,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   };
   // the year the index fell as the dollar rose, or rose as it fell: each figure the table's own for that year
   const yearStory = (y: NonNullable<typeof rec.fell>, t: string, up: boolean) => {
-    const f = yearFigs.get(y.year)!;
+    const f = defined(yearFigs.get(y.year), "yearFigs has an entry for y.year");
     const u = inputsOf("unhedged", [y.year]);
     return (
       <Tpl
@@ -179,7 +180,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const gapInputs = (kind: "unhedged" | "hedged") => {
     const out: Record<string, SiteValue> = {};
     for (const f of reporting) {
-      const t = f.rec.tracking_record!;
+      const t = defined(f.rec.tracking_record, "f.rec.tracking_record is set here");
       if (kindOf(f.rec) !== kind || !kindGapCounted(t)) continue;
       for (const y of t.years) {
         if (!rec.years.some((r) => r.year === y.year)) continue;
@@ -335,7 +336,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
         {money && (
           <p>
             <strong className="font-semibold">{c.dollar.planLead}</strong> {c.dollar.planPoint(h)} <Num value={worthV(money, money.worth.low)} /> {c.dollar.to} <Num value={worthV(money, money.worth.high)} />
-            {c.dollar.planReal} {c.dollar.planSteady}, <MixedName>{uMore >= 0 ? nameOf(pairs.unhedged) : nameOf(pairs.hedged)}</MixedName> {uMore >= 0 ? c.dollar.kindNoHedge : c.dollar.kindHedge} {c.dollar.leaves} <Num value={d.more!} /> {c.dollar.moreThan(uMore >= 0 ? nameOf(pairs.hedged) : nameOf(pairs.unhedged))}<MixedName>{uMore >= 0 ? nameOf(pairs.hedged) : nameOf(pairs.unhedged)}</MixedName> {uMore >= 0 ? c.dollar.kindHedge : c.dollar.kindNoHedge}.
+            {c.dollar.planReal} {c.dollar.planSteady}, <MixedName>{uMore >= 0 ? nameOf(pairs.unhedged) : nameOf(pairs.hedged)}</MixedName> {uMore >= 0 ? c.dollar.kindNoHedge : c.dollar.kindHedge} {c.dollar.leaves} <Num value={defined(d.more, "d.more is set here")} /> {c.dollar.moreThan(uMore >= 0 ? nameOf(pairs.hedged) : nameOf(pairs.unhedged))}<MixedName>{uMore >= 0 ? nameOf(pairs.hedged) : nameOf(pairs.unhedged)}</MixedName> {uMore >= 0 ? c.dollar.kindHedge : c.dollar.kindNoHedge}.
           </p>
         )}
       </LongestCase>

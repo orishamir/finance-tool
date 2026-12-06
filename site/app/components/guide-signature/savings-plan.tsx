@@ -13,6 +13,7 @@ import { Callout, ChartLegend, InputSlot, LongestCase, Marker, MarkerMark, Stat,
 import { Num, Ruled, Term } from "../provenance";
 import { blockedFigure, figure, inputSite, SigAmountField, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { rulesOfRun } from "../../lib/run-rules";
+import { defined } from "@finance-tool/schema";
 
 const TOP = 22;
 const AXIS = 24;
@@ -30,12 +31,12 @@ const legendItems = [
 ] satisfies readonly { readonly id: LadderState; readonly swatch: ReactNode; readonly label: string }[];
 
 export function SavingsPlanVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["savings-plan"]!;
+  const bundle = defined(data.bundles["savings-plan"], "savings-plan is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const monthly = Math.max(0, inputs.monthly);
   const model = useMemo(() => planModel(data, monthly), [data, monthly]);
-  const rate = fact(data, "rate")!;
-  const termFact = fact(data, "term")!;
+  const rate = defined(fact(data, "rate"), "fact gives a value for these arguments");
+  const termFact = defined(fact(data, "term"), "fact gives a value for these arguments");
   const term = factNumber(data, "term") ?? 36;
   const lumpTerm = fact(data, "lumpTerm");
   const lumpRate = fact(data, "lumpRate");

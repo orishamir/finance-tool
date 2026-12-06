@@ -14,6 +14,7 @@ import { Num, Term } from "../provenance";
 import { HELP_TERMS } from "../../lib/deposit-browser";
 import { DepositGrid } from "./grid";
 import { DepositList, FoldFoot, type ListContext, type ListRow } from "./list";
+import { defined } from "@finance-tool/schema";
 
 /** An ISO day is its own day, for a span of the days the rows were read. */
 const isoDay = (d: string) => d;
@@ -91,7 +92,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   // the days the list's rates were read: its rows' own, folded ones included, not the newest of every record
   const read = readSpan(all.map((x) => x.row));
   const hidden = all.length - shown.length;
-  const topKey = ranked.find((r) => !r.offers[0]!.limited)?.key ?? ranked[0]?.key;
+  const topKey = ranked.find((r) => !defined(r.offers[0], "r.offers has a first item").limited)?.key ?? ranked[0]?.key;
   const asRow = (row: DbRow): ListRow => ({ row, top: row.key === topKey && sort.id === "rate" });
 
   const termFor = t.termFor[term];

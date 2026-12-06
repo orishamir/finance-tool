@@ -15,6 +15,7 @@ import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { amountAt, amountTick, logAt, logTicks, shareTicks, type LogRange } from "./log-axis";
 import { cx } from "./cx";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 /** The room at the plot's two sides, in px: the value axis's words at its left, and air at its right. The lanes under it keep the same. */
 export const SHARE_PLOT = { left: 44, right: 14 } as const;
@@ -211,14 +212,14 @@ export function shareAt(points: readonly SharePoint[], a: number, of: (p: ShareP
   let hi = points.length;
   while (lo < hi) {
     const m = (lo + hi) >> 1;
-    if (points[m]!.at > a) hi = m;
+    if (defined(points[m], "m is inside points").at > a) hi = m;
     else lo = m + 1;
   }
   const k = lo;
-  if (k === points.length) return of(points.at(-1)!);
-  if (k === 0) return of(points[0]!);
-  const p = points[k - 1]!;
-  const q = points[k]!;
+  if (k === points.length) return of(defined(points.at(-1), "points has a last item"));
+  if (k === 0) return of(defined(points[0], "points has a first item"));
+  const p = defined(points[k - 1], "k - 1 is inside points");
+  const q = defined(points[k], "k is inside points");
   return of(p) + ((of(q) - of(p)) * (Math.log(a) - Math.log(p.at))) / (Math.log(q.at) - Math.log(p.at) || 1);
 }
 
@@ -247,12 +248,12 @@ const TIP_CLEAR = 40;
  */
 export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: number) => readonly { top: number; bottom: number }[], avoid: readonly Box[] = []): { px: number; mid: number } | null {
   if (cuts.length < 2) return null;
-  const middle = (cuts[0]! + cuts.at(-1)!) / 2;
-  const stretches = cuts.slice(1).map((r, k) => ({ l: cuts[k]!, r }));
+  const middle = (defined(cuts[0], "cuts has a first item") + defined(cuts.at(-1), "cuts has a last item")) / 2;
+  const stretches = cuts.slice(1).map((r, k) => ({ l: defined(cuts[k], "k is inside cuts"), r }));
   const far = (s: { l: number; r: number }) => (middle >= s.l && middle <= s.r ? 0 : Math.min(Math.abs(middle - s.l), Math.abs(middle - s.r)));
   for (const s of [...stretches].toSorted((a, b) => far(a) - far(b))) {
-    const from = s.l + (s.l > cuts[0]! ? NAME_CLEAR : 2) + wide / 2;
-    const to = s.r - (s.r < cuts.at(-1)! ? NAME_CLEAR : 2) - wide / 2;
+    const from = s.l + (s.l > defined(cuts[0], "cuts has a first item") ? NAME_CLEAR : 2) + wide / 2;
+    const to = s.r - (s.r < defined(cuts.at(-1), "cuts has a last item") ? NAME_CLEAR : 2) - wide / 2;
     if (to < from) continue;
     // each layer's edges along the stretch, a sample every 2 px
     const xs: number[] = [];
@@ -263,7 +264,7 @@ export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: 
     const mid = (s.l + s.r) / 2;
     const fits: { px: number; mid: number; room: number }[] = [];
     for (let i = 0; i + span < xs.length; i++) {
-      const c = xs[i]! + wide / 2;
+      const c = defined(xs[i], "i is inside xs") + wide / 2;
       if (c > to + 0.5) break;
       for (let k = 0; k < n; k++) {
         let top = -Infinity;
@@ -282,7 +283,7 @@ export function groupNameAt(cuts: readonly number[], wide: number, layers: (px: 
     }
     if (fits.length === 0) continue;
     const most = Math.max(...fits.map((f) => f.room));
-    const best = fits.filter((f) => f.room >= most - ROOM_TIE).toSorted((a, b) => Math.abs(a.px - mid) - Math.abs(b.px - mid))[0]!;
+    const best = defined(fits.filter((f) => f.room >= most - ROOM_TIE).toSorted((a, b) => Math.abs(a.px - mid) - Math.abs(b.px - mid))[0], "fits.filter((f) => f.room >= most... has a first item");
     return { px: best.px, mid: best.mid };
   }
   return null;
@@ -306,7 +307,7 @@ export function ShareStack({ range, at, entered = false, children, className }: 
     const box = el.getBoundingClientRect();
     const plot = el.querySelector("[data-plot]")?.getBoundingClientRect();
     const bars = el.querySelectorAll("[data-lane-bar]");
-    const last = bars.length ? bars[bars.length - 1]!.getBoundingClientRect() : null;
+    const last = bars.length ? defined(bars[bars.length - 1], "bars has a last item").getBoundingClientRect() : null;
     const next = plot ? { top: Math.round(plot.top - box.top), bottom: Math.round((last ?? plot).bottom - box.top) } : null;
     if (next?.top !== span?.top || next?.bottom !== span?.bottom) setSpan(next);
   });
@@ -436,8 +437,8 @@ export function ShareChart({
   // each layer's top: the layers under it and it, added
   const tops = (layers ?? []).map((_, k) => (p: SharePoint) => (p.layers ?? []).slice(0, k + 1).reduce((s, v) => s + v, 0));
   const area = (k: number) => {
-    const up = points.map((p) => `${x(p.at).toFixed(1)} ${y(tops[k]!(p)).toFixed(1)}`);
-    const down = [...points].reverse().map((p) => `${x(p.at).toFixed(1)} ${(k ? y(tops[k - 1]!(p)) : base).toFixed(1)}`);
+    const up = points.map((p) => `${x(p.at).toFixed(1)} ${y(defined(tops[k], "k is inside tops")(p)).toFixed(1)}`);
+    const down = [...points].reverse().map((p) => `${x(p.at).toFixed(1)} ${(k ? y(defined(tops[k - 1], "k - 1 is inside tops")(p)) : base).toFixed(1)}`);
     return `M${up.join("L")}L${down.join("L")}Z`;
   };
 
@@ -453,7 +454,7 @@ export function ShareChart({
   const knobAt = point && narrow ? x(point.at) : null;
   const written: number[] = [];
   for (const v of amounts) {
-    const before = written.length ? xSpan(written.at(-1)!)[1] : -Infinity;
+    const before = written.length ? xSpan(defined(written.at(-1), "written has a last item"))[1] : -Infinity;
     const [l, r] = xSpan(v);
     if (l >= before + X_LABEL_GAP && !(knobAt !== null && l < knobAt + KNOB + 2 && r > knobAt - KNOB - 2)) written.push(v);
   }
@@ -509,7 +510,7 @@ export function ShareChart({
     plotL,
     pointBoxes,
   );
-  const placedOf = new Map(placedList.map((l, k) => [labelled[k]!, l] as const));
+  const placedOf = new Map(placedList.map((l, k) => [defined(labelled[k], "k is inside labelled"), l] as const));
   const placed = entries.map((e) => placedOf.get(e) ?? null);
   const labelBoxes: Box[] = labelled.flatMap((e, k) => {
     const l = placedList[k];
@@ -544,7 +545,7 @@ export function ShareChart({
     if (!layers?.length || !onStrong) return;
     const v = ((base - (e.clientY - e.currentTarget.getBoundingClientRect().top)) / plotH) * yTop;
     const k = tops.findIndex((t) => shareAt(points, a, t) >= v);
-    onStrong(v >= 0 && k >= 0 ? setOf(layers[k]!) : null);
+    onStrong(v >= 0 && k >= 0 ? setOf(defined(layers[k], "k is inside layers")) : null);
   };
   const down = (e: PointerEvent<SVGSVGElement>) => {
     const a = amountFrom(e);
@@ -648,11 +649,11 @@ export function ShareChart({
           ))}
           <g clipPath={`url(#${clipId})`}>
             {layers?.map((l, k) => <path key={l.id} d={area(k)} className={l.fill} fillOpacity={opacity(l)} data-mark="area" />)}
-            {layers?.map((l, k) => <path key={`${l.id}:top`} d={path(tops[k]!)} fill="none" className="stroke-card" strokeWidth={1} />)}
+            {layers?.map((l, k) => <path key={`${l.id}:top`} d={path(defined(tops[k], "k is inside tops"))} fill="none" className="stroke-card" strokeWidth={1} />)}
             {hot.map(({ k, edge }) => (
               <g key={`${k}:edge`} fill="none" className={edge} strokeWidth={2}>
-                <path d={path(tops[k]!)} />
-                <path d={k ? path(tops[k - 1]!) : `M${plotL} ${base}H${plotR}`} />
+                <path d={path(defined(tops[k], "k is inside tops"))} />
+                <path d={k ? path(defined(tops[k - 1], "k - 1 is inside tops")) : `M${plotL} ${base}H${plotR}`} />
               </g>
             ))}
             <path d={path((p) => p.share)} fill="none" className="stroke-foreground" strokeWidth={2} strokeLinejoin="round" />
@@ -672,7 +673,7 @@ export function ShareChart({
           {entries.map((e, k) => {
             const l = placed[k];
             if (!l) return null;
-            const lines = e.note ? e.m.note! : wordsOf(e.m);
+            const lines = e.note ? defined(e.m.note, "e.m.note is set here") : wordsOf(e.m);
             // a label beside its point lines its words up on its edge nearest the point (right to left: "end" is the left edge)
             const [tx, anchor]: [number, "start" | "middle" | "end"] = l.side === "right" ? [l.lx - e.half + 2, "end"] : l.side === "left" ? [l.lx + e.half - 2, "start"] : [l.lx, "middle"];
             return lines.map((s, j) => (

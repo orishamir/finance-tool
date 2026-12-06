@@ -5,6 +5,7 @@
 // (`data-more-below`, app.css), and the fade goes once its last line is in view.
 // A chart beside a longer column (a guide's) stays in view too, but never scrolls inside itself: `useStickyChart`.
 import { useEffect, useState, type RefObject } from "react";
+import { defined } from "@finance-tool/schema";
 
 /** The room kept under the header and over the window's foot, in pixels. */
 const ROOM = 16;
@@ -64,7 +65,7 @@ export function useStickyColumn(column: RefObject<HTMLElement | null>, on: boole
     grows.observe(el);
     for (const child of el.children) grows.observe(child);
     const boxGrows = box ? new ResizeObserver(placeAndMark) : null;
-    if (box) boxGrows!.observe(box);
+    if (box) defined(boxGrows, "boxGrows is set here").observe(box);
     return () => {
       window.removeEventListener("resize", placeAndMark);
       el.removeEventListener("scroll", mark);

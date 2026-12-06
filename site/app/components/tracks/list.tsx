@@ -11,6 +11,7 @@ import { CHILD_SAVINGS, HELP_TERMS, assetsText, feeMarkTerms, missingYield, show
 import type { SiteValue } from "../../lib/value";
 import { Num, useProvenanceData } from "../provenance";
 import { ExposureCell, FeeNum, gershayim, GoLink, HeldMark, HelpMark, MixedName, ProductFigures, ProductPhoneFold, ProductPhoneRow, ProductTable, RowArrow, ShareNum, SortHead, SortNote, Tag, TrackFeeLines, TextLink, TrackFundId, TrackLabels, cx, type ProductColumn, type ProductGroup } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 /** A product's legal fee caps on a company's page (its record's `fee_caps`), and the age from which they bind its member where they bind
  *  only from one (lib/company-page.ts `CAPS_FROM_AGE`). */
@@ -356,7 +357,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   // the full table's one fee head over both figures: its "?" opens the two averages, then each fee's card that names the product
   const [savingsAverage, ...savingsCard] = feeMarkTerms("savings", view.id, wrappers);
   const [depositAverage, ...depositCard] = feeMarkTerms("deposit", view.id, wrappers);
-  const fullFeeTerms = [savingsAverage!, depositAverage!, ...savingsCard, ...depositCard];
+  const fullFeeTerms = [defined(savingsAverage, "savingsAverage is set here"), defined(depositAverage, "depositAverage is set here"), ...savingsCard, ...depositCard];
   const columns: ProductColumn[] = compact ? compactColumns : [
     { id: "name", head: head("name", by === "company" ? t.columns.track : t.columns.company, [t.columns.track, t.columns.company]), sort: state("name") },
     { id: "fund", head: t.columns.fund, width: 5.5 },
@@ -473,7 +474,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
         ),
         line: <GroupLine g={g} />,
       },
-      rows: drawn.map((x) => ({ key: String(x.id), ...parts.get(x.id)! })),
+      rows: drawn.map((x) => ({ key: String(x.id), ...defined(parts.get(x.id), "parts has an entry for x.id") })),
     });
   }
   return (

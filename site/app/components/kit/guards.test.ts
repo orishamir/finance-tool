@@ -73,6 +73,7 @@ import { LeadTail, Num, ProvenanceProvider, catchesOf, valueItem } from "../prov
 import { CatchSheet, ValueSheet } from "../provenance-sheets";
 import { When } from "./when";
 import { classTokens, directChildren, findElements, isLayoutToken } from "../../lib/jsx-scan";
+import { defined } from "@finance-tool/schema";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
@@ -119,13 +120,13 @@ describe("a sentence with numbers is flowed text", () => {
   });
   it("the scanner sees the broken pattern", () => {
     const broken = `<p className="flex flex-col gap-0.5">{a} <Num value={v} /> {b}</p>`;
-    const el = findElements(broken, ["p"])[0]!;
+    const el = defined(findElements(broken, ["p"])[0], "findElements(broken, [p]) has a first item");
     expect(classTokens(el.open).some(isLayoutToken)).toBe(true);
     expect(directChildren(el.inner).nums).toBe(1);
     const fine = `<p className="text-sm">{a} <Num value={v} /> {b}</p>`;
-    expect(classTokens(findElements(fine, ["p"])[0]!.open).some(isLayoutToken)).toBe(false);
+    expect(classTokens(defined(findElements(fine, ["p"])[0], "findElements(fine, [p]) has a first item").open).some(isLayoutToken)).toBe(false);
     const nested = `<p className="flex"><span>{a} <Num value={v} /></span></p>`;
-    expect(directChildren(findElements(nested, ["p"])[0]!.inner).nums).toBe(0);
+    expect(directChildren(defined(findElements(nested, ["p"])[0], "findElements(nested, [p]) has a first item").inner).nums).toBe(0);
   });
 });
 
@@ -203,7 +204,7 @@ describe("every open question the site names exists", () => {
 /** The id lists a ChoiceChips row is given, inline or by a `const` in the same file. */
 const choiceIds = (src: string): readonly string[] =>
   [...src.matchAll(/<ChoiceChips\b[^>]*?\bids=\{([^}]+)\}/g)].map((m) => {
-    const expr = m[1]!.trim();
+    const expr = defined(m[1], "1 is inside m").trim();
     if (!/^\w+$/.test(expr)) return expr;
     return new RegExp(`const ${expr}\\b[^=]*=\\s*(\\[[^\\]]*\\])`).exec(src)?.[1] ?? expr;
   });
@@ -287,7 +288,7 @@ function cssRules(css: string): readonly { readonly sel: string; readonly body: 
   let buf = "";
   let q: string | null = null;
   for (let i = 0; i < s.length; i++) {
-    const c = s[i]!;
+    const c = defined(s[i], "i is inside s");
     if (q) {
       buf += c;
       if (c === "\\") buf += s[++i] ?? "";
@@ -302,7 +303,7 @@ function cssRules(css: string): readonly { readonly sel: string; readonly body: 
       stack.push({ prelude, sel, body: "" });
       buf = "";
     } else if (c === ";") {
-      if (stack.length) stack[stack.length - 1]!.body += `${buf};`;
+      if (stack.length) defined(stack[stack.length - 1], "stack has a last item").body += `${buf};`;
       buf = "";
     } else if (c === "}") {
       const top = stack.pop();
@@ -339,13 +340,13 @@ const declarations = (body: string): readonly [string, string][] =>
     .split(";")
     .map((d) => d.split(/:(.*)/s))
     .filter((d) => d.length > 1)
-    .map(([p, v]) => [p!.trim().toLowerCase(), v!.replace(/!\s*important/i, "").trim().toLowerCase()]);
+    .map(([p, v]) => [defined(p, "p is set here").trim().toLowerCase(), defined(v, "v is set here").replace(/!\s*important/i, "").trim().toLowerCase()]);
 /** The last compound of a selector (after its last combinator outside brackets), with its `:not(…)` parts removed. */
 function lastCompound(part: string): string {
   let depth = 0;
   let start = 0;
   for (let i = 0; i < part.length; i++) {
-    const c = part[i]!;
+    const c = defined(part[i], "i is inside part");
     if (c === "(" || c === "[") depth++;
     else if (c === ")" || c === "]") depth--;
     else if (depth === 0 && /[\s>+~]/.test(c)) start = i + 1;
@@ -767,7 +768,7 @@ describe("a figure's sheet never prints a record's raw English value", () => {
     for (const id of institutionIds()) scan(buildInstitution(id), `/companies/${id}`);
     // a raw value gets its Hebrew word in numbers.enums (copy.ts)
     expect([...raw].map(([v, where]) => `${v} (${where})`)).toEqual([]);
-    expect(rawToken.test("unlinked_15") && rawToken.test("none") && !rawToken.test(numbers.enums.unlinked_15!)).toBe(true);
+    expect(rawToken.test("unlinked_15") && rawToken.test("none") && !rawToken.test(defined(numbers.enums.unlinked_15, "numbers.enums.unlinked_15 is set here"))).toBe(true);
   });
 });
 
@@ -777,10 +778,10 @@ describe("a record's printed words go through PrintedText", () => {
   /** The names a file gives to the copy (`import { x as copy } from "../copy"`, `const c = copy.part`): their `conditions` is a heading, not a record's words. */
   const copyNames = (src: string): ReadonlySet<string> => {
     const names = new Set<string>();
-    for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*"(?:\.\.?\/)+copy"/g)) for (const part of m[1]!.split(",")) names.add(part.trim().split(/\s+as\s+/).at(-1)!);
+    for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*"(?:\.\.?\/)+copy"/g)) for (const part of defined(m[1], "1 is inside m").split(",")) names.add(defined(part.trim().split(/\s+as\s+/).at(-1), "part.trim().split(/s+ass+/) has a last item"));
     for (let grew = true; grew; ) {
       grew = false;
-      for (const m of src.matchAll(/const\s+(\w+)\s*=\s*(\w+)\b/g)) if (names.has(m[2]!) && !names.has(m[1]!)) names.add(m[1]!), (grew = true);
+      for (const m of src.matchAll(/const\s+(\w+)\s*=\s*(\w+)\b/g)) if (names.has(defined(m[2], "2 is inside m")) && !names.has(defined(m[1], "1 is inside m"))) names.add(defined(m[1], "1 is inside m")), (grew = true);
     }
     return names;
   };
@@ -789,7 +790,7 @@ describe("a record's printed words go through PrintedText", () => {
     for (const f of files.filter((x) => x.endsWith(".tsx") && !rel(x).startsWith("components/kit/"))) {
       const src = code(read(f));
       const copies = copyNames(src);
-      for (const m of src.matchAll(BARE)) if (!copies.has(m[2]!)) bad.push(`${rel(f)}: {${m[2]}${m[3]}.${m[4]}}`);
+      for (const m of src.matchAll(BARE)) if (!copies.has(defined(m[2], "2 is inside m"))) bad.push(`${rel(f)}: {${m[2]}${m[3]}.${m[4]}}`);
     }
     expect(bad).toEqual([]);
   });

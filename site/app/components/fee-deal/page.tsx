@@ -36,6 +36,7 @@ import { useOpenedDeal } from "./use-deal-document";
 import { feeName } from "./words";
 import { todayLocal } from "../../lib/today";
 import { ToolBoundary } from "../tool-boundary";
+import { defined } from "@finance-tool/schema";
 
 /**
  * Where the focus goes from a saved deal's undo line, after "ביטול" or when it goes: the saved deals' menu, else (no deal saved, so no
@@ -118,7 +119,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
 /** What a link that did not open whole says: why it failed, else the fees it carried that did not open, each with why; null where it opened whole. */
 function linkWords(a: AddressDeal | null): string | null {
   if (!a) return null;
-  if (a.failed) return copy.end.failed + copy.end.failedWhy[a.failed]!;
+  if (a.failed) return copy.end.failed + defined(copy.end.failedWhy[a.failed], "a.failed is inside copy.end.failedWhy");
   if (a.left.length === 0) return null;
   const w = copy.end.left;
   const what = a.left.map((l) => (l.kind === null ? w.kind : feeName(l.kind) + (l.why === "prices" ? w.prices : ""))).join("; ");
@@ -213,7 +214,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
         lines={notices}
         undoLine={
           lines.deal && (
-            <UndoLine key={`undo:deal:${(shown as DealUndo).deal.id}`} as="div" onUndo={onUndo} onHold={doc.undo.setHolding} take={doc.undo.take(shown!)} refocusOnUndo refocus={dealsMenuOrName}>
+            <UndoLine key={`undo:deal:${(shown as DealUndo).deal.id}`} as="div" onUndo={onUndo} onHold={doc.undo.setHolding} take={doc.undo.take(defined(shown, "shown is set here"))} refocusOnUndo refocus={dealsMenuOrName}>
               {lines.deal}
             </UndoLine>
           )

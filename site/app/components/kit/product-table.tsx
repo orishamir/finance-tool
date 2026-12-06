@@ -17,6 +17,7 @@ import { HelpMark } from "./help-mark";
 import { cx } from "./cx";
 import { TableCols } from "./table-cols";
 import { cssMs } from "./chart-glide-math";
+import { defined } from "@finance-tool/schema";
 
 export interface ProductColumn {
   readonly id: string;
@@ -221,7 +222,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
   let lastRow: ProductRow | null = null;
   for (const g of [...groups].reverse()) {
     const open = !(g.heading && foldOf(g)?.open === false);
-    if (open && g.rows.length) lastRow = g.rows.at(-1)!;
+    if (open && g.rows.length) lastRow = defined(g.rows.at(-1), "g.rows has a last item");
     if (g.heading || (open && g.rows.length)) break;
   }
   return (
@@ -280,7 +281,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
                 {/* a head over several columns stands on the first line, their own heads under it on the second; every other head takes both */}
                 <tr>
                   {overs.map((run) => {
-                    const c = columns[run.first]!;
+                    const c = defined(columns[run.first], "run.first is inside columns");
                     return run.over ? (
                       <th key={run.key} scope="colgroup" colSpan={run.span} className={cx("tbl-over", DIM, c.dim && "opacity-45", end(run.first, run.span))}>
                         {run.over.head}
@@ -372,7 +373,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
                     const covered = new Set<string>();
                     line.spans?.forEach((n, j) => {
                       const at = columns.findIndex((c) => c.id === lines.columns[j]);
-                      for (let d = 1; d < n && at >= 0; d++) if (columns[at + d]) covered.add(columns[at + d]!.id);
+                      for (let d = 1; d < n && at >= 0; d++) if (columns[at + d]) covered.add(defined(columns[at + d], "at + d is inside columns").id);
                     });
                     return (
                     <tr key={`${r.key}-${line.key}`} data-row-of={r.rowOf} className={rowClass}>

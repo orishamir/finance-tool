@@ -5,6 +5,7 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { fmt } from "../../lib/format";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 export interface StripTab {
   readonly key: string;
@@ -25,7 +26,7 @@ export const tabKeys = (tabs: readonly { readonly key: string }[], current: stri
   const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : step ? (i + step + tabs.length) % tabs.length : -1;
   if (to < 0) return;
   e.preventDefault();
-  const next = tabs[to]!;
+  const next = defined(tabs[to], "to is inside tabs");
   onChange(next.key);
   requestAnimationFrame(() => document.getElementById(tabId(idBase, next.key))?.focus());
 };

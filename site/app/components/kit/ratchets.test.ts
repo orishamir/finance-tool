@@ -15,7 +15,7 @@ const rel = (f: string) => relative(root, f).split("\\").join("/");
 const files = walk(root).filter((f) => f.endsWith(".tsx") && !rel(f).startsWith("components/kit/"));
 /** Source without block comments and whole-line `//` comments. */
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-const classStrings = (s: string) => [...s.matchAll(/className=(?:\{cx\()?["'`]([^"'`]*)["'`]/g)].map((m) => m[1]!);
+const classStrings = (s: string) => [...s.matchAll(/className=(?:\{cx\()?["'`]([^"'`]*)["'`]/g)].map((m) => defined(m[1], "1 is inside m"));
 /** A hand-made copy of the kit's chip (app.css `sec-chip`): its 10 px corners on the `secondary` fill. */
 const handChip = (c: string) => { const t = c.split(/\s+/); return t.includes("rounded-[10px]") && t.includes("bg-secondary"); };
 
@@ -247,7 +247,7 @@ const scriptPatterns: Record<string, { readonly kit: string; readonly count: (s:
 
 describe("the duplicated text pieces' scans", () => {
   it("see each planted copy and leave the shared piece", () => {
-    const n = (name: string, src: string) => (patterns[name] ?? scriptPatterns[name])!.count(code(src));
+    const n = (name: string, src: string) => defined(patterns[name] ?? scriptPatterns[name], "name is inside patterns[name] ?? scriptPatterns").count(code(src));
     expect(n("a page title written by hand", '<h1 className="text-2xl">T</h1> <PageHead title="T" />')).toBe(1);
     expect(n("a section heading written by hand", '<h2 id="a"\n className="text-xl lg:text-2xl font-semibold">T</h2> <h2 className="text-lg">T</h2>')).toBe(1);
     expect(n("a scroll margin written by hand", 'className="scroll-mt-[112px] lg:scroll-mt-[88px]" style={{ scrollMarginTop: "124px" }} getComputedStyle(el).scrollMarginTop className="anchor-target"')).toBe(2);
@@ -322,6 +322,7 @@ describe("no field painted in the edge colour", () => {
 // the line are listed by name; a new chart or a new role adds its roles to CHART_ROLES, and the list of leftovers only shrinks.
 // The step labels of how soon money is back (access-*) are left out: an order told by a word and an icon, not a chart's identities.
 import { cssVars, deltaE, resolveOklch } from "../../lib/palette-check";
+import { defined } from "@finance-tool/schema";
 
 const CHART_ROLES: Record<string, readonly string[]> = {
   "the timeline (3.4)": ["chart-value", "chart-fee", "chart-tax-1", "chart-tax-2", "chart-contributions"],
@@ -439,7 +440,7 @@ const REPLACED_LEFT: Record<string, number> = {};
 const replacedWords = (md: string): readonly string[] => {
   const table = md.split("### 10.3")[1]?.split("### 10.4")[0] ?? "";
   const rows = table.split("\n").filter((l) => l.startsWith("|") && !/^\|\s*-/.test(l)).slice(1);
-  return [...new Set(rows.flatMap((r) => [...(r.split("|")[3] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]!)))].filter((w) => !IN_ANOTHER_SENSE.has(w));
+  return [...new Set(rows.flatMap((r) => [...(r.split("|")[3] ?? "").matchAll(/"([^"]+)"/g)].map((m) => defined(m[1], "1 is inside m"))))].filter((w) => !IN_ANOTHER_SENSE.has(w));
 };
 const HEB = "\\u0590-\\u05FF";
 const countWord = (text: string, w: string) => (text.match(new RegExp(`(?<![${HEB}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![${HEB}])`, "g")) ?? []).length;
@@ -508,8 +509,8 @@ describe("ratchet: a formula the site shows has words beside its id", () => {
   const src = walk(root).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
   const copySrc = readFileSync(join(root, "copy.ts"), "utf8");
   const block = copySrc.slice(copySrc.indexOf("export const formulaNames"), copySrc.indexOf("_other:", copySrc.indexOf("export const formulaNames")));
-  const named = new Set([...block.matchAll(/^\s*"?(F-\d+)"?\s*:/gm)].map((m) => m[1]!));
-  const unnamed = [...new Set(src.flatMap((f) => [...code(readFileSync(f, "utf8")).matchAll(/"(F-\d+)"/g)].map((m) => m[1]!)))].filter((id) => !named.has(id));
+  const named = new Set([...block.matchAll(/^\s*"?(F-\d+)"?\s*:/gm)].map((m) => defined(m[1], "1 is inside m")));
+  const unnamed = [...new Set(src.flatMap((f) => [...code(readFileSync(f, "utf8")).matchAll(/"(F-\d+)"/g)].map((m) => defined(m[1], "1 is inside m"))))].filter((id) => !named.has(id));
   it("none new: give the formula a name in formulaNames", () => {
     expect(unnamed.filter((id) => !LEFTOVERS.includes(id)).sort()).toEqual([]);
   });

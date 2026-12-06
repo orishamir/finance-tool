@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
 import { isCapName, worthRows } from "./worth-knowing";
+import { defined } from "@finance-tool/schema";
 
 const rule = (id: string, extra: object = {}) => ({ id, title_he: `כלל ${id}`, strength: "primary", ...extra }) as unknown as RuleRecord;
 
@@ -27,10 +28,10 @@ describe("worthRows", () => {
   it("does not show a law's base amount as the amount in force (2026-11-02, KGL-02's 70,000 beside the 2026 ceiling)", () => {
     const fig = (value: number) => ({ value, unit: "nis", source: { url: "https://x", title: "t", publisher: "p", strength: "primary" }, checked: "2026-10-24", effective_from: null, effective_to: null, tax_year: null, update_rule: "fixed", rule_ids: ["A"], state: "sourced" });
     const [row] = worthRows(["A"], { A: rule("A", { figures: { base_ceiling: fig(70000) } }) }, "2026-10-24");
-    expect(row!.figure).toBeNull();
-    expect(row!.upTo).toBe(false);
+    expect(defined(row, "row is set here").figure).toBeNull();
+    expect(defined(row, "row is set here").upTo).toBe(false);
   });
   it("marks weak strength", () => {
-    expect(worthRows(["A"], { A: rule("A", { strength: "secondary" }) }, "2026-10-24")[0]!.weak).toBe("secondary");
+    expect(defined(worthRows(["A"], { A: rule("A", { strength: "secondary" }) }, "2026-10-24")[0], "worthRows([A],  A: rule(A,  streng... has a first item").weak).toBe("secondary");
   });
 });

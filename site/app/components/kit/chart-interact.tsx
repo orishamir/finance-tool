@@ -8,6 +8,7 @@ import { useGlidingNumbers } from "./chart-glide";
 import { CountingFigures } from "./counting";
 import { cx } from "./cx";
 import { canZoomYears, domainOf, pickYear, viewFromDrag, viewFromWheel, yearAt, type Domain, type YearView } from "./chart-zoom";
+import { defined } from "@finance-tool/schema";
 
 /** Pixels a mouse must travel before a press is a drag, not a click. */
 const DRAG_PX = 8;
@@ -49,7 +50,7 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
   const [brush, setBrush] = useState<{ from: number; to: number } | null>(null);
   const settled = domainOf(view, first, last, band);
   const glide = useGlidingNumbers(settled);
-  const domain: Domain = [glide[0]!, glide[1]!];
+  const domain: Domain = [defined(glide[0], "glide has a first item"), defined(glide[1], "1 is inside glide")];
   const canZoom = canZoomYears(first, last);
 
   const pin = useRef<number | null>(null);

@@ -11,6 +11,7 @@ import { useHydrated } from "../lib/hooks";
 import { onDockRoom } from "../lib/dock-room";
 import { FailureNotice } from "./failure-notice";
 import type { loader as rootLoader } from "../root";
+import { defined } from "@finance-tool/schema";
 
 export type Current = "guide" | "decoder" | "rules" | "documents" | "parameters" | "home" | "other";
 
@@ -18,7 +19,7 @@ export type Current = "guide" | "decoder" | "rules" | "documents" | "parameters"
 declare const __DATA_AS_OF__: string;
 const dataAsOf: string = typeof __DATA_AS_OF__ === "string" ? __DATA_AS_OF__ : "";
 
-const byHref = (href: string) => site.menuItems.find((m) => m.href === href)!;
+const byHref = (href: string) => defined(site.menuItems.find((m) => m.href === href), "the find over site.menuItems matches an item");
 type NavItem = { readonly href: string; readonly label: string; readonly current?: Current };
 /** The doors, in the order the first page gives them: what the person came to do. */
 const doorItems: readonly NavItem[] = [
@@ -34,7 +35,7 @@ const behindItems: readonly NavItem[] = [documentsItem, byHref("/parameters"), {
 
 /** The footer links: the same pages, destinations first, then the reference pages, then the tool. */
 const footerLinks = (() => {
-  const by = (href: string) => site.footer.find((f) => f.href === href)!;
+  const by = (href: string) => defined(site.footer.find((f) => f.href === href), "the find over site.footer matches an item");
   return [{ href: documentsItem.href, label: documentsItem.label }, by("/parameters"), by("/not-covered"), { href: r3workbench.entry.transfer.href, label: r3workbench.entry.transfer.label }];
 })();
 

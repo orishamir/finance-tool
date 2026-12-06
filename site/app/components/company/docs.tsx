@@ -7,6 +7,7 @@ import { companyPage as w } from "../../copy";
 import type { DocGroup } from "../../lib/company-page";
 import { RuleTitleRow, useProvenanceData } from "../provenance";
 import { GroupHead, RowList, Section } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 /**
  * A company's entries, a line each under the company's name (its page, or its fold on /documents), so a line names no company.
@@ -39,7 +40,7 @@ export function ProductDocs({ product, groups, id }: { readonly product: string;
     <Section id={id} level="card" title={<>{w.docs.about(product)} <span className="font-normal">· <bdi dir="ltr">{n}</bdi></span></>}>
       <div className="flex flex-col gap-5">
         {groups.length === 1 ? (
-          <Entries ids={groups[0]!.ids} />
+          <Entries ids={defined(groups[0], "groups has a first item").ids} />
         ) : (
           groups.map((g) => (
             <div key={g.key} className="flex flex-col gap-2">

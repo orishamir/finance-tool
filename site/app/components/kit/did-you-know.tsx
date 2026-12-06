@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { cx } from "./cx";
 import { useSoftSwap } from "./soft-swap";
+import { defined } from "@finance-tool/schema";
 
 export interface FactItem {
   readonly id: string;
@@ -30,7 +31,7 @@ export function DidYouKnow({ title, items, more, orderKey, className }: { readon
     const visible = [...(list.current?.children ?? [])].filter((c) => (c as HTMLElement).offsetHeight > 0).length || 1;
     setAt((a) => (a + visible) % Math.max(items.length, 1));
   };
-  const shown = Array.from({ length: Math.min(SHOWN, items.length) }, (_, i) => items[(at + i) % items.length]!);
+  const shown = Array.from({ length: Math.min(SHOWN, items.length) }, (_, i) => defined(items[(at + i) % items.length], "(at + i) % items.length is inside items"));
   return (
     <aside className={cx("rounded-lg border border-info-border bg-card p-3 lg:p-4 flex flex-col gap-3 min-w-0", className)}>
       <h2 className="text-lg font-semibold">{title}</h2>

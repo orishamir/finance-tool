@@ -19,6 +19,7 @@ import { partFieldId, partPlaceId, signText } from "./figures";
 import { bringIntoView } from "./in-view";
 import { IdRef } from "../provenance";
 import { Fig, feeName, perActionWord } from "./words";
+import { defined } from "@finance-tool/schema";
 
 const cp = copy.cases.parts;
 
@@ -61,7 +62,7 @@ export const bare = (s: string | undefined) => s?.trim();
 /** Words said fainter beside a part's boxes. */
 const quiet = (t: ReactNode) => (t ? <span className="text-muted-foreground">{t}</span> : null);
 
-const monthOptions = (words: Readonly<Record<number, string>>) => MONTHS.map((m) => ({ id: String(m), name: words[m]! }));
+const monthOptions = (words: Readonly<Record<number, string>>) => MONTHS.map((m) => ({ id: String(m), name: defined(words[m], "m is inside words") }));
 
 /**
  * Where a part's body stands, and what it can do there: the fee, its case and the price (price `k` on `side`, ending at `until`, among
@@ -96,8 +97,8 @@ interface BodyProps {
  */
 const MainBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, part.chooser && part.fields[0]!.bare && at.chooser ? { unit: at.chooser } : {})}
-    {part.chooser && !part.fields[0]!.bare && at.chooser}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), part.chooser && defined(part.fields[0], "part.fields has a first item").bare && at.chooser ? { unit: at.chooser } : {})}
+    {part.chooser && !defined(part.fields[0], "part.fields has a first item").bare && at.chooser}
     {quiet(bare(part.words.tail))}
     {part.words.questions?.map((q) => <IdRef key={q} id={q} />)}
   </>
@@ -109,7 +110,7 @@ function HeldBody({ part, at }: BodyProps) {
   if (price.form !== "held") return null;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       <InlineSelect chip label={at.label(copy.panel.per)} options={monthOptions(copy.panel.perOptions)} value={String(price.per)} onChange={(v) => v && at.edit((x) => withMonths(x, "per", Number(v) as Months))} />
       <InlineSelect label={copy.panel.every} options={monthOptions(copy.panel.everyOptions)} value={String(price.every)} onChange={(v) => v && at.edit((x) => withMonths(x, "every", Number(v) as Months))} />
     </>
@@ -122,7 +123,7 @@ function SumBody({ part, at }: BodyProps) {
   if (price.form !== "sum") return null;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       <InlineSelect chip label={at.label(copy.panel.sumEvery)} options={monthOptions(copy.panel.sumEveryOptions)} value={String(price.every)} onChange={(v) => v && at.edit((x) => withMonths(x, "every", Number(v) as Months))} />
     </>
   );
@@ -133,7 +134,7 @@ function DiscountBody({ part, at }: BodyProps) {
   const price = at.price;
   return (
     <>
-      {at.box(part.id, part.fields[0]!)}
+      {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
       {quiet(bare(cp.discount.tail))}
       {onAction(price) && price.discount && <Switch label={cp.discountOnMin} checked={Boolean(price.discount.alsoMin)} onChange={(on) => at.edit((x) => withDiscountOnMin(x, on))} />}
     </>
@@ -150,7 +151,7 @@ function ThirdBody({ part, at }: BodyProps) {
       <InlineSelect
         chip
         label={at.label(cp.thirdForm)}
-        options={[{ id: "none", name: cp.thirdNone }, ...ON_ACTION_FORMS.map((f) => ({ id: f, name: copy.panel.forms[f]! }))]}
+        options={[{ id: "none", name: cp.thirdNone }, ...ON_ACTION_FORMS.map((f) => ({ id: f, name: defined(copy.panel.forms[f], "f is inside copy.panel.forms") }))]}
         value={price.third.price?.form ?? "none"}
         onChange={(v) => v && at.edit((x) => withThirdForm(x, v === "none" ? null : (v as ThirdPrice["form"])))}
       />
@@ -169,7 +170,7 @@ function ThirdBody({ part, at }: BodyProps) {
 /** A minimum or a maximum: its sum, which may be emptied, with the currency chooser where it stands beside it. */
 const BoundBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, { optional: true, ...(part.chooser && at.chooser ? { unit: at.chooser } : {}) })}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), { optional: true, ...(part.chooser && at.chooser ? { unit: at.chooser } : {}) })}
     {quiet(bare(part.words.tail))}
   </>
 );
@@ -177,7 +178,7 @@ const BoundBody = ({ part, at }: BodyProps) => (
 /** A percent maximum: its percent, which may be emptied. */
 const CapBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!, { optional: true })}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"), { optional: true })}
     {quiet(bare(part.words.tail))}
   </>
 );
@@ -185,10 +186,10 @@ const CapBody = ({ part, at }: BodyProps) => (
 /** A flat price for a small action: its price, and the sum it holds up to. */
 const FlatBody = ({ part, at }: BodyProps) => (
   <>
-    {at.box(part.id, part.fields[0]!)}
+    {at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}
     {quiet(bare(perActionWord(at.fee.kind)))}
     {quiet(copy.panel.upTo[at.fee.kind] ?? copy.panel.upTo.default)}
-    {at.box(part.id, part.fields[1]!)}
+    {at.box(part.id, defined(part.fields[1], "1 is inside part.fields"))}
   </>
 );
 
@@ -205,7 +206,7 @@ function OffsetBody({ at }: BodyProps) {
 }
 
 /** A refund: its sum. */
-const RefundBody = ({ part, at }: BodyProps) => <>{at.box(part.id, part.fields[0]!)}</>;
+const RefundBody = ({ part, at }: BodyProps) => <>{at.box(part.id, defined(part.fields[0], "part.fields has a first item"))}</>;
 
 /** A free price: a template's is its sourced value, which opens its record's source; the person's is said by its lead alone. */
 const FreeBody = ({ part }: BodyProps) => (part.words.figure ? <Fig value={part.words.figure} /> : null);

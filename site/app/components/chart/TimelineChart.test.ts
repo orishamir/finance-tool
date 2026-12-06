@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fmt } from "../../lib/format";
 import { niceYearTicks } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 describe("niceYearTicks", () => {
   const cases: [number, number[]][] = [
@@ -19,10 +20,10 @@ describe("niceYearTicks", () => {
       expect(t[0]).toBe(0);
       expect(t.length).toBeGreaterThanOrEqual(2);
       expect(t.length).toBeLessThanOrEqual(8);
-      const step = t[1]! - t[0]!;
+      const step = defined(t[1], "1 is inside t") - defined(t[0], "t has a first item");
       expect([1, 2, 5, 10]).toContain(step);
       t.forEach((v, i) => expect(v).toBe(i * step));
-      expect(t[t.length - 1]!).toBeLessThanOrEqual(h);
+      expect(defined(t[t.length - 1], "t has a last item")).toBeLessThanOrEqual(h);
     }
   });
 });

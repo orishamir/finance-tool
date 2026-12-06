@@ -21,6 +21,7 @@ import { figureCell, FundRowName, FundWhyWord, listName, noPriceCell } from "./f
 import { AddEntryButton, FundEditMark } from "./custom-entries";
 import { useDealAccounts } from "./deal-account";
 import { ANCHOR } from "./receipt";
+import { defined } from "@finance-tool/schema";
 
 const n = c.noFund;
 
@@ -95,7 +96,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   const snapOf = (id: string) => bundle.snapshots.find((s) => s.id === id);
   // a kind every priced account's figure is for is said once, in the list's head
   const kinds = [...new Set(ok.map((h) => h.generic.option))];
-  const oneKind = kinds.length === 1 ? kinds[0]! : null;
+  const oneKind = kinds.length === 1 ? defined(kinds[0], "kinds has a first item") : null;
 
   // ---------------------------------------------------------------- the accounts
   const accountRows: readonly ListedRow[] = [

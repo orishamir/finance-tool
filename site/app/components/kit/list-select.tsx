@@ -11,6 +11,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { IconCheck } from "../icons";
 import { cx } from "./cx";
 import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
+import { defined } from "@finance-tool/schema";
 
 /** An option: its id (null for the option that chooses none, a list's "all") and its name. */
 export interface ListOption {
@@ -39,13 +40,13 @@ export function seekOption(names: readonly string[], typed: string, at: number):
   const find = (q: string, from: number) => {
     for (let i = 0; i < n; i++) {
       const k = (from + i) % n;
-      if (names[k]!.toLocaleLowerCase("he").startsWith(q)) return k;
+      if (defined(names[k], "k is inside names").toLocaleLowerCase("he").startsWith(q)) return k;
     }
     return -1;
   };
   const q = typed.toLocaleLowerCase("he");
   const hit = find(q, q.length === 1 ? at + 1 : Math.max(at, 0));
-  return hit >= 0 || !same ? hit : find(q[0]!, at + 1);
+  return hit >= 0 || !same ? hit : find(defined(q[0], "q has a first item"), at + 1);
 }
 
 /** The next light from `at` on a key, in a list of `n` options; null for a key that does not move it. */
@@ -235,7 +236,7 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
       className={cx("fixed m-0 inset-auto overflow-y-auto overscroll-contain", DROP_PANEL)}
     >
       {options.map((o, k) => {
-        const on = k === chosen && options[k]!.id === value;
+        const on = k === chosen && defined(options[k], "k is inside options").id === value;
         return (
           <li
             key={o.id ?? ""}

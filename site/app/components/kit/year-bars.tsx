@@ -6,6 +6,7 @@ import { tickFade, ticksOn, useFadingTicks, useGlidingNumbers, useGlidingRows } 
 import { ChartTip, ZoomBar, ZoomBrush, useYearZoom } from "./chart-interact";
 import { CHART_TEXT_PX, chartTextWidth } from "./chart-text";
 import { useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 const H = 220;
 const TOP = 16;
@@ -30,7 +31,7 @@ export function YearBars({ items: goal, format, tickStep, label, bright }: { rea
   const inView = items.filter((i) => zoom.has(i.year));
   const max = Math.max(tickStep, ...goal.filter((i) => zoom.seen(i.year)).map((i) => Math.abs(i.value)));
   const topGoal = Math.ceil(max / tickStep) * tickStep;
-  const top = useGlidingNumbers([topGoal])[0]!;
+  const top = defined(useGlidingNumbers([topGoal])[0], "useGlidingNumbers([topGoal]) has a first item");
   const y = (v: number) => TOP + ((top - v) / (2 * top)) * (H - TOP - BOTTOM);
   const bw = plotW / Math.max(1, to - from);
   const ticks = ticksOn(useFadingTicks(Array.from({ length: (2 * topGoal) / tickStep + 1 }, (_, i) => -topGoal + i * tickStep)), y, [TOP, H - BOTTOM]);

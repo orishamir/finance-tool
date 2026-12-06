@@ -15,6 +15,7 @@ import { bundle, t, plan, shown, html, nisIn } from "./render-fixtures";
 import { PairReceipt } from "./receipt";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { data as dealData, fromHouse } from "../../lib/deal-account/plan-fixtures";
+import { defined } from "@finance-tool/schema";
 
 describe("the pair set beside the person's (2026-10-28)", () => {
   it("an unhedged pick is set beside the headline; a hedged pick beside the best hedged pair, never one that leaves less", () => {
@@ -32,8 +33,8 @@ describe("the pair set beside the person's (2026-10-28)", () => {
       seen++;
       expect(bestFor(view, head), index.id).toEqual(head);
       const pick = { house: head.house, fund: hedged.rec.id };
-      const best = bestFor(view, pick)!;
-      expect(allFunds(view).find((f) => f.rec.id === best.fund)!.rec.hedged, index.id).toBe(true);
+      const best = defined(bestFor(view, pick), "bestFor gives a value for these arguments");
+      expect(defined(allFunds(view).find((f) => f.rec.id === best.fund), "the find over allFunds(view) matches an item").rec.hedged, index.id).toBe(true);
       expect(valueOf(best), index.id).toBeGreaterThanOrEqual(valueOf(pick));
     }
     expect(seen).toBeGreaterThan(0);

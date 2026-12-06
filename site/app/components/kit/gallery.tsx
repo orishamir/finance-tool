@@ -23,7 +23,7 @@ import { AbroadNote, type AbroadPlace } from "./abroad-note";
 import { BinIcon } from "./remove-button";
 import { Sheet } from "../Sheet";
 import { ActionMenu, ConfirmAsk, DropBin, EditInPlace, Grip, KindChip, KnobButton, SpanKnob, DropZone, RemoveButton, AskValues, AddSlot, CaseGrid, CaseGroup, ChangeDivider, WhenRule, CaseRow, CaseSlot, CaseTable, ConditionBand, EveryCaseParts, FeePalette, OpenCase, SharedLine, type CaseWord, FeeBlock, SlimFee, KindDot, PartChip, PartEdit, type PartKind, type PartMark, ReadForBand, Toolbox, type ToolGroup, RangeMenu, Switch, OnOffSwitch, ThingMenu, TickMenu, TrackMenu, ValueMenuSheet, FormulaBlock, HoldTallest, useSwapGlide, AskField, DidYouKnow, FilterChip, LongestCase, YearLabels, tickFade, useFadingTicks, useFlip, useGlidingNumbers, useGlidingSeries, valueOn, useChartPick, pickDim, AxisLabels, yearTicksIn, Button, Callout, EmptyState, Card, ChartLegend, CostStack, FeeFigure, FeeWordsNote, FundFeesHead, FundFeesPhoneHelp, PanelHead, TabCards, PickList, FixedTable, EmptyFigure, PairBars, StepBars, YearBars, NameList, ChartReadout, ChartTable, ChipList, ChoiceChips, ChoicePair, ChooseRow, OpenRow, GoRow, GoLink, TextLink, PageHead, SearchField, aboveZeroCheck, ageCheck, amountCheck, nonNegativeCheck, percentCheck, yearsCheck, SideNav, SidePage, SharedFacts, FigureLines, CompareTable, TableCols, PHONE_GONE, LabelIcon, LabelReasons, LabelRow, LabelSheetHost, ProductFigures, ProductIdLink, ProductPhoneRow, ProductTable, RowArrow, PageTabs, TabStrip, GroupHead, ListRow, RowGroup, RowList, InlineSelect, SortHead, SortNote, ExposureCell, FeeNum, HelpMark, HeldMark, OutLinkButton, SourcedTag, ShareNum, TrackFeeLines, TrackLabels, type SortState, Disclosure, FoldGroup, PhoneFold, GainBars, GapNote, DotLine, DoubtNote, PrintedQuotes, PrintedText, InputSlot, KeyValue, KeyValueList, LaneLabel, LinkButton, Marker, MarkerMark, NoteList, ProseList, FactList, PointList, LinkCards, CheckField, FieldGroup, TextField, PasteField, NumberField, PercentField, KnobStrip, ChangeChart, MenuPicker, ShareBar, ReceiptPaper, ReceiptLine, ReceiptRule, ReceiptStub, ReceiptTicket, TicketPart, PartFacts, StretchBar, StretchChart, StackedLists, TwoLists, StairsChart, StairsTable, StairsSteps, DiffBar, DiffRow, DiffHead, DiffFigure, GreyLine, LeftOutFold, LeftOutLine, ReadOnly, RangeField, Section, SegmentedControl, SelectField, Sentence, PickCard, SourceLine, Stat, StatRow, StatTile, StepTag, Swatch, Tag, ValueBar, Tpl, cx, useWidth, keepTitleWhole, ClaimList, DocLink, TariffDate, When, gershayim, GroupPriceRows, AmountRange, AnchorSpread, PeriodBars, DotStrip, MeterBar, FigureField, MonthField, Step, StepStrip, NeedBar, NeedList, AddLine, ShareChart, ShareStack, AmountLanes, RangeFields, PeriodTrack, PERIOD_WIDE, TypedPlain, type CostPart, type GroupEntry, ProductPhoneFold, HouseAverageLine, HouseAverageTerm, type Landing, DateSpanText } from "./index";
-import { groupPriceValue, type AdvertisingEntry, type RuleRecord } from "@finance-tool/schema";
+import { groupPriceValue, type AdvertisingEntry, type RuleRecord, defined } from "@finance-tool/schema";
 import { linearScale, steppedScale } from "./slider-scale";
 import { RegionMap, regionSwatch, regionTones, regionWash, type RegionArea, type RegionGuide, type RegionPoint } from "./region-map";
 import { sameView } from "./region-view";
@@ -478,8 +478,8 @@ function Basics() {
             <NumberField label={g.sample.field} unit="nis" value={0} isEntered={false} validate={() => null} onCommit={() => undefined} onReset={() => undefined} inputId="kit-empty-field" />
           </State>
           <State label="inPanel: in a tab's body in place of its headline and chart (the fee page's action whose fees are not worked out yet)" wide>
-            <EmptyState inPanel title={dealWords.unpriced.tab(dealWords.read.action.tabs["trade:all"]!, false)} action={{ label: dealWords.unpriced.enter.unit!, onClick: () => undefined }}>
-              {dealWords.unpriced.feeLine(`${joinLead(dealWords.unpriced.feeIn, g.sample.cases.trade)}${g.sample.cases.trade}`, dealWords.unpriced.missing.unit!, null)}
+            <EmptyState inPanel title={dealWords.unpriced.tab(defined(dealWords.read.action.tabs["trade:all"], "trade:all is inside dealWords.read.action.tabs"), false)} action={{ label: defined(dealWords.unpriced.enter.unit, "dealWords.unpriced.enter.unit is set here"), onClick: () => undefined }}>
+              {dealWords.unpriced.feeLine(`${joinLead(dealWords.unpriced.feeIn, g.sample.cases.trade)}${g.sample.cases.trade}`, defined(dealWords.unpriced.missing.unit, "dealWords.unpriced.missing.unit is set here"), null)}
             </EmptyState>
           </State>
         </Grid>
@@ -670,16 +670,16 @@ function Choices() {
     <>
       <Demo name="SegmentedControl" use={g.uses.SegmentedControl}>
         <State label={g.states.interactive}>
-          <SegmentedControl label={g.sample.title} options={g.sample.option.map((o, i) => ({ value: (["a", "b", "c"] as const)[i]!, label: o }))} value={seg} onChange={setSeg} />
+          <SegmentedControl label={g.sample.title} options={g.sample.option.map((o, i) => ({ value: defined((["a", "b", "c"] as const)[i], "i is inside ([a, b, c] as const)"), label: o }))} value={seg} onChange={setSeg} />
         </State>
         <State label="fit, in a 220 px column: as wide as its options, their words never wrap; a disabled option is faint">
           <div className="w-[220px]">
-            <SegmentedControl fit label={g.sample.title} options={[{ value: "a", label: dealWords.panel.currencies.ILS! }, { value: "b", label: dealWords.panel.currencies.USD! }]} value="a" onChange={() => undefined} />
+            <SegmentedControl fit label={g.sample.title} options={[{ value: "a", label: defined(dealWords.panel.currencies.ILS, "dealWords.panel.currencies.ILS is set here") }, { value: "b", label: defined(dealWords.panel.currencies.USD, "dealWords.panel.currencies.USD is set here") }]} value="a" onChange={() => undefined} />
           </div>
         </State>
         <State label="long, in a 260 px column: options of several words wrap inside it, never past it (a fee's third thing, the currency)">
           <div className="w-[260px]">
-            <SegmentedControl fit long label={g.sample.title} options={[{ value: "a", label: dealWords.cases.values.currency.USD! }, { value: "b", label: `${dealWords.cases.values.currency.EUR!}, ${dealWords.cases.values.currency.other!}` }]} value="a" onChange={() => undefined} />
+            <SegmentedControl fit long label={g.sample.title} options={[{ value: "a", label: defined(dealWords.cases.values.currency.USD, "dealWords.cases.values.currency.US... is set here") }, { value: "b", label: `${defined(dealWords.cases.values.currency.EUR, "dealWords.cases.values.currency.EU... is set here")}, ${defined(dealWords.cases.values.currency.other, "dealWords.cases.values.currency.ot... is set here")}` }]} value="a" onChange={() => undefined} />
           </div>
         </State>
         <State label="a disabled option among three (a period with nothing to draw)">
@@ -742,7 +742,7 @@ function Chips() {
   const [order, setOrder] = useState(["a", "b", "c"]);
   const [on, setOn] = useState<string | null>("b");
   const [added, setAdded] = useState(false);
-  const label = (id: string) => names[id] ?? w.items[["a", "b", "c"].indexOf(id)]!;
+  const label = (id: string) => names[id] ?? defined(w.items[["a", "b", "c"].indexOf(id)], "a, b, c].indexOf(id) is inside w.items[");
   const sites = [{ id: "x", label: w.items[0], href: "/kit" }, { id: "y", label: w.items[1], href: "/kit" }, { id: "z", label: w.longItem, href: "/kit" }];
   return (
     <>
@@ -982,9 +982,9 @@ function AbroadDemo({ today }: { readonly today: string }) {
   const facts = [<Num key="a" value={s.sourced} />, <Num key="b" value={{ ...s.sourced, value: w.said, unit: "text" }} display={w.said} />, <Num key="c" value={s.rate} />];
   const source = { publishers: [w.publisher], href: "#" };
   const places: AbroadPlace[] = [
-    { id: "a", name: w.places.a!, product: "ABC", title: w.title, body: w.body, source, facts, checked: today },
-    { id: "b", name: w.places.b!, product: "XYZ", title: w.titleB, body: w.body, source, facts, checked: today },
-    { id: "c", name: w.places.c!, body: w.none, checked: today },
+    { id: "a", name: defined(w.places.a, "w.places.a is set here"), product: "ABC", title: w.title, body: w.body, source, facts, checked: today },
+    { id: "b", name: defined(w.places.b, "w.places.b is set here"), product: "XYZ", title: w.titleB, body: w.body, source, facts, checked: today },
+    { id: "c", name: defined(w.places.c, "w.places.c is set here"), body: w.none, checked: today },
   ];
   return (
     <Demo name="AbroadNote" use={g.uses.AbroadNote}>
@@ -1898,7 +1898,7 @@ function StretchDemo() {
   const [a, setA] = useState<keyof typeof accounts>("a");
   const [f, setF] = useState("d");
   const ticket = useRef<HTMLDivElement>(null);
-  const at = fundsAt[a]!;
+  const at = defined(fundsAt[a], "a is inside fundsAt");
   const nis = (v: number) => fmt.nisWhole(v);
   const accountRows = (Object.keys(accounts) as (keyof typeof accounts)[]).map((k) => ({
     key: k,
@@ -1920,13 +1920,13 @@ function StretchDemo() {
       <>
         <span data-spot-dot="" aria-hidden="true" className={cx("size-[7px] rounded-full ring-[1.5px] ring-inset ring-chart-by-fund", k === f && "bg-chart-by-fund")} />
         <span className="text-sm font-medium">{names[k]}</span>
-        <span className="text-xs text-muted-foreground tabular-nums">{k === f ? w.chosen : `${w.less} ${nis(at[f]! - at[k]!)}`}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{k === f ? w.chosen : `${w.less} ${nis(defined(at[f], "f is inside at") - defined(at[k], "k is inside at"))}`}</span>
       </>
     ),
   }));
   return (
     <div className="flex flex-col gap-5">
-      <div ref={ticket} className="mx-auto rounded-xl bg-popover px-5 py-3 text-center text-figure font-semibold text-primary tabular-nums">{nis(at[f]!)}</div>
+      <div ref={ticket} className="mx-auto rounded-xl bg-popover px-5 py-3 text-center text-figure font-semibold text-primary tabular-nums">{nis(defined(at[f], "f is inside at"))}</div>
       <StretchChart
         startHead={<p className="text-sm font-semibold">{w.accounts}</p>}
         startList={<PickList look="line" tone="account" anchor="demo-accounts" label={w.accounts} columns="minmax(0,1fr) auto auto" rows={accountRows} />}
@@ -1936,7 +1936,7 @@ function StretchDemo() {
         endAnchor="demo-funds"
         scale={scale}
         band={accounts[a]}
-        point={at[f]!}
+        point={defined(at[f], "f is inside at")}
         spots={at}
         chosenStart={a}
         chosenEnd={f}
@@ -2346,12 +2346,12 @@ function Lists({ today, statements }: { readonly today: string; readonly stateme
       </Demo>
       <Demo name="FormulaBlock, Tex" use={g.uses.Formula}>
         <State label="one formula and its key (the stock share of a provident track): the math left to right, the key's symbols on the start side">
-          <FormulaBlock lines={[{ tex: String.raw`s = \frac{E}{A} \times 100` }]} symbols={formulaKeys["F-87"]!.symbols} where={provenanceWords.formulaSheet.where} />
+          <FormulaBlock lines={[{ tex: String.raw`s = \frac{E}{A} \times 100` }]} symbols={defined(formulaKeys["F-87"], "F-87 is inside formulaKeys").symbols} where={provenanceWords.formulaSheet.where} />
         </State>
         <State label="several formulas in one entry, each under its name (the dollar against the shekel)">
           <FormulaBlock
-            lines={[String.raw`r_t = \frac{\text{ILS}_t}{\text{USD}_t}`, String.raw`\frac{r_{\text{Dec}(y)}}{r_{\text{Dec}(y-1)}} - 1`, String.raw`\left(\frac{r_{t+12H}}{r_t}\right)^{1/H} - 1`].map((tex, i) => ({ tex, label: formulaKeys["F-93"]!.lines?.[i] }))}
-            symbols={formulaKeys["F-93"]!.symbols}
+            lines={[String.raw`r_t = \frac{\text{ILS}_t}{\text{USD}_t}`, String.raw`\frac{r_{\text{Dec}(y)}}{r_{\text{Dec}(y-1)}} - 1`, String.raw`\left(\frac{r_{t+12H}}{r_t}\right)^{1/H} - 1`].map((tex, i) => ({ tex, label: defined(formulaKeys["F-93"], "F-93 is inside formulaKeys").lines?.[i] }))}
+            symbols={defined(formulaKeys["F-93"], "F-93 is inside formulaKeys").symbols}
             where={provenanceWords.formulaSheet.where}
           />
         </State>
@@ -2786,7 +2786,7 @@ function Lists({ today, statements }: { readonly today: string; readonly stateme
       </Demo>
       <Demo name="YearBars" use={g.uses.YearBars}>
         <State label="the dollar against the shekel each year, from zero; bright years set apart in the second" wide>
-          <YearBars label={p.figure} tickStep={10} format={(v) => fmt.signedNumber(v, { upTo: 1 }, { isolate: false })} items={[[2021, -3.4], [2022, 13.4], [2023, 2.8], [2024, 0.8], [2025, -12.5]].map(([year, value]) => ({ year: year!, value: value! }))} />
+          <YearBars label={p.figure} tickStep={10} format={(v) => fmt.signedNumber(v, { upTo: 1 }, { isolate: false })} items={[[2021, -3.4], [2022, 13.4], [2023, 2.8], [2024, 0.8], [2025, -12.5]].map(([year, value]) => ({ year: defined(year, "year is set here"), value: defined(value, "value is set here") }))} />
         </State>
                 </Demo>
       <Demo name="PickList (phone)" use={g.uses.PickList}>
@@ -2927,12 +2927,12 @@ function CostStackDemo() {
   const c = g.sample.cost;
   const by: Record<string, [number, number, number, number]> = { list: [1699, 1888, 189, 120], group: [1699, 0, 189, 40], yours: [300, 200, 0, 20] };
   const from: Record<string, string> = { list: c.fromList, group: c.fromGroup, yours: c.fromYours };
-  const [trade, custody, fixed, both] = by[state]!;
+  const [trade, custody, fixed, both] = defined(by[state], "state is inside by");
   const parts: CostPart[] = [
     { id: "r", value: both, className: "bg-chart-cost-other", inside: true, name: c.remainder, about: c.remainderAbout, source: c.fromComputed },
-    { id: "t", value: trade, className: "bg-chart-cost-trade", inside: true, name: c.trade, source: from[state]! },
-    { id: "c", value: custody, className: "bg-chart-cost-custody", inside: true, name: c.custody, source: from[state]! },
-    { id: "f", value: fixed, className: "bg-chart-cost-fixed", inside: true, name: c.fixed, source: from[state]! },
+    { id: "t", value: trade, className: "bg-chart-cost-trade", inside: true, name: c.trade, source: defined(from[state], "state is inside from") },
+    { id: "c", value: custody, className: "bg-chart-cost-custody", inside: true, name: c.custody, source: defined(from[state], "state is inside from") },
+    { id: "f", value: fixed, className: "bg-chart-cost-fixed", inside: true, name: c.fixed, source: defined(from[state], "state is inside from") },
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -2949,7 +2949,7 @@ function GlideDemo() {
   const [rate, setRate] = useState("5");
   const n = Number(years);
   const goal = Array.from({ length: n + 1 }, (_, year) => ({ year, v: 100 * Math.pow(1 + Number(rate) / 100, year) }));
-  const top = Math.ceil(goal[n]!.v / 100) * 100;
+  const top = Math.ceil(defined(goal[n], "n is inside goal").v / 100) * 100;
   const shown = useGlidingSeries({ a: goal }).a ?? goal;
   const [end, ceil] = useGlidingNumbers([n, top]) as [number, number];
   const ticks = useFadingTicks(Array.from({ length: top / 100 + 1 }, (_, i) => i * 100));
@@ -2991,7 +2991,7 @@ function TabCardsDemo() {
   const t = g.sample.tabCards;
   const [on, setOn] = useState("0");
   return (
-    <TabCards idBase="kit-tab-cards" ariaLabel={t.label} openWord={t.open} current={on} onChange={setOn} tabs={t.questions.map((q, i) => ({ key: String(i), question: q, answer: t.answers[i]!, note: t.note }))}>
+    <TabCards idBase="kit-tab-cards" ariaLabel={t.label} openWord={t.open} current={on} onChange={setOn} tabs={t.questions.map((q, i) => ({ key: String(i), question: q, answer: defined(t.answers[i], "i is inside t.answers"), note: t.note }))}>
       <Card pad="roomy" className="flex flex-col gap-3">
         <PanelHead kicker={t.kicker} end={<SegmentedControl fit label={t.label} options={g.sample.option.slice(0, 2).map((o, i) => ({ value: String(i), label: o }))} value={on === "1" ? "1" : "0"} onChange={setOn} />}>
           {t.head}
@@ -3005,7 +3005,7 @@ function TabCardsDemo() {
 function TabStripDemo() {
   const [on, setOn] = useState("state");
   const shelves = rulesFront.shelves;
-  return <TabStrip idBase="kit-tabs" ariaLabel={rulesFront.questions} current={on} onChange={setOn} tabs={Object.keys(shelves).map((k, i) => ({ key: k, label: shelves[k]!.name, count: 12 - i * 2 }))} />;
+  return <TabStrip idBase="kit-tabs" ariaLabel={rulesFront.questions} current={on} onChange={setOn} tabs={Object.keys(shelves).map((k, i) => ({ key: k, label: defined(shelves[k], "k is inside shelves").name, count: 12 - i * 2 }))} />;
 }
 
 function ListRowDemo() {
@@ -3028,7 +3028,7 @@ function ListRowDemo() {
         />
       ))}
       {/* a name that is not chosen itself, over its own rows, each with a quiet line that stays on a phone */}
-      <RowGroup title={shelves[3]!.name}>
+      <RowGroup title={defined(shelves[3], "3 is inside shelves").name}>
         {shelves.slice(4, 6).map((sh, i) => (
           <ListRow key={sh.name} sub title={sh.name} line={sh.line} selected={on === 3 + i} onSelect={() => setOn(3 + i)} />
         ))}
@@ -3162,7 +3162,7 @@ function DealDemos({ today }: { readonly today: string }) {
             <FigureField value={null} label={g.sample.field} unit={<InlineSelectCurrency />} placeholder={dealWords.panel.empty} onCommit={() => undefined} onClear={() => undefined} />
           </State>
           <State label="EmptyFigure: a price's figure not given, at rest in its cell, which says what is missing under it (CaseRow's missing)" wide>
-            <CaseRow when={[{ text: g.sample.cases.channels.web }]} label={g.sample.cases.open(g.sample.cases.channels.web)} onOpen={() => undefined} missing={dealWords.unpriced.line(dealWords.unpriced.missing.unit!)}>
+            <CaseRow when={[{ text: g.sample.cases.channels.web }]} label={g.sample.cases.open(g.sample.cases.channels.web)} onOpen={() => undefined} missing={dealWords.unpriced.line(defined(dealWords.unpriced.missing.unit, "dealWords.unpriced.missing.unit is set here"))}>
               <span>
                 <EmptyFigure sign="₪" /> {dealWords.cases.parts.perUnit}
               </span>
@@ -3335,9 +3335,9 @@ function PeriodBarsDemo() {
       label={g.sample.periodLabel}
       chosenWord={g.sample.periodChosen}
       bars={shown.map((i) => {
-        const n = names[i]!;
-        const rate = i === 1 ? null : rates[i]!;
-        return { id: ["day", "week", "m1", "m3", "m6", "y1", "y2", "y3"][i]!, label: n, short: g.sample.periodsShort[i], tiny: g.sample.periodsTiny[i], value: rate, figure: rate === null ? undefined : fmt.number(rate), unit: "%", note: rate === null ? g.sample.periodGap : g.sample.periodNote, spoken: n };
+        const n = defined(names[i], "i is inside names");
+        const rate = i === 1 ? null : defined(rates[i], "i is inside rates");
+        return { id: defined(["day", "week", "m1", "m3", "m6", "y1", "y2", "y3"][i], "i is inside [day, week, m1, m3, m6, y1, y2, y3..."), label: n, short: g.sample.periodsShort[i], tiny: g.sample.periodsTiny[i], value: rate, figure: rate === null ? undefined : fmt.number(rate), unit: "%", note: rate === null ? g.sample.periodGap : g.sample.periodNote, spoken: n };
       })}
     />
   );
@@ -3380,7 +3380,7 @@ interface Case {
 const pct: Pick<Part, "unit" | "sign"> = { unit: "pct_of_trade", sign: "%" };
 const nis: Pick<Part, "unit" | "sign"> = { unit: "nis_per_trade", sign: "₪" };
 const usd: Pick<Part, "unit" | "sign"> = { unit: "usd_per_trade", sign: "$" };
-const perAction = dealWords.price.perAction.default!;
+const perAction = defined(dealWords.price.perAction.default, "dealWords.price.perAction.default is set here");
 const unexecuted: Part = { id: "unexecuted", kind: "rule", text: sc.unexecuted };
 
 const TRADE: readonly Case[] = [
@@ -3397,8 +3397,8 @@ const TRADE: readonly Case[] = [
 /** The tracks that are not the person's: cases like any other. */
 const OTHER_TRACKS: readonly Case[] = [1, 2].map((k) => ({
   id: `us${k + 1}`,
-  when: [{ text: sc.what.us }, { text: sc.tracks[k]! }],
-  slots: [{ text: sc.what.us, menu: "what" }, { text: sc.tracks[k]!, menu: "track" }],
+  when: [{ text: sc.what.us }, { text: defined(sc.tracks[k], "k is inside sc.tracks") }],
+  slots: [{ text: sc.what.us, menu: "what" }, { text: defined(sc.tracks[k], "k is inside sc.tracks"), menu: "track" }],
   parts: [{ id: "unit", kind: "charge", n: k === 1 ? 0.02 : 0.01, unit: "usd_per_share", sign: "$", words: dealWords.price.perUnit }, { id: "min", kind: "bound", mark: "min", lead: dealWords.builder.minWord, n: k === 1 ? 5 : 3, ...usd, words: sc.toAction }],
 }));
 const LAST: Case = {
@@ -3598,7 +3598,7 @@ function toolGroups(used: readonly string[], full = false): readonly ToolGroup[]
       kind: "off",
       name: sc.groups.off,
       parts: [
-        { id: "discount", label: `${sc.discount.trim()} % ${sc.ofPrice.split(",")[0]!}`, used: u("discount") },
+        { id: "discount", label: `${sc.discount.trim()} % ${defined(sc.ofPrice.split(",")[0], "sc.ofPrice.split(,) has a first item")}`, used: u("discount") },
         { id: "offset", label: sc.offset, used: u("offset") },
         { id: "refund", label: `${sc.refund.trim()} $`, used: u("refund") },
       ],
@@ -3687,8 +3687,8 @@ function HoldDemo({ today }: { readonly today: string }) {
   const [rates, setRates] = useState<Record<number, number>>({});
   const w = dealWords.cases.place;
   const c = dealWords.panel.change;
-  const [card] = toolGroups([]).find((gr) => gr.kind === "off")!.parts;
-  const label = String(card!.label);
+  const [card] = defined(toolGroups([]).find((gr) => gr.kind === "off"), "the find over toolGroups([]) matches an item").parts;
+  const label = String(defined(card, "card is set here").label);
   const january = fmt.date("2027-01");
   const prices = [
     { part: { id: "rate0", kind: "charge" as const, n: 0.05, ...pct, words: perAction }, place: `${w.price} ${w.until}${fmt.date("2026-12")}` },
@@ -3699,13 +3699,13 @@ function HoldDemo({ today }: { readonly today: string }) {
     setOn((o) => [...o, k]);
     setHeld(false);
   };
-  const tap = () => (free.length === 1 ? add(free[0]!) : free.length > 1 && setHeld(!held));
-  const groups = [{ ...toolGroups([]).find((gr) => gr.kind === "off")!, parts: [{ ...card!, used: free.length === 0 }] }];
+  const tap = () => (free.length === 1 ? add(defined(free[0], "free has a first item")) : free.length > 1 && setHeld(!held));
+  const groups = [{ ...defined(toolGroups([]).find((gr) => gr.kind === "off"), "the find over toolGroups([]) matches an item"), parts: [{ ...defined(card, "card is set here"), used: free.length === 0 }] }];
   // the discount on price `k`, its box empty until typed; the same part, faint and out of reach, as its landing copy
   const discount = (k: number, landing?: Landing) => (
     <PartEdit kind="off" lead={sc.discount.trim()} onRemove={() => setOn((o) => o.filter((j) => j !== k))} {...(landing ? { landing } : {})}>
       <FigureField value={rates[k] === undefined ? null : entered(rates[k], "pct_of_trade", today, g.sampleAbout)} label={sc.discount.trim()} unit="%" sign="%" tight onCommit={(n) => setRates((r) => ({ ...r, [k]: n }))} />
-      <span className="text-muted-foreground">{sc.ofPrice.split(",")[0]!}</span>
+      <span className="text-muted-foreground">{defined(sc.ofPrice.split(",")[0], "sc.ofPrice.split(,) has a first item")}</span>
     </PartEdit>
   );
   return (
@@ -3721,7 +3721,7 @@ function HoldDemo({ today }: { readonly today: string }) {
           </div>
         ))}
       </SlimFee>
-      <Toolbox addTo={null} held={held ? { part: card!.id, words: dealWords.cases.hold.price.replace("{card}", label), onCancel: () => setHeld(false) } : null} groups={groups} onAdd={tap} />
+      <Toolbox addTo={null} held={held ? { part: defined(card, "card is set here").id, words: dealWords.cases.hold.price.replace("{card}", label), onCancel: () => setHeld(false) } : null} groups={groups} onAdd={tap} />
     </div>
   );
 }
@@ -3745,15 +3745,15 @@ function DragDemo({ today }: { readonly today: string }) {
       <FeeBlock dot="bg-fee-trade" name={sc.trade}>
         <ConditionBand things={[{ id: "what", name: sc.things.what }]} onThing={() => undefined}>
           <div className="px-3 pt-1">
-            <SharedLine lead={dealWords.cases.onceLead.replace("{any}", dealWords.cases.any.what!)}>
+            <SharedLine lead={dealWords.cases.onceLead.replace("{any}", defined(dealWords.cases.any.what, "dealWords.cases.any.what is set here"))}>
               <span>
                 {dealWords.cases.parts.min}
                 {fig(20, "nis_per_trade", today)} {sc.toAction}
               </span>
             </SharedLine>
           </div>
-          {zone(TRADE[0]!, true)}
-          {zone(TRADE[1]!, false)}
+          {zone(defined(TRADE[0], "TRADE has a first item"), true)}
+          {zone(defined(TRADE[1], "1 is inside TRADE"), false)}
         </ConditionBand>
       </FeeBlock>
     </div>
@@ -3822,7 +3822,7 @@ function CustodyTable({ today }: { readonly today: string }) {
         columns={[...cols.map((c) => ({ id: c.id, head: c.head, label: sc.open(c.head), onOpen: () => setOpen(c.id), open: open === c.id })), unnamed]}
         rows={[{ id: "price", cells: cols.map((c, k) => ({ from: k, span: 1, onOpen: () => setOpen(c.id), content: price(c.rate) })) }]}
         add={{ label: dealWords.cases.addKnob.case, onAdd: () => undefined }}
-        insert={() => ({ label: dealWords.cases.addKnob.case, spoken: dealWords.cases.addKnob.between.replace("{add}", dealWords.cases.addKnob.value.held!).replace("{a}", sc.heldValues.ta).replace("{b}", sc.heldValues.abroad), onAdd: () => undefined })}
+        insert={() => ({ label: dealWords.cases.addKnob.case, spoken: dealWords.cases.addKnob.between.replace("{add}", defined(dealWords.cases.addKnob.value.held, "dealWords.cases.addKnob.value.held is set here")).replace("{a}", sc.heldValues.ta).replace("{b}", sc.heldValues.abroad), onAdd: () => undefined })}
       />
       </div>
       </ConditionBand>
@@ -3852,7 +3852,7 @@ function LadderTable({ today, marks }: { readonly today: string; /** A host's ma
   const [tops, setTops] = useState([100_000, 500_000]);
   const [open, setOpen] = useState<number | null>(null);
   const rates = [0.2, 0.15, 0.1];
-  const value = (k: number) => entered(tops[k]!, "nis", today, g.sampleAbout);
+  const value = (k: number) => entered(defined(tops[k], "k is inside tops"), "nis", today, g.sampleAbout);
   // at rest a step's figures are drawn as a cell's; while a case is open, the step's own top is a box typed in place, with its sign
   const top = (k: number) =>
     open === null ? (
@@ -3873,14 +3873,14 @@ function LadderTable({ today, marks }: { readonly today: string; /** A host's ma
     </div>,
     <div className={line}>
       <span className="whitespace-nowrap">
-        {open === null ? <Num value={value(0)} display={(n) => fmt.number(n)} /> : <bdi dir="ltr">{fmt.number(tops[0]!)}</bdi>}
+        {open === null ? <Num value={value(0)} display={(n) => fmt.number(n)} /> : <bdi dir="ltr">{fmt.number(defined(tops[0], "tops has a first item"))}</bdi>}
         {dealWords.cases.stepBetween}
       </span>
       {top(1)}
     </div>,
     <div className={line}>
       <span className="whitespace-nowrap">{dealWords.cases.over.trim()}</span>
-      {open === null ? <span className="whitespace-nowrap"><Num value={value(1)} /></span> : <bdi dir="ltr" className="whitespace-nowrap">{fmt.nisWhole(tops[1]!)}</bdi>}
+      {open === null ? <span className="whitespace-nowrap"><Num value={value(1)} /></span> : <bdi dir="ltr" className="whitespace-nowrap">{fmt.nisWhole(defined(tops[1], "1 is inside tops"))}</bdi>}
     </div>,
   ];
 
@@ -3933,8 +3933,8 @@ function TradeGrid({ today, three }: { readonly today: string; readonly three?: 
           { id: "makam", head: sc.what.makam, cells: [{ from: 0, span: 1, ...cell("mk-d", 0.09) }, { from: 1, span: 1, empty: { label: dealWords.cases.addSlot.case, spoken: `${dealWords.cases.emptyPlace}${sc.what.makam} · ${sc.channels.branch}`, onAdd: () => undefined } }] },
           { id: "abroad", head: sc.heldValues.abroad, cells: [{ from: 0, span: 2, ...cell("ab", 0.6), across: sc.anyChannel }] },
         ]}
-        addRow={{ label: dealWords.cases.addKnob.value.what!, onAdd: () => undefined }}
-        addColumn={{ label: dealWords.cases.addKnob.value.channel!, onAdd: () => undefined }}
+        addRow={{ label: defined(dealWords.cases.addKnob.value.what, "dealWords.cases.addKnob.value.what is set here"), onAdd: () => undefined }}
+        addColumn={{ label: defined(dealWords.cases.addKnob.value.channel, "dealWords.cases.addKnob.value.chan... is set here"), onAdd: () => undefined }}
       />
       </div>
       </ConditionBand>
@@ -4048,11 +4048,11 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
         steps
         label={sc.fx}
         corner={{ across: sc.things.size, down: sc.things.channel }}
-        columns={cols.map((c, k) => ({ id: String(c), head: steps[c]!, grip: <Grip item={`kit:col:${k}`} label={`${lw.grip.step}${steps[c]}`} /> }))}
+        columns={cols.map((c, k) => ({ id: String(c), head: defined(steps[c], "c is inside steps"), grip: <Grip item={`kit:col:${k}`} label={`${lw.grip.step}${steps[c]}`} /> }))}
         rows={order.map((j) => {
-          const head = channels[j]!;
-          const from = Math.min(starts[j]!, n - 1);
-          const emptied = starts[j]! >= n;
+          const head = defined(channels[j], "j is inside channels");
+          const from = Math.min(defined(starts[j], "j is inside starts"), n - 1);
+          const emptied = defined(starts[j], "j is inside starts") >= n;
           const shown = reach && reach.row === j ? reach.from : from;
           const knob = (
             <SpanKnob
@@ -4062,7 +4062,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
               min={0}
               max={n - 1}
               label={lw.knob}
-              valueText={lw.reach.replace("{k}", String(n - shown)).replace("{n}", String(n)).replace("{things}", lw.things.actionSize!)}
+              valueText={lw.reach.replace("{k}", String(n - shown)).replace("{n}", String(n)).replace("{things}", defined(lw.things.actionSize, "lw.things.actionSize is set here"))}
               onReach={(a, _b, done) => {
                 if (!done) return setReach({ row: j, from: a });
                 setReach(null);
@@ -4084,7 +4084,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
                 accepts={(it) => (it.startsWith("kit:row:") && it !== item) || it.startsWith("kit:cell:")}
                 onDrop={(it) => {
                   if (it.startsWith("kit:cell:")) return setStarts((x) => x.map((v, i) => (i === j ? 0 : v)));
-                  setOrder((o) => { const from = o.indexOf(Number(it.split(":")[2])); const to = o.indexOf(j); const next = o.filter((_, i) => i !== from); next.splice(to, 0, o[from]!); return next; });
+                  setOrder((o) => { const from = o.indexOf(Number(it.split(":")[2])); const to = o.indexOf(j); const next = o.filter((_, i) => i !== from); next.splice(to, 0, defined(o[from], "from is inside o")); return next; });
                 }}
               >
                 {h}
@@ -4096,13 +4096,13 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
           };
         })}
         addColumn={{ label: dealWords.cases.addKnob.step, onAdd: () => undefined }}
-        addRow={{ label: dealWords.cases.addKnob.value.channel!, onAdd: () => undefined }}
+        addRow={{ label: defined(dealWords.cases.addKnob.value.channel, "dealWords.cases.addKnob.value.chan... is set here"), onAdd: () => undefined }}
       />
       </div>
       </ConditionBand>
       {/* a menu of actions from any control (the row strip's parts) */}
       <AddSlot add={{ label: dealWords.cases.rowAdd.strip, expanded: Boolean(menuAt), onAdd: (at) => setMenuAt((m) => (m ? null : at)) }} />
-      {menuAt && <ActionMenu actions={["min", "max", "discount"].map((row) => ({ label: dealWords.cases.rowHeads[row]!, onPick: () => undefined }))} back={{ current: menuAt }} onClose={() => setMenuAt(null)} />}
+      {menuAt && <ActionMenu actions={["min", "max", "discount"].map((row) => ({ label: defined(dealWords.cases.rowHeads[row], "row is inside dealWords.cases.rowHeads"), onPick: () => undefined }))} back={{ current: menuAt }} onClose={() => setMenuAt(null)} />}
       {gone && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">
           {lw.step.replace("{name}", gone)}
@@ -4170,9 +4170,9 @@ function WindowSheetDemo() {
 function PaletteDemo({ carried = false }: { readonly carried?: boolean }) {
   const [added, setAdded] = useState<readonly string[]>([]);
   const items = [
-    { id: "fx", dot: "bg-fee-fx", name: sc.fx, line: dealWords.on["action:conversion"]! },
-    { id: "custody", dot: "bg-fee-custody", name: sc.custody, line: dealWords.on.held! },
-    { id: "fixed", dot: "bg-fee-fixed", name: sc.fixed, line: dealWords.on.account!, rare: true },
+    { id: "fx", dot: "bg-fee-fx", name: sc.fx, line: defined(dealWords.on["action:conversion"], "action:conversion is inside dealWords.on") },
+    { id: "custody", dot: "bg-fee-custody", name: sc.custody, line: defined(dealWords.on.held, "dealWords.on.held is set here") },
+    { id: "fixed", dot: "bg-fee-fixed", name: sc.fixed, line: defined(dealWords.on.account, "dealWords.on.account is set here"), rare: true },
   ].filter((it) => !added.includes(it.id));
   return <FeePalette title={dealWords.builder.palette} hint={dealWords.builder.paletteHint} items={items.map((it) => ({ ...it, drag: carried ? `kit:fee:${it.id}` : null }))} onAdd={(id) => setAdded((a) => [...a, id])} />;
 }
@@ -4191,7 +4191,7 @@ function CaseDemos({ today }: { readonly today: string }) {
             <Rest part={TRADE[0]!.parts[0]!} today={today} />
             <Rest part={TRADE[0]!.parts[1]!} today={today} />
             <Rest part={TRADE[2]!.parts[2]!} today={today} />
-            <Rest part={LAST.parts[2]!} today={today} />
+            <Rest part={defined(LAST.parts[2], "2 is inside LAST.parts")} today={today} />
             <PartChip kind="off" mark="link" lead={sc.offset} />
             <Rest part={unexecuted} today={today} />
           </div>
@@ -4206,7 +4206,7 @@ function CaseDemos({ today }: { readonly today: string }) {
         </State>
         <State label={`in edit: the full width, the figure in its box, a bin at the end; on a phone the boxes wrap and the bin stays in the corner, ${g.states.interactive}`} wide>
           <div className="flex max-w-lg flex-col gap-2" data-figures>
-            {TRADE[2]!.parts.map((p) => (
+            {defined(TRADE[2], "2 is inside TRADE").parts.map((p) => (
               <Edit key={p.id} part={p} today={today} onRemove={() => undefined} />
             ))}
           </div>
@@ -4326,7 +4326,7 @@ function CaseDemos({ today }: { readonly today: string }) {
         </State>
         <State label="a host's slot on the head (the indices page's popup; /deal passes none): what the plan charges at the head's end, or the chip and why under the head, and a line after the cases" wide>
           <div className="flex max-w-xl flex-col gap-3">
-            <FeeBlock dot="bg-fee-trade" name={sc.trade} head={{ end: <span className="inline-flex items-baseline gap-1.5 text-sm text-muted-foreground">{investWords.dealAccount.onPlan}<strong className="text-base font-bold text-foreground tabular-nums">{fmt.nisWhole(-60)}</strong></span>, foot: <p className="text-sm text-muted-foreground">{investWords.dealAccount.abroad.lacks(dealWords.cases.values.what.us!)}</p> }}>
+            <FeeBlock dot="bg-fee-trade" name={sc.trade} head={{ end: <span className="inline-flex items-baseline gap-1.5 text-sm text-muted-foreground">{investWords.dealAccount.onPlan}<strong className="text-base font-bold text-foreground tabular-nums">{fmt.nisWhole(-60)}</strong></span>, foot: <p className="text-sm text-muted-foreground">{investWords.dealAccount.abroad.lacks(defined(dealWords.cases.values.what.us, "dealWords.cases.values.what.us is set here"))}</p> }}>
               <span aria-hidden className="h-10 rounded-md border border-dashed border-border" />
             </FeeBlock>
             <SlimFee dot="bg-fee-fx" name={sc.fx} label={sc.fx} onOpen={() => undefined} head={{ end: <Tag>{investWords.dealAccount.offPlan}</Tag>, under: <p>{investWords.dealAccount.off["shekel-fund"]}</p> }}>
@@ -4390,7 +4390,7 @@ function CaseDemos({ today }: { readonly today: string }) {
         </State>
         <State label="the phone's sheet while a card is held: its handle and the line that says so alone, so the places above it stay in view; it opens again as it was once the card is let go" wide>
           <PhoneFrame>
-            <Toolbox sheet addTo={caseLine} held={{ part: "discount", words: dealWords.cases.hold.price.replace("{card}", `${sc.discount.trim()} % ${sc.ofPrice.split(",")[0]!}`), onCancel: () => undefined }} groups={toolGroups(["unit"])} onAdd={() => undefined} />
+            <Toolbox sheet addTo={caseLine} held={{ part: "discount", words: dealWords.cases.hold.price.replace("{card}", `${sc.discount.trim()} % ${defined(sc.ofPrice.split(",")[0], "sc.ofPrice.split(,) has a first item")}`), onCancel: () => undefined }} groups={toolGroups(["unit"])} onAdd={() => undefined} />
           </PhoneFrame>
         </State>
       </Demo>
@@ -4400,7 +4400,7 @@ function CaseDemos({ today }: { readonly today: string }) {
         </State>
         <State label="knob: a cell's own bin, drawn like its stretch knob; on the page it shows only while its cell is under a fine pointer">
           <span className="[&_[data-cell-bin]]:pointer-events-auto [&_[data-cell-bin]]:opacity-100">
-            <RemoveButton knob cell label={dealWords.cases.lifted.binCell.replace("{where}", dealWords.cases.rowHeads.max!)} onRemove={() => undefined} />
+            <RemoveButton knob cell label={dealWords.cases.lifted.binCell.replace("{where}", defined(dealWords.cases.rowHeads.max, "dealWords.cases.rowHeads.max is set here"))} onRemove={() => undefined} />
           </span>
         </State>
       </Demo>
@@ -4409,7 +4409,7 @@ function CaseDemos({ today }: { readonly today: string }) {
           <div className="flex items-center gap-6">
             <KnobButton icon={Plus} label={dealWords.cases.addKnob.case} wide onClick={() => undefined} />
             <KnobButton icon={Plus} label={dealWords.cases.addKnob.step} wide expanded onClick={() => undefined} />
-            <KnobButton icon={X} label={dealWords.cases.partOff.replace("{part}", dealWords.cases.rowHeads.max!)} onClick={() => undefined} />
+            <KnobButton icon={X} label={dealWords.cases.partOff.replace("{part}", defined(dealWords.cases.rowHeads.max, "dealWords.cases.rowHeads.max is set here"))} onClick={() => undefined} />
             <RemoveButton knob label={dealWords.panel.remove} onRemove={() => undefined} />
             <KnobButton icon={Copy} label={dealWords.cases.feeCorner.duplicate} onClick={() => undefined} />
           </div>

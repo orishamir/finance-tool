@@ -13,6 +13,7 @@ import { currentAddress, partOf } from "../../lib/company-page";
 import { Breadcrumb } from "../shell";
 import { hashId } from "../../lib/address-hash";
 import { MixedName, PageHead, Section, SideNav, SidePage, gershayim, type SideNavGroup } from "../kit";
+import { defined } from "@finance-tool/schema";
 
 export interface CompanyPart {
   /** The product's id in the address; "" is the overview. */
@@ -55,7 +56,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
   const navigate = useNavigate();
   const lone = parts.length === 1;
   const asked = params.get("product") ?? "";
-  const current = lone ? parts[0]! : (parts.find((p) => p.id === asked) ?? null);
+  const current = lone ? defined(parts[0], "parts has a first item") : (parts.find((p) => p.id === asked) ?? null);
   // an older address (a Hebrew product id) opens the same product under its address now
   const renamed = !lone && !current && asked ? parts.find((p) => p.id === currentAddress(asked)) : undefined;
   useEffect(() => {

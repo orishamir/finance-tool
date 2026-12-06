@@ -15,6 +15,7 @@ import { useAskThing } from "./ask-thing";
 import { bringIntoView } from "./in-view";
 import type { FeeLinks } from "./links";
 import { pendingAfter, pendingFresh, pendingStands, type Pending } from "./part-edit";
+import { defined } from "@finance-tool/schema";
 
 /** A fee's card in the fees' column, by its id. */
 const feeCard = (feeId: string) => document.querySelector(`li[data-fee="${CSS.escape(feeId)}"]`);
@@ -92,7 +93,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
 
   const fee = deal.fees.find((f) => f.id === chosen) ?? null;
   // the case open: the one named while its fee has it, else the fee's first
-  const caseId = fee && hasCases(fee) ? (caseOpen?.fee === fee.id && fee.cases.some((c) => c.id === caseOpen.case) ? caseOpen.case : fee.cases[0]!.id) : null;
+  const caseId = fee && hasCases(fee) ? (caseOpen?.fee === fee.id && fee.cases.some((c) => c.id === caseOpen.case) ? caseOpen.case : defined(fee.cases[0], "fee.cases has a first item").id) : null;
 
   // a fee or one of its cases opened in place; from the keyboard, its first box takes the focus once drawn
   const onOpenCase = (feeId: string, caseId: string | null, by: "pointer" | "keyboard") => {

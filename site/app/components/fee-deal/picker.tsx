@@ -20,6 +20,7 @@ import type { HouseAverages } from "../../lib/house-averages";
 import type { LeftOutView } from "../../lib/left-out";
 import type { SiteValue } from "../../lib/value";
 import { feeName } from "./words";
+import { defined } from "@finance-tool/schema";
 
 const w = copy.picker;
 const f = copy.filled;
@@ -164,9 +165,9 @@ export function leftParts(left: readonly LeftOut[]): SheetPart[] {
   const lines = new Map<string, Set<string>>();
   for (const l of left) {
     if ("line" in l) lines.set(l.why, (lines.get(l.why) ?? new Set()).add(lineText(l)));
-    else parts.push({ ...(l.why === "no-value" ? { head: feeName(l.fee) } : {}), text: f.why[l.why === "no-value" ? "track-no-value" : l.why]! });
+    else parts.push({ ...(l.why === "no-value" ? { head: feeName(l.fee) } : {}), text: defined(f.why[l.why === "no-value" ? "track-no-value" : l.why], "l.why === no-value ? track-no-valu... is inside f.why") });
   }
-  for (const [why, names] of lines) for (const name of names) parts.push({ group: f.why[why]!, text: name });
+  for (const [why, names] of lines) for (const name of names) parts.push({ group: defined(f.why[why], "why is inside f.why"), text: name });
   return parts;
 }
 

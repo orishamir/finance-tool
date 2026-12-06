@@ -28,6 +28,7 @@ import { undoLines, useUndo, type AnyUndo } from "./use-undo";
 import { emptyHistory, historyKey, recorded, stepAhead, stepBack, type History, type Step } from "../../lib/fee-deal/history";
 import { feeName } from "./words";
 import { keysReach } from "../sheet-stack";
+import { defined } from "@finance-tool/schema";
 
 /** A change that may keep what it took for the undo: the deal after it, the fee chosen after it, and what it took (null for none). */
 export type KeptChange = (Omit<MaybeUndoable, "undo"> & { readonly undo: Undo | KindUndo | null }) | null;
@@ -39,7 +40,7 @@ export interface Refusal {
 }
 
 /** A refusal's words, with the limit's number. */
-export const refusalWords = (limit: Limit): string => copy.limits[limit]!(LIMITS[limit]);
+export const refusalWords = (limit: Limit): string => defined(copy.limits[limit], "limit is inside copy.limits")(LIMITS[limit]);
 
 /** Why a change from `before` to `next` is refused: an edit that met a limit on a fee it handed back unchanged, or a limit `next` passes. */
 function refusalOf(before: FeeDeal, next: FeeDeal): Refusal | null {

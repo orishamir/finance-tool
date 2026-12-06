@@ -9,6 +9,7 @@ import { ChartLegend, Swatch } from "./chart-parts";
 import { cx } from "./cx";
 import { fmt } from "../../lib/format";
 import { LaneLabel, Marker, useWidth } from "./marker";
+import { defined } from "@finance-tool/schema";
 
 export interface PileSlice {
   readonly own: number;
@@ -52,7 +53,7 @@ const taken = (s: PileSlice) => {
 };
 const flat = (s: PileSlice | null) => (s ? [s.own, s.extra, s.gain, s.tax, s.taxFromSalary ?? 0, s.net, s.fees ?? 0] : [0, 0, 0, 0, 0, 0, 0]);
 const FLAT = 7;
-const sliceAt = (v: readonly number[], i: number): PileSlice => ({ own: v[i]!, extra: v[i + 1]!, gain: v[i + 2]!, tax: v[i + 3]!, taxFromSalary: v[i + 4]!, net: v[i + 5]!, fees: v[i + 6]! });
+const sliceAt = (v: readonly number[], i: number): PileSlice => ({ own: defined(v[i], "i is inside v"), extra: defined(v[i + 1], "i + 1 is inside v"), gain: defined(v[i + 2], "i + 2 is inside v"), tax: defined(v[i + 3], "i + 3 is inside v"), taxFromSalary: defined(v[i + 4], "i + 4 is inside v"), net: defined(v[i + 5], "i + 5 is inside v"), fees: defined(v[i + 6], "i + 6 is inside v") });
 
 const LANE_H = 26;
 /** The note's room above the columns: two lines on a PC, three on a phone, where it may wrap; more when it wraps to more lines (`useNoteHeight`). */
@@ -142,14 +143,14 @@ export function PileYears({
   // the amounts above the columns: every year's when they fit side by side, else the year picked, `compare` and the two ends
   const texts = years.map((s, i) => (s ? amount(s.net, i + 1 === year) : ""));
   const widths = texts.map((t, i) => chartTextWidth(t) * (i + 1 === year ? 1.06 : 1));
-  const rawY = (yr: number) => y(tallest(slices[yr - 1]!)) - (yr === year ? 9 : 6);
-  const meet = (a: number, b: number) => (widths[a - 1]! + widths[b - 1]!) / 2 + 4 > Math.abs(a - b) * band && Math.abs(rawY(a) - rawY(b)) < CHART_TEXT_PX + 3;
+  const rawY = (yr: number) => y(tallest(defined(slices[yr - 1], "yr - 1 is inside slices"))) - (yr === year ? 9 : 6);
+  const meet = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(rawY(a) - rawY(b)) < CHART_TEXT_PX + 3;
   // the year picked and `compare` both keep their amounts: when they would meet, `compare`'s stands a line higher
   const lift = compare !== null && slices[compare - 1] && slices[year - 1] && meet(year, compare);
   const labelY = (yr: number) => (lift && yr === compare ? Math.min(rawY(yr), rawY(year) - CHART_TEXT_PX - 3) : rawY(yr));
   // two neighbours clash when their words overlap sideways and stand within a line of each other
-  const clashes = (a: number, b: number) => (widths[a - 1]! + widths[b - 1]!) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
-  const clashing = (shownYears: readonly number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(shownYears[k - 1]!, a) ? [shownYears[k - 1]!, a] : []));
+  const clashes = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
+  const clashing = (shownYears: readonly number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(defined(shownYears[k - 1], "k - 1 is inside shownYears"), a) ? [defined(shownYears[k - 1], "k - 1 is inside shownYears"), a] : []));
   const all = years.map((_, i) => i + 1).filter((yr) => texts[yr - 1]);
   let labelled = all;
   if (clashing(all).length) {
@@ -188,12 +189,12 @@ export function PileYears({
         })}
         {labelled.map((yr) => {
           return (
-            <text key={yr} x={Math.min(Math.max(cxOf(yr), X0 + widths[yr - 1]! / 2 + 1), W - widths[yr - 1]! / 2 - 1)} y={labelY(yr)} textAnchor="middle" fontSize={CHART_TEXT_PX} className={cx(yr === year ? "fill-foreground font-bold" : strong(yr) ? "fill-foreground" : "fill-chart-text")} data-scale>
+            <text key={yr} x={Math.min(Math.max(cxOf(yr), X0 + defined(widths[yr - 1], "yr - 1 is inside widths") / 2 + 1), W - defined(widths[yr - 1], "yr - 1 is inside widths") / 2 - 1)} y={labelY(yr)} textAnchor="middle" fontSize={CHART_TEXT_PX} className={cx(yr === year ? "fill-foreground font-bold" : strong(yr) ? "fill-foreground" : "fill-chart-text")} data-scale>
               {texts[yr - 1]}
             </text>
           );
         })}
-        {note && compareSlice && <line x1={noteX} x2={noteX} y1={LANE_H + noteH - 2} y2={labelY(compare!) - CHART_TEXT_PX - 2} className="stroke-chart-marker" />}
+        {note && compareSlice && <line x1={noteX} x2={noteX} y1={LANE_H + noteH - 2} y2={labelY(defined(compare, "compare is set here")) - CHART_TEXT_PX - 2} className="stroke-chart-marker" />}
         {years.map((_, i) => (
           <text key={i} x={cxOf(i + 1)} y={base + 18} textAnchor="middle" className={cx("text-xs", i + 1 === year ? "fill-foreground font-semibold" : "fill-chart-text")} data-scale>
             {i + 1}
@@ -293,7 +294,7 @@ export function PileBar({
   const compact = W < 520;
   const shown = useGlidingNumbers([...flat(slice), other?.net ?? 0]);
   const s = sliceAt(shown, 0);
-  const otherNet = shown[FLAT]!;
+  const otherNet = defined(shown[FLAT], "FLAT is inside shown");
   const deposits = s.own + s.extra;
   const before = s.gain + (s.fees ?? 0);
   const G = deposits + Math.max(before, 0);

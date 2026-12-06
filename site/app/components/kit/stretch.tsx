@@ -8,6 +8,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { placeOn, ticksOf, type Scale } from "../../lib/stretch";
 import { cx } from "./cx";
+import { defined } from "@finance-tool/schema";
 
 /** A spot: one value, or a range drawn as a short segment (a fund whose difference runs over the dollar's range). */
 export type StretchSpot = number | readonly [number, number];
@@ -36,7 +37,7 @@ export function StretchBar({ scale, best, worst, spot, spotTone = "fund", classN
       {spotAt && (
         <span
           className={cx("absolute left-1/2 min-h-[7px] w-[7px] -translate-x-1/2 -translate-y-[3.5px] rounded-full ring-[1.5px] ring-background", TONE[spotTone].ring)}
-          style={{ top: pct(spotAt[0]!), height: `calc(${pct(spotAt[1]! - spotAt[0]!)} + 7px)` }}
+          style={{ top: pct(defined(spotAt[0], "spotAt has a first item")), height: `calc(${pct(defined(spotAt[1], "1 is inside spotAt") - defined(spotAt[0], "spotAt has a first item"))} + 7px)` }}
         />
       )}
     </span>
@@ -87,7 +88,7 @@ function rowsOf(root: HTMLElement, list: string, box: DOMRect, ruler: DOMRect): 
     const right = r.left + r.width / 2 > mid;
     const edge = (right ? r.left : r.right) - box.left;
     const d = el.querySelector("[data-spot-dot]")?.getBoundingClientRect();
-    out[el.dataset.pickKey!] = { top: r.top - box.top, bottom: r.bottom - box.top, edge, dot: d ? d.left + d.width / 2 - box.left : edge };
+    out[defined(el.dataset.pickKey, "el.dataset.pickKey is set here")] = { top: r.top - box.top, bottom: r.bottom - box.top, edge, dot: d ? d.left + d.width / 2 - box.left : edge };
   }
   return out;
 }
@@ -288,7 +289,7 @@ function Drawing({ geo, scale, band, point, spots, tones, chosenStart, chosenEnd
       {/* one straight line from each end row's spot on the ruler to the row, in the row's tone; the chosen one solid. A spot that is a range
           (a fund of the other kind, over the dollar's range) is joined at its middle: its row says the range in words */}
       {ends.map(([k, r]) => {
-        const s = spots[k]!;
+        const s = defined(spots[k], "k is inside spots");
         const on = k === chosenEnd;
         const mid = typeof s === "number" ? y(s) : (y(Math.max(...s)) + y(Math.min(...s))) / 2;
         const t = TONE[tones?.[k] ?? "fund"];

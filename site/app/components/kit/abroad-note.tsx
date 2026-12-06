@@ -13,6 +13,7 @@ import { LongestCase } from "./longest-case";
 import { useSoftSwap } from "./soft-swap";
 import { Tag } from "./tag";
 import { When } from "./when";
+import { defined } from "@finance-tool/schema";
 
 export interface AbroadPlace {
   readonly id: string;
@@ -45,7 +46,7 @@ function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly hea
           </span>
           {place.source && (
             <DocLink href={place.source.href} look="compact">
-              {copy.link(place.source.publishers[0]!)}
+              {copy.link(defined(place.source.publishers[0], "place.source.publishers has a first item"))}
             </DocLink>
           )}
         </p>
@@ -67,7 +68,7 @@ function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly hea
 /** `places` in the one order of the countries; `start`, the id of the closest match, which the note opens on. */
 export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }) {
   const [at, setAt] = useState(start);
-  const shown = places.find((p) => p.id === at) ?? places[0]!;
+  const shown = places.find((p) => p.id === at) ?? defined(places[0], "places has a first item");
   const fade = useSoftSwap<HTMLDivElement>(shown.id);
   const labels = Object.fromEntries(
     places.map((p) => [

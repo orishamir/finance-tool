@@ -6,6 +6,7 @@ import { cx } from "./cx";
 import { clamp } from "./chart-zoom";
 import { Tpl } from "./sentence";
 import { useIsoLayoutEffect } from "../../lib/hooks";
+import { defined } from "@finance-tool/schema";
 
 
 /** The measured size of a box (the SVG plots are as wide as their card), `initialWidth` before the script runs. */
@@ -178,7 +179,7 @@ export function GainBars({ bars, diff, diffLabel }: { readonly bars: readonly Ga
           <span className="text-sm text-muted-foreground">{b.label}</span>
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0 h-5 relative">
-              <div className={cx("h-full rounded-sm transition-[width] duration-(--duration-chart)", b.tone === "alt" ? "bg-chart-alt" : "bg-chart-value")} style={{ width: `${Math.max(0.5, (nums[i]! / max) * 100)}%` }} />
+              <div className={cx("h-full rounded-sm transition-[width] duration-(--duration-chart)", b.tone === "alt" ? "bg-chart-alt" : "bg-chart-value")} style={{ width: `${Math.max(0.5, (defined(nums[i], "i is inside nums") / max) * 100)}%` }} />
             </div>
             <span className="shrink-0 font-semibold w-28 text-end">
               <Num value={b.value} />

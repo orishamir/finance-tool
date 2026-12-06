@@ -6,6 +6,7 @@ import { MQ } from "../../lib/hooks";
 import { useFlip } from "./chart-glide";
 import { cx } from "./cx";
 import { foldShown, heldFoldHeight, type FoldOrder } from "./pick-list-hold";
+import { defined } from "@finance-tool/schema";
 
 /** A row of a list, chosen from or not. */
 export interface ListedRow {
@@ -166,7 +167,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
       let most = now;
       if (folds && !window.matchMedia(MQ.md).matches) {
         // a row's height, folded rows included (laid out unseen): the fold holds the tallest rows it can show
-        const byKey = new Map(rowEls.map((el) => [el.dataset.pickKey!, h(el)]));
+        const byKey = new Map(rowEls.map((el) => [defined(el.dataset.pickKey, "el.dataset.pickKey is set here"), h(el)]));
         const height = (k: string) => byKey.get(k) ?? 0;
         // without the orders, the tallest N of the list's other rows, beside the person's own (always shown)
         const free = rows.filter((r) => !r.keep).map((r) => r.key).toSorted((a, b) => height(b) - height(a));

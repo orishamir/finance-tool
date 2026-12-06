@@ -6,7 +6,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Rea
 import { documentsPath, parametersPath, rulesPath } from "../lib/site-paths";
 import { isShownParameter } from "../lib/parameter-pages";
 import { Link, useLocation } from "react-router";
-import { assertNever, isOwnDocument, settled, type RuleRecord } from "@finance-tool/schema";
+import { assertNever, isOwnDocument, settled, type RuleRecord, defined } from "@finance-tool/schema";
 import { foreignInvestmentFundIndex, type FlagForm, type FundStatement } from "@finance-tool/engine";
 import { system, buttons, computedInputs, flags as flagCopy, notCovered as notCoveredCopy, numbers, provenance as copy, rule as ruleCopy, ruleCardMore, rulesDetail, scopeWords, sourceBlock as sourceCopy, strength as strengthCopy, updateRules } from "../copy";
 import { ruleTitle } from "../lib/rule-title";
@@ -476,9 +476,9 @@ export function inputName(key: string): string {
   const named = computedInputs.names[key];
   if (named !== undefined) return named;
   const m = /^(deal:[a-z_]+) (\d+)(\.[a-z]+)?$/.exec(key);
-  const first = m ? computedInputs.names[m[1]!] : undefined;
-  const whole = m ? computedInputs.names[m[1]! + (m[3] ?? "")] : undefined;
-  return first !== undefined && whole?.startsWith(first) ? `${first} ${m![2]}${whole.slice(first.length)}` : key;
+  const first = m ? computedInputs.names[defined(m[1], "1 is inside m")] : undefined;
+  const whole = m ? computedInputs.names[defined(m[1], "1 is inside m") + (m[3] ?? "")] : undefined;
+  return first !== undefined && whole?.startsWith(first) ? `${first} ${defined(m, "m is set here")[2]}${whole.slice(first.length)}` : key;
 }
 
 /** An input that is a word the engine wrote in English ("mean"): its Hebrew word; a numeric or already-Hebrew input is shown as it is. */
@@ -1848,7 +1848,7 @@ function CardFoot({ rule, data }: { readonly rule: Pick<RuleRecord, "id" | "scop
   const links = listed.filter((l, i) => elsewhere(l.href) && listed.findIndex((x) => x.href === l.href) === i);
   if (listed.length > 0 && links.length === 0) return null;
   if (links.length === 0) return elsewhere(noCompany) ? <LinkButton to={noCompany} onClick={close}>{scopeWords.allNoCompany}</LinkButton> : null;
-  if (links.length === 1) return <LinkButton to={links[0]!.href} onClick={close}>{scopeWords.allAt.replace("{name}", links[0]!.name)}</LinkButton>;
+  if (links.length === 1) return <LinkButton to={defined(links[0], "links has a first item").href} onClick={close}>{scopeWords.allAt.replace("{name}", defined(links[0], "links has a first item").name)}</LinkButton>;
   return (
     <span onClick={close}>
       <NameList lead={scopeWords.allAt.replace(" {name}", "")} items={links} />
@@ -1962,7 +1962,7 @@ function TermsSheet({ ids, name, lead, rules, parts, data, headId }: { readonly 
           with no head and no document is a line of a list */}
       {parts?.filter((p) => p.group === undefined).map(sheetPart)}
       {[...new Set(parts?.flatMap((p) => (p.group !== undefined ? [p.group] : [])))].map((g) => {
-        const these = parts!.filter((p) => p.group === g);
+        const these = defined(parts, "parts is set here").filter((p) => p.group === g);
         const listed = these.filter((p) => !p.head && !p.doc);
         return (
           <section key={g} className={cx("flex flex-col gap-2", g && "border-t border-border pt-4")}>

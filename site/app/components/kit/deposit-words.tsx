@@ -8,6 +8,7 @@ import { fmt } from "../../lib/format";
 import { numberOf, type SiteValue } from "../../lib/value";
 import { Num } from "../provenance";
 import { MixedName } from "./name";
+import { defined } from "@finance-tool/schema";
 
 const LOOK = {
   under: "block text-sm text-muted-foreground font-normal",
@@ -56,7 +57,7 @@ export function AmountRange({ min, max, fromOnly, edges }: { readonly min: SiteV
     return (
       <span>
         <span className="whitespace-nowrap">
-          {copy.amount.to} <Num value={max!} />
+          {copy.amount.to} <Num value={defined(max, "max is set here")} />
         </span>
         {topOut}
       </span>
@@ -65,10 +66,10 @@ export function AmountRange({ min, max, fromOnly, edges }: { readonly min: SiteV
     <span>
       <span className="whitespace-nowrap">
         {edges?.min_edge === "excluded" ? `${copy.amount.above} ` : null}
-        <Num value={min} display={fmt.number(low!)} /> {copy.amount.to}
+        <Num value={min} display={fmt.number(defined(low, "low is set here"))} /> {copy.amount.to}
       </span>{" "}
       <span className="whitespace-nowrap">
-        <Num value={max!} />
+        <Num value={defined(max, "max is set here")} />
       </span>
       {topOut}
     </span>

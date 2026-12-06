@@ -28,6 +28,7 @@ import type { Note } from "../../lib/fee-deal/core";
 import { type PendingHands } from "./part-edit";
 import { FEE_MARK, UnpricedNote, UnreadWords, feeColour, feeName } from "./words";
 import { WHOLE } from "../../lib/fee-deal/layout";
+import { defined } from "@finance-tool/schema";
 
 const b = copy.builder;
 
@@ -234,7 +235,7 @@ export function FeeBlockView({
     // in its row moves its row onto the head it drops on), drops on it as a plain place
     const sortFor = sort && ((it: string) => {
       const l = liftedOf(it);
-      return l && l.k !== "cell" && lift.takes(l, on[0]!) ? sort : null;
+      return l && l.k !== "cell" && lift.takes(l, defined(on[0], "on has a first item")) ? sort : null;
     });
     return (
       <DropZone

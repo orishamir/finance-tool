@@ -13,6 +13,7 @@ import { GoLink, HelpMark, SelectField, useFlip } from "../kit";
 import { Num } from "../provenance";
 import { fmt } from "../../lib/format";
 import { CapLead, childFeeHelp, CompanySize, TrackList, type ProductCaps } from "./list";
+import { defined } from "@finance-tool/schema";
 
 /** As on the tracks page: the first rows at once, the rest the moment after. */
 const FIRST_ROWS = 12;
@@ -46,7 +47,7 @@ export function CompanyTracks({ data, product, defaults, caps, foot }: { readonl
 
   // the tracks' deposit fee: a column only where they differ in it, else said once over the table (the designer's mock)
   const deposits = new Set(view.tracks.map((x) => `${x.deposit.value}`));
-  const oneDeposit = deposits.size === 1 ? view.tracks[0]!.deposit : null;
+  const oneDeposit = deposits.size === 1 ? defined(view.tracks[0], "view.tracks has a first item").deposit : null;
   const depositFigure = oneDeposit && typeof oneDeposit.value === "number" ? oneDeposit : null;
   // with no deposit column there is no caption to hold the deposit fee's cap: the line over the list says it, at every width
   const capAbove = oneDeposit && caps?.deposit ? caps.deposit : null;

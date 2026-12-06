@@ -17,6 +17,7 @@ import type { SiteValue } from "../../lib/value";
 import { IdRef, Num, Term } from "../provenance";
 import { AmountRange, AnchorSpread, HelpMark, LabelChip, MixedName, PrintedText, ProductPhoneRow, ProductTable, RowFoldButton, SortHead, Tag, cx, gershayim, type FoldMark, type ProductColumn, type ProductGroup, type ProductRow } from "../kit";
 import { IconChevronDown, IconFile } from "../icons";
+import { defined } from "@finance-tool/schema";
 
 const muted = "text-sm text-muted-foreground";
 
@@ -62,7 +63,7 @@ const conditionOf = (l: Label): Label => (l.id === "deposit-new-customers" ? { .
 
 /** What the row carries under its name: a condition, a linkage, and a doubt about the linkage or the term beside them. */
 function Tags({ row }: { readonly row: DbRow }) {
-  const first = row.offers[0]!;
+  const first = defined(row.offers[0], "row.offers has a first item");
   const conditions = first.limited ? row.labels.filter((l) => l.id === "deposit-new-customers" || l.id === "deposit-closed-system") : [];
   const linked = isLinked(first);
   const doubted = (on: NonNullable<DbOffer["doubt"]>["on"]) => row.offers.find((o) => o.doubt?.on === on);
@@ -162,7 +163,7 @@ function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListCo
 
 function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
   const bank = ctx.banks.find((b) => b.id === row.bank);
-  const first = row.offers[0]!;
+  const first = defined(row.offers[0], "row.offers has a first item");
   const main: ReactNode[] = [
     <span className="flex flex-col items-start gap-0.5">
       <BankName bank={bank} />
@@ -202,7 +203,7 @@ function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {
 
 function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolean; readonly ctx: ListContext }) {
   const bank = ctx.banks.find((b) => b.id === row.bank);
-  const first = row.offers[0]!;
+  const first = defined(row.offers[0], "row.offers has a first item");
   const detail = rowConditions(row);
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -239,7 +240,7 @@ function PhoneRow({ row, top, ctx }: { readonly row: DbRow; readonly top: boolea
       {row.offers.slice(1).map((o) => (
         // a line of its own 44 px tall, so its rate's area reaches its 44 px between the lines' figures
         <span key={o.id} className="flex min-h-target items-center justify-between gap-3 border-s-2 border-border ps-3">
-          <span className={cx(muted, "whitespace-normal")}>{o.exits.exists && exitTiming(o.exits) !== null && rowSplit(row).exits ? `${t.variant.withWords}${accessOf(o)[0]!.words}` : variantWords(row, o)}</span>
+          <span className={cx(muted, "whitespace-normal")}>{o.exits.exists && exitTiming(o.exits) !== null && rowSplit(row).exits ? `${t.variant.withWords}${defined(accessOf(o)[0], "accessOf(o) has a first item").words}` : variantWords(row, o)}</span>
           <Num value={o.rate_offered} className="font-semibold shrink-0" />
         </span>
       ))}

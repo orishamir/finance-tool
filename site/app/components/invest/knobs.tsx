@@ -18,6 +18,7 @@ import { Num, ShortRow, shortRow, type Catch } from "../provenance";
 import { ChangeChart, HelpMark, KnobStrip, PanelHead, ageCheck, percentCheck, rangeScale, yearsCheck, type Knob } from "../kit";
 import { ruleFigure } from "../../lib/value";
 import type { PlanBounds } from "../../lib/plan-bounds";
+import { defined } from "@finance-tool/schema";
 
 /** A slider's range as P-05 writes it: linear in `step`, or in `segments` for money (`rangeScale`). */
 type Range = { readonly min: number; readonly max: number; readonly step?: number; readonly segments?: readonly { readonly to: number; readonly step: number }[] };
@@ -160,7 +161,7 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
   return run.lines
     .map((l, n) => {
       const after = l.ys[idx] ?? null;
-      const to = computed(l.tos[idx]!, unitOf[l.id], "F-89", { [labelOf[l.id]]: planValue[l.id] }, { today, about: ch.aboutTo });
+      const to = computed(defined(l.tos[idx], "idx is inside l.tos"), unitOf[l.id], "F-89", { [labelOf[l.id]]: planValue[l.id] }, { today, about: ch.aboutTo });
       const planName = c.planInputs[PLAN_INPUT[l.id]];
       const afterInputs = Object.fromEntries(Object.entries(baseInputs).map(([name, v]) => [name, name === planName ? to : v]));
       const afterValue = after === null ? null : computed(Math.round(after), "nis", "F-90", afterInputs, { today, about: ch.aboutLeft });
@@ -190,7 +191,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
       <Num value={d} display={fmt.nisWhole(Math.abs(d.value as number))} /> {(d.value as number) >= 0 ? ch.more : ch.less}
     </>
   );
-  const first = rows[0]!;
+  const first = defined(rows[0], "rows has a first item");
   const headline =
     at === 0 || !first.diff ? (
       <>
@@ -207,7 +208,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
       <PanelHead kicker={ch.title}>{headline}</PanelHead>
       <p className="text-sm text-muted-foreground max-w-measure">{ch.lead}</p>
       <ChangeChart
-        lines={run.lines.map((l, n) => ({ id: l.id, label: labelOf[l.id], stroke: LINE[n]!.stroke, fill: LINE[n]!.fill, ys: l.ys }))}
+        lines={run.lines.map((l, n) => ({ id: l.id, label: labelOf[l.id], stroke: defined(LINE[n], "n is inside LINE").stroke, fill: defined(LINE[n], "n is inside LINE").fill, ys: l.ys }))}
         shares={run.shares}
         at={at}
         onAt={onAt}
@@ -225,7 +226,7 @@ export function PlanChanges({ run, at, onAt, share, today }: { readonly run: Pla
           const short = shortRow(...(l.id === "amount" || l.id === "monthly" ? [planValue[l.id].value as number, to.value as number] : []), diff?.value as number);
           return {
             id: l.id,
-            swatch: LINE[n]!.bg,
+            swatch: defined(LINE[n], "n is inside LINE").bg,
             name: labelOf[l.id],
             from: <ShortRow when={short}><Num value={planValue[l.id]} display={show(l.id, planValue[l.id].value as number)} /></ShortRow>,
             to: <ShortRow when={short}><Num value={to} display={show(l.id, to.value as number)} /></ShortRow>,

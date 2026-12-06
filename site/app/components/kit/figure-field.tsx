@@ -17,6 +17,7 @@ import { usePressAway } from "./drop-list";
 import { useErrorRest } from "./error-rest";
 import { MonthPicker, pickCommit } from "./month-picker";
 import { useReadOnly } from "./read-only";
+import { defined } from "@finance-tool/schema";
 
 /**
  * The box of a typed figure or month: its edge and ink say whose the value is, on the card's fill (an entered figure has the entered
@@ -517,9 +518,9 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
 export function parseMonth(text: string): string | null {
   const t = text.trim();
   let m = /^(\d{1,2})\s*[./-]\s*(\d{4}|\d{2})$/.exec(t);
-  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${m[2]!.length === 2 ? `20${m[2]}` : m[2]}-${m[1]!.padStart(2, "0")}` : null;
+  if (m) return Number(m[1]) >= 1 && Number(m[1]) <= 12 ? `${defined(m[2], "2 is inside m").length === 2 ? `20${m[2]}` : m[2]}-${defined(m[1], "1 is inside m").padStart(2, "0")}` : null;
   m = /^(\d{4})-(\d{1,2})$/.exec(t);
-  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}-${m[2]!.padStart(2, "0")}` : null;
+  if (m) return Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}-${defined(m[2], "2 is inside m").padStart(2, "0")}` : null;
   return null;
 }
 
@@ -531,7 +532,7 @@ export function monthFault(month: string, { earliest, latest }: { readonly earli
   if ((earliest === undefined || month >= earliest) && (latest === undefined || month <= latest)) return null;
   const r = kitCopy.figure.monthRange;
   if (earliest !== undefined && latest !== undefined) return r.between(monthText(earliest), monthText(latest));
-  return earliest !== undefined ? r.from(monthText(earliest)) : r.until(monthText(latest!));
+  return earliest !== undefined ? r.from(monthText(earliest)) : r.until(monthText(defined(latest, "latest is set here")));
 }
 
 /**

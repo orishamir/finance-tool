@@ -11,6 +11,7 @@ import { GainBars, RangeField, Sentence, Stat, StatRow, linearScale, yearsCheck 
 import { Num, Ruled, Term } from "../provenance";
 import { figure, inputSite, SigAmountField, termOf, useSigInputs, typed, SigView, type VisualProps } from "./kit";
 import { differenceOf } from "../../lib/value";
+import { defined } from "@finance-tool/schema";
 
 const SHIFT_MIN = -3;
 const SHIFT_MAX = 3;
@@ -40,10 +41,10 @@ function Range({ id, label, valueText, min, max, step, value, onChange }: { read
 }
 
 export function GovernmentBondVisual({ data, today, question }: VisualProps) {
-  const bundle = data.bundles["government-bond"]!;
+  const bundle = defined(data.bundles["government-bond"], "government-bond is inside data.bundles");
   const inputs = useSigInputs(bundle);
   const id = useId().replace(/:/g, "");
-  const cash = fact(data, "cashRate")!;
+  const cash = defined(fact(data, "cashRate"), "fact gives a value for these arguments");
   const every = fact(data, "couponEvery");
   const linkage = fact(data, "linkage");
   // a CPI-linked series (GOV-11): its principal and coupons move with the index, so the hold figures are before the linkage

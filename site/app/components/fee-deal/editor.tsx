@@ -65,6 +65,7 @@ import { refusalWords, useDealDocument } from "./use-deal-document";
 import { useOpenCase } from "./use-open-case";
 import { useTemplatePicker } from "./use-template-picker";
 import { sheetOver } from "../sheet-stack";
+import { defined } from "@finance-tool/schema";
 
 /**
  * How wide the editor must be for the toolbox to have a column of its own (28rem) beside the fees, which take the rest: 75rem, the fee
@@ -289,7 +290,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
     if (target.fee !== chosen || cardThing(item)) return false;
     const key = `${target.fee}|${target.row ?? ""}|${target.cases.join()}|${item}`;
     if (!onCases.has(key)) onCases.set(key, casesTool(read, target, item) !== null);
-    return onCases.get(key)!;
+    return defined(onCases.get(key), "onCases has an entry for key");
   };
   // the places of a card on case `at` of the open fee (places.ts)
   const placesOf = (feeId: string, at: string | null, item: string): readonly Place[] => {
@@ -376,7 +377,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
       if (ps.length !== 1) return;
       if (on !== caseId || several) oc.onOpenCase(feeId, on, "pointer");
       oc.hold.set(null);
-      applyAt(item, fee, on, ps[0]!);
+      applyAt(item, fee, on, defined(ps[0], "ps has a first item"));
     },
   };
   // a thing lifted by its grip (lifted.ts): dropped on a place, or in a fee's bin, kept for the undo where it took something
@@ -554,10 +555,10 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
     /** The slot's and the band thing's menus, beside their chip on a computer, a sheet on a phone. */
     menus: (
       <>
-        <ValueMenuSheet open={Boolean(slot)} onClose={oc.menus.closeSlot} anchor={slot ? menu!.at : null} label={slot?.title ?? ""}>
+        <ValueMenuSheet open={Boolean(slot)} onClose={oc.menus.closeSlot} anchor={slot ? defined(menu, "menu is set here").at : null} label={slot?.title ?? ""}>
           {slot && menu && chosenFee && <SlotMenu key={`${menu.fee}:${menu.case}:${menu.t}`} edit={slot} fee={chosenFee} caseId={menu.case} t={menu.t} top={panel?.open.slots[menu.t]?.words.figure ?? null} onFee={onFee} />}
         </ValueMenuSheet>
-        <ValueMenuSheet open={Boolean(thingView)} onClose={oc.menus.closeThing} anchor={thingView ? thingOpen!.at : null} label={thingView?.name ?? ""}>
+        <ValueMenuSheet open={Boolean(thingView)} onClose={oc.menus.closeThing} anchor={thingView ? defined(thingOpen, "thingOpen is set here").at : null} label={thingView?.name ?? ""}>
           {thingView && thingOpen && <ThingMenu title={thingView.title} values={thingView.values.map((w) => ({ text: <WhenText words={w} />, any: w.any }))} stop={thingView.stop} onStop={() => onRemoveBy(thingOpen.fee, thingOpen.t)} after={thingView.after} />}
         </ValueMenuSheet>
       </>
