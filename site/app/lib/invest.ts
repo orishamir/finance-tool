@@ -19,6 +19,7 @@ import { fxRunInput, nisPer } from "./fx";
 import { agreedClasses, houseSnapshots, instrumentClassOf, isFxToFx, fundRun, ruleContext, shortName, subjectOf, type FundAssumptions, type NotComparable, type IndicesBundle, type BundleSnapshot, type WorkbenchInputs } from "./providers";
 import { LINE_BASE } from "./rate-words";
 import { computed, fundOrigin, houseOrigin, insideTaxPct, onlyFrom, ownBy, ruleFigure, sumOf, withOrigin, type Caveat, type CaveatForm, type CatchOrigin, type FlagIn, type SiteValue, type Strength } from "./value";
+import { atHorizon } from "./horizon";
 import { ACCOUNT_LINES, DISTRIBUTION_TAX, FUND_LINES, rulesOfRun, type FeeLines, type RunParts } from "./run-rules";
 import { paidInWorking } from "./working";
 
@@ -220,10 +221,12 @@ export interface BrokerCell {
   /** `cost`: priced. `unavailable`: a sourced fact says the broker does not sell it. `no-line`: the tariff has no line for the class. `not-comparable`: the engine could not price it (reason). */
   kind: "cost" | "unavailable" | "no-line" | "not-comparable";
   /**
-   * The broker's cost over the horizon before the tax it saves, in today's shekels (F-91 on F-63; generic fund: no fund fees). It is the
-   * cell's only figure: no tax index enters it (method F-04, G-40), so nothing after tax of the generic fund is kept to rank on.
+   * The broker's cost over the horizon before the tax it saves (F-91 on F-63; generic fund: no fund fees), in the shekels of the horizon
+   * (F-129). It is the cell's only figure: no tax index enters it (method F-04, G-40), so nothing after tax of the generic fund is kept to
+   * rank on.
    */
   cost?: SiteValue;
+  /** The same cost in today's shekels (F-91), which the list ranks by. */
   costN?: number;
   /** Abroad: the exchange the price rests on; null when the tariff has one line for all. */
   venue?: Venue | null;
@@ -1584,7 +1587,8 @@ function computeOption(ctx: Ctx, index: IndexRef, option: OptionId): OptionView 
         providerId: s.id,
         kind: "cost",
         option,
-        cost: costValue(ctx, row, spec, copy.houses.costAbout(s.provider.name_he)),
+        // shown in the shekels of the horizon, as every cost is (F-129); `costN`, in today's money, ranks the same
+        cost: atHorizon(costValue(ctx, row, spec, copy.houses.costAbout(s.provider.name_he)), horizonIndexOf(ctx, row), copy.houses.costAbout(s.provider.name_he), ctx.bundle.today),
         costN: row.horizonCostBeforeTax,
         venue: p.venue,
         standing: p.standing,
@@ -1788,6 +1792,16 @@ function pairOf(ctx: Ctx, a: { index: IndexRef; fundId: string; providerId: stri
   return { rec, s, fs, price };
 }
 
+/**
+ * `I_T`, the run's own price index at the horizon (F-03): the last month of its path, which is the horizon's, which the plan's inflation
+ * and years set. Every F-91 figure is a value at the horizon divided by it; a fee, cost or tax figure is shown times it (`atHorizon`).
+ */
+function horizonIndexOf(ctx: Ctx, row: ComparedProvider): SiteValue {
+  const end = row.run.series.at(-1);
+  if (!end || end.month !== row.run.exitMonth) throw new Error(`horizonIndexOf: the run's index path ends at month ${String(end?.month)}, not at its exit, ${row.run.exitMonth}`);
+  return computed(end.index, "index_points", "F-03", planInputs(ctx.plan, ["inflation", "years"]), { today: ctx.bundle.today, about: copy.pair.indexAbout });
+}
+
 /** `pairCosts`, kept per data and plan object: the receipt and the lists' fund parts price the same pair on the same plan, once. */
 const keptCosts = new WeakMap<object, WeakMap<object, Map<string, PairCosts | null>>>();
 export function pairCostsKept(a: InvestArgs & { fundId: string; providerId: string }): PairCosts | null {
@@ -1845,9 +1859,6 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; 
   const at = (n: number, formula: string, about: string, from: Record<string, SiteValue>, parts: RunParts, flags: readonly FlagIn[] = []) => computed(n, "nis", formula, from, { today: ctx.bundle.today, rules: rulesOf(row, parts), about, origin, ...(flags.length ? { flags } : {}) });
   const paidInReal = paidInAsEntered(ctx.plan.amountNow, ctx.plan.monthly, ctx.plan.years);
   const depositsRise = ctx.plan.monthly > 0 ? { caveat: PAID_IN_CAVEAT } : {};
-  // the run's own price index at the horizon (F-03): the last month of its path, which is the horizon's
-  const end = row.run.series.at(-1);
-  if (!end || end.month !== row.run.exitMonth) throw new Error(`pairCosts: the run's index path ends at month ${String(end?.month)}, not at its exit, ${row.run.exitMonth}`);
   // F-128: an account priced by a deal writes its lines as the deal's own fees, each what was paid on it carried as its line is (F-91)
   const deal = ctx.bundle.deals?.byId[s.id];
   const ids = row.account ? feeIdsOf(row.account.deal) : undefined;
@@ -1885,7 +1896,7 @@ export function pairCosts(a: InvestArgs & { fundId: string; providerId: string; 
     // of the figure, since A-04 is the method's setting and no value to list, and only where there is a monthly deposit for it to raise
     paidIn: computed(paidInReal, "nis", "F-106", planInputs(ctx.plan, ["amount", "monthly", "years"]), { today: ctx.bundle.today, about: copy.pair.paidInAbout, ...depositsRise, working: paidInWorking(copy.planInputs.amount, copy.planInputs.monthly, copy.planInputs.years) }),
     paidInNominal: computed(row.run.paidIn, "nis", "F-05", planInputs(ctx.plan, ["amount", "monthly", "years", "inflation"]), { today: ctx.bundle.today, about: copy.pair.paidInNominalAbout, ...depositsRise }),
-    index: computed(end.index, "index_points", "F-03", planInputs(ctx.plan, ["inflation", "years"]), { today: ctx.bundle.today, about: copy.pair.indexAbout }),
+    index: horizonIndexOf(ctx, row),
     left: computed(row.real, "nis", "F-65", taxedInputs, { today: ctx.bundle.today, rules: rulesOf(row, "all"), statements: statementsOf(row), flags: leftFlags(row), labels: labelsOf(row), origin, about: nameOf(rec) }),
     account: lines,
     interaction,
@@ -1953,10 +1964,13 @@ export type DealOnPlan =
       accountCost: number;
       reach: number[][];
       /**
-       * A fee's figure of this run as the popup shows it (F-128): `n` shekels, computed from the run's inputs and the account's rules, `about`
-       * saying which; `fee`, the deal's fee it is, so the bank's current account carries the run's flag about that cost (BANK-35).
+       * A fee's figure of this run in today's money (F-128, F-91): `n` shekels, computed from the run's inputs and the account's rules, `about`
+       * saying which; `fee`, the deal's fee it is, so the bank's current account carries the run's flag about that cost (BANK-35). The popup
+       * shows it in the shekels of the horizon, times `index` (`atHorizon`).
        */
       figure: (n: number, about: string, fee?: string) => SiteValue;
+      /** `I_T`, the run's price index at the horizon (F-03). */
+      index: SiteValue;
       /** What is left after the run's tax as a figure, which reads the income and age the tax does (`RunReads.tax`). */
       left: (n: number, about: string) => SiteValue;
       /** Where the fund is bought on the reading priced (`Priced.listing`), which the deal's run is read for (`dealRunOf`). */
@@ -2029,7 +2043,7 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
         }),
         fromAccount,
       );
-    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: (row.run.dealReach ?? []).map((r) => [...r]), figure: of(undefined), left: of("after"), listing: got.listing });
+    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: (row.run.dealReach ?? []).map((r) => [...r]), figure: of(undefined), left: of("after"), index: horizonIndexOf(ctx, row), listing: got.listing });
   }
   return out;
 }

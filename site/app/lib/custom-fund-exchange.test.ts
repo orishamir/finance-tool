@@ -7,7 +7,7 @@ import { answeredFunds, draftWithPlace, recordOfFund, validCustomFunds, withCust
 import { buildInvest, dealOnPlan, dealRunOf, fundWayAt, indexById, venueOfFund, type DealOnPlan, type FundWay, type WayPrice } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import type { WorkbenchInputs } from "./providers";
-import { entered } from "./value";
+import { entered, type SiteValue } from "./value";
 import { feesData } from "./fees.server";
 import { fillDeal } from "./fee-deal/templates";
 import { newDeal } from "./fee-deal/model";
@@ -180,7 +180,7 @@ describe("the popup's place tile (F-128)", () => {
   const funds = view.options.flatMap((o) => o.funds);
   const named = must(funds[0], "a fund").rec.id;
   const other = must(funds[1], "a second fund").rec.id;
-  const ok = (valueN: number): DealOnPlan => ({ kind: "ok", valueN, byFee: {}, accountCost: 0, reach: [], figure: () => { throw new Error("not read"); }, left: () => { throw new Error("not read"); } });
+  const ok = (valueN: number): DealOnPlan => ({ kind: "ok", valueN, byFee: {}, accountCost: 0, reach: [], figure: () => { throw new Error("not read"); }, left: () => { throw new Error("not read"); }, index: { value: 1 } as SiteValue });
 
   it("ranks the deal where it has an amount on the named fund", () => {
     const got = new Map([[named, ok(100_000)], [other, ok(90_000)]]);

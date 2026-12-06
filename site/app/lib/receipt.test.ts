@@ -166,9 +166,9 @@ describe("in whole units the receipt writes the fees charged as fees and the wai
   });
 });
 
-describe("the receipt as written: the shekels of the horizon down to the value before tax, then the inflation, then the tax in today's money (F-129, F-130)", () => {
+describe("the receipt as written: every line in the shekels of the horizon, the tax among them, down to what is left there, then the inflation (F-129, F-130)", () => {
   for (const [index, years, monthly, returnPct] of [["index-sp500", 10, 500, 7], ["index-sp500", 10, 500, -5], ["index-ta125", 25, 0, 7], ["index-msci-world", 1, 2000, 7]] as const) {
-    it(`${index}, ${years} years, ${monthly} a month, at ${returnPct}%: paid in + added − account − fund − waiting − inflation − tax = left, at every account`, () => {
+    it(`${index}, ${years} years, ${monthly} a month, at ${returnPct}%: paid in + added − account − waiting − fund − tax − inflation = left, at every account`, () => {
       const pcs = allPricedPairs(bundle, index, { years, monthly, returnPct });
       expect(pcs.length).toBeGreaterThan(5);
       for (const pc of pcs) {
@@ -177,21 +177,21 @@ describe("the receipt as written: the shekels of the horizon down to the value b
         const n = ch.nominal;
         const real = receiptAmounts(pc);
         const I = pc.index.value as number;
-        // the chain adds up in whole shekels to the same figure the receipt in today's money ends on
-        expect(n.paidIn + n.added - n.account - n.fund - n.waiting, where).toBe(ch.beforeTax);
-        expect(ch.beforeTax - ch.inflation - ch.tax, where).toBe(ch.left);
+        // the chain adds up in whole shekels to what is left in the shekels of the horizon, and the inflation takes it to the figure the
+        // receipt in today's money ends on
+        expect(n.paidIn + n.added - n.account - n.waiting - n.fund - n.tax, where).toBe(n.left);
+        expect(n.left, where).toBe(Math.round((pc.left.value as number) * I));
+        expect(n.left - ch.inflation, where).toBe(ch.left);
         expect(ch.left, where).toBe(real.left);
         expect(ch.left, where).toBe(Math.round(pc.left.value as number));
-        // the deposits are as paid (F-05), every cost line before the inflation is F-91's figure times I_T, each within a shekel
+        // the deposits are as paid (F-05), every cost line is F-91's figure times I_T, each within a shekel; the tax is paid at the horizon,
+        // so it too is F-91's state times I_T
         expect(n.paidIn, where).toBe(Math.round(pc.paidInNominal.value as number));
         expect(n.account, where).toBe(Math.round(pc.accountFees * I));
         expect(Math.abs(n.fund - (pc.fund.value as number) * I), where).toBeLessThan(2);
-        // the tax is in today's money, after the inflation: F-91's state, not the state times I_T
-        expect(ch.tax, where).toBe(real.tax);
-        expect(Math.abs(ch.tax - (pc.tax.value as number)), where).toBeLessThan(2);
-        // on the collected data, the inflation stays within a few shekels of B^real × (I_T − 1): each whole figure is its own rounding
-        const beforeTaxToday = (pc.left.value as number) + (pc.tax.value as number);
-        expect(Math.abs(ch.inflation - beforeTaxToday * (I - 1)), where).toBeLessThan(3);
+        expect(Math.abs(n.tax - (pc.tax.value as number) * I), where).toBeLessThan(2);
+        // the inflation is what is left times I_T − 1, within the two roundings of what is left
+        expect(Math.abs(ch.inflation - (pc.left.value as number) * (I - 1)), where).toBeLessThan(1);
       }
     });
   }

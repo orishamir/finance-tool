@@ -1302,7 +1302,7 @@ export const formulaKeys: Readonly<Record<string, { readonly lines?: readonly st
     ],
   },
   "F-129": {
-    lines: ["כל שורה בלי להתחשב באינפלציה", "ההפקדות, כל אחת בשקלים של החודש שלה", "השורות מצטרפות למה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
+    lines: ["כל שורה בלי להתחשב באינפלציה", "ההפקדות, כל אחת בשקלים של החודש שלה", "השורות מצטרפות למה שנשאר לכם, בלי להתחשב באינפלציה"],
     symbols: [
       ["Y^{nom}", "השורה בלי להתחשב באינפלציה"],
       ["Y", "אותה שורה בהתחשב באינפלציה"],
@@ -1313,17 +1313,16 @@ export const formulaKeys: Readonly<Record<string, { readonly lines?: readonly st
       ["fees^{nom}", "מה שהחשבון גובה, בלי להתחשב באינפלציה"],
       ["W^{nom}", "מה שעשה הכסף שחיכה ליחידה שלמה, בלי להתחשב באינפלציה"],
       ["fund^{nom}", "מה שהקרן גובה, בלי להתחשב באינפלציה"],
-      ["B^{nom}", "מה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
+      ["state^{nom}", "חלק המדינה, בלי להתחשב באינפלציה"],
+      ["V^{nom}", "מה שנשאר לכם, בלי להתחשב באינפלציה"],
     ],
   },
   "F-130": {
-    lines: ["מה שהאינפלציה מורידה ממה שנשאר אחרי החשבון והקרן", "מה שנשאר אחרי החשבון והקרן, בהתחשב באינפלציה, פחות חלק המדינה, גם הוא בהתחשב באינפלציה"],
+    lines: ["מה שהאינפלציה מורידה ממה שנשאר לכם", "מה שנשאר לכם בלי להתחשב באינפלציה, פחות האינפלציה, הוא מה שנשאר לכם בהתחשב באינפלציה"],
     symbols: [
-      ["inflation", "מה שהאינפלציה מורידה ממה שנשאר אחרי החשבון והקרן"],
-      ["B^{nom}", "מה שנשאר אחרי החשבון והקרן, בלי להתחשב באינפלציה"],
-      ["B^{real}", "אותו סכום בהתחשב באינפלציה"],
-      ["state", "חלק המדינה, בהתחשב באינפלציה"],
-      ["V", "מה שנשאר, בהתחשב באינפלציה"],
+      ["inflation", "מה שהאינפלציה מורידה ממה שנשאר לכם"],
+      ["V^{nom}", "מה שנשאר לכם, בלי להתחשב באינפלציה"],
+      ["V^{real}", "מה שנשאר לכם, בהתחשב באינפלציה"],
     ],
   },
   "F-131": {
@@ -4718,12 +4717,12 @@ export const invest = {
     /** At the head of that line's sheet: above the inflation, the deposits' line is each deposit in its own month's shekels and every other line,
      *  this one too, is in the shekels of the horizon, so it holds what prices do. */
     addedLead: "מה שהמדד הוסיף לפני כל עלות, בלי להתחשב באינפלציה: כולל השינוי במחירים.",
-    /** The line after the costs: what bringing what the lines above leave to today's money takes (F-130). */
+    /** The line after the costs and the tax: what bringing what the lines above leave to today's money takes (F-130). */
     inflation: "אינפלציה",
-    inflationLead: "ההפרש בין מה שנשאר אחרי החשבון והקרן בלי להתחשב באינפלציה לבין אותו סכום בהתחשב באינפלציה, לפי האינפלציה של התוכנית.",
-    /** That line's two inputs: what the lines above it leave, in the shekels of the horizon (their sum, F-129) and in today's money (what is
-     *  left and the state's part, which for a fund that pays out holds the growth the tax paid on the way would have earned: not all of it is tax). */
-    beforeTax: { nominal: "אחרי החשבון והקרן, בלי להתחשב באינפלציה", today: "אחרי החשבון והקרן, בהתחשב באינפלציה", lead: "סכום השורות שמעל האינפלציה, כפי שהן כתובות בקבלה." },
+    inflationLead: "ההפרש בין מה שנשאר לכם בלי להתחשב באינפלציה לבין אותו סכום בהתחשב באינפלציה, לפי האינפלציה של התוכנית.",
+    /** That line's first input: what the lines above it leave, in the shekels of the horizon (their sum, F-129); the second is what is left
+     *  in today's money (`leftAbout`). */
+    leftNominal: { about: "נשאר לכם, בלי להתחשב באינפלציה", lead: "סכום השורות שמעל האינפלציה, כפי שהן כתובות בקבלה." },
     /** The gain's input: what was paid in at today's prices (F-106), which the deposits' line, in the shekels each is paid in, is not. */
     paidInToday: "הפקדתם, במחירים של היום",
     /** The tax line's sheet: what the figure holds, the surtax with it where it applies (F-43), its label staying short. */
@@ -5047,7 +5046,10 @@ export const invest = {
       "no-current-account": "בעמוד הזה לא סופרים חשבון עובר ושב.",
       banned: "לפי הכללים, עמלה כזאת לא נגבית כאן.",
     } as Readonly<Record<string, string>>,
-    /** What a fee took on the plan, as its figure's sheet says (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. */
+    /** What a fee took on the plan (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. `feeCost`
+     *  names the figure the popup shows, in the shekels of the horizon (its sheet's title adds that, `receipt.nominal.about`); `feeCostAbout`
+     *  the same figure in today's money, among its inputs. */
+    feeCost: (fee: string) => `${fee}: כמה זה עולה בתוכנית`,
     feeCostAbout: (fee: string) => `${fee}: כמה זה עולה בתוכנית, בהתחשב באינפלציה`,
     /** The pick bar: what only the person knows (a track, a condition of their own), then what the plan sets itself. */
     readFor: "קוראים את העסקה בשביל",

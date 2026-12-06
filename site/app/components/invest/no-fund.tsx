@@ -113,7 +113,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
               </AccountName>
               <KindWords kind={oneKind ? null : g.option} standing={Boolean(g.standing) && monthly > 0} phone={phoneOnlyValue(snapOf(h.provider.id), g.option, g.venue, h.provider.short)} />
             </span>
-            {figureCell(null, g.cost && <Num animate value={g.cost} />, g.costN)}
+            {figureCell(null, g.cost && <Num animate value={g.cost} />, typeof g.cost?.value === "number" ? g.cost.value : g.costN)}
           </>
         ),
       };
