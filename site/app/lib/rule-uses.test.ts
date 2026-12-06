@@ -9,6 +9,7 @@ import { loadCma } from "./data.server";
 import { loader as companyLoader } from "../routes/company";
 import { loader as trackLoader } from "../routes/track";
 import { loader as bondGuideLoader } from "../routes/guide-limited-bond-fund";
+import { defined } from "@finance-tool/schema";
 
 describe("rule uses", () => {
   it("TXI-03 is read by the engine and shown on at least one page", () => {
@@ -54,7 +55,7 @@ describe("rule uses", () => {
   it("every rule has a score", () => {
     const s = ruleScores();
     expect(Object.keys(s).length).toBeGreaterThan(400);
-    expect(s["TXG-02"]!).toBeGreaterThan(0);
+    expect(defined(s["TXG-02"], "s[\"TXG-02\"] is there")).toBeGreaterThan(0);
   });
   it("scores as the spec says", () => {
     expect(scoreOf({ figures: { a: { value: 1 } as never }, il_finance_file: "tax-general.md", strength: "primary", likely_to_change: "yes" }, 2, 3, 4)).toBe(6 + 3 + 4 + 2 + 1 + 1 + 1);

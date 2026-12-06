@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -49,13 +50,13 @@ describe("extract-sources: fixture Source lines", () => {
       checked: "2026-10-22",
       locator: "ss. 64A2, 64A3(a)(1)",
     });
-    expect(s!.locator_he).toBe("סעיפים 64א2, 64א3(א)(1)");
+    expect(defined(s, "s is there").locator_he).toBe("סעיפים 64א2, 64א3(א)(1)");
   });
 
   it("a documents row with hosts labels only links on those hosts; another host keeps its own label (2026-10-26)", () => {
     const documents = [{ id: "regs", match: ["ניכוי מריבית"], title_he: "תקנות (ניכוי מריבית)", publisher_he: "שר האוצר (באתר המוסד לביטוח לאומי)", kind: "regulation" as const, official_url: null, hosts: ["btl.gov.il"] }];
     const publishers = { "free-justice.openapi.gov.il": { publisher: "Reshumot", publisher_he: "רשומות (משרד המשפטים)", kind: "law" as const } };
-    const at = (url: string, title: string) => extractFromLine(`[${title}](${url}) · checked 2026-10-26 · primary`, ctx({ documents, publishers })).sources[0]!;
+    const at = (url: string, title: string) => defined(extractFromLine(`[${title}](${url}) · checked 2026-10-26 · primary`, ctx({ documents, publishers })).sources[0], "extractFromLine(`[${title}](${url}) · checked 2026-10-26 · primary`... is there");
     expect(at("https://www.btl.gov.il/Mediniyut/x.pdf", "תקנות מס הכנסה (ניכוי מריבית)").publisher_he).toBe("שר האוצר (באתר המוסד לביטוח לאומי)");
     const other = at("https://free-justice.openapi.gov.il/free/moj/x/Documents/y", "תקנות מס הכנסה (ניכוי מריבית), רשומות");
     expect(other.publisher_he).toBe("רשומות (משרד המשפטים)");
@@ -78,7 +79,7 @@ describe("extract-sources: fixture Source lines", () => {
       { id: "funds-law-31", match: ["חוק השקעות משותפות בנאמנות (תיקון מס' 31)"], title_he: "חוק השקעות משותפות בנאמנות (תיקון מס׳ 31), התשפ״ד-2024", publisher_he: "הכנסת", kind: "law" as const, official_url: null },
     ];
     const publishers = { "api.justice.gov.il": { publisher: "Reshumot", publisher_he: "רשומות", kind: "law" as const } };
-    const at = (title: string) => extractFromLine(`[${title}](https://api.justice.gov.il/reshumot/resolver?path=x) · checked 2026-11-12 · primary`, ctx({ documents, publishers })).sources[0]!;
+    const at = (title: string) => defined(extractFromLine(`[${title}](https://api.justice.gov.il/reshumot/resolver?path=x) · checked 2026-11-12 · primary`, ctx({ documents, publishers })).sources[0], "extractFromLine(`[${title}](https://api.justice.gov.il/reshumot/res... is there");
     // the regulations themselves take the row
     expect(at("תקנות מס הכנסה (ניכוי מריבית, מדיבידנד ומרווחים מסוימים), התשס\"ו-2005").title_he).toBe("תקנות מס הכנסה (ניכוי מריבית, מדיבידנד ומרווחים מסוימים), התשס״ו-2005");
     // their 2012 amendment came out under the 2005 regulations' title and "שר האוצר"; it is its own booklet
@@ -226,7 +227,7 @@ describe("extract-sources: fixture Source lines", () => {
       '[Transfer Regulations 2008, regs. 2(א)(1), (4)][tr] · checked 2026-10-22 · primary; [Circular 2017-9-17 "העברת כספים", s.3(א)][c17], pp.11 to 17 · primary (third-party host); [Ordinance](<https://example.org/a(b)c>) s.3 · institution';
     const r = extractFromLine(line, ctx({ defs }));
     expect(r.sources.map((s) => s.url).sort()).toEqual(["https://example.org/a(b)c", defs.tr].sort());
-    const tr = r.sources.find((s) => s.url === defs.tr)!;
+    const tr = defined(r.sources.find((s) => s.url === defs.tr), "r.sources.find((s) => s.url === defs.tr) is there");
     expect(tr.title).toBe("Transfer Regulations 2008, regs. 2(א)(1), (4)");
     expect(tr.locator).toBe("regs. 2(א)(1), (4)");
     expect(tr.kind).toBe("regulation");
@@ -302,7 +303,7 @@ describe("extract-sources: fixture Source lines", () => {
     const line =
       '[Harel ceilings](https://media.harel-group.co.il/a.pdf), p. 1 "תקרת הפקדה שנתית לגמל להשקעה" · checked 2026-10-22 · institution; [Other](https://example.org/b), "the annual ceiling for deposits" ; [Third](https://example.org/c), "החל מיום ... הפקדות חדשות בלבד" · institution';
     const r = extractFromLine(line, ctx());
-    const by = (u: string) => r.sources.find((s) => s.url.includes(u))!;
+    const by = (u: string) => defined(r.sources.find((s) => s.url.includes(u)), "r.sources.find((s) => s.url.includes(u)) is there");
     expect(by("harel").quote).toBe("תקרת הפקדה שנתית לגמל להשקעה");
     expect(by("harel").locator).toBe("p. 1");
     expect(by("example.org/b").quote).toBeUndefined();
@@ -406,7 +407,7 @@ describe("extract-sources: parts", () => {
       ["file p.18, Schedule E", undefined, 18, "הודעה מוקדמת על פרעון פקדון לשנה ומעלה"],
     ]);
     // every source's page is the first its own locator names
-    for (const x of r) expect(firstPage(x.locator!, x.url)).toBe(x.page);
+    for (const x of r) expect(firstPage(defined(x.locator, "x.locator is there"), x.url)).toBe(x.page);
     // quote marks around a heading hold no quote: the passage stays with the ones before it (BRK-06)
     const heading = extractFromLine('[Conditions](https://www.isa.gov.il/a/Conditions_of_a_general.pdf), p.8, s.(1)(a)-(d); p.11, "Disclosure regarding the nature of the permit" · checked 2026-10-25 · primary', ctx()).sources;
     expect(heading.map((x) => [x.locator, x.page])).toEqual([["p.8, s.(1)(a)-(d); p.11", 8]]);

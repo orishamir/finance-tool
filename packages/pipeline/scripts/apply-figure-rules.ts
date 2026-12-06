@@ -36,8 +36,8 @@ function parseKeepingNumbers(text: string): unknown {
 /** The object at a JSON pointer inside `node`; undefined where there is none. */
 function at(node: unknown, pointer: string): Record<string, unknown> | undefined {
   let here = node;
-  for (const k of pointerKeys(pointer)) here = here && typeof here === "object" ? (here as Readonly<Record<string, unknown>>)[k] : undefined;
-  return here && typeof here === "object" ? (here as Readonly<Record<string, unknown>>) : undefined;
+  for (const k of pointerKeys(pointer)) here = here !== null && typeof here === "object" ? (here as Readonly<Record<string, unknown>>)[k] : undefined;
+  return here !== null && typeof here === "object" ? (here as Readonly<Record<string, unknown>>) : undefined;
 }
 
 const repo = dirname(OWN_DATA);
@@ -54,7 +54,7 @@ function recordAt(rev: string, file: string): unknown {
 const namedIds = (node: unknown): readonly string[] =>
   Array.isArray(node)
     ? node.flatMap(namedIds)
-    : node && typeof node === "object"
+    : node !== null && typeof node === "object"
       ? Object.entries(node).flatMap(([k, v]) => (k === "rule_ids" && Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : namedIds(v)))
       : [];
 

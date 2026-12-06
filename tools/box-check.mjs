@@ -187,7 +187,7 @@ function compare(a, b) {
   const moved = movers.length;
   const outside = movers.filter((c) => !c.n.row).length;
   // the first block that moved, top to bottom: what the eye sees jump
-  const first = movers.filter((c) => !c.n.inline && c.n.t).sort((x, y) => x.n.y - y.n.y)[0];
+  const first = movers.filter((c) => !c.n.inline && c.n.t).toSorted((x, y) => x.n.y - y.n.y)[0];
   const appeared = b.boxes.filter((x) => !was.has(x.id) && !x.inline && x.kids > 0).length;
   return { hits: byPos, moved, outside, first, appeared, pageH: b.pageH - a.pageH, wider: b.pageW > b.screenW + 1 };
 }

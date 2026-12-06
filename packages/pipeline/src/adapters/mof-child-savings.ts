@@ -3,7 +3,7 @@
 // (il-finance CS-23, corrected), so this reads the file (Windows-1255).
 // Licence: data.gov.il (the source must be named; data/series/mof-child-savings-rates.json carries it).
 // Pure functions (normalise, thin, sanityCheck, diffSeries) do no I/O.
-import { seriesRecord, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, type SeriesObservation, type SeriesRecord, defined } from "@finance-tool/schema";
 import { USER_AGENT, decodeWindows1255, parseCsv, type Downloaded } from "./cma.ts";
 import { keepChecked, lastDate, refreshSeries, type SeriesDiff, type SeriesRefreshOptions, type SeriesSpec, type SourceReport } from "./series-common.ts";
 
@@ -82,14 +82,14 @@ export function monthsBefore(iso: string, months: number): string {
  * A value holds until the next kept point of its key; the last point shows the key was still quoted that day.
  */
 export function thin<T extends { readonly value: number }>(points: readonly T[]): readonly T[] {
-  return points.filter((p, i) => i === 0 || i === points.length - 1 || p.value !== points[i - 1]!.value);
+  return points.filter((p, i) => i === 0 || i === points.length - 1 || p.value !== defined(points[i - 1], "points[i - 1] is there").value);
 }
 
 export interface Parsed {
   /** key -> [date, value] points, oldest first, inside the window. */
   readonly series: ReadonlyMap<string, readonly { readonly date: string; readonly value: number }[]>;
   readonly rowsRead: number;
-  readonly problems: string[];
+  readonly problems: readonly string[];
 }
 
 export function parseRates(csvText: string, runDate: string): Parsed {
@@ -103,7 +103,7 @@ export function parseRates(csvText: string, runDate: string): Parsed {
     return empty;
   }
   const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
-  const get = (r: readonly string[], name: string): string => (r[col[name]!] ?? "").trim();
+  const get = (r: readonly string[], name: string): string => (r[defined(col[name], "col[name] is there")] ?? "").trim();
   const body = table.slice(1).filter((r) => r.length === header.length);
   if (table.length - 1 - body.length > 0) problems.push(`${table.length - 1 - body.length} row(s) with the wrong number of columns`);
 
@@ -175,7 +175,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { readonly file: SeriesRecord | null; readonly problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: readonly string[] } {
   const parsed = parseRates(decodeWindows1255(dl.bytes), ctx.runDate);
   if (parsed.series.size === 0) return { file: null, problems: parsed.problems };
   // An observation unchanged from the stored file keeps its stored `checked` (keepChecked), so a refresh does not rewrite every line.
@@ -229,7 +229,7 @@ export function currentState(file: SeriesRecord): ReadonlyMap<string, { readonly
 }
 
 /** Reasons the new file must not be written ("sanity failed"); empty when it is fine. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   for (const o of next.observations) {
     if (typeof o.value !== "number" || o.value < SANITY.minRate || o.value > SANITY.maxRate) {
@@ -266,7 +266,7 @@ export function diffRates(previous: SeriesRecord | null, next: SeriesRecord): Ra
   const n = currentState(next);
   const added = [...n.keys()].filter((k) => !p.has(k));
   const removed = [...p.keys()].filter((k) => !n.has(k));
-  const changed = [...n].filter(([k, v]) => p.has(k) && p.get(k)!.value !== v.value).map(([key, v]) => ({ key, old: p.get(key)!.value, new: v.value }));
+  const changed = [...n].filter(([k, v]) => p.has(k) && defined(p.get(k), "p.get(k) is there").value !== v.value).map(([key, v]) => ({ key, old: defined(p.get(key), "p.get(key) is there").value, new: v.value }));
   return { added, removed, changed, latestDateChanged: !previous || lastDate(previous) !== lastDate(next) };
 }
 

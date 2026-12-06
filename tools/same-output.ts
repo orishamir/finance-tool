@@ -11,6 +11,8 @@
 // commit is built once. --worktree builds the checkout this file is in, which must be a worktree, never the main checkout. Each build
 // waits for 9 GB of free memory and runs under the machine's lock for heavy commands (FINANCE_HEAVY_LOCK, by default
 // ~/.cache/finance-tool-heavy.lock).
+// Run it bare, not inside `flock`: it takes the heavy lock itself, for each build only. Inside `flock` on the same lock, the build's own
+// `flock` would wait for its parent forever, so where an ancestor process is `flock` on that lock it builds without taking it again.
 // Usage (this machine's Node has no type stripping, so through tsx):
 //   npx tsx tools/same-output.ts <base-ref> [<head-ref> | --worktree]   build both sides and compare them
 //   npx tsx tools/same-output.ts compare <tree-a> <tree-b>              compare two trees built before
@@ -52,6 +54,17 @@ function waitForMemory(waited = 0): void {
   waitForMemory(waited + 15);
 }
 
+/** Whether a process at or above `pid` is `flock` holding the heavy lock: the caller wrapped this run in it, and a second `flock` on the
+ * same file would wait for it forever. */
+function lockHeldAbove(pid: number): boolean {
+  if (pid <= 1) return false;
+  const line = run("ps", ["-o", "ppid=,args=", "-p", String(pid)], ROOT).out.trim();
+  const parent = Number.parseInt(line, 10);
+  const args = line.replace(/^\d+\s+/, "");
+  if (/(?:^|\/)flock\s/.test(args) && args.includes(LOCK)) return true;
+  return Number.isInteger(parent) && parent !== pid && lockHeldAbove(parent);
+}
+
 /** A worktree of the commit, with node_modules linked as tools/mkwt.sh links them; null where git refuses. */
 function worktreeOf(sha: string): string | null {
   const wt = join(MAIN, ".claude/worktrees", `same-output-${sha.slice(0, 12)}`);
@@ -69,7 +82,7 @@ const walk = (dir: string): readonly string[] => readdirSync(dir).flatMap((f) =>
 /** Builds the site and runs validate in a checkout, keeping every page and the validate output in `out`; or why it could not. */
 function buildIn(checkout: string, out: string): string | null {
   waitForMemory();
-  const built = run("flock", [LOCK, "npm", "run", "build"], checkout);
+  const built = lockHeldAbove(process.ppid) ? run("npm", ["run", "build"], checkout) : run("flock", [LOCK, "npm", "run", "build"], checkout);
   if (!built.ok) return `the build failed in ${checkout}:\n${built.out.slice(-3000)}`;
   const validated = run("npm", ["run", "-s", "validate"], checkout);
   const client = join(checkout, "site/build/client");
@@ -172,7 +185,10 @@ function main(argv: readonly string[]): number {
     }
     return 0;
   }
-  if (first === undefined) return fail("usage: npx tsx tools/same-output.ts <base-ref> [<head-ref> | --worktree] | compare <tree-a> <tree-b> | build <ref | --worktree> <out-dir>");
+  if (first === undefined)
+    return fail(
+      "usage: npx tsx tools/same-output.ts <base-ref> [<head-ref> | --worktree] | compare <tree-a> <tree-b> | build <ref | --worktree> <out-dir>\nrun it bare, not inside flock: it takes the heavy lock itself for each build",
+    );
   const before = treeOf(first);
   if ("failed" in before) return fail(before.failed);
   const after = treeOf(second ?? "--worktree");

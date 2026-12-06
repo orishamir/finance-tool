@@ -8,13 +8,14 @@ import { loadRules } from "./data.server";
 import { ruleFigure } from "./value";
 import { ruleFigureFrom } from "./figure-slots";
 import { loader as guideLoader } from "../routes/guide";
+import { defined } from "@finance-tool/schema";
 
 const slotsOf = (text: string) => parseAnswer(text).flatMap((p) => (p.kind === "slot" ? [p] : []));
 
 describe("flag slots", () => {
   it("every slot in a flag's words names a figure its rule record has", () => {
     const rules = loadRules();
-    const read = (id: string, figure: string) => (figure.endsWith(".from") ? ruleFigureFrom(rules[id]!, figure.slice(0, -5), "2026-11-12") : ruleFigure(rules[id]!, figure, "2026-11-12"));
+    const read = (id: string, figure: string) => (figure.endsWith(".from") ? ruleFigureFrom(defined(rules[id], "rules[id] is there"), figure.slice(0, -5), "2026-11-12") : ruleFigure(defined(rules[id], "rules[id] is there"), figure, "2026-11-12"));
     const bad = Object.entries(flags).flatMap(([code, { text }]) => slotsOf(text).filter((s) => !rules[s.id] || !read(s.id, s.figure)).map((s) => `${code}: ${s.id}:${s.figure}`));
     expect(bad).toEqual([]);
   });
@@ -56,6 +57,6 @@ describe("flag slots", () => {
     expect(flags["G-34"]?.text).not.toMatch(/יש בנקים|יש פיקדונות/);
     expect(flags["G-34"]?.text).not.toMatch(/באותו יום/); // no day is named before it
     // a note, not a page: the conclusion with its reason, and the one caveat
-    expect(flags["G-34"]!.text.split(/\.(?:\s|$)/).filter(Boolean)).toHaveLength(2);
+    expect(defined(flags["G-34"], "flags[\"G-34\"] is there").text.split(/\.(?:\s|$)/).filter(Boolean)).toHaveLength(2);
   });
 });

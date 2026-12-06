@@ -1,7 +1,7 @@
 // CBS adapter: the general consumer price index (code 120010) from the CBS price-index API.
 // Licence: CBS open licence v2.1 (data/series/cbs-cpi.json carries the attribution line).
 // Pure functions (normalise, mergeObservations, sanityCheck, diffSeries) do no I/O.
-import { seriesRecord, parseJson, type SeriesObservation, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, parseJson, type SeriesObservation, type SeriesRecord, defined } from "@finance-tool/schema";
 import { USER_AGENT, type Downloaded } from "./cma.ts";
 import { keepChecked, lastDate, refreshSeries, type SeriesDiff, type SeriesRefreshOptions, type SeriesSpec, type SourceReport } from "./series-common.ts";
 
@@ -51,13 +51,13 @@ const lastDayOfMonth = (ym: string): string => {
 };
 
 /** Parse the API response into the months printed in the expected base, oldest first. */
-export function parseResponse(jsonText: string): { readonly rows: readonly CpiRow[]; readonly name: string | null; readonly problems: string[] } {
+export function parseResponse(jsonText: string): { readonly rows: readonly CpiRow[]; readonly name: string | null; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const parsed = parseJson(jsonText);
   if (!parsed.ok) return { rows: [], name: null, problems: [`response is not JSON: ${parsed.error.message}`] };
   const doc: any = parsed.value;
   const series = doc?.month?.[0];
-  if (!series || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
+  if (series === undefined || series === null || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
   if (series.code !== CPI_CODE) problems.push(`series code is ${series.code}, expected ${CPI_CODE}`);
   if ((doc.paging?.last_page ?? 1) > 1) problems.push(`response has ${doc.paging.last_page} pages; only the first was read`);
   const all: (CpiRow & { readonly base: string })[] = [];
@@ -109,7 +109,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { readonly file: SeriesRecord | null; readonly problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: readonly string[] } {
   const parsed = parseResponse(new TextDecoder("utf-8").decode(dl.bytes));
   if (parsed.problems.length > 0 || parsed.rows.length === 0) return { file: null, problems: parsed.problems };
   const observations = mergeObservations(previous?.observations ?? [], parsed.rows.map((r) => observation(r, ctx.runDate)));
@@ -143,7 +143,7 @@ export function normalise(
 export const archiveKey = (runDate: string): string => `cbs-cpi/${runDate}.json.gz`;
 
 /** Reasons the new file must not be written ("sanity failed"); empty when it is fine. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   const obs = next.observations;
   for (const o of obs) {
@@ -153,7 +153,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
     }
   }
   for (let i = 1; i < obs.length; i++) {
-    const [a, b] = [obs[i - 1]!, obs[i]!];
+    const [a, b] = [defined(obs[i - 1], "obs[i - 1] is there"), defined(obs[i], "obs[i] is there")];
     const expected = nextMonth(monthKey(a.date));
     if (monthKey(b.date) !== expected) {
       reasons.push(`month missing in the sequence: ${expected} (between ${monthKey(a.date)} and ${monthKey(b.date)})`);

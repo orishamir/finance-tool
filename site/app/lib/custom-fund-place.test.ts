@@ -444,7 +444,7 @@ describe("a fund in euros on an index in dollars says so, and moves with the dol
     const { text, explain } = listingLabel("currency-follows-index", "EUR", "USD", true);
     expect(text).toContain(copy.currencies.EUR);
     expect(explain).toContain("הקרן נקנית באירו");
-    expect(explain).toContain(`זז עם שער ה${copy.currencies.USD} מול השקל`);
+    expect(explain).toContain(`זז עם שער ה${String(copy.currencies.USD)} מול השקל`);
     expect(explain).toContain("שונה מעט");
     expect(explain).toContain("לפי הדרך שמשאירה לכם פחות");
     expect(explain).not.toContain("קריאה של האתר");
@@ -622,7 +622,7 @@ describe("a euro-hedged class on the S&P 500 moves with the euro, takes no range
     expect(ids).toContain("hedged-into");
     expect(ids).not.toContain("hedged");
     expect(ids).not.toContain("currency-follows-index");
-    expect(must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip").explain).toContain(`שער ה${copy.currencies.EUR} מול השקל`);
+    expect(must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip").explain).toContain(`שער ה${String(copy.currencies.EUR)} מול השקל`);
     expect(steadyOf(view, b, hedged.id)).toBe(copy.pair.steadyIn(must(copy.currencies.EUR, "the euro's word")));
     // an Irish fund: as far as the hedge succeeds the class moves with its assets, which its prospectus must say (ETF-109)
     const chip = must(labelsOf(view, way, b).find((l) => l.id === "hedged-into"), "the chip");

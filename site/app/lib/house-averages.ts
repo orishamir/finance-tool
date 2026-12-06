@@ -5,6 +5,7 @@
 import { averageRange } from "@finance-tool/engine";
 import type { AveragesRecord, FeeLine } from "@finance-tool/schema";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** A column of the sheet: a trade in Israeli shares and bonds, in makam or abroad, or custody in Israel or abroad. */
 export type AverageColumn = { readonly fee: "trade"; readonly securities: "il_shares_bonds" | "il_makam" | "foreign" } | { readonly fee: "custody"; readonly securities: "il" | "foreign" };
@@ -33,10 +34,10 @@ const TASE_CLASSES = ["tase_shares_bonds", "tase_bonds"];
  */
 export function columnOf(line: Pick<FeeLine, "base" | "applies_to" | "band" | "level">): AverageColumn | null {
   if (line.level !== "list" || line.band !== null) return null;
-  const has = (c: string) => line.applies_to.includes(c);
+  const has = (c: string): boolean => line.applies_to.includes(c);
   if (line.base === "trade") {
-    const cols = [TASE_CLASSES.some(has) && "il_shares_bonds", has("makam") && "il_makam", has("foreign_securities") && "foreign"].filter((x): x is "il_shares_bonds" | "il_makam" | "foreign" => !!x);
-    return cols.length === 1 ? { fee: "trade", securities: cols[0]! } : null;
+    const cols = [TASE_CLASSES.some(has) && "il_shares_bonds", has("makam") && "il_makam", has("foreign_securities") && "foreign"].filter((x): x is "il_shares_bonds" | "il_makam" | "foreign" => Boolean(x));
+    return cols.length === 1 ? { fee: "trade", securities: defined(cols[0], "cols[0] is there") } : null;
   }
   if (line.base === "custody") {
     const israel = [...TASE_CLASSES, "etf_units", "mutual_fund_units", "tase_foreign_fund_units"].some(has);
@@ -46,7 +47,7 @@ export function columnOf(line: Pick<FeeLine, "base" | "applies_to" | "band" | "l
   return null;
 }
 
-const sameColumn = (a: AverageColumn, b: AverageColumn) => a.fee === b.fee && a.securities === b.securities;
+const sameColumn = (a: AverageColumn, b: AverageColumn): boolean => a.fee === b.fee && a.securities === b.securities;
 
 /** The column's average among a house's, where its sheet prints one. */
 export const averageOf = (h: HouseAverages | null | undefined, column: AverageColumn | null): ColumnAverage | null => (h && column ? (h.columns.find((c) => sameColumn(c.column, column)) ?? null) : null);
@@ -69,7 +70,7 @@ export function houseAverages(rec: AveragesRecord, wanted?: readonly AverageColu
     if (!range) continue;
     // each figure keeps its own cell's words (the band in its title), and opens the calculator's page
     const figure = (v: number): SiteValue => {
-      const cell = cells.find((r) => r.rate.value === v)!;
+      const cell = defined(cells.find((r) => r.rate.value === v), "cells.find((r) => r.rate.value === v) is there");
       return { ...cell.rate, source: { ...cell.rate.source, url: rec.page.url } };
     };
     columns.push({ column, lo: figure(range.lo), hi: figure(range.hi) });

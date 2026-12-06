@@ -7,7 +7,7 @@ import { valueRuleIds } from "./page-rules.server";
 import { depositKindRules, doubtField, doubtFor, exitPointsOf, ownName, printedQuotes, restatesDoubt, shownName, shownRate, type DoubtField } from "./deposit-kind";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { companyTermRule, institutionsTable, ownDocumentCompanies, takesNewMembers, type DepositTerms, type FeeLine, type FeesSnapshot, type InstitutionRegistryRow, type RuleRecord, type ValueObject } from "@finance-tool/schema";
+import { defined, companyTermRule, institutionsTable, ownDocumentCompanies, takesNewMembers, type DepositTerms, type FeeLine, type FeesSnapshot, type InstitutionRegistryRow, type RuleRecord, type ValueObject } from "@finance-tool/schema";
 import type {
   AvailabilityRow,
   InstitutionKind,
@@ -42,13 +42,13 @@ import { loadHouseAverages } from "./house-averages.server";
 /** The cadence until `docs/data-schema.md` §3.6 writes `staleTariff` (flow 33 data note): 90 days. */
 const staleDays = 90;
 
-const isStale = (snapshot: string, t: string) => daysBetween(snapshot, t) > staleDays;
+const isStale = (snapshot: string, t: string): boolean => daysBetween(snapshot, t) > staleDays;
 
 // the company pages read the newest snapshots through here
 export { latestSnapshots };
 
 /** Banks and brokers only: a provident manager's snapshot stays with the manager's page (design-spec 20). */
-function institutionSnapshots(): (FeesSnapshot & { kind: InstitutionKind })[] {
+function institutionSnapshots(): readonly (FeesSnapshot & { readonly kind: InstitutionKind })[] {
   return latestSnapshots()
     .filter((s) => s.provider.class === "bank" || s.provider.class === "broker")
     .map((s) => ({ ...s, kind: s.provider.class as InstitutionKind }));
@@ -62,12 +62,12 @@ export function institutionIds(): string[] {
 }
 
 /** The companies list's banks and brokers: those that are not a brand's member (a brand has its own row, D33). */
-export function institutionRows(): InstitutionRow[] {
+export function institutionRows(): readonly InstitutionRow[] {
   const inBrand = new Set(loadBrands().flatMap((b) => b.pageIds));
   return allInstitutionRows().filter((r) => !inBrand.has(r.id));
 }
 
-function allInstitutionRows(): InstitutionRow[] {
+function allInstitutionRows(): readonly InstitutionRow[] {
   const snaps = institutionSnapshots();
   const rows: InstitutionRow[] = snaps.map((s) => ({ id: s.id, name: s.provider.name_he, kind: s.kind, dated: tariffDated(s.tariff, s.snapshot), missing: s.missing, noSnapshot: false }));
   for (const d of loadDepositTerms()) {
@@ -95,7 +95,7 @@ const rateTableLabel: Record<string, string> = {
 function rateTableUrl(bank: string): string | null {
   const label = rateTableLabel[bank];
   const path = join(root, ".claude/skills/il-finance/references/bank-product-names.md");
-  if (!label || !existsSync(path)) return null;
+  if ((label === undefined || label === "") || !existsSync(path)) return null;
   const doc = readTextCached(path);
   const start = doc.indexOf("## Directive-447 publication: machine-readability per bank");
   if (start < 0) return null;
@@ -113,7 +113,7 @@ function rateTableUrl(bank: string): string | null {
 // D31: everything on a company's page is that company's own figure about its own product; the deposits page shows each bank's the same way.
 // The note its sheet shows is the value's Hebrew note (`notes_he`) where it has one; the sheet shows `notes` only where they are Hebrew.
 export function site(v: ValueObject, t: string, snapshot: string, owner: string): SiteValue {
-  return ownBy({ ...v, ...(v.notes_he ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null }, owner);
+  return ownBy({ ...v, ...(v.notes_he !== undefined && v.notes_he !== "" ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null }, owner);
 }
 
 function dateValue(date: string, from: Pick<ValueObject, "source">, checked: string, t: string, snapshot: string, owner: string): SiteValue {
@@ -131,7 +131,7 @@ function dateValue(date: string, from: Pick<ValueObject, "source">, checked: str
   }, owner);
 }
 
-function textValue(value: string, from: { source: ValueObject["source"]; checked: string }, notes: string, owner: string): SiteValue {
+function textValue(value: string, from: { readonly source: ValueObject["source"]; readonly checked: string }, notes: string, owner: string): SiteValue {
   return ownBy({ value, unit: "text", source: from.source, checked: from.checked, effective_from: null, effective_to: null, update_rule: "provider-set", state: "sourced", notes }, owner);
 }
 
@@ -179,7 +179,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
     anchor: d.anchor ?? null,
     spread: d.spread ? mark(d.spread, l.rateType) : null,
     rate: mark(shownRate(d), l.rate, "rate"),
-    asOf: { ...(asOfDate ? asOf : { ...asOf, effective_from: null }), about: l.asOf },
+    asOf: { ...(asOfDate !== null && asOfDate !== "" ? asOf : { ...asOf, effective_from: null }), about: l.asOf },
     asOfAfterRead: !!asOfDate && asOfDate > d.rate_offered.checked,
     linkage: d.linkage,
     linkageValue: { ...textValue(d.linkage, { source: d.source, checked: d.snapshot }, `linkage "${d.linkage}" as the record holds it`, owner), about: l.linkage, ...doubtFor(d, "linkage") },
@@ -194,9 +194,9 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
     // is about; the record's English working notes stay in the data (the current account's card showed them as the bank's words)
     variant: d.variant ?? [],
     conditions: d.conditions_he ?? null,
-    noInterest: !!d.no_interest,
+    noInterest: Boolean(d.no_interest),
     doubt: d.doubt_he ?? null,
-    ...(d.doubt_he ? { doubtOn: on } : {}),
+    ...(d.doubt_he !== undefined && d.doubt_he !== "" ? { doubtOn: on } : {}),
     table: { url: d.rate_offered.source.url, title: d.rate_offered.source.title },
     stale,
     snapshot: d.snapshot,
@@ -209,7 +209,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
  * A distribution fee, by the price list's own words ("עמלת הפצה"): the fund manager pays it to the distributor under a distribution
  * agreement (MF-24); a bank's line is what it may charge the unit's holder where it has no agreement for the fund (MF-26).
  */
-const isDistributionFee = (l: FeeLine) => l.base === "distribution_handling" && /עמלת הפצ/.test(l.names.tariff.join(" "));
+const isDistributionFee = (l: FeeLine): boolean => l.base === "distribution_handling" && /עמלת הפצ/.test(l.names.tariff.join(" "));
 /** The records the account's card cites beside the snapshot's own: those over its distribution fees. */
 const cardRuleIds = (s: FeesSnapshot) => [
   ...(s.lines.some((l) => l.level === "list" && isDistributionFee(l)) ? distributionRuleIds(s.provider.class === "bank" ? "bank" : "broker") : []),
@@ -219,10 +219,10 @@ const cardRuleIds = (s: FeesSnapshot) => [
 
 
 function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffUrl: string): TariffLineRow {
-  const docOf = (u: string) => u.replace(/#.*$/, "");
+  const docOf = (u: string): string => u.replace(/#.*$/, "");
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
-  const placeOf = (src: { url?: string; title?: string; page?: number; fragment?: TextFragment }): TariffLineRow["where"] =>
-    src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
+  const placeOf = (src: { readonly url?: string; readonly title?: string; readonly page?: number; readonly fragment?: TextFragment }): TariffLineRow["where"] =>
+    src.url !== undefined && src.url !== "" && src.title !== undefined && src.title !== "" ? { url: src.url, title: src.title, ...(src.page !== undefined && src.page !== 0 && !Number.isNaN(src.page) ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
   const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source);
   // a spread the documents do not limit is said so, never shown as zero (D56)
   const spread = l.base !== "fx" || l.spread === undefined ? null : l.spread === null || l.spread.value === null ? ("not_limited" as const) : site(l.spread, t, snapshot, owner);
@@ -283,7 +283,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
     url: s.tariff.url,
     format: s.tariff.format,
     dated,
-    published: day ? dateValue(day, from, s.snapshot, t, s.snapshot, s.provider.name_he) : null,
+    published: day !== null && day !== "" ? dateValue(day, from, s.snapshot, t, s.snapshot, s.provider.name_he) : null,
     snapshot: dateValue(s.snapshot, from, s.snapshot, t, s.snapshot, s.provider.name_he),
     stale,
     lines,
@@ -291,7 +291,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
     regulator: s.provider.regulator,
     ...(s.provider.regulator_foreign ? { foreignRegulator: s.provider.regulator_foreign.name_he } : {}),
     tase: s.provider.tase_member,
-    protection: s.provider.protection_rule_ids.filter((id) => rules[id]).map((id) => ({ id, title: rules[id]!.title_he ?? rules[id]!.title })),
+    protection: s.provider.protection_rule_ids.filter((id) => rules[id]).map((id) => ({ id, title: defined(rules[id], "rules[id] is there").title_he ?? defined(rules[id], "rules[id] is there").title })),
     notice: s.notice_rule_ids.filter((id) => rules[id]),
     providerName: s.provider.name_he,
     priceFor: s.price_for_he ?? null,
@@ -304,7 +304,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
 // ---------------------------------------------------------------- a brand's brokerage account (D33)
 
 /** The tariff card of a broker or a foreign broker, with the records its card cites; null when no snapshot has that id. */
-export function brokeragePart(id: string): { kind: InstitutionKind; tariff: TariffCardData; rules: Record<string, RuleRecord> } | null {
+export function brokeragePart(id: string): { readonly kind: InstitutionKind; readonly tariff: TariffCardData; readonly rules: Record<string, RuleRecord> } | null {
   const snap = latestSnapshots().find((s) => s.id === id && (s.provider.class === "broker" || s.provider.class === "foreign_broker"));
   if (!snap) return null;
   const allRules = loadRules();
@@ -312,7 +312,7 @@ export function brokeragePart(id: string): { kind: InstitutionKind; tariff: Tari
   for (const r of [...snap.provider.protection_rule_ids, ...snap.notice_rule_ids, ...cardRuleIds(snap)]) cited.add(r);
   const tariff = tariffCard(snap, allRules, today());
   for (const r of valueRuleIds(tariff)) cited.add(r);
-  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, allRules[r]!]));
+  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, defined(allRules[r], "allRules[r] is there")]));
   return { kind: "broker", tariff, rules };
 }
 
@@ -328,7 +328,7 @@ export function buildInstitution(id: string): InstitutionPageData | null {
   const rows = deposits.map((d) => productRow(d, t));
   const groups: ProductGroup[] = wrapperOrder
     .map((w) => {
-      const products = rows.filter((r) => r.wrapperId === w).sort((a, b) => heCollator.compare(a.name, b.name));
+      const products = rows.filter((r) => r.wrapperId === w).toSorted((a, b) => heCollator.compare(a.name, b.name));
       return { wrapperId: w, wrapperName: wrappers.find((x) => x.id === w)?.names.he[0] ?? w, products, asOf: asOfSpan(products) };
     })
     .filter((g) => g.products.length > 0);
@@ -349,11 +349,11 @@ export function buildInstitution(id: string): InstitutionPageData | null {
   // the glossary card behind the "?" of a deposit table's rate head (the deposits page's), with the rules it cites
   const helpTerms = deposits.length ? Object.fromEntries(loadTerms().filter((x) => x.he === DEPOSIT_TERMS.rate).map((x) => [x.he, x])) : {};
   for (const term of Object.values(helpTerms)) for (const r of term.ruleIds) cited.add(r);
-  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, allRules[r]!]));
+  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, defined(allRules[r], "allRules[r] is there")]));
   // what the site found in the company's own documents (D30): the records that name it, by topic; their cards open from the same data
   const registryIds = registryIdsOfPage(id);
   const termGroups = companyTermGroups(registryIds, allRules, topicName);
-  for (const rid of termGroups.flatMap((g) => g.ids)) rules[rid] = allRules[rid]!;
+  for (const rid of termGroups.flatMap((g) => g.ids)) rules[rid] = defined(allRules[rid], "allRules[rid] is there");
   // what those cards point at (derived_from, examples): the records their slots read, and the heads of the rest, so every chip on them opens
   const { pointed, heads } = pointedShipment(rules, allRules);
 
@@ -367,7 +367,7 @@ export function buildInstitution(id: string): InstitutionPageData | null {
     hasDeposits: deposits.length > 0,
     rateTable: (() => {
       const url = rateTableUrl(id);
-      return url ? { href: sourceHref({ url }) } : null;
+      return url !== null && url !== "" ? { href: sourceHref({ url }) } : null;
     })(),
     catalogue,
     rules,
@@ -381,14 +381,14 @@ export function buildInstitution(id: string): InstitutionPageData | null {
 // ---------------------------------------------------------------- the search index
 
 export interface InstitutionSearchEntry {
-  name: string;
-  line: string;
-  href: string;
-  extra?: string;
+  readonly name: string;
+  readonly line: string;
+  readonly href: string;
+  readonly extra?: string;
 }
 
 /** Bank and broker names, and the names every deposit record carries (447, app, ad, abbreviation). */
-export function institutionSearchEntries(words: { bank: string; broker: string }): InstitutionSearchEntry[] {
+export function institutionSearchEntries(words: { readonly bank: string; readonly broker: string }): readonly InstitutionSearchEntry[] {
   const out: InstitutionSearchEntry[] = [];
   const names = new Map<string, string>(institutionRows().map((r) => [r.id, r.name]));
   for (const r of institutionRows()) out.push({ name: r.name, line: r.kind === "bank" ? words.bank : words.broker, href: companyPath(r.id), extra: r.id });
@@ -418,7 +418,7 @@ export function institutionSearchEntries(words: { bank: string; broker: string }
 // ---------------------------------------------------------------- who a rule applies to (D30, spec 2026-10-25-rules-scope §4)
 
 /** data/sources/institutions.json: every company a rule's scope can name (spec §3). */
-export function loadInstitutionRegistry(): InstitutionRegistryRow[] {
+export function loadInstitutionRegistry(): readonly InstitutionRegistryRow[] {
   return readParsedCached(join(root, "data/sources/institutions.json"), institutionsTable);
 }
 
@@ -432,11 +432,11 @@ export function companyLinks(): Record<string, CompanyLink> {
   const out: Record<string, CompanyLink> = {};
   for (const r of loadInstitutionRegistry()) {
     const brand = brandOfMember(r.id);
-    const page = brand ? brand.page : r.cma_legal_id && cmaIds.has(r.cma_legal_id) ? r.cma_legal_id : r.fees_id && pages.has(r.fees_id) ? r.fees_id : r.deposit_bank_id && pages.has(r.deposit_bank_id) ? r.deposit_bank_id : null;
+    const page = brand ? brand.page : r.cma_legal_id !== null && r.cma_legal_id !== "" && cmaIds.has(r.cma_legal_id) ? r.cma_legal_id : r.fees_id !== null && r.fees_id !== "" && pages.has(r.fees_id) ? r.fees_id : r.deposit_bank_id !== null && r.deposit_bank_id !== "" && pages.has(r.deposit_bank_id) ? r.deposit_bank_id : null;
     // where its own documents live travels too: a rule card drops "לפי החברה" only on a source there (D31)
     const docs = { own_hosts: r.own_hosts, ...(r.filing_names ? { filing_names: r.filing_names } : {}) };
     const manages = r.kind === "fund-manager" || r.kind === "provident-manager" ? { managesFunds: true } : {};
-    out[r.id] = page ? { name: r.name_he, href: companyPath(page), hasPage: true, docs, ...manages } : { name: r.name_he, href: documentsPath({ hash: noPageAnchor(r.id) }), hasPage: false, docs, ...manages };
+    out[r.id] = page !== null && page !== "" ? { name: r.name_he, href: companyPath(page), hasPage: true, docs, ...manages } : { name: r.name_he, href: documentsPath({ hash: noPageAnchor(r.id) }), hasPage: false, docs, ...manages };
   }
   return out;
 }
@@ -444,7 +444,7 @@ export function companyLinks(): Record<string, CompanyLink> {
 function loadCmaCompanyIds(): string[] {
   const ids = new Set<string>();
   for (const f of readdirSync(join(root, "data/cma")).filter((x) => x.endsWith(".json"))) {
-    const d = readJsonCached(join(root, "data/cma", f)) as { funds: { managing_corporation: { legal_id: string }; closed_to_joiners?: unknown }[] };
+    const d = readJsonCached(join(root, "data/cma", f)) as { readonly funds: readonly { readonly managing_corporation: { readonly legal_id: string }; readonly closed_to_joiners?: unknown }[] };
     // a company is the site's by a track the site shows (D51: not one its own terms close)
     for (const fund of d.funds) if (takesNewMembers(fund)) ids.add(fund.managing_corporation.legal_id);
   }
@@ -462,11 +462,11 @@ export function registryIdsOfPage(pageId: string): string[] {
 
 export interface CompanyTermGroup {
   /** The topic's key (the rule-base file) and its Hebrew name. */
-  key: string;
-  title: string;
-  ids: string[];
+  readonly key: string;
+  readonly title: string;
+  readonly ids: string[];
   /** The products a product record names an entry under (its `company_terms`), by entry; an entry no record names is about the whole topic. */
-  about: Record<string, string[]>;
+  readonly about: Record<string, string[]>;
 }
 
 /** A product record's id → the company page's id for that product, where they differ. */
@@ -486,7 +486,7 @@ function termProducts(): Record<string, string[]> {
   return out;
 }
 
-let ownDocsCache: { rules: Record<string, RuleRecord>; out: OwnDocs } | null = null;
+let ownDocsCache: { readonly rules: Record<string, RuleRecord>; readonly out: OwnDocs } | null = null;
 
 /**
  * Per record that is not general, the companies it names whose own document it cites (the registry's `own_hosts` and
@@ -517,15 +517,15 @@ export function companyTermGroups(registryIds: readonly string[], rules: Record<
   return groupByTopic(mine, topic);
 }
 
-function groupByTopic(list: RuleRecord[], topic: (file: string) => string): CompanyTermGroup[] {
-  const files = [...new Set(list.map((r) => r.il_finance_file))].sort((a, b) => fileRank(a) - fileRank(b));
+function groupByTopic(list: readonly RuleRecord[], topic: (file: string) => string): CompanyTermGroup[] {
+  const files = [...new Set(list.map((r) => r.il_finance_file))].toSorted((a, b) => fileRank(a) - fileRank(b));
   const named = termProducts();
   return files.map((f) => {
     const ids = list
       .filter((r) => r.il_finance_file === f)
       .map((r) => r.id)
-      .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    return { key: f, title: topic(f), ids, about: Object.fromEntries(ids.filter((id) => named[id]).map((id) => [id, named[id]!])) };
+      .toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    return { key: f, title: topic(f), ids, about: Object.fromEntries(ids.filter((id) => named[id]).map((id) => [id, defined(named[id], "named[id] is there")])) };
   });
 }
 
@@ -534,18 +534,18 @@ function groupByTopic(list: RuleRecord[], topic: (file: string) => string): Comp
  * then what is not a rule ("לא נכלל ככלל", the tag every not-rule's card carries): every not-rule the rule base keeps, general or not,
  * among them every record no company's section lists.
  */
-export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { companies: { id: string; name: string; ids: string[] }[]; none: string[] } {
+export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: string[] }[]; readonly none: string[] } {
   const links = companyLinks();
-  const byId = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+  const byId = (a: string, b: string): number => a.localeCompare(b, "en", { numeric: true });
   const listed = Object.values(rules)
     .filter((r) => r.scope !== "general")
     .map((r) => ({ id: r.id, at: listedCompanies(r, ownDocs).map((c) => c.id) }));
   const companies = loadInstitutionRegistry()
-    .filter((r) => !links[r.id]?.hasPage)
-    .map((r) => ({ id: r.id, name: r.name_he, ids: listed.filter((x) => x.at.includes(r.id)).map((x) => x.id).sort(byId) }))
+    .filter((r) => links[r.id]?.hasPage !== true)
+    .map((r) => ({ id: r.id, name: r.name_he, ids: listed.filter((x) => x.at.includes(r.id)).map((x) => x.id).toSorted(byId) }))
     .filter((c) => c.ids.length > 0)
-    .sort((a, b) => heCollator.compare(a.name, b.name));
+    .toSorted((a, b) => heCollator.compare(a.name, b.name));
   const nowhere = listed.filter((x) => x.at.length === 0).map((x) => x.id);
-  const none = [...new Set([...nowhere, ...Object.keys(rules).filter(isNotRule)])].sort(byId);
+  const none = [...new Set([...nowhere, ...Object.keys(rules).filter(isNotRule)])].toSorted(byId);
   return { companies, none };
 }

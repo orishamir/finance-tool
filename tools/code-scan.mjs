@@ -45,7 +45,7 @@ if (args.includes("--docs-print") && existsSync(docs)) {
   const n = JSON.parse(readFileSync(docs, "utf8")).reduce((a, d) => a + (d.rules?.length ?? 0), 0);
   byKind.set("documents (lists of rules, fetched)", { pages: 1, codes: n, kinds: { rule: n }, examples: [] });
 }
-const rows = [...byKind].sort((a, b) => b[1].codes - a[1].codes);
+const rows = [...byKind].toSorted((a, b) => b[1].codes - a[1].codes);
 console.log("kind of page\tpages with codes\tcodes\tby kind of code");
 for (const [k, e] of rows) console.log(`${k}\t${e.pages}\t${e.codes}\t${Object.entries(e.kinds).map(([a, b]) => `${a} ${b}`).join(", ")}`);
 console.log(`total\t${rows.reduce((a, [, e]) => a + e.pages, 0)}\t${rows.reduce((a, [, e]) => a + e.codes, 0)}`);

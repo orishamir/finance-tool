@@ -14,37 +14,37 @@ export type { SourceStrength };
 
 /** A link written in an il-finance reference under a rule's heading. */
 export interface RefLink {
-  href: string;
-  title: string;
-  ruleId: string;
+  readonly href: string;
+  readonly title: string;
+  readonly ruleId: string;
 }
 
 /** One entry of a rule record's `sources` (synthesis 3.2). */
 export interface RuleSource {
-  url: string;
-  title: string;
-  title_he?: string;
-  publisher: string;
-  publisher_he?: string;
-  kind?: string;
-  strength: SourceStrength;
-  locator?: string;
-  locator_he?: string;
-  page?: number;
-  anchor?: string;
-  quote?: string;
-  fragment?: TextFragment;
-  checked: string;
-  qualifier?: string;
+  readonly url: string;
+  readonly title: string;
+  readonly title_he?: string;
+  readonly publisher: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly strength: SourceStrength;
+  readonly locator?: string;
+  readonly locator_he?: string;
+  readonly page?: number;
+  readonly anchor?: string;
+  readonly quote?: string;
+  readonly fragment?: TextFragment;
+  readonly checked: string;
+  readonly qualifier?: string;
   /** What the source is where it is not the binding text in force that its kind names (data-schema 3.1). */
-  standing?: SourceStanding;
+  readonly standing?: SourceStanding;
 }
 
 /** The rule fields this layer reads, whether or not the schema export carries them yet. */
 export type SourcedRule = Pick<RuleRecord, "id" | "title" | "title_he" | "text_he" | "strength" | "likely_to_change" | "recheck_date" | "checked"> & {
-  figures?: RuleRecord["figures"];
-  sources?: RuleSource[];
-  derived_from?: string[];
+  readonly figures?: RuleRecord["figures"];
+  readonly sources?: RuleSource[];
+  readonly derived_from?: string[];
 };
 
 /**
@@ -54,9 +54,9 @@ export const SOURCE_AGE_WARNING_MONTHS = 6;
 
 /** Preference order, strongest first. */
 const rank: Record<string, number> = { research: 0, primary: 0, institution: 1, secondary: 2 };
-const rankOf = (s: string) => rank[s] ?? 9;
+const rankOf = (s: string): number => rank[s] ?? 9;
 
-type FigureValue = { source: { url: string; title: string; publisher: string; strength: string }; checked: string };
+type FigureValue = { readonly source: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked: string };
 
 function figureValues(figures: RuleRecord["figures"] | undefined): FigureValue[] {
   const out: FigureValue[] = [];
@@ -86,7 +86,7 @@ export function pickSources(rule: Pick<SourcedRule, "sources" | "figures">): Rul
   }
   return list
     .map((s, i) => ({ s, i }))
-    .sort((a, b) => rankOf(a.s.strength) - rankOf(b.s.strength) || a.i - b.i)
+    .toSorted((a, b) => rankOf(a.s.strength) - rankOf(b.s.strength) || a.i - b.i)
     .map((x) => x.s);
 }
 
@@ -100,10 +100,10 @@ export const isPdfUrl = (url: string): boolean =>
 
 /** The words a link to a web page opens at (`#:~:text=`), as data/sources/fragments.json keeps them: the page's own characters, checked on the page. */
 export interface TextFragment {
-  prefix?: string;
-  start: string;
-  end?: string;
-  suffix?: string;
+  readonly prefix?: string;
+  readonly start: string;
+  readonly end?: string;
+  readonly suffix?: string;
 }
 
 /**
@@ -112,18 +112,18 @@ export interface TextFragment {
  * where the quoted words were found on the page as it prints them.
  */
 export interface CitedPlace {
-  url: string;
-  page?: number | null;
-  anchor?: string;
-  fragment?: TextFragment;
+  readonly url: string;
+  readonly page?: number | null;
+  readonly anchor?: string;
+  readonly fragment?: TextFragment;
 }
 
 /** One term of a text directive, percent-encoded with "-", "," and "&" escaped too (the spec's term syntax). */
-const fragmentTerm = (s: string) => encodeURIComponent(s).replace(/-/g, "%2D");
+const fragmentTerm = (s: string): string => encodeURIComponent(s).replace(/-/g, "%2D");
 
 /** `text=[prefix-,]start[,end][,-suffix]`. */
 export function textDirective(f: TextFragment): string {
-  const parts = [...(f.prefix ? [`${fragmentTerm(f.prefix)}-`] : []), fragmentTerm(f.start), ...(f.end ? [fragmentTerm(f.end)] : []), ...(f.suffix ? [`-${fragmentTerm(f.suffix)}`] : [])];
+  const parts = [...(f.prefix !== undefined && f.prefix !== "" ? [`${fragmentTerm(f.prefix)}-`] : []), fragmentTerm(f.start), ...(f.end !== undefined && f.end !== "" ? [fragmentTerm(f.end)] : []), ...(f.suffix !== undefined && f.suffix !== "" ? [`-${fragmentTerm(f.suffix)}`] : [])];
   return `text=${parts.join(",")}`;
 }
 
@@ -138,15 +138,15 @@ export function sourceHref(source: CitedPlace): string {
   const words = source.fragment && !pdf ? `:~:${textDirective(source.fragment)}` : "";
   // an address that carries a directive already gains the words as a second one (`&text=`)
   if (url.includes("#")) return words ? `${url}${url.includes(":~:") ? words.replace(":~:", "&") : words}` : url;
-  if (pdf) return source.page ? `${url}#page=${source.page}` : url;
-  if (source.anchor) return `${url}#${source.anchor}${words}`;
+  if (pdf) return source.page !== null && source.page !== undefined && source.page !== 0 && !Number.isNaN(source.page) ? `${url}#page=${source.page}` : url;
+  if (source.anchor !== undefined && source.anchor !== "") return `${url}#${source.anchor}${words}`;
   return words ? `${url}#${words}` : url;
 }
 
 /** The page a PDF address opens at (`…pdf#page=12`), or undefined where it names none. */
 export function pageOfUrl(url: string): number | undefined {
   const n = /#page=(\d+)(?:&|$)/.exec(url)?.[1];
-  return n ? Number(n) : undefined;
+  return n !== undefined && n !== "" ? Number(n) : undefined;
 }
 
 /**
@@ -159,10 +159,10 @@ export function publicUrl(url: string): string {
 const REPO_FILES = "https://github.com/orishamir/finance-tool/blob/main/";
 
 export interface SourceNames {
-  publisher: string;
-  title: string;
-  locator: string | null;
-  pdf: boolean;
+  readonly publisher: string;
+  readonly title: string;
+  readonly locator: string | null;
+  readonly pdf: boolean;
 }
 
 /** The names a source is shown by: the Hebrew field when the record has one. */
@@ -177,7 +177,7 @@ export function sourceLabel2(source: RuleSource): SourceNames {
 }
 
 /** Maya's page of a fund listed in Israel. An ETF sits under the same address as any other fund; "etfs" does not exist there (47 of 47 checked). */
-export const mayaFundHref = (number: string) => `https://maya.tase.co.il/he/funds/mutual-funds/${number}`;
+export const mayaFundHref = (number: string): string => `https://maya.tase.co.il/he/funds/mutual-funds/${number}`;
 
 /**
  * A title as the reader sees it, without the rule codes a record's working title may carry in brackets ("אינטראקטיב ישראל: בורסה
@@ -187,11 +187,11 @@ export const withoutCodes = (title: string): string => title.replace(/\s*\((?:(?
 
 /** The title as shown, in this order: a Hebrew title as it is; the document kind's word
  * ("מסמך של החברה", "עמוד של הרשות"); the link's host. The English working title is never shown (F1 and F4). */
-export function shownTitle(title: string, url: string, kind?: string): { text: string; host: boolean } {
+export function shownTitle(title: string, url: string, kind?: string): { readonly text: string; readonly host: boolean } {
   if (isHebrewTitle(title)) return { text: hebrewCitation(withoutCodes(title)), host: false };
-  const word = kind ? documentsCopy.kinds[kind] : undefined;
-  if (word) return { text: word, host: false };
-  return { text: hostOf(url) ?? title, host: !!hostOf(url) };
+  const word = kind !== undefined && kind !== "" ? documentsCopy.kinds[kind] : undefined;
+  if (word !== undefined && word !== "") return { text: word, host: false };
+  return { text: hostOf(url) ?? title, host: Boolean(hostOf(url)) };
 }
 
 /**
@@ -211,7 +211,7 @@ export const onSharedPortal = (url: string): boolean => SHARED_PORTAL_HOSTS.incl
  */
 function isPortalName(name: string, url: string, publishersHe?: Readonly<Record<string, string>>): boolean {
   const host = hostOf(url);
-  if (!host || !onSharedPortal(url)) return false;
+  if ((host === null || host === "") || !onSharedPortal(url)) return false;
   return name === host || name === `www.${host}` || name === publishersHe?.[host];
 }
 
@@ -222,7 +222,7 @@ function isPortalName(name: string, url: string, publishersHe?: Readonly<Record<
  */
 export function publisherName(source: Pick<RuleSource, "url" | "publisher" | "publisher_he">, publishersHe?: Readonly<Record<string, string>>): string {
   const host = hostOf(source.url);
-  const byHost = host && !onSharedPortal(source.url) ? publishersHe?.[host] : undefined;
+  const byHost = host !== null && host !== "" && !onSharedPortal(source.url) ? publishersHe?.[host] : undefined;
   return [source.publisher_he, byHost, source.publisher].find((n): n is string => !!n && !isPortalName(n, source.url, publishersHe)) ?? "";
 }
 
@@ -236,31 +236,31 @@ export function documentKey(url: string): string {
 
 /** One place a source cites in its document, as a line under the document's names shows it. */
 export interface SourcePlace {
-  source: RuleSource;
+  readonly source: RuleSource;
   /** The link to the place: the PDF's page, the page's anchor and quoted words. */
-  href: string;
-  locator: string | null;
-  quote: string | null;
-  checked: string;
+  readonly href: string;
+  readonly locator: string | null;
+  readonly quote: string | null;
+  readonly checked: string;
   /** The place's own shown title when it is not the document's (a second article under one address). */
-  title: string | null;
+  readonly title: string | null;
 }
 
 /** A document a list of sources cites, named once for all its places. */
 export interface SourceView {
   /** The document's address (`documentKey`). */
-  key: string;
+  readonly key: string;
   /** The head link: the document itself, at no place in it. */
-  href: string;
+  readonly href: string;
   /** Null when the shown title names the publisher already, or the title is the host and the publisher's name holds it. */
-  publisher: string | null;
-  title: { text: string; host: boolean } | null;
+  readonly publisher: string | null;
+  readonly title: { readonly text: string; readonly host: boolean } | null;
   /** True when the shown title is Hebrew: a title read right to left. A host or an English name is not. */
-  hebrew: boolean;
-  pdf: boolean;
-  places: [SourcePlace, ...SourcePlace[]];
+  readonly hebrew: boolean;
+  readonly pdf: boolean;
+  readonly places: [SourcePlace, ...SourcePlace[]];
   /** The dates its places were read, each once, in the order of the places. */
-  checked: string[];
+  readonly checked: string[];
 }
 
 /** The names a document is shown by: a Hebrew title in the group before any other, and the publisher left out wherever the title holds it. */
@@ -268,9 +268,9 @@ function documentNames(group: readonly [RuleSource, ...RuleSource[]], publishers
   const head = group.find((s) => isHebrewTitle(s.title_he ?? s.title)) ?? group[0];
   const title = shownTitle(head.title_he ?? head.title, head.url, head.kind ?? group.find((s) => s.kind)?.kind);
   // the head's own publisher first: a Hebrew name written beside the Hebrew title
-  const publisher = [head, ...group].map((s) => publisherName(s, publishersHe)).find((p) => !!p) ?? null;
+  const publisher = [head, ...group].map((s) => publisherName(s, publishersHe)).find((p) => Boolean(p)) ?? null;
   const hebrew = !shownTitleLtr(title);
-  if (!publisher) return { publisher: null, title, hebrew };
+  if ((publisher === null || publisher === "")) return { publisher: null, title, hebrew };
   if (title.host && publisher.includes(title.text)) return { publisher, title: null, hebrew: false };
   return { publisher: title.text.includes(publisher) ? null : publisher, title, hebrew };
 }
@@ -306,7 +306,7 @@ export function sourceView(sources: readonly RuleSource[], publishersHe?: Readon
       // only a title of its own in Hebrew: a kind's word or a host stands in for a missing title, and names nothing more than the head
       const raw = s.title_he ?? s.title;
       const own = isHebrewTitle(raw) ? shownTitle(raw, s.url, s.kind).text : null;
-      return { source: s, href: sourceHref(s), locator: sourceLabel2(s).locator, quote: s.quote ?? null, checked: s.checked, title: own && names.title && !sameTitle(own, names.title.text) ? own : null };
+      return { source: s, href: sourceHref(s), locator: sourceLabel2(s).locator, quote: s.quote ?? null, checked: s.checked, title: own !== null && own !== "" && names.title && !sameTitle(own, names.title.text) ? own : null };
     };
     const [first, ...rest] = group;
     return { key, href: key, ...names, pdf: isPdfUrl(first.url), places: [placeOf(first), ...rest.map(placeOf)], checked: [...new Set(group.map((s) => s.checked))] };
@@ -319,8 +319,8 @@ export function sourceView(sources: readonly RuleSource[], publishersHe?: Readon
  * second document in the same file). `place` is the source the card shows; by default the document's first.
  */
 export function citationFor(rule: Pick<SourcedRule, "title" | "title_he" | "text_he">, view: SourceView, slots: SlotSource, place: SourcePlace = view.places[0]): string {
-  const parts = [view.publisher, view.title?.text, place.title].filter((x): x is string => !!x);
-  if (place.locator) parts.push(place.locator);
+  const parts = [view.publisher, view.title?.text, place.title].filter((x): x is string => Boolean(x));
+  if (place.locator !== null && place.locator !== "") parts.push(place.locator);
   const claim = ruleTitle(rule, slots).text;
   return `${claim} — ${parts.join(", ")}. ${place.href} (${sourceBlock.citation.checked} ${fmt.date(place.checked)})`;
 }
@@ -339,9 +339,9 @@ export function sourceChange(rules: readonly Pick<SourcedRule, "recheck_date">[]
   if (rules.length === 0) return "unknown";
   const soonest = rules
     .map((r) => r.recheck_date)
-    .filter((d): d is string => !!d)
-    .sort()[0];
-  return soonest && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
+    .filter((d): d is string => Boolean(d))
+    .toSorted()[0];
+  return soonest !== undefined && soonest !== "" && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
 }
 
 /** "עוד מקור אחד" / "עוד שני מקורות" / "עוד {n} מקורות" for `n` further sources. */

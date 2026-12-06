@@ -9,6 +9,7 @@ import { ProvenanceProvider } from "../components/provenance";
 import { SheetContent } from "../components/provenance-sheets";
 import { LeftOutFold } from "../components/kit";
 import { leftOutOf, sheetOf } from "./left-out";
+import { defined } from "@finance-tool/schema";
 
 /** The view of a record that lists something left out. */
 const viewOf = (snap: Parameters<typeof leftOutOf>[0]) => {
@@ -70,7 +71,7 @@ describe("what a record leaves out", () => {
   });
   it("a web page's price list opens at its address, with no page in its name", () => {
     const v = sheetOf(viewOf({ tariff: web, left_out: [tiered] }));
-    expect(v.parts[0]!.doc).toEqual({ href: "https://example.org/pricing", title: "Pricing page" });
+    expect(defined(v.parts[0], "v.parts[0] is there").doc).toEqual({ href: "https://example.org/pricing", title: "Pricing page" });
   });
 });
 

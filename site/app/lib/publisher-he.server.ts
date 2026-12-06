@@ -11,7 +11,7 @@ let table: Record<string, string> | null = null;
 
 export function publisherHe(v: Pick<SiteValue, "source">): string {
   table ??= Object.fromEntries(
-    Object.entries(readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { publisher_he?: string }>).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])),
+    Object.entries(readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { readonly publisher_he?: string }>).flatMap(([host, r]) => (r.publisher_he !== undefined && r.publisher_he !== "" ? [[host, r.publisher_he]] : [])),
   );
   return publisherName(v.source, table);
 }

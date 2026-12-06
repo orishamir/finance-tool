@@ -4,6 +4,7 @@
 import type { AbroadCountry, AbroadFact, AbroadFound, AbroadRecord, AbroadSource } from "@finance-tool/schema";
 import { abroad as copy } from "../copy";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 export type AbroadPlaceView =
   | {
@@ -36,7 +37,7 @@ export interface AbroadView {
 export function abroadFactValue(f: AbroadFact): SiteValue {
   const { notes: _notes, source, ...rest } = f;
   const word = copy.currency[f.unit];
-  return { ...rest, ...shownSource(source), foreign: true, ...(word ? { unitText: word } : {}) };
+  return { ...rest, ...shownSource(source), foreign: true, ...(word !== undefined && word !== "" ? { unitText: word } : {}) };
 }
 
 /** A source as the page ships it: its words go to the value's `quote`; the English place and a coming replacement stay in the record. */
@@ -61,8 +62,8 @@ export function abroadView(r: AbroadRecord): AbroadView {
         found: true,
         product: c.product,
         publishers: [...new Set(c.pages.map((p) => p.publisher_he))],
-        href: c.pages[0]!.url,
-        checked: c.pages.map((p) => p.checked).sort().at(-1)!,
+        href: defined(c.pages[0], "c.pages[0] is there").url,
+        checked: c.pages.map((p) => p.checked).toSorted().at(-1)!,
         facts: { ...Object.fromEntries(Object.entries(c.facts).map(([k, f]) => [k, abroadFactValue(f)])), ...(c.who ? { who: abroadWhoValue(c.who) } : {}) },
       };
     }),

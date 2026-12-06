@@ -1,6 +1,7 @@
 // No price from analogy (founder, 2026-10-31; D42). Two guards: the record's premises, and doubts written in free text on a
 // priced line. A doubt in a note changes nothing on the page, so it becomes an `availability` entry that greys the row, or it
 // is settled and leaves the note. Today's leftovers are listed by name; the list only shrinks.
+import { defined } from "@finance-tool/schema";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -130,7 +131,7 @@ describe("group prices stay beside the ranking (D43)", () => {
     expect(saying({ ends_printed: true })).toMatch(/does not say where/);
   });
   it("reads words after an exclusion as taking funds out, and refuses a fund read into a row that does not name one", () => {
-    const words = (holdings_he: string, names_fund: boolean) => [{ ...entry, prices: [{ ...entry.prices[0]!, holdings_he, names_fund }] }];
+    const words = (holdings_he: string, names_fund: boolean) => [{ ...entry, prices: [{ ...defined(entry.prices[0], "entry.prices[0] is there"), holdings_he, names_fund }] }];
     expect(withEntries(words("מניות ואגרות חוב", true))).toMatch(/names_fund/);
     expect(withEntries(words("מניות (למעט קרנות נאמנות)", false))).toBe("");
     expect(withEntries(words("מניות (למעט קרנות נאמנות)", true))).toMatch(/names_fund/);
@@ -143,7 +144,7 @@ describe("group prices stay beside the ranking (D43)", () => {
     expect(saying({ cheaper_he: "דמי ניהול 0.07% במקום 0.15%" })).toMatch(/0.07 is not in the entry's prices/);
     // the lower figure must be a price of the same fee: the entry's 0.1% is custody, so it cannot stand for a trade price (2026-11-04)
     expect(saying({ cheaper_he: "דמי ניהול 0.1% במקום 0.15%; קנייה ומכירה 0.1% במקום 0.52%" })).toMatch(/0.1% is no trade price/);
-    const trade = { ...entry.prices[0]!, fee: "trade_israel", price_he: "0.1%" };
+    const trade = { ...defined(entry.prices[0], "entry.prices[0] is there"), fee: "trade_israel", price_he: "0.1%" };
     expect(withEntries([{ ...entry, prices: [...entry.prices, trade], cheaper_he: "דמי ניהול 0.1% במקום 0.15%; קנייה ומכירה 0.1% במקום 0.52%" }])).toBe("");
     expect(saying({ cheaper_he: "קנייה ומכירה 0.6% במקום 0.52%" })).toMatch(/not cheaper/);
     expect(saying({ cheaper_he: "פטור מדמי ניהול" })).toMatch(/פטור/);
@@ -167,7 +168,7 @@ describe("group prices stay beside the ranking (D43)", () => {
       if (!["bank", "broker", "foreign_broker"].includes(s.provider.class)) continue;
       const g = (s as unknown as { groups?: { read: Src[]; entries: { who_source: Src; ends_source?: Src; prices: { source: Src }[] }[] } }).groups;
       expect(g, s.id).toBeTruthy();
-      const urls = [...g!.read, ...g!.entries.flatMap((e) => [e.who_source, ...(e.ends_source ? [e.ends_source] : []), ...e.prices.map((x) => x.source)])].map((x) => x.url);
+      const urls = [...defined(g, "g is there").read, ...defined(g, "g is there").entries.flatMap((e) => [e.who_source, ...(e.ends_source ? [e.ends_source] : []), ...e.prices.map((x) => x.source)])].map((x) => x.url);
       hostsOf.set(s.id, new Set(urls.map((u) => new URL(u).hostname.replace(/^(www|lp)\./, ""))));
     }
     const shared = [...hostsOf].flatMap(([a, x], i) => [...hostsOf].slice(i + 1).flatMap(([b, y]) => [...x].filter((h) => y.has(h)).map((h) => `${a} and ${b}: ${h}`)));
@@ -267,7 +268,7 @@ describe("a group price's numbers (F-101)", () => {
   });
   it("takes an end only from an entry that prints one", () => {
     const g = entry("0.12%", { rate_pct: 0.12, per: "trade", for_months: 36 });
-    g.entries[0]!.ends_printed = false;
+    defined(g.entries[0], "g.entries[0] is there").ends_printed = false;
     expect(check(g)[0]).toMatch(/for_months 36/);
   });
 });
@@ -436,7 +437,7 @@ describe("a flat price for a small order or conversion (F-12, F-13)", () => {
     expect(checkFlatPrices(fx(12, "nis", "nis"))[0]).toMatch(/another currency/);
   });
   it("fails a conversion line's flat price with no numeric minimum, a sum with no unit, and a maximum in another currency", () => {
-    const line = fx(3.3).lines[0]!;
+    const line = defined(fx(3.3).lines[0], "fx(3.3).lines[0] is there");
     expect(checkFlatPrices({ lines: [{ ...line, min: null }] })[0]).toMatch(/needs the line's numeric minimum/);
     expect(checkFlatPrices({ lines: [{ ...line, min: { value: null, unit: "usd" } }] })[0]).toMatch(/needs the line's numeric minimum/);
     expect(checkFlatPrices({ lines: [{ ...line, flat_up_to: { amount: { value: 3.3 }, up_to: { value: 99 } } }] })[0]).toMatch(/need a unit/);

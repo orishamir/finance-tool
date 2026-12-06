@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { fxLabel, nisPer, nisPerNumber, type FxSnapshot } from "./fx";
 import { loadFx } from "./fx.server";
+import { defined } from "@finance-tool/schema";
 
 const fx: FxSnapshot = {
   date: "2026-10-23",
@@ -15,8 +16,8 @@ const fx: FxSnapshot = {
 describe("nisPer", () => {
   it("is the cross rate ILS per EUR / code per EUR", () => {
     expect(nisPerNumber(fx, "USD")).toBeCloseTo(3.4939 / 1.1193, 10);
-    expect(nisPerNumber(fx, "USD")!).toBeCloseTo(3.1215, 4);
-    expect(nisPerNumber(fx, "GBP")!).toBeCloseTo(3.4939 / 0.83728, 10);
+    expect(defined(nisPerNumber(fx, "USD"), "nisPerNumber(fx, \"USD\") is there")).toBeCloseTo(3.1215, 4);
+    expect(defined(nisPerNumber(fx, "GBP"), "nisPerNumber(fx, \"GBP\") is there")).toBeCloseTo(3.4939 / 0.83728, 10);
   });
   it("gives the euro its own ILS rate and the shekel 1", () => {
     expect(nisPerNumber(fx, "EUR")).toBe(3.4939);
@@ -29,7 +30,7 @@ describe("nisPer", () => {
     expect(nisPerNumber({ ...fx, perEur: { USD: 1.1 } }, "USD")).toBeNull();
   });
   it("returns a computed value with the Hebrew label, the ECB source and both inputs", () => {
-    const v = nisPer(fx, "USD", "2026-10-25")!;
+    const v = defined(nisPer(fx, "USD", "2026-10-25"), "nisPer(fx, \"USD\", \"2026-10-25\") is there");
     expect(v.state).toBe("computed");
     expect(v.unit).toBe("nis");
     expect(v.value as number).toBeCloseTo(3.1215, 4);
@@ -38,8 +39,8 @@ describe("nisPer", () => {
     expect(v.notes).toContain("ECB");
     // the attribution the ECB's terms require is a field of its own, which the sheet always draws
     expect(v.obligation).toBe(fx.attribution);
-    expect(Object.keys(v.computed_from!.inputs)).toHaveLength(2);
-    const input = Object.values(v.computed_from!.inputs)[0] as { source: { url: string; strength: string } };
+    expect(Object.keys(defined(v.computed_from, "v.computed_from is there").inputs)).toHaveLength(2);
+    const input = Object.values(defined(v.computed_from, "v.computed_from is there").inputs)[0] as { source: { url: string; strength: string } };
     expect(input.source.url).toContain("ecb.europa.eu");
     expect(v.weakest).toBe("primary");
     expect(v.stale).toBeUndefined();
@@ -55,11 +56,11 @@ describe("nisPer", () => {
 
 describe("the collected series file", () => {
   it("loads into a snapshot with USD, ILS, JPY and an attribution", () => {
-    const s = loadFx()!;
+    const s = defined(loadFx(), "loadFx() is there");
     expect(s).not.toBeNull();
     expect(s.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const code of ["USD", "ILS", "JPY"]) expect(s.perEur[code]).toBeGreaterThan(0);
     expect(s.attribution).toContain("הבנק המרכזי האירופי");
-    expect(nisPer(s, "USD", s.date)!.value as number).toBeGreaterThan(1);
+    expect(defined(nisPer(s, "USD", s.date), "nisPer(s, \"USD\", s.date) is there").value as number).toBeGreaterThan(1);
   });
 });

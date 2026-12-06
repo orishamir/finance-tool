@@ -50,8 +50,8 @@ export function offerOf(d: DepositTerms, t: string, known: ReadonlySet<string>):
       ...(d.amount_range.min_edge ? { min_edge: d.amount_range.min_edge } : {}),
       ...(d.amount_range.max_edge ? { max_edge: d.amount_range.max_edge } : {}),
     },
-    ...(d.doubt_he && d.doubt_on && d.doubt_on !== "amount_range" ? { doubt: { on: d.doubt_on, text: d.doubt_he } } : {}),
-    ...(d.conditions_he ? { conditions: d.conditions_he } : {}),
+    ...(d.doubt_he !== undefined && d.doubt_he !== "" && d.doubt_on && d.doubt_on !== "amount_range" ? { doubt: { on: d.doubt_on, text: d.doubt_he } } : {}),
+    ...(d.conditions_he !== undefined && d.conditions_he !== "" ? { conditions: d.conditions_he } : {}),
     breakTerm: d.break.allowed ? d.break.penalty : "not_allowed",
     ...(d.term_days && typeof d.term_days.value === "number" ? { termDays: d.term_days.value } : {}),
     ...(d.interest_calc
@@ -74,14 +74,14 @@ export function buildDepositBrowser(): DbData {
   const records = loadDepositTerms().filter((d) => d.wrapper_id === "bank-deposit");
   const offers = records.map((d) => offerOf(d, t, known)).filter((o): o is DbOffer => o !== null);
   const ids = [...new Set(offers.map((o) => o.bank))];
-  const banks: DbBank[] = ids
+  const banks: readonly DbBank[] = ids
     .map((id) => ({ id, name: shortName(id, id) }))
-    .sort((a, b) => a.name.localeCompare(b.name, "he"));
+    .toSorted((a, b) => a.name.localeCompare(b.name, "he"));
   const parameters = loadParameters();
   const p11 = parameters.find((p) => p.method_id === "P-11");
   const p05 = parameters.find((p) => p.method_id === "P-05");
   if (!p11 || !p05) throw new Error("data/parameters: the deposits page needs P-11 (its amounts) and P-05 (the amount it starts at)");
-  const steps = (p11 as unknown as { steps: ValueObject[] }).steps;
+  const steps = (p11 as unknown as { readonly steps: readonly ValueObject[] }).steps;
   return { today: t, banks, offers, amounts: steps.map((v) => asParameter(p11, v)), start: p05Number(p05, "amount_now"), amountMax: p05AmountMax(p05) };
 }
 

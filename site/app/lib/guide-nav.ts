@@ -3,10 +3,11 @@
 
 import { guide as guideCopy } from "../copy";
 import type { GuideTopic } from "./search-aliases";
+import { defined } from "@finance-tool/schema";
 
 /** A section's title on a guide: its own where the usual one does not fit (copy `sectionTitles`). */
 export const sectionTitle = (wrapperId: string, sectionId: string): string =>
-  guideCopy.sectionTitles[wrapperId]?.[sectionId] ?? guideCopy.sections.find((x) => x.id === sectionId)!.title;
+  guideCopy.sectionTitles[wrapperId]?.[sectionId] ?? defined(guideCopy.sections.find((x) => x.id === sectionId), "guideCopy.sections.find((x) => x.id === sectionId) is there").title;
 
 /**
  * The product guides, everyday to advanced: the order the search opens a term that belongs to several products in. It is not the guide
@@ -65,8 +66,8 @@ export const withdrawalRules = (guideId: string): readonly string[] => [...(prov
 /** Some product ids in the guides' order (`productGuideOrder`); ids it does not know keep their order after them. */
 export function inGuideOrder(ids: readonly string[]): readonly string[] {
   const order = productGuideOrder;
-  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
-  return [...ids].sort((a, b) => rank(a) - rank(b));
+  const rank = (id: string): number => (order.includes(id) ? order.indexOf(id) : order.length);
+  return [...ids].toSorted((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -79,7 +80,7 @@ export function firstInGuideOrder(ids: readonly string[]): string | undefined {
 
 /** The il-finance files that hold rules shared by many products or by tax in general, not one product's own rules. */
 const sharedFiles = new Set(["regulators-and-protection.md", "provident-family-common.md", "switching-and-transfers.md", "tax-general.md", "tracks-catalogue-and-decoder.md"]);
-const isTaxFile = (file: string) => file.startsWith("tax-");
+const isTaxFile = (file: string): boolean => file.startsWith("tax-");
 
 /**
  * The /rules anchor (without "#") for "all the rules of this product": the topic file most of the page's own
@@ -89,11 +90,11 @@ const isTaxFile = (file: string) => file.startsWith("tax-");
 export function rulesAnchor(rules: readonly { readonly id: string; readonly il_finance_file: string }[]): string {
   const count = new Map<string, number>();
   for (const r of rules) count.set(r.il_finance_file, (count.get(r.il_finance_file) ?? 0) + 1);
-  const rank = (file: string) => (sharedFiles.has(file) ? 2 : isTaxFile(file) ? 1 : 0);
+  const rank = (file: string): 0 | 1 | 2 => (sharedFiles.has(file) ? 2 : isTaxFile(file) ? 1 : 0);
   let best: string | null = null;
   for (const [file, n] of count) {
     if (best === null) best = file;
-    else if (rank(file) < rank(best) || (rank(file) === rank(best) && n > count.get(best)!)) best = file;
+    else if (rank(file) < rank(best) || (rank(file) === rank(best) && n > defined(count.get(best), "count.get(best) is there"))) best = file;
   }
-  return best ? best.replace(/\.md$/, "") : rules[0]?.id ?? "";
+  return best !== null && best !== "" ? best.replace(/\.md$/, "") : rules[0]?.id ?? "";
 }

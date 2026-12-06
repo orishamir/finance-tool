@@ -15,12 +15,12 @@ describe("the working lines method.md marks outside a formula's own paragraph", 
   it("each names a formula that has an entry", () => {
     const marks = [...doc.matchAll(WORKING_MARK)];
     expect(marks.length).toBeGreaterThan(0);
-    for (const m of marks) expect(doc, m[1]).toMatch(new RegExp(`^\\*\\*${m[1]} `, "m"));
+    for (const m of marks) expect(doc, m[1]).toMatch(new RegExp(`^\\*\\*${String(m[1])} `, "m"));
   });
   it("every line of math in the list under an entry is marked, so none is read or left out unseen", () => {
     const unmarked: string[] = [];
     for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*((?:\n- .*)*)/gm))
-      for (const t of (m[2] ?? "").matchAll(/(<!-- working: F-\d{2,3} -->\s*)?\$`([^`]+)`\$/g)) if (!t[1]) unmarked.push(`${m[1]}: ${t[2]}`);
+      for (const t of (m[2] ?? "").matchAll(/(<!-- working: F-\d{2,3} -->\s*)?\$`([^`]+)`\$/g)) if (!t[1]) unmarked.push(`${String(m[1])}: ${String(t[2])}`);
     expect(unmarked).toEqual([]);
   });
 });

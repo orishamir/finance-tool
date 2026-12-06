@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ProductRowData } from "../components/decoder/institutions/types";
 import type { SiteValue } from "./value";
 import { kindGroups, paysNoInterest, rangeLinkage, rateRange, saidByStart, sharedBands, sharedFacts, tableRows, taxPerLinkage, termRange } from "./bank-table";
+import { defined } from "@finance-tool/schema";
 
 const v = (value: number | string | null, unit = "ils"): SiteValue => ({ value, unit, source: { url: "https://example.org", title: "t", publisher: "p", strength: "institution" }, checked: "2026-11-09", state: "sourced" }) as unknown as SiteValue;
 
@@ -46,7 +47,7 @@ describe("tableRows", () => {
   it("merges records that differ only by amount, by amount from the smallest", () => {
     const rows = tableRows([rec("b", { min: 100000, max: 249999, rate: 2 }), rec("a", { min: 1000, max: 99999 }), rec("c", { min: 250000, rate: 3 })]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.lines.map((p) => p.id)).toEqual(["a", "b", "c"]);
+    expect(defined(rows[0], "rows[0] is there").lines.map((p) => p.id)).toEqual(["a", "b", "c"]);
   });
   it("keeps apart records that differ in anything else", () => {
     expect(tableRows([rec("a"), rec("b", { min: 5000, exitPoints: { exists: true, everyMonths: 3, firstMonths: null } })])).toHaveLength(2);
@@ -74,7 +75,7 @@ describe("sharedBands", () => {
 });
 
 describe("saidByStart", () => {
-  const bands = (...recs: readonly ProductRowData[]) => sharedBands(tableRows(recs))!;
+  const bands = (...recs: readonly ProductRowData[]) => defined(sharedBands(tableRows(recs)), "sharedBands(tableRows(recs)) is there");
   it("says ranges by where each starts when the next starts a shekel above the top and the last has no top", () => {
     expect(saidByStart(bands(rec("a", { max: 99999 }), rec("b", { min: 100000 })))).toBe(true);
     expect(saidByStart(bands(rec("a", { max: 99999 }), rec("b", { min: 100000, max: 200000 })))).toBe(false);
@@ -132,7 +133,7 @@ describe("rangeLinkage", () => {
     expect(r?.linkage).toBe("none");
     expect(r?.products.map((p) => p.id)).toEqual(["a", "c"]);
     expect(r?.mixed).toBe(true);
-    const range = rateRange(r!.products);
+    const range = rateRange(defined(r, "r is there").products);
     expect([range?.low.value, range?.high.value]).toEqual([3, 4]);
   });
   it("ranges the CPI-linked records where there are no unlinked ones, and says the product holds no other", () => {

@@ -1,7 +1,7 @@
 // What a rule shows in one compact row of the rules page, read from its record only: the first sentence of its text, its key
 // numbers from its figures block (value and unit, never read from the prose), and its first authority with its number of sources.
 // Pure, so the loader computes it once for every rule and the tests can hold it.
-import { parseUrl, type RuleRecord } from "@finance-tool/schema";
+import { defined, parseUrl, type RuleRecord } from "@finance-tool/schema";
 import { provenance } from "../copy";
 import { fmt, formatValue } from "./format";
 import { pickSources, type SourcedRule } from "./sources";
@@ -39,18 +39,18 @@ export function openPart(rule: Pick<RuleRecord, "strength" | "text_he">): boolea
 const CHIP_WORDS = 4;
 
 /** A figure's name where it fits a chip; a longer one is left to the rule's card, which the row opens and which names every figure. */
-const chipName = (name: string | undefined): string | null => (name && name.trim().split(/\s+/).length <= CHIP_WORDS ? name : null);
+const chipName = (name: string | undefined): string | null => (name !== undefined && name !== "" && name.trim().split(/\s+/).length <= CHIP_WORDS ? name : null);
 
 export interface RowPill {
   /**
    * What the figure is, the record's name for it ("תקרת הבסיס בחוק"), so a base amount in the law never reads as this year's figure; null
    * where the name is longer than a chip holds (`CHIP_WORDS`), and the rule's card names it.
    */
-  name: string | null;
+  readonly name: string | null;
   /** The number as the site writes it ("2.5%", "20,566 ₪", "6"). */
-  text: string;
+  readonly text: string;
   /** The unit's word after it, when the number has no sign ("שנים"). */
-  word: string | null;
+  readonly word: string | null;
 }
 
 /**
@@ -58,13 +58,13 @@ export interface RowPill {
  * and none that the record keeps for another rule) that read alone as a value and a unit. A bracket table is left out: its numbers need
  * their bounds.
  */
-export function rowPills(rule: RuleRecord, today: string): RowPill[] {
+export function rowPills(rule: RuleRecord, today: string): readonly RowPill[] {
   return figureRows(rule, today, Number(today.slice(0, 4)))
     .filter(({ key, value }) => !Array.isArray(rule.figures?.[key]) && typeof value.value === "number" && !bareUnits.has(value.unit))
     .map(({ key, value }) => {
       const name = chipName(rule.figure_names_he?.[key]);
       const span = spanWords(value.value, value.unit);
-      if (span) return { name, text: span, word: null };
+      if (span !== null && span !== "") return { name, text: span, word: null };
       return { name, text: formatValue(value.value, value.unit, "sourced"), word: wordUnits.has(value.unit) ? ((provenance.unit as Record<string, string>)[value.unit] ?? null) : null };
     });
 }
@@ -80,12 +80,12 @@ export function firstSentence(text: string | undefined | null): string {
   const t = (text ?? "").replace(/\s+/g, " ").trim();
   if (!t) return "";
   const m = /^(.+?[.?!;:])(?=\s|$)/.exec(t);
-  const s = (m ? m[1]! : t).replace(/[;:]$/, "");
+  const s = (m ? defined(m[1], "m[1] is there") : t).replace(/[;:]$/, "");
   return s.length > LEAD_MAX ? `${s.slice(0, LEAD_MAX).replace(/\s+\S*$/, "")}…` : s;
 }
 
 /** The row's source: who published the rule's first source (the Hebrew name, by its host when the record has none), and how many sources it cites. */
-export function rowSource(rule: SourcedRule, publishersHe: Record<string, string>): { authority: string; count: number } {
+export function rowSource(rule: SourcedRule, publishersHe: Record<string, string>): { readonly authority: string; readonly count: number } {
   const list = pickSources(rule);
   const first = list[0];
   if (!first) return { authority: "", count: 0 };

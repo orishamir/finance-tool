@@ -11,7 +11,7 @@ import { conversionWithRate, withSumsIn, type Commission, type CommissionSum, ty
 import type { FeesSnapshot, GroupEntry, GroupPrice, GroupPriceValue, ValueObject } from "@finance-tool/schema";
 import type { CustomBroker } from "./custom-entries";
 import { numberOf, percentValue, type SiteValue } from "./value";
-import { assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@finance-tool/schema";
+import { defined, assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@finance-tool/schema";
 
 // ---------------------------------------------------------------- what the entry keeps of a group
 
@@ -63,7 +63,7 @@ export interface StartingPoint {
 
 /** The distinct `for_months` of a group's prices, in order: the ends the record prints. A price that states none has no end of its own. */
 export function priceEndsOf(prices: readonly Pick<GroupPrice, "value">[]): readonly number[] {
-  return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].sort((a, b) => a - b);
+  return [...new Set(prices.flatMap((p) => (p.value?.for_months !== undefined ? [p.value.for_months] : [])))].toSorted((a, b) => a - b);
 }
 
 export const copyOfGroup = (s: Pick<FeesSnapshot, "snapshot">, e: GroupEntry): GroupCopy => ({ name: e.name_he, kind: e.kind, snapshot: s.snapshot, prices: e.prices.map((p) => structuredClone(p)), ...(e.current_account ? { currentAccount: { exemptMonths: e.current_account.for_months, source: { url: e.current_account.source.url, title: e.current_account.source.title, ...(e.current_account.source.page !== undefined ? { page: e.current_account.source.page } : {}) } } } : {}) });
@@ -87,7 +87,7 @@ export const baseOf = (s: Pick<FeesSnapshot, "id" | "snapshot"> & { readonly pro
 
 /** The lines of a group's prices that state numbers, by fee. */
 export function groupValues(g: GroupCopy | null | undefined): Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> {
-  const out: Partial<Record<GroupFee, { price: GroupPrice; value: GroupPriceValue }>> = {};
+  const out: Partial<Record<GroupFee, { readonly price: GroupPrice; readonly value: GroupPriceValue }>> = {};
   for (const price of g?.prices ?? []) if (price.value) out[price.fee] = { price, value: price.value };
   return out;
 }
@@ -97,7 +97,7 @@ export type FigurePart = "rate" | "discount" | "floor" | "flat" | "flat_up_to" |
 /** One number of a group price as a sourced value: the group's own document is its source, a company's figure (institution strength)
  * shown only beside that house, so its own (D31: plain sourced, no caution). */
 /** A cited place's page and the words its web page opens at, when the record has them (`sourceHref` reads both). */
-const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
+const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page !== undefined && s.page !== 0 && !Number.isNaN(s.page) ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
 
 export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, part: FigurePart): SiteValue | null {
   const v = price.value;
@@ -142,7 +142,7 @@ export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteV
   const g = b.base?.group;
   if (!b.base || !g) return {};
   const out: Record<string, SiteValue> = {};
-  for (const { price } of Object.values(groupValues(g))) for (const part of price.names_fund || g.adopted?.includes(price.fee) ? PARTS : []) {
+  for (const { price } of Object.values(groupValues(g))) for (const part of price.names_fund || g.adopted?.includes(price.fee) === true ? PARTS : []) {
     const fig = groupFigure(g, b.base.houseName, price, part);
     if (fig) out[`${g.name}: ${price.fee} ${part}`] = fig;
   }
@@ -198,7 +198,7 @@ export function groupTrade(list: Commission | undefined, v: GroupPriceValue, run
   const states = v.flat !== undefined || v.per_share_cents !== undefined || v.min !== undefined || v.max !== undefined;
   const c = list;
   const { in: cur, sum } = states ? taking(v.currency, run) : { in: "nis" as const, sum: (a: number) => a };
-  const stated: CommissionSum[] = [...(v.min !== undefined ? (["min"] as const) : []), ...(v.max !== undefined ? (["max"] as const) : [])];
+  const stated: readonly CommissionSum[] = [...(v.min !== undefined ? (["min"] as const) : []), ...(v.max !== undefined ? (["max"] as const) : [])];
   const bounds = (): Pick<Commission, "min" | "max"> => ({ ...(v.min !== undefined ? { min: sum(v.min) } : {}), ...(v.max !== undefined ? { max: sum(v.max) } : {}) });
   if (v.flat !== undefined) {
     const amount = sum(v.flat);
@@ -208,7 +208,7 @@ export function groupTrade(list: Commission | undefined, v: GroupPriceValue, run
     return c?.min !== undefined ? withSumsIn(flat, cur, "flatUpTo") : withSumsIn({ ...flat, min: amount }, cur, "flatUpTo", "min");
   }
   if (v.per_share_cents !== undefined) {
-    if (!run.sharePrice) throw new Unusable({ unusable: "needs-share-price", detail: "a group price per share: the fund record has no share_price" });
+    if ((run.sharePrice === undefined || run.sharePrice === 0 || Number.isNaN(run.sharePrice))) throw new Unusable({ unusable: "needs-share-price", detail: "a group price per share: the fund record has no share_price" });
     return withSumsIn({ ...without(c ?? { rate: 0 }, ...RATE_SHAPE), rate: 0, perShare: sum(unitsOfCents(v.per_share_cents)), ...bounds() }, cur, "perShare", ...stated);
   }
   const base = without(c ?? { rate: 0 }, ...RATE_SHAPE);
@@ -233,7 +233,7 @@ export function groupCustody(c: Custody | undefined, v: GroupPriceValue, run: La
   if (v.exempt) return { rate: 0, everyMonths: c?.everyMonths ?? 3 };
   if (v.discount_pct !== undefined) return c ? { ...c, rate: c.rate * (1 - fractionOf(v.discount_pct)) } : undefined;
   const every = v.per ? (v.per === "trade" ? (c?.everyMonths ?? 3) : MONTHS[v.per]) : (c?.everyMonths ?? 3);
-  const perMonth = (b: number | undefined) => (b === undefined || !c ? undefined : (b / c.everyMonths) * every);
+  const perMonth = (b: number | undefined): number | undefined => (b === undefined || !c ? undefined : (b / c.everyMonths) * every);
   const min = v.min !== undefined ? inShekels(v.min, v.currency, run) : perMonth(c?.min);
   const max = v.max !== undefined ? inShekels(v.max, v.currency, run) : perMonth(c?.max);
   return { rate: v.rate_pct === undefined ? 0 : fractionOf(v.rate_pct), everyMonths: every, ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
@@ -262,7 +262,7 @@ export function partsOf(g: GroupCopy | null | undefined, list: SecuritiesTariff,
   const side = run.instrumentClass === "foreign_securities" ? "abroad" : "israel";
   const out: Part[] = [];
   const adopted = g?.adopted ?? [];
-  const add = (fee: Part["fee"], at: (typeof values)[GroupFee]) => {
+  const add = (fee: Part["fee"], at: (typeof values)[GroupFee]): void => {
     if (!at || !(at.price.names_fund || adopted.includes(at.price.fee))) return;
     out.push({ fee, value: at.value, side: at.value.side, end: Math.min(at.value.for_months ?? Infinity, stayMonths ?? Infinity) });
   };
@@ -322,7 +322,7 @@ export function applyOwn(base: SecuritiesTariff, own: Own, list: SecuritiesTarif
   const custody = (): Custody => {
     const every = base.custody?.everyMonths ?? list.custody?.everyMonths ?? 1;
     // the list's bound is printed for the list's period; per month it is the same in every period (F-14)
-    const fromList = (b: number | undefined) => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
+    const fromList = (b: number | undefined): number | undefined => (b === undefined || !list.custody ? undefined : (b / list.custody.everyMonths) * every);
     const keptMin = base.custody?.min ?? fromList(list.custody?.min);
     const keptMax = base.custody?.max ?? fromList(list.custody?.max);
     // typed as a percent a year and shekels a month: a period of `every` months is `every / 12` of the year and `every` months (F-14)
@@ -369,8 +369,8 @@ function enteredOf(t: SecuritiesTariff): Omit<EnteredTariff, "until"> {
     ...(t.fxSale !== undefined ? { fxSale: t.fxSale } : {}),
     ...(t.monthlyFee !== undefined ? { monthlyFee: t.monthlyFee } : {}),
     ...(t.currentAccount !== undefined ? { currentAccount: t.currentAccount } : {}),
-    ...(t.cheaperOfStandingTrade ? { cheaperOfStandingTrade: true } : {}),
-    ...(t.cheaperOfStandingFx ? { cheaperOfStandingFx: true } : {}),
+    ...(t.cheaperOfStandingTrade === true ? { cheaperOfStandingTrade: true } : {}),
+    ...(t.cheaperOfStandingFx === true ? { cheaperOfStandingFx: true } : {}),
   };
 }
 
@@ -385,7 +385,7 @@ export const untilMonthsOf = (b: Pick<CustomBroker, "untilYears">): number | nul
 export function layeredTariff(b: Pick<CustomBroker, "base" | "untilYears" | "tradePct" | "tradeMin" | "custodyPct" | "custodyMin" | "fxPct" | "monthlyFee">, list: SecuritiesTariff, run: LayeredRun): EnteredTariff | LayeredUnusable {
   try {
     const parts = partsOf(b.base?.group ?? null, list, run, untilMonthsOf(b));
-    const ends = [...new Set(parts.map((p) => p.end).filter(Number.isFinite))].sort((a, c) => a - c);
+    const ends = [...new Set(parts.map((p) => p.end).filter(Number.isFinite))].toSorted((a, c) => a - c);
     // the stretch that ends at `ends[k]` holds the prices that have not ended by then; the last stretch, the ones that never end
     const at = (k: number): EnteredTariff => {
       const held = parts.filter((p) => p.end >= (ends[k] ?? Infinity));
@@ -395,7 +395,7 @@ export function layeredTariff(b: Pick<CustomBroker, "base" | "untilYears" | "tra
       return source ? { ...out, currentAccountSource: source } : out;
     };
     let sequence: EnteredTariff = at(ends.length);
-    for (let k = ends.length - 1; k >= 0; k--) sequence = { ...at(k), until: { months: ends[k]!, then: sequence } };
+    for (let k = ends.length - 1; k >= 0; k--) sequence = { ...at(k), until: { months: defined(ends[k], "ends[k] is there"), then: sequence } };
     return sequence;
   } catch (e) {
     if (e instanceof Unusable) return e.out;

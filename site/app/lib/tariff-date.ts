@@ -16,9 +16,9 @@ export type TariffDated =
   | { readonly kind: "none"; readonly checked: string };
 
 export function tariffDated(tariff: FeesSnapshot["tariff"], snapshot: string): TariffDated {
-  if (tariff.published) return { kind: "published", date: tariff.published };
+  if (tariff.published !== null && tariff.published !== "") return { kind: "published", date: tariff.published };
   const p = tariff.printed;
-  if (p?.kind === "part") return p.date ? { kind: "part", part: p.part_he, date: p.date } : { kind: "misprinted", part: p.part_he, printed: p.as_printed, checked: snapshot };
+  if (p?.kind === "part") return p.date !== null && p.date !== "" ? { kind: "part", part: p.part_he, date: p.date } : { kind: "misprinted", part: p.part_he, printed: p.as_printed, checked: snapshot };
   if (p?.kind === "version") return { kind: "version", version: p.version };
   return { kind: "none", checked: snapshot };
 }

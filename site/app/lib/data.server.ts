@@ -2,7 +2,7 @@
 // generated from data/ at build). Server-only: the `.server` suffix keeps node:fs out of the browser bundle.
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
+import { defined,
   abroadRecord,
   type AbroadRecord,
   cmaPeriodFile,
@@ -69,12 +69,12 @@ export function dataAsOf(): string {
 }
 
 /** Every JSON record in a folder under the repository root, parsed by `schema`, in file-name order, with its file name. */
-export function readDirFiles<T extends z.ZodType>(sub: string, schema: T): { file: string; record: z.infer<T> }[] {
+export function readDirFiles<T extends z.ZodType>(sub: string, schema: T): { readonly file: string; readonly record: z.infer<T> }[] {
   const dir = join(root, sub);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
-    .sort()
+    .toSorted()
     .map((f) => ({ file: f, record: readParsedCached(join(dir, f), schema) }));
 }
 
@@ -91,13 +91,13 @@ export function loadRules(): Record<string, RuleRecord> {
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
   // a flag's slots, and the rule whose figure's start a dated flag's chip says
   const ids = new Set(Object.values(flagCopy).flatMap((w) => [...parseAnswer(w.text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])), ...(w.kind === "date" ? [w.on.rule] : [])]));
-  return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
+  return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, defined(all[id], "all[id] is there")]));
 }
 
 /** What a page ships of the rules its cards point at beyond its own (`pointedShipment`): `ProvenanceData.pointed` and `.heads`. */
 export interface PointedShipment {
-  pointed: Record<string, RuleRecord>;
-  heads: Record<string, RuleHead>;
+  readonly pointed: Record<string, RuleRecord>;
+  readonly heads: Record<string, RuleHead>;
 }
 
 /**
@@ -134,8 +134,8 @@ export function pointedShipment(have: Record<string, RuleRecord> | readonly Rule
 
 /** What a page ships of the rules its first view names (`namedShipment`): `ProvenanceData.heads` and `.figures`. */
 export interface NamedShipment {
-  heads: Record<string, RuleHead>;
-  figures: Record<string, RuleFigures>;
+  readonly heads: Record<string, RuleHead>;
+  readonly figures: Record<string, RuleFigures>;
 }
 
 /**
@@ -145,11 +145,11 @@ export interface NamedShipment {
  * shows them, and the card comes from the rule's own file when it opens (`ruleCardData`), with the records and heads its own text and
  * chips need.
  */
-export function namedShipment({ named, figured }: { named: Iterable<string>; figured: Iterable<string> }, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
+export function namedShipment({ named, figured }: { readonly named: Iterable<string>; readonly figured: Iterable<string> }, all: Record<string, RuleRecord> = loadRules()): NamedShipment {
   const slots = { rules: all, today: today() };
   const heads: Record<string, RuleHead> = {};
   const figures: Record<string, RuleFigures> = {};
-  const head = (id: string) => {
+  const head = (id: string): void => {
     const r = all[id];
     if (r && !heads[id]) heads[id] = ruleHeadOf(r, slots);
   };
@@ -159,7 +159,7 @@ export function namedShipment({ named, figured }: { named: Iterable<string>; fig
     if (!r || figures[id]) continue;
     head(id);
     if (!r.figures || Object.keys(r.figures).length === 0) continue;
-    figures[id] = { id: r.id, checked: r.checked, figures: r.figures, ...(r.recheck_date ? { recheck_date: r.recheck_date } : {}), ...(r.figure_names_he ? { figure_names_he: r.figure_names_he } : {}) };
+    figures[id] = { id: r.id, checked: r.checked, figures: r.figures, ...(r.recheck_date !== null && r.recheck_date !== undefined && r.recheck_date !== "" ? { recheck_date: r.recheck_date } : {}), ...(r.figure_names_he ? { figure_names_he: r.figure_names_he } : {}) };
     // a figure's sheet names the rules it rests on (its `rule_ids`), each a chip
     for (const other of valueRuleIds(r.figures)) head(other);
   }
@@ -192,30 +192,30 @@ export function loadFees(): FeesSnapshot[] {
 // ---------------------------------------------------------------- CMA
 
 export interface Company {
-  id: string;
-  name: string;
-  classifications: string[];
+  readonly id: string;
+  readonly name: string;
+  readonly classifications: string[];
   trackCount: number;
 }
 
 export interface Track {
-  fundId: number;
-  dataset: CmaPeriodFile["dataset"];
-  name: string;
-  companyId: string;
-  companyName: string;
-  classification: string;
-  specialization: string;
-  subSpecialization: string;
-  inception: string | null;
-  reportPeriod: string;
+  readonly fundId: number;
+  readonly dataset: CmaPeriodFile["dataset"];
+  readonly name: string;
+  readonly companyId: string;
+  readonly companyName: string;
+  readonly classification: string;
+  readonly specialization: string;
+  readonly subSpecialization: string;
+  readonly inception: string | null;
+  readonly reportPeriod: string;
   /** The open question that holds whether new members may join the track (`joining_open`), or null where the readings settle it. */
-  joiningOpen: string | null;
+  readonly joiningOpen: string | null;
   /** The investment-tracks circular covers the track as far as the readings say: false where its fund is, or may be, of a kind it leaves out (`outside_circular`). */
-  inTracksCircular: boolean;
-  wrapperId: WrapperId | null;
+  readonly inTracksCircular: boolean;
+  readonly wrapperId: WrapperId | null;
   /** A self-directed (IRA) fund: the site's product for it, which has its own guide, cap and checks (lib/self-directed.ts); else null. */
-  selfDirected: SelfDirectedProduct | null;
+  readonly selfDirected: SelfDirectedProduct | null;
 }
 
 /**
@@ -235,11 +235,11 @@ export const classificationToWrapper: Record<string, WrapperId | null> = {
 };
 
 export interface CmaData {
-  files: { dataset: CmaPeriodFile["dataset"]; period: string; source: CmaPeriodFile["source"]; checked: string }[];
-  companies: Company[];
-  tracks: Track[];
+  readonly files: { readonly dataset: CmaPeriodFile["dataset"]; readonly period: string; readonly source: CmaPeriodFile["source"]; readonly checked: string }[];
+  readonly companies: Company[];
+  readonly tracks: Track[];
   /** The latest report period across datasets, as a value object for the page line. */
-  periodValue: SiteValue;
+  readonly periodValue: SiteValue;
 }
 
 
@@ -262,8 +262,8 @@ function latestCmaFiles(): Map<string, CmaPeriodFile> {
 export const openTracksOf = (f: CmaPeriodFile): CmaPeriodFile => ({ ...f, funds: f.funds.filter(takesNewMembers) });
 
 /** The regulator's two fee averages of every track in the latest period, as the file holds them (value objects). */
-export function loadCmaFees(): Map<number, { balance: ValueObject; deposit: ValueObject }> {
-  const out = new Map<number, { balance: ValueObject; deposit: ValueObject }>();
+export function loadCmaFees(): Map<number, { readonly balance: ValueObject; readonly deposit: ValueObject }> {
+  const out = new Map<number, { readonly balance: ValueObject; readonly deposit: ValueObject }>();
   for (const f of latestCmaFiles().values()) for (const fund of f.funds) out.set(fund.fund_id, { balance: fund.fees.avg_annual_management_fee, deposit: fund.fees.avg_deposit_fee });
   return out;
 }
@@ -289,7 +289,7 @@ export const latestCmaFile = (dataset: CmaPeriodFile["dataset"]): CmaPeriodFile 
 export function cmaTracksOf(f: CmaPeriodFile): Track[] {
   return f.funds.map((fund) => {
     // the names as the site writes them: "S&P" where the file writes "S1;P" or "s&p" (lib/track-names.ts)
-    const name = siteTrackName(fund.names.cma[0]!.trim());
+    const name = siteTrackName(defined(fund.names.cma[0], "fund.names.cma[0] is there").trim());
     const wrapperId = classificationToWrapper[fund.fund_classification.trim()] ?? null;
     return {
       fundId: fund.fund_id,
@@ -320,8 +320,8 @@ export function loadCma(): CmaData {
     c.trackCount += 1;
     byCompany.set(t.companyId, c);
   }
-  const companies = [...byCompany.values()].sort((a, b) => heCollator.compare(a.name, b.name));
-  const newest = [...latest.values()].sort((a, b) => (a.report_period < b.report_period ? 1 : -1))[0]!;
+  const companies = [...byCompany.values()].toSorted((a, b) => heCollator.compare(a.name, b.name));
+  const newest = [...latest.values()].toSorted((a, b) => (a.report_period < b.report_period ? 1 : -1))[0]!;
   const t = today();
   const periodValue: SiteValue = {
     value: newest.report_period,
@@ -346,9 +346,9 @@ export function loadCma(): CmaData {
 // ---------------------------------------------------------------- glossary and terms
 
 export interface ChecklistRow {
-  id: string;
-  name: string;
-  explanation: string;
+  readonly id: string;
+  readonly name: string;
+  readonly explanation: string;
 }
 
 /** data/dimensions/: the 26 checklist rows, in the order of the schema's `dimensionId` enum (docs/glossary.md section 2). */
@@ -360,26 +360,26 @@ export function loadChecklistRows(): ChecklistRow[] {
 }
 
 export interface TermSource {
-  title: string;
-  url: string;
-  checked: string;
-  strength: ValueObject["source"]["strength"];
+  readonly title: string;
+  readonly url: string;
+  readonly checked: string;
+  readonly strength: ValueObject["source"]["strength"];
 }
 
 export interface TermRow {
-  he: string;
-  explanation: string;
-  variants: string[];
-  ruleIds: string[];
-  source: TermSource | null;
+  readonly he: string;
+  readonly explanation: string;
+  readonly variants: string[];
+  readonly ruleIds: string[];
+  readonly source: TermSource | null;
   /** The places a reader meets the term (data-schema 3.11 `where`). */
-  where: string[];
+  readonly where: string[];
   /** The guide pages (wrapper ids) the term belongs to. */
-  wrapperIds: string[];
+  readonly wrapperIds: string[];
   /** The exposure records the term belongs to. */
-  exposureIds: string[];
+  readonly exposureIds: string[];
   /** The guides with no product record behind them (idea guides) the term belongs to. */
-  guideIds: string[];
+  readonly guideIds: string[];
 }
 
 /**
@@ -400,7 +400,7 @@ export function loadTerms(): TermRow[] {
       exposureIds: t.exposure_ids ?? [],
       guideIds: t.guide_ids ?? [],
     }))
-    .sort((a, b) => heCollator.compare(a.he, b.he));
+    .toSorted((a, b) => heCollator.compare(a.he, b.he));
 }
 
 /**
@@ -410,18 +410,18 @@ export function loadTerms(): TermRow[] {
  */
 export function termsFor(words: Iterable<string>, product: string, guide?: string): Record<string, TermRow> {
   const wanted = new Set(words);
-  const own = (t: TermRow) => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
+  const own = (t: TermRow): number => (guide !== undefined && t.guideIds.includes(guide) ? 2 : 0) + Number(t.wrapperIds.includes(product));
   const out: Record<string, TermRow> = {};
-  for (const t of loadTerms().filter((x) => wanted.has(x.he)).sort((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
+  for (const t of loadTerms().filter((x) => wanted.has(x.he)).toSorted((a, b) => own(b) - own(a))) if (!out[t.he]) out[t.he] = t;
   return out;
 }
 
 export interface NotCoveredRow {
-  he: string;
-  explanation: string;
-  variants: string[];
-  ruleIds: string[];
-  source: TermSource | null;
+  readonly he: string;
+  readonly explanation: string;
+  readonly variants: string[];
+  readonly ruleIds: string[];
+  readonly source: TermSource | null;
 }
 
 /** docs/glossary.md section 3: the products the "not covered yet" page lists. */
@@ -429,16 +429,16 @@ export function loadNotCovered(): NotCoveredRow[] {
   const doc = readTextCached(join(root, "docs/glossary.md"));
   const section = doc.slice(doc.indexOf("## 3. Not covered yet"), doc.indexOf("## 4. Missing from the rule base"));
   return [...section.matchAll(/^\| \*\*(.+?)\*\* \| (.*?) \| (.*?) \| (.*) \|$/gm)].map((m) => {
-    const cell = m[4]!;
+    const cell = defined(m[4], "m[4] is there");
     const link = parseMdLink(cell);
-    const ids = cell.split(" · ")[0]!.match(/^[A-Z0-9-]+(?:, [A-Z0-9-]+)*$/) ? cell.split(" · ")[0]!.split(", ") : [];
+    const ids = defined(cell.split(" · ")[0], "cell.split(\" · \")[0] is there").match(/^[A-Z0-9-]+(?:, [A-Z0-9-]+)*$/) ? defined(cell.split(" · ")[0], "cell.split(\" · \")[0] is there").split(", ") : [];
     const checked = cell.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
     const strengthHe = cell.split(" · ").at(-1) ?? "";
     const strength = strengthHe.includes("ראשי") ? "primary" : strengthHe.includes("מוסדי") ? "institution" : "secondary";
     return {
-      he: m[1]!,
-      explanation: m[2]!.trim(),
-      variants: m[3]!.trim() ? m[3]!.split(" · ").map((v) => v.trim()) : [],
+      he: defined(m[1], "m[1] is there"),
+      explanation: defined(m[2], "m[2] is there").trim(),
+      variants: defined(m[3], "m[3] is there").trim() ? defined(m[3], "m[3] is there").split(" · ").map((v) => v.trim()) : [],
       ruleIds: ids,
       source: link ? { title: link.text, url: link.url, checked, strength } : null,
     };
@@ -454,10 +454,10 @@ export function loadFormulaTex(): Record<string, string[]> {
   const doc = readTextCached(join(root, "docs/method.md"));
   const out: Record<string, string[]> = {};
   for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*$/gm)) {
-    const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
-    if (tex.length) out[m[1]!] = tex;
+    const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => defined(x[1], "x[1] is there"));
+    if (tex.length) out[defined(m[1], "m[1] is there")] = tex;
   }
-  for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id && math) (out[id] ??= []).push(math);
+  for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id !== undefined && id !== "" && math !== undefined && math !== "") (out[id] ??= []).push(math);
   return out;
 }
 
@@ -466,12 +466,12 @@ export const WORKING_MARK = /<!-- working: (F-\d{2,3}) -->\s*\$`([^`]+)`\$/g;
 
 /** The Hebrew name of each source host (`data/sources/publishers.json`): a data file names its company in English ("Bank Leumi le-Israel B.M."), and the sheet's source line shows the Hebrew one. */
 export function loadPublishersHe(): Record<string, string> {
-  const rows = readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { publisher_he?: string }>;
-  return Object.fromEntries(Object.entries(rows).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
+  const rows = readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { readonly publisher_he?: string }>;
+  return Object.fromEntries(Object.entries(rows).flatMap(([host, r]) => (r.publisher_he !== undefined && r.publisher_he !== "" ? [[host, r.publisher_he]] : [])));
 }
 
 /** What a question sheet knows about an open question, by its code (`TX2 OQ6`): its status and its Hebrew lines. */
-export type OpenQuestionView = { status: "open" | "narrowed"; title_he?: string; blocks_he?: string; meanwhile_he?: string };
+export type OpenQuestionView = { readonly status: "open" | "narrowed"; readonly title_he?: string; readonly blocks_he?: string; readonly meanwhile_he?: string };
 
 /**
  * data/open-questions.json (data-schema 3.15) for every page's sheets, through the root loader: every question, each with its status
@@ -481,7 +481,7 @@ export type OpenQuestionView = { status: "open" | "narrowed"; title_he?: string;
 export function loadOpenQuestions(): Record<string, OpenQuestionView> {
   const out: Record<string, OpenQuestionView> = {};
   for (const q of readParsedCached(join(root, "data/open-questions.json"), openQuestionsFile)) {
-    out[q.id] = { status: q.status, ...(q.title_he ? { title_he: q.title_he } : {}), ...(q.blocks_he ? { blocks_he: q.blocks_he } : {}), ...(q.meanwhile_he ? { meanwhile_he: q.meanwhile_he } : {}) };
+    out[q.id] = { status: q.status, ...(q.title_he !== undefined && q.title_he !== "" ? { title_he: q.title_he } : {}), ...(q.blocks_he !== undefined && q.blocks_he !== "" ? { blocks_he: q.blocks_he } : {}), ...(q.meanwhile_he !== undefined && q.meanwhile_he !== "" ? { meanwhile_he: q.meanwhile_he } : {}) };
   }
   return out;
 }
@@ -491,7 +491,7 @@ export function loadOpenQuestions(): Record<string, OpenQuestionView> {
  * a card that is not there. */
 export function loadParameterAnchors(): Record<string, string> {
   const out: Record<string, string> = {};
-  const scan = (node: unknown, card: string) => {
+  const scan = (node: unknown, card: string): void => {
     if (Array.isArray(node)) node.forEach((n) => scan(n, card));
     else if (node && typeof node === "object")
       for (const [k, v] of Object.entries(node)) {
@@ -501,7 +501,7 @@ export function loadParameterAnchors(): Record<string, string> {
   };
   const cards = loadParameters()
     .filter((p) => isShownParameter(p.method_id))
-    .sort((a, b) => a.method_id.localeCompare(b.method_id));
+    .toSorted((a, b) => a.method_id.localeCompare(b.method_id));
   for (const p of cards) out[p.method_id] = p.method_id;
   for (const p of cards) scan(p, p.method_id);
   return out;
@@ -510,19 +510,19 @@ export function loadParameterAnchors(): Record<string, string> {
 // ---------------------------------------------------------------- P-09 pinned rules
 
 export interface PinnedRules {
-  rows: { ids: string[]; question_he: string; answer_he?: string }[];
+  readonly rows: { readonly ids: string[]; readonly question_he: string; readonly answer_he?: string }[];
   /** The "הידעת?" block of the rules page: a sentence per rule, its figures in {ID:figure} slots, most interesting first. */
-  facts: { id: string; text_he: string }[];
+  readonly facts: { readonly id: string; readonly text_he: string }[];
   /** Wrapper id → two or three rule ids for its guide page's "worth knowing" block. */
-  guide_blocks: Record<string, string[]>;
-  rationale_he?: string;
+  readonly guide_blocks: Record<string, string[]>;
+  readonly rationale_he?: string;
 }
 
 /** data/parameters/home-guide-door.json (P-10): the guide pages the first page's guide door names, as id and name, in order. */
-export function loadHomeGuideDoor(): { id: string; name: string }[] {
-  const ids = (readJsonCached(join(root, "data/parameters/home-guide-door.json")) as { wrappers: string[] }).wrappers;
-  const names = new Map<string, string>(loadProducts().map((w) => [w.id, w.names.he[0]!]));
-  return ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
+export function loadHomeGuideDoor(): { readonly id: string; readonly name: string }[] {
+  const ids = (readJsonCached(join(root, "data/parameters/home-guide-door.json")) as { readonly wrappers: string[] }).wrappers;
+  const names = new Map<string, string>(loadProducts().map((w) => [w.id, defined(w.names.he[0], "w.names.he[0] is there")]));
+  return ids.filter((id) => names.has(id)).map((id) => ({ id, name: defined(names.get(id), "names.get(id) is there") }));
 }
 
 /** data/abroad/<id>.json (D114): how a product like the guide's works in other countries, or null where the guide has no such note. */
@@ -537,10 +537,10 @@ export function loadPinnedRules(): PinnedRules {
 }
 
 /** The site and data ids the export file carries (the transfer page's loader): the run date, and the regulator's period and newest check. */
-export function exportSiteInfo(): { version: string; data: string } {
+export function exportSiteInfo(): { readonly version: string; readonly data: string } {
   const t = today();
   const cma = loadCma();
-  const checked = cma.files.map((f) => f.checked).sort().at(-1) ?? t;
+  const checked = cma.files.map((f) => f.checked).toSorted().at(-1) ?? t;
   return { version: `r3-${t}`, data: `cma-${String(cma.periodValue.value)}@${checked}` };
 }
 
@@ -553,7 +553,7 @@ export function refLink(file: string, heading: string, match: RegExp): RefLink |
   if (start < 0) return null;
   const end = doc.indexOf("\n### ", start + 5);
   const section = doc.slice(start, end < 0 ? undefined : end);
-  for (const m of section.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) if (match.test(m[1]!) || match.test(m[2]!)) return { href: sourceHref({ url: m[2]! }), title: m[1]!, ruleId: heading.split(" ")[0]! };
+  for (const m of section.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) if (match.test(defined(m[1], "m[1] is there")) || match.test(defined(m[2], "m[2] is there"))) return { href: sourceHref({ url: defined(m[2], "m[2] is there") }), title: defined(m[1], "m[1] is there"), ruleId: defined(heading.split(" ")[0], "heading.split(\" \")[0] is there") };
   return null;
 }
 

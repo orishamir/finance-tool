@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile, type EmptyBecause, type FundOutsideCircular } from "@finance-tool/schema";
+import { cmaPeriodFile, isReligiousLaw, type CmaPeriodFile, type EmptyBecause, type FundOutsideCircular, defined } from "@finance-tool/schema";
 
 export type CmaDataset = CmaPeriodFile["dataset"];
 export type CmaFund = CmaPeriodFile["funds"][number];
@@ -161,8 +161,8 @@ export const parentFundsUrl = (period: string, ids: readonly number[]): string =
 export function parseParentFunds(xml: string): ReadonlyMap<number, number | null> {
   const parents = new Map<number, number | null>();
   for (const [, row] of xml.matchAll(/<Row>([\s\S]*?)<\/Row>/g)) {
-    const id = /<ID>\s*(\d+)\s*<\/ID>/.exec(row!)?.[1];
-    const parent = /<MISPAR_KUPA_AV>\s*(\d+)\s*<\/MISPAR_KUPA_AV>/.exec(row!)?.[1];
+    const id = /<ID>\s*(\d+)\s*<\/ID>/.exec(defined(row, "row is there"))?.[1];
+    const parent = /<MISPAR_KUPA_AV>\s*(\d+)\s*<\/MISPAR_KUPA_AV>/.exec(defined(row, "row is there"))?.[1];
     if (id === undefined || parent === undefined) continue;
     parents.set(Number(id), Number(parent) === 0 ? null : Number(parent));
   }
@@ -448,7 +448,7 @@ export function decodeWindows1255(bytes: Uint8Array): string {
 }
 
 /** RFC 4180 CSV: quoted fields, "" escapes, CRLF or LF. Returns rows of cells. */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): readonly string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -456,7 +456,7 @@ export function parseCsv(text: string): string[][] {
   let i = 0;
   if (text.charCodeAt(0) === 0xfeff) i = 1;
   for (; i < text.length; i++) {
-    const ch = text[i]!;
+    const ch = defined(text[i], "text[i] is there");
     if (quoted) {
       if (ch === '"') {
         if (text[i + 1] === '"') {
@@ -779,7 +779,7 @@ export function inceptionDate(raw: string): string | null | undefined {
   const t = raw.trim();
   if (t === "") return null;
   const m = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00)?$/.exec(t);
-  return m ? m[1]! : undefined;
+  return m ? defined(m[1], "the pattern has a group 1 that takes part in every match") : undefined;
 }
 
 /** The latest REPORT_PERIOD of a regulator CSV (YYYYMM) and the FUND_IDs of its rows, for what a refresh reads beside it; null where unreadable. */
@@ -807,7 +807,7 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
     return { period: null, rowCount: 0, file: null, problems };
   }
   const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
-  const get = (r: readonly string[], name: string): string => (Object.hasOwn(col, name) ? (r[col[name]!] ?? "") : "");
+  const get = (r: readonly string[], name: string): string => (Object.hasOwn(col, name) ? (r[defined(col[name], "col[name] is there")] ?? "") : "");
 
   const body = table.slice(1).filter((r) => r.length === header.length);
   const ragged = table.length - 1 - body.length;
@@ -936,7 +936,7 @@ export function sanityCheck(next: CmaPeriodFile, previous: CmaPeriodFile | null)
 // ---------- pure: diff ----------
 
 /** Fields compared for a fund that exists in both files: [path, getter]. */
-const FIELDS: [string, (f: CmaFund) => unknown][] = [
+const FIELDS: readonly [string, (f: CmaFund) => unknown][] = [
   ["names.cma", (f) => f.names.cma],
   ["managing_corporation.name", (f) => f.managing_corporation.name],
   ["managing_corporation.legal_id", (f) => f.managing_corporation.legal_id],
@@ -999,7 +999,7 @@ export function listPeriods(cmaDir: string, dataset: CmaDataset): readonly strin
   return readdirSync(cmaDir)
     .map((n) => FILE_RE.exec(n))
     .filter((m): m is RegExpExecArray => m !== null && m[1] === dataset)
-    .map((m) => m[2]!)
+    .map((m) => defined(m[2], "the pattern has a group 2 that takes part in every match"))
     .toSorted();
 }
 
@@ -1139,7 +1139,7 @@ export async function refreshCma(opts: RefreshOptions): Promise<readonly Dataset
       if (latest) {
         try {
           parents = await (opts.fetchParents ?? fetchParentFunds)(latest.period, latest.ids);
-          const missing = latest.ids.filter((id) => !parents!.has(id));
+          const missing = latest.ids.filter((id) => !defined(parents, "parents is there").has(id));
           if (missing.length > 0) parentProblems.push(`Gemel-Net's XML gave no parent fund for ${missing.length} track(s) (${missing.slice(0, 10).join(", ")}): each is read as its own fund for the guaranteed-yield family`);
         } catch (e) {
           parentProblems.push(`parent funds not read (${(e as Error).message}): the guaranteed-yield family holds only the tracks whose specialization says so`);

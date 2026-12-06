@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
 import * as dataServer from "./data.server";
 import { groupDocuments, loadDocuments, stripUrl } from "./documents.server";
+import { defined } from "@finance-tool/schema";
 
 const rule = (id: string, sources: readonly unknown[]): RuleRecord => ({ id, title: id, title_he: `כלל ${id}`, strength: "primary", sources }) as unknown as RuleRecord;
 const src = (url: string, title: string, extra: object = {}) => ({ url, title, publisher: "X", kind: "law", strength: "primary", checked: "2026-10-01", ...extra });
@@ -19,10 +20,10 @@ describe("groupDocuments", () => {
   const cards = groupDocuments(rules, table, {});
   it("keeps a Hebrew title that opens with a host or a Latin name", () => {
     const own = groupDocuments({ "B-1": rule("B-1", [src("https://data.gov.il/dataset/banks", "data.gov.il, בנק ישראל: רשימת תאגידים בנקאיים בישראל - כתובות וקישורים", { kind: "dataset" })]), "B-2": rule("B-2", [src("https://example.org/fee", "Trustee fee (שכר נאמן): p. 1 '0.02% מהשווי הנקי השנתי הממוצע של נכסי הקרן'", { kind: "article" })]) }, [], {});
-    expect(own.find((x) => x.url.includes("data.gov.il"))!.title).toBe("data.gov.il, בנק ישראל: רשימת תאגידים בנקאיים בישראל - כתובות וקישורים");
+    expect(defined(own.find((x) => x.url.includes("data.gov.il")), "own.find((x) => x.url.includes(\"data.gov.il\")) is there").title).toBe("data.gov.il, בנק ישראל: רשימת תאגידים בנקאיים בישראל - כתובות וקישורים");
   });
   it("groups table matches under one key, across hosts", () => {
-    const c = cards.find((x) => x.key === "income-tax-ordinance")!;
+    const c = defined(cards.find((x) => x.key === "income-tax-ordinance"), "cards.find((x) => x.key === \"income-tax-ordinance\") is there");
     expect(c.rules.map((r) => r.id)).toEqual(["A-1", "A-2"]);
     expect(c.title).toBe("פקודת מס הכנסה");
     expect(c.checked).toBe("2026-10-05");
@@ -34,7 +35,7 @@ describe("groupDocuments", () => {
     // a script's query names the document: two Reshumot booklets stay two documents
     expect(stripUrl("https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7646%2Fheb#p")).toBe("https://api.justice.gov.il/reshumot/resolver?path=akn%2Fil%2FofficialGazette%2FgeneralSL%2F7646%2Fheb");
     expect(stripUrl("https://api.justice.gov.il/reshumot/resolver?path=a")).not.toBe(stripUrl("https://api.justice.gov.il/reshumot/resolver?path=b"));
-    const c = cards.find((x) => x.url.startsWith("https://example.org/doc.pdf"))!;
+    const c = defined(cards.find((x) => x.url.startsWith("https://example.org/doc.pdf")), "cards.find((x) => x.url.startsWith(\"https://example.org/doc. is there");
     expect(c.key).toMatch(/^doc-[0-9a-f]{8}$/);
     expect(c.rules).toHaveLength(2);
     expect(c.section).toBe("regulators");

@@ -9,35 +9,35 @@ import type { ValueObject } from "@finance-tool/schema";
 
 /** A track's amounts of data-schema 3.13 `holdings`, NIS millions at the period end. */
 export interface Holdings {
-  total_assets: ValueObject;
-  stock_market_exposure: ValueObject;
-  foreign_currency_exposure?: ValueObject;
+  readonly total_assets: ValueObject;
+  readonly stock_market_exposure: ValueObject;
+  readonly foreign_currency_exposure?: ValueObject;
 }
 
 export interface HoldingsTemplate {
-  assets: SiteValue;
-  exposure: SiteValue;
-  currency: SiteValue | null;
+  readonly assets: SiteValue;
+  readonly exposure: SiteValue;
+  readonly currency: SiteValue | null;
 }
 
 export interface CompactHoldings {
-  assets: CompactFee;
-  exposure: CompactFee;
+  readonly assets: CompactFee;
+  readonly exposure: CompactFee;
   currency?: CompactFee;
 }
 
 /** The two shares of one track; either is null when its file has no such amount. */
 export interface ExposureShares {
-  stock: SiteValue | null;
-  currency: SiteValue | null;
+  readonly stock: SiteValue | null;
+  readonly currency: SiteValue | null;
 }
 
 /**
  * One group's template: for each amount, a track's that has a number and no note where one exists (`templateRow`), with the monthly stale
  * rule of the CMA data and the amount's head line for its sheet. Null when no track has them.
  */
-export function holdingsTemplate(list: (Holdings | undefined)[], period: string, today: string): HoldingsTemplate | null {
-  const held = list.filter((h): h is Holdings => !!h);
+export function holdingsTemplate(list: readonly (Holdings | undefined)[], period: string, today: string): HoldingsTemplate | null {
+  const held = list.filter((h): h is Holdings => Boolean(h));
   if (held.length === 0) return null;
   const stale = staleCma(period, today);
   const month = fmt.period(period);

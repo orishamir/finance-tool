@@ -7,6 +7,7 @@ import type { FeesSnapshot } from "@finance-tool/schema";
 import { leftOut as c } from "../copy";
 import { gershayim } from "./format";
 import { isPdfUrl, sourceHref, withoutCodes } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 /** A document, at the page a thing is on where it has pages. */
 interface LeftOutDoc {
@@ -51,17 +52,17 @@ const nameOf = (e: Entry): string => gershayim(e.name_he ?? e.what);
 export function leftOutOf(snap: Record_ | undefined | null): LeftOutView | null {
   const list = snap?.left_out ?? [];
   if (!snap || list.length === 0) return null;
-  const shown = list.filter((e) => e.could_change_price === true && !!e.why_he);
+  const shown = list.filter((e) => e.could_change_price === true && Boolean(e.why_he));
   const rest = list.filter((e) => !shown.includes(e));
   const tariff = snap.tariff;
   // the entry's own document where it quotes one, else the price list
   const doc = ({ source, page }: Entry): LeftOutDoc => {
     const { url, title } = source ?? tariff;
     const name = withoutCodes(title);
-    return { href: sourceHref({ url, page: page ?? null }), title: page && isPdfUrl(url) ? c.page(name, page) : name };
+    return { href: sourceHref({ url, page: page ?? null }), title: page !== undefined && page !== 0 && !Number.isNaN(page) && isPdfUrl(url) ? c.page(name, page) : name };
   };
   return {
-    changes: shown.map((e) => ({ head: nameOf(e), lines: [{ text: gershayim(e.why_he!), doc: doc(e) }] })),
+    changes: shown.map((e) => ({ head: nameOf(e), lines: [{ text: gershayim(defined(e.why_he, "e.why_he is there")), doc: doc(e) }] })),
     others: [...new Set(rest.map(nameOf))],
   };
 }

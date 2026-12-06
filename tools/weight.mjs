@@ -72,7 +72,7 @@ async function loaderData(html) {
   const routes = {};
   for (const [id, v] of Object.entries(r.value.loaderData ?? {})) {
     // each key gzipped on its own, as JSON: an upper bound on its share of the page (the stream shares repeated values across keys)
-    const keys = v && typeof v === "object" ? Object.entries(v).map(([k, x]) => [k, gz(JSON.stringify(x ?? null))]).sort((a, b) => b[1] - a[1]) : [];
+    const keys = v && typeof v === "object" ? Object.entries(v).map(([k, x]) => [k, gz(JSON.stringify(x ?? null))]).toSorted((a, b) => b[1] - a[1]) : [];
     routes[id] = { gz: gz(JSON.stringify(v ?? null)), keys };
   }
   return { inline: Buffer.byteLength(m[0]), inlineGz: gz(m[0]), routes };
@@ -176,7 +176,7 @@ if (o.chunks) {
       : /react-router|react-dom|scheduler|node_modules\/react\//.test(id) ? "react and the router"
       : /d3-|internmap/.test(id) ? "d3"
       : "other";
-    const sized = Object.entries(chunks).map(([f, c]) => [f, c, c.modules.reduce((n, m) => n + m.raw, 0)]).sort((a, b) => b[2] - a[2]);
+    const sized = Object.entries(chunks).map(([f, c]) => [f, c, c.modules.reduce((n, m) => n + m.raw, 0)]).toSorted((a, b) => b[2] - a[2]);
     for (const [f, c, raw] of sized.slice(0, 6)) {
       const onDisk = join(root, f);
       const real = existsSync(onDisk) ? gz(readFileSync(onDisk)) : 0;
@@ -189,7 +189,7 @@ if (o.chunks) {
         g[k].n += 1;
         if (g[k].top.length < 4) g[k].top.push(m.id.replace(/.*\/(app|packages|node_modules)\//, "$1/"));
       }
-      for (const [k, x] of Object.entries(g).sort((a, b) => b[1].raw - a[1].raw)) console.log(`${kb(x.raw)} ${String(Math.round((x.raw / raw) * 100)).padStart(3)}% ${String(x.n).padStart(4)} modules  ${k}: ${x.top.join(", ")}`);
+      for (const [k, x] of Object.entries(g).toSorted((a, b) => b[1].raw - a[1].raw)) console.log(`${kb(x.raw)} ${String(Math.round((x.raw / raw) * 100)).padStart(3)}% ${String(x.n).padStart(4)} modules  ${k}: ${x.top.join(", ")}`);
     }
   }
 }

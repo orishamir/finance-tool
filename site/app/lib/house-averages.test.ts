@@ -6,6 +6,7 @@ import { loadHouseAverages } from "./house-averages.server";
 import { latestSnapshots } from "./providers.server";
 import { brokeragePart } from "./institutions.server";
 import { feesData } from "./fees.server";
+import { defined } from "@finance-tool/schema";
 
 const line = (base: string, applies_to: readonly string[], band: string | null = null) => ({ base, applies_to, band, level: "list" }) as Parameters<typeof columnOf>[0];
 
@@ -21,9 +22,9 @@ describe("a house's average charged (F-122)", () => {
     expect(columnOf(line("fx", ["all"]))).toBeNull();
   });
   it("a column is the lowest and the highest cell over the bands, opening the calculator's page", () => {
-    const rec = loadHouseAverages().get("meitav-trade")!;
+    const rec = defined(loadHouseAverages().get("meitav-trade"), "loadHouseAverages().get(\"meitav-trade\") is there");
     const h = houseAverages(rec);
-    const trade = averageOf(h, { fee: "trade", securities: "il_shares_bonds" })!;
+    const trade = defined(averageOf(h, { fee: "trade", securities: "il_shares_bonds" }), "averageOf(h, { fee: \"trade\", securities: \"il_shares_bonds\" } is there");
     const cells = rec.averages.rows.filter((r) => r.fee === "trade" && r.securities === "il_shares_bonds").map((r) => r.rate.value as number);
     expect(trade.lo.value).toBe(Math.min(...cells));
     expect(trade.hi.value).toBe(Math.max(...cells));
@@ -31,10 +32,10 @@ describe("a house's average charged (F-122)", () => {
     expect([h.from, h.to]).toEqual(["2026-01-01", "2026-06-30"]);
   });
   it("a column whose every cell is empty is left out (One Zero prints no makam average)", () => {
-    expect(averageOf(houseAverages(loadHouseAverages().get("one-zero")!), { fee: "trade", securities: "il_makam" })).toBeNull();
+    expect(averageOf(houseAverages(defined(loadHouseAverages().get("one-zero"), "loadHouseAverages().get(\"one-zero\") is there")), { fee: "trade", securities: "il_makam" })).toBeNull();
   });
   it("the company page carries a line's average, and only the columns its lines show", () => {
-    const part = brokeragePart("meitav-trade")!;
+    const part = defined(brokeragePart("meitav-trade"), "brokeragePart(\"meitav-trade\") is there");
     const withAverage = part.tariff.lines.filter((l) => l.average);
     expect(withAverage.length).toBeGreaterThan(0);
     for (const l of withAverage) expect(l.average!.column).toEqual(columnOf(latestSnapshots().find((s) => s.id === "meitav-trade")!.lines.find((x) => x.id === l.id)!));
@@ -42,11 +43,11 @@ describe("a house's average charged (F-122)", () => {
   });
   it("a deal's template carries its house's averages beside its fees, and its fees are the list's whatever they are", () => {
     const data = feesData();
-    const meitav = data.houses.find((h) => h.id === "meitav-trade")!;
+    const meitav = defined(data.houses.find((h) => h.id === "meitav-trade"), "data.houses.find((h) => h.id === \"meitav-trade\") is there");
     expect(meitav.averages?.columns.length).toBeGreaterThan(0);
     // nothing of the averages is in a fee the template fills
     const figures = JSON.stringify(meitav.fees);
-    for (const c of meitav.averages!.columns) expect(figures).not.toContain(c.lo.source.title);
+    for (const c of defined(meitav.averages, "meitav.averages is there").columns) expect(figures).not.toContain(c.lo.source.title);
     // PEPPER, part of Leumi, has no sheet of its own and shows none
     expect(data.houses.find((h) => h.id === "pepper")?.averages).toBeUndefined();
   });
@@ -58,7 +59,7 @@ describe("an average that is not nothing never reads 0% (F-122, rendered)", asyn
   const { HouseAverageLine } = await import("../components/kit/house-average");
   const { fmt } = await import("./format");
   it("IBI's custody, 0.0012% to 0.0673% a year, shows both figures with their digits", () => {
-    const h = houseAverages(loadHouseAverages().get("ibi")!, [{ fee: "custody", securities: "il" }]);
+    const h = houseAverages(defined(loadHouseAverages().get("ibi"), "loadHouseAverages().get(\"ibi\") is there"), [{ fee: "custody", securities: "il" }]);
     const out = renderToString(createElement(HouseAverageLine, { averages: h.columns, house: "IBI" })).replace(/<[^>]+>/g, "").replace(/[⁦-⁩]/g, "");
     expect(out).toContain("0.0012%");
     expect(out).toContain(fmt.pct(0.0673));
@@ -106,7 +107,7 @@ describe("the words around an average and the custody row's rules", async () => 
     expect(houseAverage.sheetLead).not.toContain("בכל הערוצים");
   });
   it("the general custody row cites the general rules, not one bank's", () => {
-    expect(RULES.find((r) => r.id === "securities-custody")!.cite).toEqual(["BRK-16", "BRK-24"]);
+    expect(defined(RULES.find((r) => r.id === "securities-custody"), "RULES.find((r) => r.id === \"securities-custody\") is there").cite).toEqual(["BRK-16", "BRK-24"]);
   });
 });
 

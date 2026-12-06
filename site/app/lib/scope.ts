@@ -2,7 +2,7 @@
 // the record carries its scope and the companies it names (extracted from the rule base), and the root loader gives every page the
 // link of each company (`ProvenanceData.companies`) and, per record that is not general, the companies whose own document it cites
 // (`ProvenanceData.ownDocs`): only those list it in their section.
-import { isOwnDocument, listedAt, notRules, type OwnDocumentKeys, type RuleRecord } from "@finance-tool/schema";
+import { defined, isOwnDocument, listedAt, notRules, type OwnDocumentKeys, type RuleRecord } from "@finance-tool/schema";
 import { documentsPath } from "./site-paths";
 import { scopeWords } from "../copy";
 import { slotIds } from "./figure-slots";
@@ -24,7 +24,7 @@ export interface CompanyLink {
 /** The anchor of the company-terms section on a company page, and of the section of companies with no page on /documents. */
 export const companyTermsAnchor = "company-terms";
 /** The anchor of one company's group in that section on /documents. */
-export const noPageAnchor = (id: string) => `terms-${id}`;
+export const noPageAnchor = (id: string): string => `terms-${id}`;
 /** The group on /documents for records that are not general and that no company's section lists: the not-rules (a list, a count, a site's terms). */
 export const noCompanyAnchor = "terms-none";
 
@@ -107,7 +107,7 @@ export function isOwnSourceOf(rule: Pick<RuleRecord, "id" | "scope_institutions"
 export function pageView(rule: RuleRecord, page: readonly string[], companies: Record<string, CompanyLink> | undefined): RuleRecord {
   const scoped = pageScope(rule, page);
   if (scoped === rule) return rule;
-  const foreign = (s: { readonly url: string; readonly title: string; readonly title_he?: string }) => {
+  const foreign = (s: { readonly url: string; readonly title: string; readonly title_he?: string }): boolean => {
     const c = sourceCompany(rule, s, companies);
     return !!c && !page.includes(c.id);
   };
@@ -143,11 +143,11 @@ export function sourceCompany(rule: Pick<RuleRecord, "scope_institutions">, sour
  * The order within each part is kept.
  */
 export function sourcesForPage<S extends { readonly url: string; readonly title: string; readonly title_he?: string }>(rule: Pick<RuleRecord, "scope_institutions">, sources: readonly S[], page: readonly string[], companies: Record<string, CompanyLink> | undefined): readonly S[] {
-  const rank = (s: S) => {
+  const rank = (s: S): 0 | 1 | 2 => {
     const c = sourceCompany(rule, s, companies);
     return !c ? 1 : page.includes(c.id) ? 0 : 2;
   };
-  return sources.map((s, i) => ({ s, i, r: rank(s) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.s);
+  return sources.map((s, i) => ({ s, i, r: rank(s) })).toSorted((a, b) => a.r - b.r || a.i - b.i).map((x) => x.s);
 }
 
 /**
@@ -198,7 +198,7 @@ export function sameCompanies(a: readonly { readonly id: string }[], b: readonly
 /** A Hebrew list of names (copy.md 10.4): commas, and the conjunction only before the last. */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  const last = names[names.length - 1]!;
+  const last = defined(names[names.length - 1], "names[names.length - 1] is there");
   // a maqaf between the conjunction and a Latin name (copy.md 10.4), none before a Hebrew one
   return `${names.slice(0, -1).join(", ")} ${/^[\u05D0-\u05EA]/.test(last) ? scopeWords.and.hebrew : scopeWords.and.latin}${last}`;
 }

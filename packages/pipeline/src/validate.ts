@@ -42,6 +42,7 @@ import {
   isUnitPriceUnit,
   parseUrl,
   parseJson as jsonOf,
+  defined,
 } from "@finance-tool/schema";
 import { dividendsOf, inTrailingYear, trailingDistributionYield } from "@finance-tool/engine";
 import { questionCodesIn, questionWordsIn, urlInBlock, type RuleBaseIds } from "./references.ts";
@@ -129,7 +130,7 @@ export function checkEffectiveRateUnit(collection: string, record: unknown): rea
   const out: string[] = [];
   const walk = (v: unknown, at: string): void => {
     if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
-    else if (v && typeof v === "object") {
+    else if (v !== null && typeof v === "object") {
       if ((v as { readonly unit?: unknown }).unit === "pct_per_year_effective" && !allowed.has(at))
         out.push(`${at || "(record)"}: unit pct_per_year_effective is read only in ${EFFECTIVE_RATE_PATHS.map((p) => `${p.collection} ${p.path}`).join(" and ")} (data-schema §2)`);
       for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
@@ -163,7 +164,7 @@ function pathsInUnit(record: unknown, unit: string, skip: readonly string[] = []
   const out: string[] = [];
   const walk = (v: unknown, at: string): void => {
     if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`));
-    else if (v && typeof v === "object") {
+    else if (v !== null && typeof v === "object") {
       if ((v as { readonly unit?: unknown }).unit === unit) out.push(at || "(record)");
       for (const [k, x] of Object.entries(v)) if (at || !skip.includes(k)) walk(x, at ? `${at}.${k}` : k);
     }
@@ -175,7 +176,7 @@ function pathsInUnit(record: unknown, unit: string, skip: readonly string[] = []
 /** The first string anywhere in a parsed JSON value that names a product defined by religious law, if any. */
 function religiousLawText(v: unknown): string | undefined {
   if (typeof v === "string") return isReligiousLaw(v) ? v : undefined;
-  const items = Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : [];
+  const items = Array.isArray(v) ? v : v !== null && typeof v === "object" ? Object.values(v) : [];
   for (const x of items) {
     const hit = religiousLawText(x);
     if (hit !== undefined) return hit;
@@ -186,7 +187,7 @@ function religiousLawText(v: unknown): string | undefined {
 /** Every object key anywhere in a parsed JSON value. */
 function collectKeys(v: unknown, out = new Set<string>()): ReadonlySet<string> {
   if (Array.isArray(v)) for (const x of v) collectKeys(x, out);
-  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { out.add(k); collectKeys(x, out); }
+  else if (v !== null && typeof v === "object") for (const [k, x] of Object.entries(v)) { out.add(k); collectKeys(x, out); }
   return out;
 }
 
@@ -209,7 +210,7 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
     if (rel === ".gitkeep") continue;
 
     const parts = rel.split(/[\\/]/);
-    const collection = parts.length > 2 && collections[`${String(parts[0])}/${String(parts[1])}`] ? `${String(parts[0])}/${String(parts[1])}` : parts[0]!;
+    const collection = parts.length > 2 && collections[`${String(parts[0])}/${String(parts[1])}`] ? `${String(parts[0])}/${String(parts[1])}` : defined(parts[0], "parts[0] is there");
     const schema = collections[collection];
     if (!schema) {
       report(file, `no schema for collection "${collection}" yet; add it to packages/schema first`);
@@ -255,14 +256,14 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
       for (const message of checkRuleSources(rec, ctx, ruleRecords, warn)) report(file, message);
     }
     // data-schema §3.16: one record per guide page, named by the guide's id
-    if (collection === "abroad" && result.success && (parsed.value as { readonly id: string }).id !== parts[parts.length - 1]!.replace(/\.json$/, ""))
+    if (collection === "abroad" && result.success && (parsed.value as { readonly id: string }).id !== defined(parts[parts.length - 1], "parts[parts.length - 1] is there").replace(/\.json$/, ""))
       report(file, `id ${(parsed.value as { readonly id: string }).id} differs from the file name: data/abroad/<guide id>.json`);
     if (collection === "abroad" && result.success) for (const at of supersededAbroad(parsed.value as AbroadRecord, ctx.today ?? israelToday())) warn("note on other countries cites a text no longer in force: move the source", at);
     if (collection === "series" && result.success) {
       for (const message of checkSeries(parsed.value as SeriesRecord)) report(file, message);
     }
     if (collection === "fund-lists" && result.success) {
-      for (const message of checkFundList(parsed.value as FundListFile, parts[parts.length - 1]!)) report(file, message);
+      for (const message of checkFundList(parsed.value as FundListFile, defined(parts[parts.length - 1], "parts[parts.length - 1] is there"))) report(file, message);
     }
     if (collection === "funds" && result.success) {
       // only a fund's latest snapshot is held to its marks; an older one stands as it was read
@@ -302,13 +303,13 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
           seen.add(c);
         }
       // only a provider's latest record ranks; an older one stands as it was read
-      const name = rel.split(/[\\/]/).pop()!;
-      const isLatest = !files.some((f) => { const n = f.split(/[\\/]/).pop()!; return n.startsWith(`${String(name.split("@")[0])}@`) && n > name; });
+      const name = defined(rel.split(/[\\/]/).pop(), "rel.split(/[\\\\/]/).pop() is there");
+      const isLatest = !files.some((f) => { const n = defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there"); return n.startsWith(`${String(name.split("@")[0])}@`) && n > name; });
       if (isLatest) for (const message of checkPricePremises(parsed.value as PremiseSnapshot)) report(file, message);
       if (isLatest) for (const message of checkLinesUnderCap(parsed.value as DiscountSnapshot, feeCaps)) report(file, message);
       // a house that is part of another (D43) names one that has a record, and not itself
       const partOf = (parsed.value as { readonly provider: { readonly part_of?: string } }).provider.part_of;
-      if (partOf !== undefined && partOf !== "" && (partOf === name.split("@")[0] || !files.some((f) => f.split(/[\\/]/).pop()!.startsWith(`${partOf}@`))))
+      if (partOf !== undefined && partOf !== "" && (partOf === name.split("@")[0] || !files.some((f) => defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there").startsWith(`${partOf}@`))))
         report(file, `provider.part_of: ${partOf} is no other house with a record under data/fees/`);
       for (const message of checkTariffTitle((parsed.value as { readonly tariff: { readonly title: string } }).tariff.title)) report(file, message);
       for (const message of checkDiscountLines(parsed.value as DiscountSnapshot)) report(file, message);
@@ -437,12 +438,12 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   // F-92 (e): the version read from printed returns is the site's, derived on every load; a record's own version is its documents'
   if (t.benchmark.read !== undefined) out.push("tracking_record.benchmark.read: the version read from the printed returns is derived when the site loads the records (F-92 (e)); a record names only the version its own documents say");
   const charged = t.years.filter((y) => y.fees_charged);
-  if (charged.length && !t.fees_page) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
+  if (charged.length && (t.fees_page === undefined || t.fees_page === 0 || Number.isNaN(t.fees_page))) out.push("tracking_record.fees_page: the fees charged in each year name the page of the report that prints them");
   if (record.domicile === "IL") {
     const bare = t.years.filter((y) => !y.fees_charged).map((y) => y.year);
     if (bare.length) out.push(`tracking_record.years: ${bare.join(", ")} ${bare.length > 1 ? "have" : "has"} no fees_charged; an Israeli annual report prints them in "הוצאות שנפרעו מנכסי הקרן" (F-92 (b))`);
     // F-92 (b): the variable fee counted forward rests on the years charged at today's rate, which the report's table of changes dates
-    if (t.fees_page && (t.variable_rate_since === undefined || !t.changes_page)) out.push('tracking_record: an Israeli record with fees_page names changes_page and variable_rate_since (null when its table "שינויים במאפייני הקרן" prints no change of the variable fee) (F-92 (b))');
+    if (t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) && (t.variable_rate_since === undefined || t.changes_page === undefined || t.changes_page === 0 || Number.isNaN(t.changes_page))) out.push('tracking_record: an Israeli record with fees_page names changes_page and variable_rate_since (null when its table "שינויים במאפייני הקרן" prints no change of the variable fee) (F-92 (b))');
   }
   if ((t.variable_rate_since !== undefined || t.variable_positive_only) && !charged.length) out.push("tracking_record: variable_rate_since and variable_positive_only speak of the fees charged, which the record does not hold");
   // the variable fee is paid back at the published rate (ETF-14) and, by each prospectus's own mechanism, charged at most at it (ETF-14 open
@@ -450,18 +451,18 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
   const listed = record.fees?.variable_management?.value;
   if (typeof listed === "number" && t.variable_rate_since !== undefined) {
     const from = t.variable_rate_since;
-    const over = charged.filter((y) => (from === null || y.year >= firstFullYear(from)) && Math.abs(y.fees_charged!.variable) > listed + 1e-9).map((y) => y.year);
+    const over = charged.filter((y) => (from === null || y.year >= firstFullYear(from)) && Math.abs(defined(y.fees_charged, "y.fees_charged is there").variable) > listed + 1e-9).map((y) => y.year);
     if (over.length) out.push(`tracking_record.years: ${over.join(", ")} charged a variable fee beyond today's rate of ${listed}% in a year at that rate; read the cell again`);
   }
   // a record with no full year keeps the field for its tracking asset alone (F-133 (a)): it names the page that says what that asset is
   if (t.years.length === 0) {
-    if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a record with no full year keeps the field for its tracking asset, and names the document that says what it is, in its own source or by the page of the record's report");
-    if (t.fees_page || t.changes_page) out.push("tracking_record: a record with no full year has no fees charged in a year, so no fees_page or changes_page");
+    if (!t.benchmark.source && (t.benchmark.page === undefined || t.benchmark.page === 0 || Number.isNaN(t.benchmark.page))) out.push("tracking_record.benchmark: a record with no full year keeps the field for its tracking asset, and names the document that says what it is, in its own source or by the page of the record's report");
+    if (t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) || t.changes_page !== undefined && t.changes_page !== 0 && !Number.isNaN(t.changes_page)) out.push("tracking_record: a record with no full year has no fees charged in a year, so no fees_page or changes_page");
   }
   if (t.benchmark.dividends === "gross") {
     const rule = GROSS_INDEX_RULE[record.exposure_id];
     // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
-    if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
+    if (!t.benchmark.source && (t.benchmark.page === undefined || t.benchmark.page === 0 || Number.isNaN(t.benchmark.page))) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
     if (rule !== undefined && rule !== "" && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
     if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
@@ -506,9 +507,9 @@ export function checkTitleBrackets(title: string): readonly string[] {
 }
 
 /** Every `title` and `title_he` in a record, with where it is. */
-function titlesOf(o: unknown, at = ""): [string, string][] {
+function titlesOf(o: unknown, at = ""): readonly [string, string][] {
   if (Array.isArray(o)) return o.flatMap((x, i) => titlesOf(x, `${at}[${i}]`));
-  if (!o || typeof o !== "object") return [];
+  if (o === null || typeof o !== "object") return [];
   return Object.entries(o).flatMap(([k, v]) => ((k === "title" || k === "title_he") && typeof v === "string" ? [[`${at}.${k}`, v] as [string, string]] : titlesOf(v, `${at}.${k}`)));
 }
 
@@ -539,7 +540,7 @@ export function checkTariffDate(snap: TariffDateSnapshot): readonly string[] {
   if (printed?.kind === "part" && printed.as_printed !== undefined) {
     // a print reads day, month, year (Israeli order); a year of other than four digits, or a day or month out of range, is no date
     const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d+)\s*$/.exec(printed.as_printed);
-    const read = m && m[3]!.length === 4 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `${String(m[3])}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}` : null;
+    const read = m && defined(m[3], "the pattern has a group 3 that takes part in every match").length === 4 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[1]) >= 1 && Number(m[1]) <= 31 ? `${String(m[3])}-${defined(m[2], "the pattern has a group 2 that takes part in every match").padStart(2, "0")}-${defined(m[1], "the pattern has a group 1 that takes part in every match").padStart(2, "0")}` : null;
     if ((printed.date ?? null) !== read)
       return [read !== null && read !== "" ? `tariff.printed.date: ${printed.date ?? "null"} is not the date printed on the part (${printed.as_printed})` : `tariff.printed.date: the part prints no real date (${printed.as_printed}), so it is null, never a guess`];
   }
@@ -554,7 +555,7 @@ export function checkTariffDate(snap: TariffDateSnapshot): readonly string[] {
 export function checkCutSourceTitles(snap: unknown): readonly string[] {
   const out: string[] = [];
   const walk = (o: unknown, path: string): void => {
-    if (!o || typeof o !== "object") return;
+    if (o === null || typeof o !== "object") return;
     const title = (o as { readonly source?: { readonly title?: unknown } }).source?.title;
     if (typeof title === "string") {
       let depth = 0;
@@ -582,7 +583,7 @@ interface PremiseSnapshot {
   readonly price_for_he?: string;
   readonly gain_tax?: { readonly computed_by: string };
   readonly left_out?: readonly unknown[];
-  readonly lines: FlatLineLike[];
+  readonly lines: readonly FlatLineLike[];
   readonly availability?: readonly {
     readonly applies_to: readonly string[];
     readonly available: boolean | "unknown";
@@ -806,7 +807,7 @@ export function checkGroupValues(snap: PremiseSnapshot): readonly string[] {
       if (!v) continue;
       const at = `groups: ${e.name_he} ${String(x.fee)}`;
       const pool = [...numbersOf(x.price_he), ...numbersOf(x.source?.quote ?? "")];
-      const stated: [string, number | undefined][] = [["rate_pct", v.rate_pct], ["flat", v.flat], ["flat_up_to", v.flat_up_to], ["per_share_cents", v.per_share_cents], ["discount_pct", v.discount_pct], ["not_below_pct", v.not_below_pct], ["min", v.min], ["max", v.max]];
+      const stated: readonly [string, number | undefined][] = [["rate_pct", v.rate_pct], ["flat", v.flat], ["flat_up_to", v.flat_up_to], ["per_share_cents", v.per_share_cents], ["discount_pct", v.discount_pct], ["not_below_pct", v.not_below_pct], ["min", v.min], ["max", v.max]];
       for (const [k, n] of stated) if (n !== undefined && !pool.some((p) => Math.abs(p - n) < 1e-9)) out.push(`${at}: value.${k} ${n} is in neither the price's words nor its quote`);
       if (v.exempt === true && !/פטור|0 עמלה/.test(`${x.price_he} ${x.source?.quote ?? ""}`)) out.push(`${at}: value.exempt, and the words do not say פטור`);
       const trade = x.fee?.startsWith("trade");
@@ -984,12 +985,12 @@ export function checkLinesUnderCap(snap: DiscountSnapshot, caps: FeeCaps): reado
     if (l.level !== "list" || (l.base !== "balance" && l.base !== "deposit")) continue;
     // the rate a discount reverts to is what the binding documents allow, never above the regulations' cap
     const to = l.reverts_to?.value;
-    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > caps[w][l.base as "balance" | "deposit"]! + 1e-9) : [];
+    const over = typeof to === "number" ? (l.applies_to ?? []).filter((w) => caps[w]?.[l.base as "balance" | "deposit"] !== undefined && to > defined(caps[w][l.base as "balance" | "deposit"], "caps[w][l.base as \"balance\" | \"deposit\"] is there") + 1e-9) : [];
     if (over.length) out.push(`${l.id}: reverts_to ${String(to)}% is above the cap of ${over.join(", ")} (${String(caps[over[0]!]![l.base])}%); the run never charges above the cap (PF-02 to PF-06)`);
     if (l.reverts_to) continue;
     const r = l.rate.value;
     if (typeof r !== "number") continue;
-    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < caps[w][l.base as "balance" | "deposit"]!);
+    const under = (l.applies_to ?? []).filter((w) => !PENSION.has(w) && caps[w]?.[l.base as "balance" | "deposit"] !== undefined && r < defined(caps[w][l.base as "balance" | "deposit"], "caps[w][l.base as \"balance\" | \"deposit\"] is there"));
     if (under.length) out.push(`${l.id}: ${r}% is below the cap of ${under.join(", ")} (${String(caps[under[0]!]![l.base])}%) with no reverts_to; a rate under the cap is a discount that may end (A-19, D83)`);
   }
   return out;
@@ -1204,7 +1205,7 @@ export function checkCitedPages(record: unknown, filePages?: ReadonlyMap<string,
   const out: string[] = [];
   const walk = (node: unknown, at: string): void => {
     if (Array.isArray(node)) return node.forEach((x, i) => walk(x, `${at}[${i}]`));
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const o = node as Readonly<Record<string, unknown>>;
     if (typeof o.url === "string" && typeof o.page === "number" && Number.isInteger(o.page)) cite(o.url, o.page, at);
     for (const [k, v] of Object.entries(o)) walk(v, at ? `${at}.${k}` : k);
@@ -1250,10 +1251,10 @@ export function staleUnknowns(record: unknown, rules: ReadonlyMap<string, RuleLi
   const latest = (r: RuleLike): string => [r.checked, ...(r.sources ?? []).map((s) => (s as { readonly checked?: string }).checked ?? "")].reduce((a, b) => (b > a ? b : a), "");
   const walk = (node: unknown, path: string): void => {
     if (Array.isArray(node)) return node.forEach((v, i) => walk(v, `${path}[${i}]`));
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const v = node as { readonly value?: unknown; readonly checked?: string; readonly rule_ids?: string[] };
     if ("value" in v && v.value === null && typeof v.checked === "string" && Array.isArray(v.rule_ids)) {
-      const newer = v.rule_ids.filter((id) => { const r = rules.get(id); return r !== undefined && latest(r) > v.checked!; });
+      const newer = v.rule_ids.filter((id) => { const r = rules.get(id); return r !== undefined && latest(r) > defined(v.checked, "v.checked is there"); });
       if (newer.length) out.push(`${path.slice(1)} (${newer.join(", ")})`);
     }
     // a fee cap of null means "no cap" (the guide prints it so), not unknown
@@ -1275,7 +1276,7 @@ export function unofficialSources(record: unknown, articleHosts: ReadonlySet<str
   const out: string[] = [];
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk);
-    if (!node || typeof node !== "object") return;
+    if (node === null || typeof node !== "object") return;
     const v = node as { readonly url?: unknown; readonly strength?: unknown };
     if (typeof v.url === "string" && typeof v.strength === "string" && (v.strength === "secondary" || articleHosts.has(hostOf(v.url)) || isCopySource(v.url) || isUnlistedPrimary(v.url, v.strength))) out.push(v.url);
     Object.values(node).forEach(walk);
@@ -1314,7 +1315,7 @@ function checkStaleUnknowns(files: readonly string[], dataDir: string, rules: Re
   for (const file of files) {
     const rel = relative(dataDir, file);
     if (!rel.startsWith("instruments") || !file.endsWith(".json")) continue;
-    const name = rel.split(/[\\/]/).pop()!.replace(/\.json$/, "");
+    const name = defined(rel.split(/[\\/]/).pop(), "rel.split(/[\\\\/]/).pop() is there").replace(/\.json$/, "");
     for (const at of staleUnknowns(parseJson(readFileSync(file, "utf8")).value, rules)) warn("value left unknown, its rules checked since", `${name}:${at}`);
   }
 }
@@ -1335,7 +1336,7 @@ function taxYears(node: unknown): readonly number[] {
   if (node === null || typeof node !== "object") return [];
   return Object.entries(node).flatMap(([k, v]) => {
     if (k === "tax_year" && typeof v === "number") return [v];
-    if (k === "by_tax_year" && v && typeof v === "object") return Object.keys(v).map(Number).filter(Number.isFinite);
+    if (k === "by_tax_year" && v !== null && typeof v === "object") return Object.keys(v).map(Number).filter(Number.isFinite);
     return taxYears(v);
   });
 }
@@ -1371,7 +1372,7 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: ReadonlyM
   const block = ctx.ruleBase.blocks?.get(rule.id);
   for (const [at, title] of titlesOf({ sources: rule.sources, figures: rule.figures })) for (const m of checkTitleBrackets(title)) out.push(`${at.slice(1)}: ${m}`);
   // the rule base is its owners' to fix: a broken name in its source line is said, and the record's title is held to the document
-  if (block) for (const m of block.body.matchAll(/^- Source: (.*)$/gm)) for (const link of m[1]!.matchAll(/\[([^\]]+)\]\(/g)) if (checkTitleBrackets(link[1]!).length) warn("rule base source line quotes a broken fund name", rule.id);
+  if (block) for (const m of block.body.matchAll(/^- Source: (.*)$/gm)) for (const link of defined(m[1], "the pattern has a group 1 that takes part in every match").matchAll(/\[([^\]]+)\]\(/g)) if (checkTitleBrackets(defined(link[1], "link[1] is there")).length) warn("rule base source line quotes a broken fund name", rule.id);
   sources.forEach((s, i) => {
     const at = `sources[${i}]`;
     if (s.page !== undefined && !isPdfUrl(s.url, ctx.filePages)) out.push(`${at}: page is only for a PDF URL`);
@@ -1497,8 +1498,8 @@ function checkTermNames(files: readonly string[], dataDir: string, report: (file
   const used = new Set<string>();
   for (let i = 0; i < terms.length; i++) {
     for (let j = i + 1; j < terms.length; j++) {
-      const a = terms[i]!.rec;
-      const b = terms[j]!.rec;
+      const a = defined(terms[i], "terms[i] is there").rec;
+      const b = defined(terms[j], "terms[j] is there").rec;
       if (a.he !== b.he) continue;
       const pages = [...(a.wrapper_ids ?? []).filter((x) => b.wrapper_ids?.includes(x) === true), ...(a.exposure_ids ?? []).filter((x) => b.exposure_ids?.includes(x) === true)];
       if (pages.length === 0) continue;
@@ -1507,7 +1508,7 @@ function checkTermNames(files: readonly string[], dataDir: string, report: (file
         used.add(pair);
         continue;
       }
-      report(terms[j]!.file, `terms: "${b.he}" has two records on the same pages (${pages.join(", ")}): ${a.id} and ${b.id}; a page shows only one, so merge them or give each its own products`);
+      report(defined(terms[j], "terms[j] is there").file, `terms: "${b.he}" has two records on the same pages (${pages.join(", ")}): ${a.id} and ${b.id}; a page shows only one, so merge them or give each its own products`);
     }
   }
   if (terms.length > 0) for (const pair of TERM_NAME_LEFTOVERS) if (!used.has(pair)) report(join(dataDir, "terms"), `terms: the leftover pair "${pair}" no longer shares a page; take it off TERM_NAME_LEFTOVERS (the list only shrinks)`);
@@ -1571,8 +1572,8 @@ function checkOpenQuestions(files: readonly string[], ctx: ValidationContext, re
   }
   for (const f of ctx.citing?.files ?? []) {
     const text = readFileSync(f, "utf8");
-    const own = ctx.citing!.prefixOf.get(f.split(/[\\/]/).pop()!);
-    const codes = [...questionCodesIn(text), ...(own !== undefined && own !== "" ? questionWordsIn(text, own, ctx.citing!.prefixOf) : [])];
+    const own = defined(ctx.citing, "ctx.citing is there").prefixOf.get(defined(f.split(/[\\/]/).pop(), "f.split(/[\\\\/]/).pop() is there"));
+    const codes = [...questionCodesIn(text), ...(own !== undefined && own !== "" ? questionWordsIn(text, own, defined(ctx.citing, "ctx.citing is there").prefixOf) : [])];
     for (const code of new Set(codes)) if (!known(code)) report(f, missing(code));
   }
   const file = files.find((f) => relative(ctx.dataDir, f) === "open-questions.json");
@@ -1824,8 +1825,8 @@ function readLatestCmaFundIds(files: readonly string[], dataDir: string): Readon
   for (const file of files) {
     const m = /^cma[\\/]([a-z0-9-]+)@(\d{4}-\d{2})\.json$/.exec(relative(dataDir, file));
     if (!m) continue;
-    const prev = latest.get(m[1]!);
-    if (!prev || m[2]! > prev.period) latest.set(m[1]!, { period: m[2]!, file });
+    const prev = latest.get(defined(m[1], "the pattern has a group 1 that takes part in every match"));
+    if (!prev || defined(m[2], "the pattern has a group 2 that takes part in every match") > prev.period) latest.set(defined(m[1], "the pattern has a group 1 that takes part in every match"), { period: defined(m[2], "the pattern has a group 2 that takes part in every match"), file });
   }
   if (latest.size === 0) return null;
   const ids = new Set<number>();
@@ -1842,7 +1843,7 @@ function readFundIds(files: readonly string[], dataDir: string): ReadonlySet<str
   const ids = new Set<string>();
   for (const file of files) {
     const m = /^funds[\\/]([^\\/@]+)(?:@[^\\/]*)?\.json$/.exec(relative(dataDir, file));
-    if (m) ids.add(m[1]!);
+    if (m) ids.add(defined(m[1], "the pattern has a group 1 that takes part in every match"));
   }
   return ids.size > 0 ? ids : null;
 }

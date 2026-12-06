@@ -12,6 +12,7 @@ import { withoutLtd } from "./company-name";
 import { cmaAbout } from "../copy";
 import { fmt } from "./format";
 import { SELF_DIRECTED_PRODUCTS } from "./self-directed";
+import { defined } from "@finance-tool/schema";
 
 // the six products and the default are in lib/track-browser.ts (the guides read them too)
 export { defaultProduct, trackProductIds };
@@ -32,9 +33,9 @@ export function shortCompanyName(id: string, legalName: string): string {
  * the track page builds its two fees with it from the track's own.
  */
 export function feeTemplate(list: readonly ValueObject[], today: string, about: (year: string) => string): SiteValue {
-  const v = cmaFeeValue(list.find((b) => b.value !== null) ?? list[0]!, today);
+  const v = cmaFeeValue(list.find((b) => b.value !== null) ?? defined(list[0], "list[0] is there"), today);
   const year = feeYear(v);
-  return year ? { ...v, about: about(year) } : v;
+  return year !== null && year !== "" ? { ...v, about: about(year) } : v;
 }
 
 /** `companyId`: one company's tracks only (its page); the figures' templates are then built over its tracks, and its
@@ -48,27 +49,27 @@ export function buildTrackBrowser(companyId?: string): TbData {
   const wrappers = loadWrappers();
 
   const companyIds: string[] = [];
-  const own = (x: (typeof cma.tracks)[number]) => !companyId || x.companyId === companyId;
+  const own = (x: (typeof cma.tracks)[number]): boolean => (companyId === undefined || companyId === "") || x.companyId === companyId;
   // a self-directed (IRA) fund is a product of its own, with its own guide and cap (lib/self-directed.ts), on the tracks page and on a
   // company's page alike: its regulator type's list, range and count leave it out (method F-100)
   const selfDirected = (id: string): boolean => (SELF_DIRECTED_PRODUCTS as readonly string[]).includes(id);
   const kinds = [
     ...trackProductIds.map((id) => ({ id, page: true, of: (x: (typeof cma.tracks)[number]) => (selfDirected(id) ? x.selfDirected === id : x.wrapperId === id && !x.selfDirected) })),
-    ...(companyId ? [...new Set(cma.tracks.filter((x) => own(x) && !x.wrapperId).map((x) => x.classification))].map((c) => ({ id: c, page: false, of: (x: (typeof cma.tracks)[number]) => !x.wrapperId && x.classification === c })) : []),
+    ...(companyId !== undefined && companyId !== "" ? [...new Set(cma.tracks.filter((x) => own(x) && !x.wrapperId).map((x) => x.classification))].map((c) => ({ id: c, page: false, of: (x: (typeof cma.tracks)[number]) => !x.wrapperId && x.classification === c })) : []),
   ];
   const products: TbProduct[] = kinds.flatMap(({ id, page, of }) => {
     const list = cma.tracks.filter((x) => of(x) && own(x));
     if (list.length === 0) return [];
-    const period = list[0]!.reportPeriod;
-    const balances = list.map((x) => feesOf.get(x.fundId)!.balance);
-    const deposits = list.map((x) => feesOf.get(x.fundId)!.deposit);
+    const period = defined(list[0], "list[0] is there").reportPeriod;
+    const balances = list.map((x) => defined(feesOf.get(x.fundId), "feesOf.get(x.fundId) is there").balance);
+    const deposits = list.map((x) => defined(feesOf.get(x.fundId), "feesOf.get(x.fundId) is there").deposit);
     const balance = feeTemplate(balances, t, cmaAbout.avg_annual_management_fee);
     const deposit = feeTemplate(deposits, t, cmaAbout.avg_deposit_fee);
     const holdings = holdingsTemplate(list.map((x) => holdingsOf.get(x.fundId)), period, t);
     const stale = staleCma(period, t);
     const month = fmt.period(period);
     const yieldTemplate = (pick: (y: NonNullable<ReturnType<typeof yieldsOf.get>>) => SiteValue, about: (period: string) => string): SiteValue | null => {
-      const all = list.map((x) => yieldsOf.get(x.fundId)).filter((y): y is NonNullable<typeof y> => !!y);
+      const all = list.map((x) => yieldsOf.get(x.fundId)).filter((y): y is NonNullable<typeof y> => Boolean(y));
       const first = all.find((y) => pick(y).value !== null) ?? all[0];
       return first ? { ...pick(first), stale, about: about(month) } : null;
     };
@@ -77,7 +78,7 @@ export function buildTrackBrowser(companyId?: string): TbData {
     const rows: TbRow[] = list.map((x, i) => {
       if (!companyIds.includes(x.companyId)) companyIds.push(x.companyId);
       // a self-managed (IRA) fund: each member directs its money (IRA-01), and the file reports 0 in its yields
-      const ira = !!x.selfDirected;
+      const ira = Boolean(x.selfDirected);
       const y = ira ? undefined : yieldsOf.get(x.fundId);
       return {
         f: x.fundId,
@@ -86,21 +87,21 @@ export function buildTrackBrowser(companyId?: string): TbData {
         sub: x.subSpecialization,
         sp: x.specialization,
         inc: x.inception,
-        b: compactFee(balances[i]!, balance),
-        d: compactFee(deposits[i]!, deposit),
+        b: compactFee(defined(balances[i], "balances[i] is there"), balance),
+        d: compactFee(defined(deposits[i], "deposits[i] is there"), deposit),
         h: compactHoldings(holdingsOf.get(x.fundId), holdings),
         y3: y && y3 ? compactFee(y.avg_annual_yield_3y, y3) : null,
         y5: y && y5 ? compactFee(y.avg_annual_yield_5y, y5) : null,
         ...(ira ? { s: 1 as const } : {}),
-        ...(x.joiningOpen ? { jo: x.joiningOpen } : {}),
+        ...(x.joiningOpen !== null && x.joiningOpen !== "" ? { jo: x.joiningOpen } : {}),
       };
     });
     const wrapper = wrappers.find((w) => w.id === id);
-    return [{ id, name: wrapper?.names.he[0] ?? list[0]!.classification, ...(page ? {} : { noPage: true as const }), dataset: list[0]!.dataset, period, templates: { balance, deposit, holdings, y3, y5 }, rows }];
+    return [{ id, name: wrapper?.names.he[0] ?? defined(list[0], "list[0] is there").classification, ...(page ? {} : { noPage: true as const }), dataset: defined(list[0], "list[0] is there").dataset, period, templates: { balance, deposit, holdings, y3, y5 }, rows }];
   });
 
   const companies = companyIds.map((id) => {
-    const c = cma.companies.find((x) => x.id === id)!;
+    const c = defined(cma.companies.find((x) => x.id === id), "cma.companies.find((x) => x.id === id) is there");
     return { id, name: shortCompanyName(id, c.name), fullName: c.name };
   });
   const firstBalance = products.find((p) => feeYear(p.templates.balance))?.templates.balance;
@@ -117,7 +118,7 @@ function withoutAbout(v: SiteValue): SiteValue {
 /** Every rule id any value of the products' templates names: the sheets open on them, so the page's loader ships these rules. */
 export function templateRuleIds(data: TbData): ReadonlySet<string> {
   const out = new Set<string>();
-  const walk = (x: unknown) => {
+  const walk = (x: unknown): void => {
     if (Array.isArray(x)) for (const v of x) walk(v);
     else if (x && typeof x === "object") {
       for (const [k, v] of Object.entries(x)) {

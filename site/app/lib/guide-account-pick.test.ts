@@ -9,13 +9,14 @@ import { runWith } from "./guide-signature-g2";
 import { buildGuidePage } from "./guide.server";
 import { buildInstrumentTerms, loadDepositTerms, loadFunds } from "./instruments.server";
 import { p05Number } from "./engine";
+import { defined } from "@finance-tool/schema";
 
-const p05 = loadParameters().find((p) => p.method_id === "P-05")!;
-const rowsOf = (id: string, family: InstrumentFamily) => accountRuns(loadProducts().find((w) => w.id === id)!, family, p05, loadRules(), today());
+const p05 = defined(loadParameters().find((p) => p.method_id === "P-05"), "loadParameters().find((p) => p.method_id === \"P-05\") is there");
+const rowsOf = (id: string, family: InstrumentFamily) => accountRuns(defined(loadProducts().find((w) => w.id === id), "loadProducts().find((w) => w.id === id) is there"), family, p05, loadRules(), today());
 const makamRows = rowsOf("makam", "makam");
 const bondRows = rowsOf("government-bond", "bond");
 const brokerageRows = rowsOf("brokerage-account", "securities");
-const row = (rows: typeof makamRows, id: string) => rows.find((r) => r.id === id)!;
+const row = (rows: typeof makamRows, id: string) => defined(rows.find((r) => r.id === id), "rows.find((r) => r.id === id) is there");
 /** The houses best first by the run's real value at the horizon, which F-80 ranks and ties on. */
 const byReal = (rows: typeof makamRows) => [...rows].sort((a, b) => b.real - a.real);
 function need<T>(v: T | null | undefined, what: string): T {
@@ -35,7 +36,7 @@ describe("makam is priced like the account that holds it", () => {
   });
   it("a bank's run charges no custody (BRK-17); a broker's charges its custody and monthly lines", () => {
     const plan = { amount_now: p05Number(p05, "amount_now"), monthly_deposit: p05Number(p05, "monthly_deposit") };
-    const run = (id: string) => runWith(row(makamRows, id).bundle, plan, 12 * p05Number(p05, "horizon_years"))!;
+    const run = (id: string) => defined(runWith(row(makamRows, id).bundle, plan, 12 * p05Number(p05, "horizon_years")), "runWith(row(makamRows, id).bundle, plan, 12 * p05Number(p05, is there");
     const leumi = run("leumi");
     const altshuler = run("altshuler-trade");
     expect(leumi.fees.custody).toBe(0);
@@ -47,10 +48,10 @@ describe("makam is priced like the account that holds it", () => {
     for (const r of makamRows) expect(r.bundle.terms.tariff?.redeem).toBeDefined();
     // PEPPER is part of Leumi (its own tariff's redemption line, flat 4 NIS up to 30,000, is no longer a house here)
     expect(makamRows.some((r) => r.id === "pepper")).toBe(false);
-    expect(row(makamRows, "psagot").bundle.terms.tariff!.redeem).toMatchObject({ rate: 0.0005, min: 2 });
+    expect(defined(row(makamRows, "psagot").bundle.terms.tariff, "row(makamRows, \"psagot\").bundle.terms.tariff is there").redeem).toMatchObject({ rate: 0.0005, min: 2 });
     // the reduced price of an order placed online is not the redemption's
-    expect(row(makamRows, "leumi").bundle.terms.tariff!.redeem).toMatchObject({ rate: 0.001, min: 20 });
-    expect(row(makamRows, "leumi").bundle.terms.tariff!.buy).toMatchObject({ rate: 0.00095, min: 18 });
+    expect(defined(row(makamRows, "leumi").bundle.terms.tariff, "row(makamRows, \"leumi\").bundle.terms.tariff is there").redeem).toMatchObject({ rate: 0.001, min: 20 });
+    expect(defined(row(makamRows, "leumi").bundle.terms.tariff, "row(makamRows, \"leumi\").bundle.terms.tariff is there").buy).toMatchObject({ rate: 0.00095, min: 18 });
   });
   it("gives F-24's worked figures on P-05's plan: Psagot alone on top, IBI next, the next house after IBI, Yahav, and Psagot's redemptions' trade costs and custody", () => {
     const plan = { amount_now: p05Number(p05, "amount_now"), monthly_deposit: p05Number(p05, "monthly_deposit") };
@@ -75,7 +76,7 @@ describe("makam is priced like the account that holds it", () => {
     expect(Math.round(run.fees.custody)).toBe(560);
   });
   it("the guide path counts a monthly minimum per charging period (F-14)", () => {
-    const custody = (id: string) => row(makamRows, id).bundle.terms.tariff!.custody;
+    const custody = (id: string) => defined(row(makamRows, id).bundle.terms.tariff, "row(makamRows, id).bundle.terms.tariff is there").custody;
     expect(custody("altshuler-trade")).toMatchObject({ everyMonths: 12, min: 900 });
     expect(custody("excellence")).toMatchObject({ everyMonths: 3, min: 120 });
   });
@@ -117,7 +118,7 @@ describe("the guides name the house that leaves the example plan the most", () =
     expect(own.terms.tariff!.buy).toEqual({ rate: 0.0006, min: 2 });
     expect(row(bondRows, "psagot").bundle.terms.tariff!.buy).toEqual(own.terms.tariff!.buy);
     expect(own.feeValues.tradeRate?.value).toBe(0.06);
-    expect(own.pick!.tied).toBeUndefined();
+    expect(defined(own.pick, "own.pick is there").tied).toBeUndefined();
   });
   it("makam: the guide's redemption line is its house's, and names that house", () => {
     const own = buildGuidePage("makam")!.bundle!;
@@ -132,7 +133,7 @@ describe("the guides name the house that leaves the example plan the most", () =
     const tied = rows.filter((r) => isTie(rows[0]!.real, r.real, tieThreshold(loadParameters())));
     expect(tied.map((r) => r.id)).toEqual(["psagot"]);
     expect(own.pick!.id).toBe("psagot");
-    expect(own.pick!.tied).toBeUndefined();
+    expect(defined(own.pick, "own.pick is there").tied).toBeUndefined();
   });
   it("names no bank on a money-market fund: the fees are the law's zero (MF-26, MF-71, BRK-17)", () => {
     const own = buildGuidePage("money-market-fund-daily")!.bundle!;

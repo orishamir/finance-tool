@@ -4,6 +4,7 @@ import { numbers, values as valuesCopy } from "../copy";
 import { countPhrase } from "./count";
 import { numberFormat, plainNumber, withMinus } from "./number-format";
 import { agorotOfShekels } from "./agorot";
+import { defined } from "@finance-tool/schema";
 
 export { countPhrase, type CountWords } from "./count";
 export { withMinus } from "./number-format";
@@ -37,7 +38,7 @@ const percentPrinted = numberFormat({ style: "percent", maximumFractionDigits: 6
 /** An ECB reference rate, to the four decimals the ECB publishes it with. */
 const ecbRate = numberFormat({ maximumFractionDigits: 4 });
 const compactNumber = numberFormat({ maximumFractionDigits: 1 });
-const compactFormat = (v: number) => withMinus(compactNumber.format(v));
+const compactFormat = (v: number): string => withMinus(compactNumber.format(v));
 const date = new Intl.DateTimeFormat(he, { day: "2-digit", month: "2-digit", year: "numeric" });
 const period = new Intl.DateTimeFormat(he, { month: "long", year: "numeric" });
 const monthAlone = new Intl.DateTimeFormat(he, { month: "long" });
@@ -47,12 +48,12 @@ const monthAlone = new Intl.DateTimeFormat(he, { month: "long" });
  * spreadsheet they travel as invisible characters; the number is isolated by its own element on the page
  * (`<bdi dir="ltr">`, `unicode-bidi: isolate`), so the right-to-left mark is dropped and the space is an ordinary one (the left-to-right mark before a minus sign stays).
  */
-const plainMarks = (text: string) => text.replace(/\u200f/g, "").replace(/[\u00a0\u202f]/g, " ");
+const plainMarks = (text: string): string => text.replace(/\u200f/g, "").replace(/[\u00a0\u202f]/g, " ");
 
 // a straight quote between two Hebrew letters is a gershayim ("ת"א"): drawn as one, a fund's name quoted in a title keeps its own quotes
 export const GERSHAYIM = /(?<=[\u05d0-\u05ea])"(?=[\u05d0-\u05ea])/g;
 /** An abbreviation's straight quote written as the gershayim (docs/copy.md 10.4): the data spells ני"ע, the page shows ני״ע. */
-export const gershayim = (text: string) => text.replace(GERSHAYIM, "\u05f4");
+export const gershayim = (text: string): string => text.replace(GERSHAYIM, "\u05f4");
 
 /** A scale mark's number and word: from a billion in billions, the word a figure's short form uses (`nisBillions`), so an axis and the figure above it read in one form. */
 function compactNisParts(v: number): { readonly num: string; readonly word: string | null } {
@@ -68,7 +69,7 @@ function compactNisParts(v: number): { readonly num: string; readonly word: stri
  * one with two read as different precisions.
  */
 const billions = numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nisBillions = (v: number) => `${withMinus(billions.format(v / 1e9))} ${numbers.billion} ₪`;
+const nisBillions = (v: number): string => `${withMinus(billions.format(v / 1e9))} ${numbers.billion} ₪`;
 /** Millions or billions to one decimal, a trailing zero dropped (`fmt.countInMillions`, `fmt.nisMillionsInBillions`). */
 const oneDecimal = numberFormat({ maximumFractionDigits: 1 });
 
@@ -160,7 +161,7 @@ export const fmt = {
   /** Chart ticks, as running text: `200 אלף ₪`, `1.5 מיליון ₪`. A scale mark, not a figure (design-system Q4). */
   compactNis: (v: number) => {
     const p = compactNisParts(v);
-    return p.word ? `${p.num} ${p.word} ₪` : `${p.num} ₪`;
+    return p.word !== null && p.word !== "" ? `${p.num} ${p.word} ₪` : `${p.num} ₪`;
   },
   /**
    * The same mark for an SVG `<text>`, spelled in visual left-to-right order inside a left-to-right isolate:
@@ -169,12 +170,12 @@ export const fmt = {
    */
   compactNisAxis: (v: number) => {
     const p = compactNisParts(v);
-    return `\u2066₪ ${p.word ? `${p.word} ` : ""}${p.num}\u2069`;
+    return `\u2066₪ ${p.word !== null && p.word !== "" ? `${p.word} ` : ""}${p.num}\u2069`;
   },
   /** An axis's tick with its unit in the axis's name, as SVG text in visual order (as `compactNisAxis`): `אלף 200` for 200,000, `500` for 500. */
   compactAxis: (v: number) => {
     const p = compactNisParts(v);
-    return p.word ? `\u2066${p.word} ${p.num}\u2069` : p.num;
+    return p.word !== null && p.word !== "" ? `\u2066${p.word} ${p.num}\u2069` : p.num;
   },
   /**
    * A figure said roughly, after "כ־": to two significant digits (`2,400 ₪`, `350 ₪`), below 100 whole (`25 ₪`), and where that comes to
@@ -326,7 +327,7 @@ export function computedSum(v: number, unit: string): string | undefined {
 /** The two forms of a sum in a unit's currency, whole and with two decimals; none for a unit that is no sum of money. */
 function sumForms(unit: string): { readonly whole: Intl.NumberFormat; readonly cents: Intl.NumberFormat } | null {
   const cur = currencyOfUnit(unit);
-  if (!cur) return null;
+  if ((cur === null || cur === "")) return null;
   return { whole: numberFormat({ style: "currency", currency: cur, maximumFractionDigits: 0 }), cents: numberFormat({ style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 }) };
 }
 
@@ -345,7 +346,7 @@ export function formatValue(value: number | string | boolean | null, unit: strin
     if (/^\d{4}-\d{2}$/.test(value)) return fmt.period(value);
     if (numbers.enums[value]) return numbers.enums[value];
     const dm = /^(\d{1,2}) ([A-Z][a-z]+)$/.exec(value);
-    if (dm && numbers.monthsHe[dm[2]!]) return `${dm[1]} ${numbers.monthsHe[dm[2]!]}`;
+    if (dm && numbers.monthsHe[dm[2]!]) return `${String(dm[1])} ${String(numbers.monthsHe[dm[2]!])}`;
     return value;
   }
   if (SHEKEL_SUMS.has(unit)) return state ? nisShown(value, state, parameter) : fmt.nis(value);
@@ -434,23 +435,23 @@ export function parseNumber(text: string, kind: NumberKind = "amount"): number {
     intPart = intPart.split(other).join("");
   } else if (lastComma >= 0) {
     const parts = t.split(",");
-    const last = parts[parts.length - 1]!;
+    const last = defined(parts[parts.length - 1], "parts[parts.length - 1] is there");
     // the groups before the first comma and after each are a thousands separator's: one to three digits with no leading zero, then threes
-    const grouped = /^[1-9]\d{0,2}$/.test(parts[0]!) && parts.slice(1).every((p) => p.length === 3);
+    const grouped = /^[1-9]\d{0,2}$/.test(defined(parts[0], "parts[0] is there")) && parts.slice(1).every((p) => p.length === 3);
     // thousands separators in the wrong places: each comma with three digits or more after it, the first group's digits not led by a zero
     const misplaced = /^[1-9]\d*$/.test(parts[0] ?? "") && parts.slice(1).every((p) => p.length >= 3);
-    const decimal = parts.length === 2 && last.length >= 1 && (kind === "rate" || last.length <= 2 || (last.length === 3 && /^0?$/.test(parts[0]!)));
+    const decimal = parts.length === 2 && last.length >= 1 && (kind === "rate" || last.length <= 2 || (last.length === 3 && /^0?$/.test(defined(parts[0], "parts[0] is there"))));
     if (decimal && !(kind === "amount" && grouped)) {
-      intPart = parts[0]!;
+      intPart = defined(parts[0], "parts[0] is there");
       frac = last;
     } else if (grouped || misplaced) intPart = parts.join("");
     else return Number.NaN;
   } else if (lastDot >= 0) {
     const parts = t.split(".");
     if (parts.length === 2) {
-      intPart = parts[0]!;
-      frac = parts[1]!;
-    } else if (parts.slice(1).every((p) => p.length === 3) && parts[0]!.length >= 1) intPart = parts.join("");
+      intPart = defined(parts[0], "parts[0] is there");
+      frac = defined(parts[1], "parts[1] is there");
+    } else if (parts.slice(1).every((p) => p.length === 3) && defined(parts[0], "parts[0] is there").length >= 1) intPart = parts.join("");
     else return Number.NaN;
   }
   if (!/^\d*$/.test(intPart) || !/^\d*$/.test(frac) || (intPart === "" && frac === "")) return Number.NaN;
@@ -521,8 +522,8 @@ export function groupTyped(raw: string, before: string): string {
   if (!/^[\d,\s]*$/.test(raw)) return raw;
   const digits = raw.replace(/\D/g, "");
   if (digits === "") return raw.trim() === "" ? "" : raw;
-  const regroup = (text: string) => formatTyped(Number(text.replace(/\D/g, "")));
-  const commas = (text: string) => text.split(",").length - 1;
+  const regroup = (text: string): string => formatTyped(Number(text.replace(/\D/g, "")));
+  const commas = (text: string): number => text.split(",").length - 1;
   // the box held its own grouping (or nothing), and no comma came in: the commas in `raw` are the box's
   const boxs = before.trim() === "" || (/^[\d,]+$/.test(before) && before === regroup(before));
   if (boxs && commas(raw) <= commas(before)) return regroup(raw);

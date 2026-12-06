@@ -5,34 +5,35 @@
 // left between two ways on one plan is the gap in their costs). No I/O, no React.
 import type { FeesSnapshot } from "@finance-tool/schema";
 import { doubtOf, type InvestView, type OptionId } from "./invest";
+import { defined } from "@finance-tool/schema";
 
 export type Lane = "account" | "kind" | "fund";
 export const LANES: readonly Lane[] = ["account", "kind", "fund"];
 
 export interface Pos {
   /** The account (house) id. */
-  a: string;
+  readonly a: string;
   /** The fund record id. */
-  f: string;
+  readonly f: string;
 }
 
 /** Why a pair has no price: not sold there (a sourced fact), no price in the data, or the documents leave it open (`doubtOf`). */
 export type Why = "u" | "n" | "d";
 
 export interface StairFund {
-  id: string;
+  readonly id: string;
   /** The kind of fund (an `OptionId` on the page): the "another kind" lane changes it. */
-  kind: string;
-  hedged: boolean;
+  readonly kind: string;
+  readonly hedged: boolean;
 }
 
 export interface Grid {
-  accounts: readonly string[];
-  funds: readonly StairFund[];
+  readonly accounts: readonly string[];
+  readonly funds: readonly StairFund[];
   /** The kinds in the order the lane lists them. */
-  kinds: readonly string[];
+  readonly kinds: readonly string[];
   /** Real value left at the horizon (F-65); null when the pair has no price. */
-  cell(a: string, f: string): { v: number } | null;
+  cell(a: string, f: string): { readonly v: number } | null;
   why(a: string, f: string): Why;
 }
 
@@ -58,7 +59,7 @@ export function gridOf(view: InvestView, snapshots: readonly FeesSnapshot[]): Gr
       if (at && "availability" in at && at.availability) return "u";
       // open for this fund (a house that sells the kind fund by fund, and no report names it): a doubt, never "not sold"
       if (at && "doubt" in at && at.doubt) return "d";
-      const s = snap.get(a), o = optionOf.get(f)!;
+      const s = snap.get(a), o = defined(optionOf.get(f), "optionOf.get(f) is there");
       return w && doubtOf(s, o) ? "d" : "n";
     },
   };
@@ -66,22 +67,22 @@ export function gridOf(view: InvestView, snapshots: readonly FeesSnapshot[]): Gr
 
 // ---------------------------------------------------------------- one position
 
-const fundOf = (g: Grid, id: string): StairFund => g.funds.find((x) => x.id === id)!;
+const fundOf = (g: Grid, id: string): StairFund => defined(g.funds.find((x) => x.id === id), "g.funds.find((x) => x.id === id) is there");
 const val = (g: Grid, p: Pos): number | null => g.cell(p.a, p.f)?.v ?? null;
 const fundsOfKind = (g: Grid, kind: string): StairFund[] => g.funds.filter((x) => x.kind === kind);
 
 export interface Row {
-  lane: Lane;
-  to: Pos;
+  readonly lane: Lane;
+  readonly to: Pos;
   /** Stable across plans: the lane and what changes. */
-  key: string;
+  readonly key: string;
   /** For the kind lane, the kind it changes to. */
-  kind: string | null;
-  v: number | null;
+  readonly kind: string | null;
+  readonly v: number | null;
   /** The value left at `to` less the value left at the current position, each in whole shekels as shown, so the figures on the page add up; null when either has no price. */
-  d: number | null;
-  hedged: boolean;
-  why: Why | null;
+  readonly d: number | null;
+  readonly hedged: boolean;
+  readonly why: Why | null;
 }
 
 /** Every single change from one holding: another account, another kind of fund, another fund of the same kind. */
@@ -93,8 +94,8 @@ const rowOf = (g: Grid, cur: number | null, lane: Lane, to: Pos, key: string, ki
 const kindRow = (g: Grid, cur: number | null, a: string, k: string): Row | null => {
   const cand = fundsOfKind(g, k).filter((x) => !x.hedged);
   if (!cand.length) return null;
-  const priced = cand.filter((x) => val(g, { a, f: x.id }) != null).sort((x, y) => val(g, { a, f: y.id })! - val(g, { a, f: x.id })!);
-  return rowOf(g, cur, "kind", { a, f: (priced[0] ?? cand[0]!).id }, k, k);
+  const priced = cand.filter((x) => val(g, { a, f: x.id }) != null).toSorted((x, y) => defined(val(g, { a, f: y.id }), "val(g, { a, f: y.id }) is there") - defined(val(g, { a, f: x.id }), "val(g, { a, f: x.id }) is there"));
+  return rowOf(g, cur, "kind", { a, f: (priced[0] ?? defined(cand[0], "cand[0] is there")).id }, k, k);
 };
 
 export function rowsAt(g: Grid, pos: Pos): Row[] {
@@ -119,12 +120,12 @@ export function rowsAt(g: Grid, pos: Pos): Row[] {
  */
 export function laneCases(g: Grid): Record<Lane, Row[][]> {
   const seen: Record<Lane, Map<string, Row[]>> = { account: new Map(), kind: new Map(), fund: new Map() };
-  const add = (lane: Lane, rows: Row[]) => {
+  const add = (lane: Lane, rows: Row[]): void => {
     if (!rows.length) return;
-    const sig = rows.map((r) => `${r.key}:${r.d == null ? r.why : "p"}:${r.hedged ? 1 : 0}:${r.lane === "kind" ? r.to.f : ""}`).join(",");
+    const sig = rows.map((r) => `${r.key}:${String(r.d == null ? r.why : "p")}:${r.hedged ? 1 : 0}:${r.lane === "kind" ? r.to.f : ""}`).join(",");
     if (!seen[lane].has(sig)) seen[lane].set(sig, rows);
   };
-  const anyAt = (pick: (a: string) => number | null) => {
+  const anyAt = (pick: (a: string) => number | null): number | null => {
     for (const a of g.accounts) {
       const v = pick(a);
       if (v != null) return v;
@@ -150,8 +151,8 @@ export const byGain = (x: Row, y: Row): number => (y.d ?? -Infinity) - (x.d ?? -
 export const ranks = (r: Row): boolean => r.d != null && !r.hedged;
 
 export interface Top {
-  v: number;
-  pos: Pos;
+  readonly v: number;
+  readonly pos: Pos;
 }
 
 /** The most left over every priced pair that ranks. */
@@ -172,7 +173,7 @@ export function climbFrom(g: Grid, from: Pos, limit = 6): Row[] {
   const path: Row[] = [];
   let at = from;
   for (let i = 0; i < limit; i++) {
-    const best = rowsAt(g, at).filter((r) => ranks(r) && r.d! > 0).sort(byGain)[0];
+    const best = rowsAt(g, at).filter((r) => ranks(r) && defined(r.d, "r.d is there") > 0).toSorted(byGain)[0];
     if (!best) break;
     path.push(best);
     at = best.to;
@@ -183,32 +184,32 @@ export function climbFrom(g: Grid, from: Pos, limit = 6): Row[] {
 // ---------------------------------------------------------------- the chain
 
 export interface Taken {
-  lane: Lane;
-  to: Pos;
+  readonly lane: Lane;
+  readonly to: Pos;
 }
 export interface StairsState {
-  start: Pos;
-  taken: Taken[];
+  readonly start: Pos;
+  readonly taken: Taken[];
 }
 export interface Stair {
-  pos: Pos;
+  readonly pos: Pos;
   /** What changed to get here; null for the start. */
-  lane: Lane | null;
+  readonly lane: Lane | null;
   /** Taken by the person (the start counts as taken). */
-  taken: boolean;
-  v: number;
+  readonly taken: boolean;
+  readonly v: number;
   /** The value left here less the stair before; null for the start. */
-  d: number | null;
+  readonly d: number | null;
 }
 export interface Chain {
   /** The start, what was taken, then the largest single gain left each time. */
-  chain: Stair[];
+  readonly chain: Stair[];
   /** The index in `chain` of where the person is now. */
-  here: number;
-  at: Pos;
-  ceiling: Top;
+  readonly here: number;
+  readonly at: Pos;
+  readonly ceiling: Top;
   /** The steps kept: a taken step whose pair the plan no longer prices ends the taken part. */
-  taken: Taken[];
+  readonly taken: Taken[];
 }
 
 /** The chain on the grid, or null when the start has no price or nothing at all is priced. */
@@ -221,11 +222,11 @@ export function chainOf(g: Grid, s: StairsState): Chain | null {
     if (val(g, t.to) == null) break;
     taken.push(t);
   }
-  const at = taken.length ? taken[taken.length - 1]!.to : s.start;
+  const at = taken.length ? defined(taken[taken.length - 1], "taken[taken.length - 1] is there").to : s.start;
   const next = climbFrom(g, at);
   const items = [{ pos: s.start, lane: null as Lane | null, taken: true }, ...taken.map((t) => ({ pos: t.to, lane: t.lane as Lane | null, taken: true })), ...next.map((n) => ({ pos: n.to, lane: n.lane as Lane | null, taken: false }))];
   const chain = items.map((it, i): Stair => {
-    const v = val(g, it.pos)!;
+    const v = defined(val(g, it.pos), "val(g, it.pos) is there");
     return { ...it, v, d: i ? Math.round(v) - Math.round(val(g, items[i - 1]!.pos)!) : null };
   });
   return { chain, here: taken.length, at, ceiling, taken };
@@ -235,7 +236,7 @@ export function chainOf(g: Grid, s: StairsState): Chain | null {
 
 /** The levels the plot spans: from a little under the lowest that matters, rounded down, to the highest. The low end ignores the lowest 5% of
  *  the priced pairs. */
-export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { LO: number; HI: number } {
+export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { readonly LO: number; readonly HI: number } {
   const all: number[] = [];
   for (const f of g.funds) if (!f.hedged) for (const a of g.accounts) { const c = g.cell(a, f.id); if (c) all.push(c.v); }
   all.sort((x, y) => x - y);
@@ -244,7 +245,7 @@ export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { LO: nu
   const hi = Math.max(ceiling.v, ...lvl);
   const raw = Math.max((hi - lo) / 4, 1);
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw)!;
+  const step = defined([1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw), "[1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw) is there");
   const LO = Math.max(0, Math.floor((lo - (hi - lo) * 0.06) / step) * step);
   return { LO, HI: hi };
 }
@@ -257,8 +258,8 @@ export function yScale(g: Grid, chain: readonly Stair[], ceiling: Top): { LO: nu
 export function unitOf(rows: readonly Row[]): number {
   const ranked = rows.filter(ranks);
   const pool = ranked.length ? ranked : rows.filter((r) => r.d != null);
-  const gains = pool.filter((r) => r.d! > 0).map((r) => r.d!).sort((x, y) => y - x);
-  const losses = pool.filter((r) => r.d! < 0).map((r) => -r.d!).sort((x, y) => y - x);
+  const gains = pool.filter((r) => defined(r.d, "r.d is there") > 0).map((r) => defined(r.d, "r.d is there")).toSorted((x, y) => y - x);
+  const losses = pool.filter((r) => defined(r.d, "r.d is there") < 0).map((r) => -defined(r.d, "r.d is there")).toSorted((x, y) => y - x);
   const u = Math.max(gains[0] ?? 0, losses[1] ?? (gains.length ? 0 : (losses[0] ?? 0)));
   return Math.max(1, u);
 }
@@ -272,15 +273,15 @@ export function unitOf(rows: readonly Row[]): number {
  * it (and rank) are ordered by value and the middle one is taken. Null when nothing is priced.
  */
 export function middleStart(g: Grid, order: readonly string[] = ["il-etf", "tase-foreign", "il-tracking", "abroad"]): Pos | null {
-  const median = (xs: number[]) => [...xs].sort((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
+  const median = (xs: number[]): number => [...xs].toSorted((x, y) => x - y)[Math.floor((xs.length - 1) / 2)]!;
   const pricedBy = (f: StairFund) => g.accounts.flatMap((a) => { const c = g.cell(a, f.id); return c ? [{ a, v: c.v }] : []; });
   for (const kind of order) {
     const funds = fundsOfKind(g, kind).filter((f) => !f.hedged && pricedBy(f).length > 0);
     if (!funds.length) continue;
-    const sorted = funds.map((f) => ({ f, m: median(pricedBy(f).map((x) => x.v)) })).sort((x, y) => y.m - x.m || x.f.id.localeCompare(y.f.id));
-    const fund = sorted[Math.floor((sorted.length - 1) / 2)]!.f;
+    const sorted = funds.map((f) => ({ f, m: median(pricedBy(f).map((x) => x.v)) })).toSorted((x, y) => y.m - x.m || x.f.id.localeCompare(y.f.id));
+    const fund = defined(sorted[Math.floor((sorted.length - 1) / 2)], "sorted[Math.floor((sorted.length - 1) / 2)] is there").f;
     const accts = pricedBy(fund).sort((x, y) => y.v - x.v || x.a.localeCompare(y.a));
-    return { a: accts[Math.floor((accts.length - 1) / 2)]!.a, f: fund.id };
+    return { a: defined(accts[Math.floor((accts.length - 1) / 2)], "accts[Math.floor((accts.length - 1) / 2)] is there").a, f: fund.id };
   }
   return null;
 }

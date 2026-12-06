@@ -123,7 +123,7 @@ function rateInput(history: FxHistory, p: MonthEnd, today: string): readonly [st
 }
 
 /** A change of the dollar in percent (F-93) as the page shows it: to the hundredth. */
-const dollarPct = (pct: number) => Math.round(pct * 100) / 100;
+const dollarPct = (pct: number): number => Math.round(pct * 100) / 100;
 
 /**
  * F-93 (a) as the site's computed value: the dollar's change against the shekel in `year` (`pct`, the engine's, in percent), from the
@@ -131,7 +131,7 @@ const dollarPct = (pct: number) => Math.round(pct * 100) / 100;
  * lacks either December for has no inputs.
  */
 export function dollarYearChange(history: FxHistory, year: number, pct: number, today: string, about: string): SiteValue {
-  const december = (y: number) => history.points.find((p) => p.date.startsWith(`${y}-12`));
+  const december = (y: number): { readonly date: string; readonly rate: number; readonly ils: number; readonly usd: number; } | undefined => history.points.find((p) => p.date.startsWith(`${y}-12`));
   const a = december(year - 1), b = december(year);
   if (!a || !b) return computed(dollarPct(pct), "pct", "F-93", {}, { today, about });
   const [an, av] = rateInput(history, a, today);

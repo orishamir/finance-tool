@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { seriesRecord, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, type SeriesRecord, defined } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { decodeWindows1255 } from "../src/adapters/cma.ts";
 import {
@@ -27,7 +27,7 @@ const LEUMI = "לאומי|הפקדה ללא תחנות יציאה|0 - 1|17 Y -18
 const good = (): SeriesRecord => {
   const r = normalise(dl(), null, ctx);
   expect(r.problems).toEqual([]);
-  return r.file!;
+  return defined(r.file, "r.file is there");
 };
 const clone = (f: SeriesRecord): SeriesRecord => JSON.parse(JSON.stringify(f));
 
@@ -69,7 +69,7 @@ describe("parseRates", () => {
   });
   it("keeps only the latest 14 months", () => {
     const p = parseRates(decodeWindows1255(fixture), "2026-11-05"); // cutoff 2025-09-05: 02/09/2025 falls out
-    expect(p.series.get(LEUMI)!.map((x) => x.date)).toEqual(["2026-10-18", "2026-10-20", "2026-10-22"]);
+    expect(defined(p.series.get(LEUMI), "p.series.get(LEUMI) is there").map((x) => x.date)).toEqual(["2026-10-18", "2026-10-20", "2026-10-22"]);
   });
   it("reports missing columns, bad dates, bad rates, future dates, duplicates and decode failures", () => {
     const text = decodeWindows1255(fixture);
@@ -96,7 +96,7 @@ describe("normalise", () => {
       terms_of_use: { terms_url: "https://data.gov.il/he/terms-of-use" },
     });
     expect(f.terms_of_use.attribution).toContain("משרד האוצר");
-    const o = f.observations.find((x) => x.key === LEUMI && x.date === "2026-10-22")!;
+    const o = defined(f.observations.find((x) => x.key === LEUMI && x.date === "2026-10-22"), "f.observations.find((x) => x.key === LEUMI && x.date === \"2026-10-22\") is there");
     expect(o).toMatchObject({ value: 3.15, unit: "pct_per_year", checked: "2026-10-23", effective_from: "2026-10-22", update_rule: "provider-set", state: "sourced", source: { strength: "primary" } });
   });
   it("thins each key: first, changes, last; sorted by date then key", () => {
@@ -111,7 +111,7 @@ describe("normalise", () => {
   it("an unchanged observation keeps its stored checked date", () => {
     const first = good();
     const next = normalise(dl(), first, { ...ctx, runDate: "2026-10-24" });
-    expect(next.file!.observations.every((o) => o.checked === "2026-10-23")).toBe(true);
+    expect(defined(next.file, "next.file is there").observations.every((o) => o.checked === "2026-10-23")).toBe(true);
   });
   it("opens the dataset's page, keeps the CSV it read as fetched_from, and names the Accountant General, never the portal", () => {
     const first = good();
@@ -136,7 +136,7 @@ describe("sanityCheck", () => {
   it("passes the sample and a first run", () => expect(sanityCheck(good(), null)).toEqual([]));
   it("fails a rate outside -10 to 20", () => {
     const f = clone(good());
-    f.observations[0]!.value = 25;
+    defined(f.observations[0], "f.observations[0] is there").value = 25;
     expect(sanityCheck(f, null).join()).toMatch(/outside -10 to 20/);
   });
   it("fails when fewer than 80% of the keys have a value on the latest date", () => {
@@ -153,7 +153,7 @@ describe("sanityCheck", () => {
     expect(sanityCheck(older, prev).join()).toMatch(/older than the stored 2026-10-22/);
     const fewer = clone(prev);
     const keep = new Set([...currentState(prev).keys()].slice(0, 6));
-    fewer.observations = fewer.observations.filter((o) => keep.has(o.key!));
+    fewer.observations = fewer.observations.filter((o) => keep.has(defined(o.key, "o.key is there")));
     expect(sanityCheck(fewer, prev).join()).toMatch(/key count 6 is below 80%/);
   });
 });

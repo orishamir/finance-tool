@@ -185,7 +185,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   const weighed = (f: FundRecord) => !!bundle.exposures.find((e) => e.id === f.exposure_id)?.us_dividends?.weight;
 
   it("an Irish fund holding the shares of an index with companies outside the United States (MSCI World, MSCI ACWI): the US part counted, the rest not (TXF-54), unless its years carry it (F-133 (b))", () => {
-    for (const f of funds((x) => x.domicile === "IE" && x.replication?.method === "physical" && weighed(x))) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, "tax-fund-dividend-part")}`);
+    for (const f of funds((x) => x.domicile === "IE" && x.replication?.method === "physical" && weighed(x))) expect(`${f.id} ${String(taxOf(f))}`).toBe(`${f.id} ${String(orYears(f, "tax-fund-dividend-part"))}`);
     expect(labelDefs["tax-fund-dividend-part"].rules).toEqual(expect.arrayContaining(["TXF-16", "TXF-53", "TXF-54"]));
   });
 
@@ -195,7 +195,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
     // rule says what a futures price holds (method F-107), so it is not counted for a swap's reason
     const hasPart = (f: FundRecord) => indexOf(f).exposure?.us_dividends !== undefined;
     const swapLabel = (f: FundRecord) => (f.replication?.method === "swap" ? (indexOf(f).exposure?.net_deduction_rule ? "tax-fund-dividend-net" : "tax-fund-dividend-swap") : hasPart(f) ? "tax-fund-dividend-range" : "tax-fund-dividend-way");
-    for (const f of funds((x) => x.replication?.method === "swap" || x.replication?.method === "futures")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, swapLabel(f))}`);
+    for (const f of funds((x) => x.replication?.method === "swap" || x.replication?.method === "futures")) expect(`${f.id} ${String(taxOf(f))}`).toBe(`${f.id} ${String(orYears(f, swapLabel(f)))}`);
     for (const f of funds((x) => x.replication?.method === "mixed")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "in-gap" : orYears(f, swapLabel(f))}`);
     // the S&P 500's mixed fund with no years is one such, at the cautious end (F-107)
     const mixed = bundle.funds.find((x) => x.id === "1218916");
@@ -231,7 +231,7 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
       // the provider the index's rule record names (D30): S&P Dow Jones Indices on the S&P 500, MSCI on MSCI World and ACWI
       const institution = listBundle.rules.find((r) => r.id === netRule)?.scope_institutions?.[0];
       const provider = institution?.name_he;
-      if (!provider) throw new Error(`${netRule}, ${i.id}'s net rule, names its index provider`);
+      if (!provider) throw new Error(`${String(netRule)}, ${i.id}'s net rule, names its index provider`);
       expect(shown.explain, f.id).toContain(`לפי ${provider}, גרסת הנטו`);
       // on the S&P 500, of US companies alone, nothing the net index deducts is outside what is counted; on MSCI World and ACWI it is; the
       // words of what the net version deducts are the provider's own, by the institution its rule record names
@@ -322,11 +322,11 @@ describe("wherever a collected fund may bear dividend tax inside it that the run
   });
 
   it("an Israeli fund holding shares on an index of Israeli companies may hold foreign ones too (ETF-44): counted in its gap against the gross index where it has years (F-133 (c)), not counted otherwise (TXF-57)", () => {
-    for (const f of funds((x) => x.domicile === "IL" && x.exposure_id === "index-ta35")) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "in-gap" : "tax-fund-dividend-il-fund"}`);
+    for (const f of funds((x) => x.domicile === "IL" && x.exposure_id === "index-ta35")) expect(`${f.id} ${String(taxOf(f))}`).toBe(`${f.id} ${yearsOf(f, indexOf(f)) === "gross" ? "in-gap" : "tax-fund-dividend-il-fund"}`);
     // an Israeli mixed fund on the S&P 500 runs at the cautious end of two, and on the NASDAQ-100, which has no part whose yield the site
     // holds, is not counted for its way's reason, not as a fund that may hold foreign shares, unless its years against a net index whose
     // deduction is known carry it (F-133 (b))
-    for (const f of funds((x) => x.domicile === "IL" && x.replication?.method === "mixed" && (x.exposure_id === "index-sp500" || x.exposure_id === "index-nasdaq100"))) expect(`${f.id} ${taxOf(f)}`).toBe(`${f.id} ${orYears(f, f.exposure_id === "index-sp500" ? "tax-fund-dividend-range" : "tax-fund-dividend-way")}`);
+    for (const f of funds((x) => x.domicile === "IL" && x.replication?.method === "mixed" && (x.exposure_id === "index-sp500" || x.exposure_id === "index-nasdaq100"))) expect(`${f.id} ${String(taxOf(f))}`).toBe(`${f.id} ${String(orYears(f, f.exposure_id === "index-sp500" ? "tax-fund-dividend-range" : "tax-fund-dividend-way"))}`);
   });
 
   it("a figure of the fund's own, or a published 12-month gap, may hold the tax: counted", () => {

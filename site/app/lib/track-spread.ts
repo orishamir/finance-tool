@@ -87,7 +87,7 @@ export interface SpreadView {
 /** The tracks of one product and one name, each at its share, and the spread over them; null when no track of it has a share. */
 export function spreadView(product: SpreadProductData, name: SpreadName, today: string): SpreadView | null {
   const rows = product.names[name] ?? [];
-  const tracks: SpreadTrack[] = rows.flatMap((r) => {
+  const tracks: readonly SpreadTrack[] = rows.flatMap((r) => {
     const share = exposureShares(r.h, product.template, product.period, today)?.stock;
     return share && typeof share.value === "number" ? [{ id: String(r.f), company: r.c, name: r.n, share, value: share.value }] : [];
   });
@@ -98,7 +98,7 @@ export function spreadView(product: SpreadProductData, name: SpreadName, today: 
   // the spread's ends are places in `tracks`, the list it was computed over
   if (!low || !high) throw new Error("track-spread: the spread names a track outside the list it was computed over");
   const companies = new Set(tracks.map((t) => t.company)).size;
-  const end = (t: SpreadTrack) => computed(t.value, "pct", "F-135", { share: t.share }, { today });
+  const end = (t: SpreadTrack): SiteValue => computed(t.value, "pct", "F-135", { share: t.share }, { today });
   return {
     tracks,
     low,

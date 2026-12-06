@@ -6,6 +6,7 @@ import { buildInvest, indexById, allFunds } from "./invest";
 import { cleanStep, placeOn, scaleOf, stretchOf, stretchesOf, ticksOf } from "./stretch";
 
 import { bundle, plan } from "../components/invest/render-fixtures";
+import { defined } from "@finance-tool/schema";
 
 /** A fund priced at the houses given, by their values; a house given null holds a row with no price. */
 const way = (id: string, at: Record<string, number | null>) =>
@@ -20,7 +21,7 @@ const funds = [way("a", { x: 100, y: 90 }), way("b", { x: 120, y: null }), way("
 
 describe("an account's stretch", () => {
   it("runs from its dearest fund's value to its cheapest's, every priced fund a spot, most first", () => {
-    const x = stretchOf(funds, "x")!;
+    const x = defined(stretchOf(funds, "x"), "stretchOf(funds, \"x\") is there");
     expect(x.best).toBe(120);
     expect(x.worst).toBe(80);
     expect(x.bestFund).toBe("b");
@@ -31,13 +32,13 @@ describe("an account's stretch", () => {
     ]);
   });
   it("leaves out a fund it gives no price, and is null where it prices none", () => {
-    const y = stretchOf(funds, "y")!;
+    const y = defined(stretchOf(funds, "y"), "stretchOf(funds, \"y\") is there");
     expect(y.spots.map((s) => s.fund)).toEqual(["c", "a"]);
     expect([y.best, y.worst]).toEqual([95, 90]);
     expect(stretchOf(funds, "w")).toBeNull();
   });
   it("one priced fund is a stretch of one spot, its best and worst the same", () => {
-    const z = stretchOf(funds, "z")!;
+    const z = defined(stretchOf(funds, "z"), "stretchOf(funds, \"z\") is there");
     expect([z.best, z.worst, z.spots.length]).toEqual([70, 70, 1]);
   });
   it("every account in the order given, one that prices nothing left out", () => {
@@ -46,7 +47,7 @@ describe("an account's stretch", () => {
 });
 
 describe("the ruler's scale", () => {
-  const scale = scaleOf(stretchesOf(funds, ["x", "y", "z"]))!;
+  const scale = defined(scaleOf(stretchesOf(funds, ["x", "y", "z"])), "scaleOf(stretchesOf(funds, [\"x\", \"y\", \"z\"])) is there");
   it("runs from the lowest worst to the highest best over every stretch", () => {
     expect(scale).toEqual({ lo: 70, hi: 120 });
     expect(scaleOf([])).toBeNull();
@@ -70,7 +71,7 @@ describe("the ruler's scale", () => {
 });
 
 describe("on the collected data", () => {
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there"), plan });
   const all = allFunds(view);
   const stretches = stretchesOf(all, view.providers.map((p) => p.id));
   it("each account's best and worst are the most and the least its ranked funds leave, and every one of them is a spot", () => {
@@ -86,7 +87,7 @@ describe("on the collected data", () => {
     }
   });
   it("the scale's ends are the highest best and the lowest worst, and every spot stands inside it", () => {
-    const scale = scaleOf(stretches)!;
+    const scale = defined(scaleOf(stretches), "scaleOf(stretches) is there");
     expect(scale.hi).toBe(Math.max(...stretches.map((s) => s.best)));
     expect(scale.lo).toBe(Math.min(...stretches.map((s) => s.worst)));
     for (const s of stretches) for (const p of s.spots) expect(placeOn(scale, p.value)).toBeGreaterThanOrEqual(0);

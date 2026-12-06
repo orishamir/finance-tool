@@ -222,7 +222,7 @@ describe("one source, named alike by every drawing", () => {
     const card = must(groupDocuments({ "A-1": { id: "A-1", title: "A-1", title_he: "כלל", strength: "primary", sources: [source] } as never }, [], publishers)[0]);
     expect([must(view).publisher, must(must(view).title).text]).toEqual(["בנק ישראל", "הוראת ניהול בנקאי תקין 425"]);
     expect([card.publisher, card.title]).toEqual([must(view).publisher, must(must(view).title).text]);
-    expect(citationFor({ title: "x", title_he: "כלל" }, must(view), { rules: {}, today: "2026-10-24" })).toContain(`— ${must(view).publisher}, ${must(must(view).title).text}, סעיף 3.`);
+    expect(citationFor({ title: "x", title_he: "כלל" }, must(view), { rules: {}, today: "2026-10-24" })).toContain(`— ${String(must(view).publisher)}, ${must(must(view).title).text}, סעיף 3.`);
     expect(publisherHe({ source })).toBe(must(view).publisher);
   });
 });

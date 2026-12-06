@@ -651,7 +651,7 @@ describe("the provident guides' own timelines at the slider's ends", () => {
           const t = runTimeline(b, { entered, age });
           expect(
             t.kind === "failed"
-              ? `${id} ${JSON.stringify(entered)} ${age}: ${t.message}`
+              ? `${id} ${JSON.stringify(entered)} ${String(age)}: ${t.message}`
               : "ok",
           ).toBe("ok");
         }
