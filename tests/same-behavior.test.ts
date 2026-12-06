@@ -324,4 +324,10 @@ describe("same-behavior refuses the mistakes a model makes", () => {
     );
     expect(classes(s)).toEqual(["unproven"]);
   });
+
+  it("an index read is tried as undefined where the project types it as always there (`arr[0]` with no noUncheckedIndexedAccess)", async () => {
+    const s = await spots("export const f = (arr: string[]): boolean => (arr[0] ? true : false);\n", 'export const f = (arr: string[]): boolean => (arr[0] !== "" ? true : false);\n');
+    expect(classes(s)).toEqual(["unproven"]);
+    expect(s[0]?.why).toContain("undefined");
+  });
 });

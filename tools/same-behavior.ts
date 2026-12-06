@@ -7,12 +7,16 @@
 // - copying sort: `R.sort(f)` became `R.toSorted(f)` or `[...R].sort(f)`, where `R` is an array made right there, so no one else sees it sorted;
 // - equivalent: an expression of names, member chains, constants, operators and a few pure globals, rewritten from the very same names,
 //   gives the same result for every value its names can hold, read by what the code around it does with the result (a condition reads
-//   only truthiness, a template slot only the text, a JSX child of a tag only what renders). The values are classes drawn from each name's
-//   type, which the TypeScript checker gives at that spot in the new version, and every combination is run in a `node:vm` context;
+//   only truthiness, a template slot only the text, a JSX child of a tag only what renders, an array's `some` or `filter` only the
+//   truthiness of its callback's result). The values are classes drawn from each name's type, which the TypeScript checker gives at every
+//   place either version reads it, and every combination is run in a `node:vm` context. One part the tool does not look into (a call, a
+//   member at a computed key whose object may be missing) may stand in it, the very same on both sides, where it runs first, once and
+//   always, so both versions run it in the same state. Where the smallest differing pair is not the same on its own (an `&&` chain that
+//   grew a link pairs up out of step), the nearest expression around it that is the same as a whole proves it;
 // - unproven: anything else, with the reason. The builder reverts it.
-// What it trusts: the checker's types (a cast that lies, lies to it too), property reads that run no code (no getters), and the global
-// String, Number, Boolean, Object and Array not shadowed (it checks they resolve to the standard library's).
-// Usage: node tools/same-behavior.ts <base-ref> [<head-ref> | --worktree] [--json]
+// What it trusts: the checker's types (a cast that lies, lies to it too), property reads that run no code (no getters), arrays without
+// holes, and the global String, Number, Boolean, Object and Array not shadowed (it checks they resolve to the standard library's).
+// Usage: npx tsx tools/same-behavior.ts <base-ref> [<head-ref> | --worktree] [--json]   (this machine's Node has no type stripping)
 //   --worktree (the default) compares the checkout as it is on disk, staged or not, with <base-ref>. Exits 0 only when every spot is proven.
 /// <reference types="node" />
 /// <reference lib="esnext" />
@@ -262,6 +266,8 @@ export type Oracle = {
   readonly isArrayAt: (file: string, start: number, end: number) => boolean;
   /** Whether the name at `start` is the standard library's global of that name. */
   readonly isGlobalAt: (file: string, start: number) => boolean;
+  /** Whether the file's project types a read through an index (`a[k]`, a record's member) as possibly undefined. */
+  readonly indexChecked: (file: string) => boolean;
   readonly close: () => void;
 };
 
@@ -269,7 +275,7 @@ export type Oracle = {
 export type Overlay = { readonly readFile: (path: string) => string | null | undefined; readonly fileExists: (path: string) => boolean | undefined };
 
 /** A file opened in the checker: its project, whether the project lets null and undefined into every type, and how it reads a type. */
-type Opened = { readonly project: Project; readonly loose: boolean; readonly domainOf: (t: Type) => Domain };
+type Opened = { readonly project: Project; readonly loose: boolean; readonly indexChecked: boolean; readonly domainOf: (t: Type) => Domain };
 
 const LIB_FILE = /\/lib\/lib\.[\w.]+\.d\.ts$/;
 
@@ -287,11 +293,14 @@ export function tsOracle(overlay: Overlay | null): Oracle {
     if (known !== undefined) return known;
     const project = api().updateSnapshot({ openFiles: [file] }).getDefaultProjectForFile(file);
     const o = project?.compilerOptions;
-    const made = project === undefined || o === undefined ? null : { project, loose: o.strict !== true && o.strictNullChecks !== true, domainOf: typeReader(project.checker) };
+    const loose = (o: NonNullable<typeof project>["compilerOptions"]): boolean => o.strictNullChecks === false || (o.strict !== true && o.strictNullChecks !== true);
+    const made =
+      project === undefined || o === undefined ? null : { project, loose: loose(o), indexChecked: o.noUncheckedIndexedAccess === true, domainOf: typeReader(project.checker) };
     opened.set(file, made);
     return made;
   };
   const typeAt = (file: string, start: number, end: number): { readonly t: Type; readonly o: Opened } | null => {
+    if (start < 0 || end < start) return null;
     const o = open(file);
     const sf = o?.project.program.getSourceFile(file);
     if (o === null || sf === undefined) return null;
@@ -315,9 +324,10 @@ export function tsOracle(overlay: Overlay | null): Oracle {
       return !d.all && !found.o.loose && d.literals.length === 0 && [...d.classes].every((c) => c === "array");
     },
     isGlobalAt: (file, start) => {
-      const symbol = open(file)?.project.checker.getSymbolAtPosition(file, start);
+      const symbol = start < 0 ? undefined : open(file)?.project.checker.getSymbolAtPosition(file, start);
       return symbol !== undefined && symbol.declarations.length > 0 && symbol.declarations.every((d) => LIB_FILE.test(d.path));
     },
+    indexChecked: (file) => open(file)?.indexChecked === true,
     close: () => started.get("api")?.close(),
   };
 }
@@ -950,11 +960,13 @@ type Side = { readonly node: Node; readonly scanned: Scan; readonly part: Node |
  * place narrowed by a test before it (the branch of a `?:`, the right of `&&`) holds fewer, and a value one place can meet is tried
  * everywhere. A name holds one value through a whole run, since reading it changes nothing. */
 function sameOnAll(old: Side, neu: Side, file: string, reading: Reading): string | null {
+  // a member read where the project lets an index read pass as always there may be undefined all the same
+  const at = (side: Side, p: Path): Domain => {
+    const d = side.oracle.domainAt(file, p.start, p.end);
+    return p.keys.length > 0 || p.guard !== null ? (side.oracle.indexChecked(file) ? d : union([d, classes("undefined")])) : d;
+  };
   const domainOf = (text: string): Domain =>
-    union([
-      ...old.scanned.paths.filter((p) => p.text === text).map((p) => old.oracle.domainAt(file, p.start, p.end)),
-      ...neu.scanned.paths.filter((p) => p.text === text).map((p) => neu.oracle.domainAt(file, p.start, p.end)),
-    ]);
+    union([...old.scanned.paths.filter((p) => p.text === text).map((p) => at(old, p)), ...neu.scanned.paths.filter((p) => p.text === text).map((p) => at(neu, p))]);
   const reads = [...new Map(neu.scanned.paths.map((p) => [p.text, p])).values()];
   const tree = (root: string, keys: readonly string[]): ValueTree => {
     const here = reads.find((p) => p.root === root && p.keys.length === keys.length && p.keys.every((k, i) => k === keys[i]));
@@ -1079,16 +1091,13 @@ function namedStop(o: Node, n: Node): Verdict | null {
 
 const COPYING = new Set(["map", "filter", "slice", "concat", "flatMap", "toSorted", "toReversed", "toSpliced", "with"]);
 
-/** Whether an expression makes a new array that nothing else holds: an array literal, `Object.keys/values/entries`, `Array.from/of`,
- * `new Array`, or a copying method of an array. */
+/** Whether an expression makes a new array that nothing else holds: an array literal, `Object.keys/values/entries`, `Array.from/of`, or
+ * a copying method of an array. Not `new Array(n)` or `[a, , b]`, whose holes `sort` keeps and `toSorted` fills with undefined. The
+ * copying methods keep the holes of an array that has them, which no array the code builds from data or literals does. */
 function fresh(r: Node, f: FileCtx): boolean {
   switch (r.type) {
     case "ArrayExpression":
-      return true;
-    case "NewExpression": {
-      const callee = kid(r, "callee");
-      return nameOf(callee) === "Array" && callee !== null && f.oracle.isGlobalAt(f.abs, callee.start);
-    }
+      return list(r, "elements").every((e) => e !== null);
     case "CallExpression": {
       const callee = kid(r, "callee");
       if (flag(r, "optional") || callee === null || !is(callee, "MemberExpression") || flag(callee, "computed") || flag(callee, "optional")) return false;
@@ -1474,7 +1483,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const second = positional.at(1);
   const head = second === undefined || second === "--worktree" ? null : second;
   if (base === undefined || git(["rev-parse", "--verify", "--quiet", `${base}^{commit}`]) === null || (head !== null && git(["rev-parse", "--verify", "--quiet", `${head}^{commit}`]) === null)) {
-    process.stderr.write("usage: node tools/same-behavior.ts <base-ref> [<head-ref> | --worktree] [--json]\n");
+    process.stderr.write("usage: npx tsx tools/same-behavior.ts <base-ref> [<head-ref> | --worktree] [--json]\n");
     return 2;
   }
   const oracles = { before: tsOracle(headOverlay(base)), after: tsOracle(head === null ? null : headOverlay(head)) };
