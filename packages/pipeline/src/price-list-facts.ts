@@ -65,7 +65,7 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
 }
 
 const num = (v: { readonly value?: unknown } | null | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
-const sameCurrency = (a: string | undefined, b: string | undefined) => a !== undefined && a !== "" && b !== undefined && b !== "" && a.slice(0, 3) === b.slice(0, 3);
+const sameCurrency = (a: string | undefined, b: string | undefined): boolean => a !== undefined && a !== "" && b !== undefined && b !== "" && a.slice(0, 3) === b.slice(0, 3);
 
 /**
  * data-schema §3.6a item 3: a step by size never makes a conversion dearer than the line's own price at the same size, since a list prints a step
@@ -90,11 +90,11 @@ function stepsNeverDearer(line: Line, at: string): readonly string[] {
     }
     if (t.discount_pct) {
       const d = num(t.discount_pct);
-      if (d === null || d < 0 || d > 100) out.push(`${step} takes off ${d}%, outside 0 to 100`);
+      if (d === null || d < 0 || d > 100) out.push(`${step} takes off ${String(d)}%, outside 0 to 100`);
     }
     if (t.flat) {
       const f = num(t.flat);
-      const comparable = (b: Line["min"]) => sameCurrency(b?.unit, t.flat!.unit);
+      const comparable = (b: Line["min"]): boolean => sameCurrency(b?.unit, t.flat!.unit);
       if (f !== null && min !== null && comparable(line.min) && f > min) out.push(`${step}'s flat price ${f} is above the line's minimum ${min}`);
       if (f !== null && rate !== null && (min === null || comparable(line.min)) && (max === null || comparable(line.max))) {
         // the line's price at the step's bottom, the size its top is in (dollars, as the flat price is)

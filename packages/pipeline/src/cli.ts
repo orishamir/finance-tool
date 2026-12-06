@@ -53,7 +53,7 @@ async function refresh(args: readonly string[]): Promise<number> {
   const changed = reports.filter((r) => r.status === "new-period" || r.status === "updated");
   const status = errored ? "error" : failed ? "sanity-failed" : changed.length > 0 ? "changed" : "unchanged";
   // What changed, for the commit message: "<source> <period>", e.g. "cma 2026-09, cbs-cpi 2026-09-01".
-  const period = changed.map((r) => `${r.source} ${r.period}`).join(", ");
+  const period = changed.map((r) => `${r.source} ${String(r.period)}`).join(", ");
   console.log(`refresh ${sources.join(" ")}: ${status}${period ? ` (${period})` : ""}`);
   if (process.env.GITHUB_OUTPUT !== undefined && process.env.GITHUB_OUTPUT !== "") {
     appendFileSync(

@@ -61,15 +61,15 @@ const never = (id: string, why: string): FigureAllow => ({ id, when: () => false
 
 const field = (record: Json, key: string): unknown => record[key];
 /** A current account (BANK-09 is its rule), not a deposit or a savings plan. */
-const currentAccount = (r: Json) => field(r, "wrapper_id") === "current-account";
-const variableRate = (r: Json) => field(r, "rate_type") === "variable";
+const currentAccount = (r: Json): boolean => field(r, "wrapper_id") === "current-account";
+const variableRate = (r: Json): boolean => field(r, "rate_type") === "variable";
 /** The record's tax bucket (`tax_bucket.value`): "unlinked_15", "linked_25" or null while open. */
 const bucket = (r: Json): unknown => {
   const t = field(r, "tax_bucket");
   return t && typeof t === "object" ? (t as Json).value : undefined;
 };
 const bankIs = (...banks: readonly string[]) => (r: Json) => banks.includes(String(field(r, "bank")));
-const savingsPlan = (r: Json) => field(r, "wrapper_id") === "savings-plan";
+const savingsPlan = (r: Json): boolean => field(r, "wrapper_id") === "savings-plan";
 
 /** Directive 447 Annex A's eight standard shekel deposit types, by period (BANK-14). */
 const ANNEX_A_TYPES = new Set(["פיקדון יומי", "פיקדון שבועי", "פיקדון חודשי", "פיקדון ל-3 חודשים", "פיקדון ל-6 חודשים", "פיקדון לשנה", "פיקדון לשנתיים", "פיקדון ל-3 שנים"]);
@@ -100,7 +100,7 @@ export function annexAType(type447: unknown): string | null {
   const named = ANNEX_A_PERIODS[t] ?? t;
   return ANNEX_A_TYPES.has(named) ? named : null;
 }
-const annexA = (r: Json) => annexAType(field(r, "type_447")) !== null;
+const annexA = (r: Json): boolean => annexAType(field(r, "type_447")) !== null;
 const ANNEX_A_TERM = "Annex A fixes the period of its eight standard deposit types, and this record is one of them; any other product's term is the bank's own";
 /** The ten banks whose terms BANK-34 read for what each calls the prime. */
 const PRIME_BANKS = ["leumi", "hapoalim", "discount", "mercantile", "mizrahi-tefahot", "fibi", "massad", "yahav", "jerusalem", "one-zero"];

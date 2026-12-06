@@ -15,7 +15,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
   const ditto = new Map<string, Offence>();
   for (const card of cards.values()) {
     const others = card.title_he !== undefined && card.title_he !== "" ? (byTitle.get(sameName(card.title_he)) ?? []).filter((id) => id !== card.id) : [];
-    if (others.length) twins.set(card.id, { file: card.file, what: `the title "${card.title_he}" is also ${others.join(", ")}'s`, fix: "give each rule a title that names it alone" });
+    if (others.length) twins.set(card.id, { file: card.file, what: `the title "${String(card.title_he)}" is also ${others.join(", ")}'s`, fix: "give each rule a title that names it alone" });
     const back = dittos(card.title_he ?? "");
     if (back.length) ditto.set(card.id, { file: card.file, what: back.map((w) => `"${w}"`).join(", "), fix: "a title stands alone: name what it points back at" });
   }

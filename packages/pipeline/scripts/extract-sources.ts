@@ -136,8 +136,9 @@ export function findLinks(line: string, defs: Readonly<Record<string, string>>, 
     } else if (next === "[") {
       const close = line.indexOf("]", j + 2);
       const ref = close < 0 ? "" : line.slice(j + 2, close).toLowerCase();
-      if (close >= 0 && defs[ref]) {
-        links.push({ start: i, end: close + 1, title, url: defs[ref] });
+      const target = defs[ref];
+      if (close >= 0 && target !== undefined && target !== "") {
+        links.push({ start: i, end: close + 1, title, url: target });
         i = close + 1;
       } else {
         skipped.push(`unresolved reference [${title}][${ref}]`);
@@ -175,7 +176,7 @@ const isPdf = (url: string): boolean => {
   return /\.pdf$/i.test(u.pathname) || u.pathname.includes("BlobFolder") || (u.host === "free-justice.openapi.gov.il" && u.pathname.includes("/Documents/")) || isGazetteBooklet(url);
 };
 const NEWS_HOSTS = ["calcalist.co.il", "globes.co.il", "bizportal.co.il", "funder.co.il", "cdn.funder.co.il", "ice.co.il", "themarker.com"];
-const OFFICIAL = (h: string) => h === "gov.il" || h.endsWith(".gov.il") || h === "boi.org.il" || h.endsWith(".boi.org.il");
+const OFFICIAL = (h: string): boolean => h === "gov.il" || h.endsWith(".gov.il") || h === "boi.org.il" || h.endsWith(".boi.org.il");
 
 const hebrewRatio = (s: string): number => {
   const letters = s.match(/[A-Za-z֐-׿]/g) ?? [];
@@ -346,9 +347,9 @@ export function toHebrewLocator(locator: string, url = ""): string | undefined {
     .replace(/\bclause\s+/gi, "סעיף ")
     .replace(/\bfirst schedule\b/gi, "התוספת הראשונה")
     .replace(/\bannex\s+(?=[\u05D0-\u05EA])/gi, "נספח ")
-    .replace(/\bannex\s+([a-e])\b/gi, (_m, l: string) => `נספח ${LATIN_TO_HE[l.toLowerCase()]}`)
+    .replace(/\bannex\s+([a-e])\b/gi, (_m, l: string) => `נספח ${String(LATIN_TO_HE[l.toLowerCase()])}`)
     .replace(/\bannex\s+(?=\d)/gi, "נספח ")
-    .replace(/\bappendix\s+([a-e])\b/gi, (_m, l: string) => `נספח ${LATIN_TO_HE[l.toLowerCase()]}`)
+    .replace(/\bappendix\s+([a-e])\b/gi, (_m, l: string) => `נספח ${String(LATIN_TO_HE[l.toLowerCase()])}`)
     .replace(/\bappendix\b(?!\s*[A-Za-z])/gi, "נספח")
     // "reg. 1, definition 'עמית-עצמאי'", "p.2, footnote 1", "p.5 row 11", "table ד-12": until 2026-11-12 any of these words left the
     // whole locator in English on the card
@@ -374,8 +375,8 @@ export function toHebrewLocator(locator: string, url = ""): string | undefined {
     .replace(/(\d)\s+to\s+(?=(?:סעיף|תקנה)\s)/g, "$1 ל")
     .replace(/(\d)\s+to\s+(?=[\d(])/gi, "$1 עד ")
     .replace(/\)\s+to\s+(?=[\d(])/gi, ") עד ")
-    .replace(/\(([a-e])(\d*)\)/gi, (_m, l: string, d: string) => `(${LATIN_TO_HE[l.toLowerCase()]}${d})`)
-    .replace(/(\d)([a-e])(\d*)(?![A-Za-z])/gi, (_m, n: string, l: string, d: string) => `${n}${LATIN_TO_HE[l.toLowerCase()]}${d}`)
+    .replace(/\(([a-e])(\d*)\)/gi, (_m, l: string, d: string) => `(${String(LATIN_TO_HE[l.toLowerCase()])}${d})`)
+    .replace(/(\d)([a-e])(\d*)(?![A-Za-z])/gi, (_m, n: string, l: string, d: string) => `${n}${String(LATIN_TO_HE[l.toLowerCase()])}${d}`)
     // "s.1 and s.5" once both sides are in Hebrew
     .replace(/\s+and\s+(?=[\u05D0-\u05EA])/gi, " ו")
     // "rows 1 and 29": a prefix takes a maqaf before a number
@@ -448,7 +449,7 @@ function straightSpans(s: string): readonly { readonly at: number; readonly text
 /** The words of a link's own text fragment (`#:~:text=…`), lower-cased: the words the link was cut to land on, which are the document's. */
 function fragmentWords(url: string): readonly string[] {
   const m = /#:~:text=([^&]+)/.exec(url);
-  if (!m?.[1]) return [];
+  if (m?.[1] === undefined || m[1] === "") return [];
   const text = decodeComponent(m[1].split(",")[0] ?? "");
   if (!text.ok) return [];
   return text.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -479,7 +480,7 @@ export function findQuote(segment: string, url = ""): string | undefined {
   // always has (ק"ת is written ק״ת in a quote)
   const masked = segment.replace(/(?<=[א-ת])["״](?=[א-ת])/g, "\uE001");
   const spans = [...straightSpans(masked), ...[...masked.matchAll(/“([^”]+)”|״([^״]+)״/g)].map((m) => ({ at: m.index, text: m[1] ?? m[2] ?? "" }))]
-    .sort((a, b) => a.at - b.at)
+    .toSorted((a, b) => a.at - b.at)
     .map(({ text: x }) => x.replace(/\uE000/g, '"').replace(/\uE001/g, "״").trim())
     .filter((x) => x.length >= 8 && x.length <= 240 && !/\.\.\.|…/.test(x));
   const fragment = fragmentWords(url);
@@ -579,7 +580,7 @@ const DOCUMENT_STANDING: ReadonlySet<SourceStanding> = new Set(["draft", "bill",
  * another.
  */
 export function shareDocumentStanding(sources: readonly ExtractedSource[]): void {
-  const fileOf = (u: string) => u.replace(/#.*$/, "");
+  const fileOf = (u: string): string => u.replace(/#.*$/, "");
   const words = new Map<string, Set<SourceStanding>>();
   for (const s of sources) {
     if (!s.standing || !DOCUMENT_STANDING.has(s.standing)) continue;
@@ -750,7 +751,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
       .filter((d) => !d.hosts || d.hosts.includes(host))
       .flatMap((d) => d.match.filter(Boolean).map((tok) => ({ d, tok })))
       .filter((c) => title.toLowerCase().includes(c.tok.toLowerCase()) && (!amends || /תיקון|amend/i.test(c.tok)))
-      .sort((a, b) => b.tok.length - a.tok.length)[0]?.d;
+      .toSorted((a, b) => b.tok.length - a.tok.length)[0]?.d;
     const entry: ExtractedSource = {
       url,
       title,
@@ -764,7 +765,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     const publisherHe = doc?.publisher_he ?? pub?.publisher_he;
     if (publisherHe !== undefined && publisherHe !== "") entry.publisher_he = publisherHe;
     // a source opens at the first page its own locator names, so the locator the card shows and the page the link opens agree
-    const locate = (e: ExtractedSource, loc: string, quoteText: string) => {
+    const locate = (e: ExtractedSource, loc: string, quoteText: string): void => {
       const quote = findQuote(quoteText, url);
       if (loc) {
         e.locator = loc;
@@ -829,7 +830,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
   // of how a company applies it, shown under "לדוגמה", never a "נגזר מ־" chip (review, 2026-10-26).
   const ids = [...outside.matchAll(/\b[A-Z][A-Z0-9]*-\d+[A-Z]?\b/g)].map((m) => m[0]);
   const pointed = [...new Set(ids)].filter((id) => id !== ctx.ruleId && ctx.knownIds.has(id));
-  const isExample = (id: string) => ctx.ruleScope === "general" && ctx.scopeOf?.has(id) === true && ctx.scopeOf.get(id) !== "general";
+  const isExample = (id: string): boolean => ctx.ruleScope === "general" && ctx.scopeOf?.has(id) === true && ctx.scopeOf.get(id) !== "general";
   const derived = pointed.filter((id) => !isExample(id));
   const examples = pointed.filter(isExample);
 
@@ -894,7 +895,7 @@ export function seeAlsoFrom(lines: readonly string[], formulas: ReadonlySet<stri
       ...[...text.matchAll(/\bF-\d{2,3}\b/g)].map((m) => ({ at: m.index, kind: "method" as const, id: m[0] })),
       ...[...text.matchAll(/\b[A-Z][A-Z0-9]*[ -]OQ ?\d+\b(?:(?:,| and|, and| to) OQ ?\d+\b)*/g)].flatMap((m) => questionCodesIn(m[0]).map((id) => ({ at: m.index, kind: "question" as const, id }))),
       ...(words ? questionWordsAt(text, words.own, words.prefixOf).map((q) => ({ at: q.at, kind: "question" as const, id: q.id })) : []),
-    ].sort((a, b) => a.at - b.at);
+    ].toSorted((a, b) => a.at - b.at);
     for (const f of found) {
       if (seen.has(f.id)) continue;
       seen.add(f.id);
@@ -964,7 +965,7 @@ export function placeInTitle(title: string, url: string): TitlePlace | "kept" | 
   if (!locator) return "kept";
   const quote = findQuote(tail);
   // nothing but the place and its quoted words may stand there, or reading it would lose them
-  const bare = (x: string) => x.replace(/["“”״\uE001]/g, "").replace(/[\s,;:.()]/g, "");
+  const bare = (x: string): string => x.replace(/["“”״\uE001]/g, "").replace(/[\s,;:.()]/g, "");
   if (bare(tail).replace(quote !== undefined && quote !== "" ? bare(quote) : "", "") !== bare(locator)) return "kept";
   const he = toHebrewLocator(locator, url);
   const page = firstPage(locator, url);
@@ -1100,7 +1101,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
   const registry = readRegistry(join(root, "data"));
   const scopeProblems: string[] = [];
   const scopeCounts: Record<string, number> = {};
-  const files = readdirSync(rulesDir).filter((f) => f.endsWith(".json")).sort();
+  const files = readdirSync(rulesDir).filter((f) => f.endsWith(".json")).toSorted();
   const known = new Set(files.map((f) => (JSON.parse(readFileSync(join(rulesDir, f), "utf8")) as { readonly id: string }).id));
   // every record's scope from its Scope line, so a general rule's pointer to a company's term becomes an example (review, 2026-10-26)
   const scopeOf = new Map<string, string>();
@@ -1123,7 +1124,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
     noPublisherHe: [],
     titlesKept: [],
   };
-  const bump = (o: Record<string, number>, k: string) => (o[k] = (o[k] ?? 0) + 1);
+  const bump = (o: Record<string, number>, k: string): number => (o[k] = (o[k] ?? 0) + 1);
 
   for (const f of files) {
     const path = join(rulesDir, f);
@@ -1216,10 +1217,10 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
     if (out !== text) drifted.push(rec.id);
     if (write && out !== text && (!only || only.has(rec.id))) writeFileSync(path, out);
   }
-  return { drifted, records: files.length, unknownOnly: only ? [...only].filter((id) => !known.has(id)) : [], rep, tables: { publishers: !!publishers, documents: !!documents }, scopeCounts, scopeProblems, qualifierProblems, strengthProblems };
+  return { drifted, records: files.length, unknownOnly: only ? [...only].filter((id) => !known.has(id)) : [], rep, tables: { publishers: publishers !== undefined, documents: documents !== undefined }, scopeCounts, scopeProblems, qualifierProblems, strengthProblems };
 }
 
-function main() {
+function main(): void {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
   const drift = process.argv.includes("--drift");
   const dry = process.argv.includes("--dry") || drift;
@@ -1247,20 +1248,20 @@ function main() {
 
 function renderReport(r: Report, tables: { readonly publishers: boolean; readonly documents: boolean }): string {
   const t = r.totals;
-  const top = (m: ReadonlyMap<string, number>, n: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+  const top = (m: ReadonlyMap<string, number>, n: number): readonly (readonly [string, number])[] => [...m].toSorted((a, b) => b[1] - a[1]).slice(0, n);
   const L: string[] = [];
   L.push("# Source extraction report (packages/pipeline/scripts/extract-sources.ts)", "");
   L.push(`Tables read: publishers.json ${tables.publishers ? "yes" : "absent"}, documents.json ${tables.documents ? "yes" : "absent"}.`, "");
   L.push("## Headline", "");
-  L.push(`- Rules: ${t.rules}; with sources: ${t.withSources}; unresolved (sources_missing_reason): ${r.unresolved.length}`);
-  L.push(`- Entries: ${t.entries}; with locator ${t.locator}, locator_he ${t.locator_he}, quote ${t.quote}, page ${t.page}`);
-  L.push(`- Entries with title_he: ${t.title_he}; with publisher_he: ${t.publisher_he}; rules whose first source lacks publisher_he: ${r.noPublisherHe.length}`);
-  L.push(`- Rules with derived_from: ${t.derived}; general rules with examples (companies' terms they point to): ${t.examples}; rules with see_also: ${t.seeAlso}`);
-  L.push(`- Entries with a standing: ${t.standing}; figure sources whose place moved out of the title: ${t.figurePlaces}`);
+  L.push(`- Rules: ${String(t.rules)}; with sources: ${String(t.withSources)}; unresolved (sources_missing_reason): ${r.unresolved.length}`);
+  L.push(`- Entries: ${String(t.entries)}; with locator ${String(t.locator)}, locator_he ${String(t.locator_he)}, quote ${String(t.quote)}, page ${String(t.page)}`);
+  L.push(`- Entries with title_he: ${String(t.title_he)}; with publisher_he: ${String(t.publisher_he)}; rules whose first source lacks publisher_he: ${r.noPublisherHe.length}`);
+  L.push(`- Rules with derived_from: ${String(t.derived)}; general rules with examples (companies' terms they point to): ${String(t.examples)}; rules with see_also: ${String(t.seeAlso)}`);
+  L.push(`- Entries with a standing: ${String(t.standing)}; figure sources whose place moved out of the title: ${String(t.figurePlaces)}`);
   L.push(`- Strengths: ${Object.entries(r.strengths).map(([k, v]) => `${k} ${v}`).join(", ")}`);
   L.push(`- Kinds: ${Object.entries(r.kinds).map(([k, v]) => `${k} ${v}`).join(", ")}`, "");
   L.push("## Per rule base file", "", "| file | rules | entries | unresolved |", "|---|---|---|---|");
-  for (const [f, v] of [...r.perFile].sort()) L.push(`| ${f} | ${v.rules} | ${v.entries} | ${v.missing} |`);
+  for (const [f, v] of [...r.perFile].toSorted()) L.push(`| ${f} | ${v.rules} | ${v.entries} | ${v.missing} |`);
   L.push("", "## Unresolved (no URL on the Source line)", "");
   for (const u of r.unresolved) L.push(`- ${u.id}: ${u.reason}`);
   L.push("", "## Skipped inside a line (entries without a link, unresolved references, bad URLs)", "");

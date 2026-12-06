@@ -102,7 +102,7 @@ const observation = (row: CpiRow, runDate: string): SeriesObservation => ({
 export function mergeObservations(previous: readonly SeriesObservation[], fresh: readonly SeriesObservation[]): readonly SeriesObservation[] {
   const byDate = new Map(previous.map((o) => [o.date, o]));
   for (const f of fresh) byDate.set(f.date, keepChecked(f, byDate.get(f.date)));
-  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return [...byDate.values()].toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 export function normalise(

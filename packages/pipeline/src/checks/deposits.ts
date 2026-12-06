@@ -50,7 +50,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
   const out: CheckProblem[] = [];
   const found = new Map<List, Set<string>>(LISTS.map((l) => [l, new Set<string>()]));
   const records = new Set<string>();
-  const offend = (list: List, at: string, file: string, message: string) => {
+  const offend = (list: List, at: string, file: string, message: string): void => {
     found.get(list)?.add(at);
     if (listed[list]?.includes(at) !== true) out.push({ file, message: `${at} (${list}): ${message}` });
   };

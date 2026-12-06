@@ -35,14 +35,14 @@ function figureForms(cards: ReturnType<typeof ruleCards>): ReadonlyMap<string, {
 
 /** How near rule `other` stands to rule `id`: 0 for one prefix ("TXS"), 1 for one group (tax), 2 for any other. */
 function nearness(id: string, other: string): number {
-  const prefix = (r: string) => r.replace(/-[^-]*$/, "");
+  const prefix = (r: string): string => r.replace(/-[^-]*$/, "");
   if (prefix(id) === prefix(other)) return 0;
   return ruleGroup(id) !== null && ruleGroup(id) === ruleGroup(other) ? 1 : 2;
 }
 
 /** The other rules' figures a form names, nearest to `id` first, as "<count> rules: A:x, B:y, C:z, …". */
 function ownersLine(id: string, owners: readonly { readonly id: string; readonly key: string }[]): string {
-  const named = [...new Set(owners.filter((o) => o.id !== id).map((o) => `${o.id}:${o.key}`))].sort((a, b) => nearness(id, a.split(":")[0] ?? "") - nearness(id, b.split(":")[0] ?? ""));
+  const named = [...new Set(owners.filter((o) => o.id !== id).map((o) => `${o.id}:${o.key}`))].toSorted((a, b) => nearness(id, a.split(":")[0] ?? "") - nearness(id, b.split(":")[0] ?? ""));
   const rules = new Set(named.map((n) => n.split(":")[0])).size;
   return `${rules} ${rules === 1 ? "rule" : "rules"}: ${named.slice(0, 3).join(", ")}${named.length > 3 ? ", …" : ""}`;
 }

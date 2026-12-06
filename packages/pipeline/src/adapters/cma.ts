@@ -151,7 +151,7 @@ export const unreadTracks = (readings: TrackReadings, rows: readonly TrackRow[])
   });
 
 /** Whether a dataset's families need each track's parent fund (`TrackFamily.byParentFund`). */
-export const readsParentFunds = (dataset: CmaDataset): boolean => TRACK_READINGS[dataset].families.some((f) => f.byParentFund);
+export const readsParentFunds = (dataset: CmaDataset): boolean => TRACK_READINGS[dataset].families.some((f) => f.byParentFund === true);
 
 /** Gemel-Net's monthly XML for the tracks `ids` in the report period `period` (YYYYMM): it gives each track's parent fund. */
 export const parentFundsUrl = (period: string, ids: readonly number[]): string =>
@@ -204,7 +204,7 @@ const MEITAV_GENERAL_CLOSED = ["CAT-54"] as const;
 export const GEMEL_ANNUITY_CLASSIFICATION = "תגמולים ואישית לפיצויים";
 
 /** A Pension-Net name whose last word is "כללי" ("פנסיה כללית", the general fund itself, is not). */
-export const endsInGeneral = (name: string): boolean => /(?:^|[\s\-])כללי\s*$/.test(name);
+export const endsInGeneral = (name: string): boolean => /(?:^|[\s-])כללי\s*$/.test(name);
 
 /** Gemel-Net's specialization for a guaranteed-yield track ("מבטיח תשואה"). */
 export const GUARANTEED_YIELD_SPECIALIZATION = "מבטיח תשואה";
@@ -651,7 +651,7 @@ export function buildHoldings(
   file: Pick<CmaPeriodFile, "dataset" | "report_period" | "checked" | "source">,
   fund: Pick<CmaFund, "raw_fields">,
 ): CmaFund["holdings"] | undefined {
-  if (!HOLDINGS_FIELDS.some((f) => f.raw in fund.raw_fields)) return undefined;
+  if (!HOLDINGS_FIELDS.some((f) => Object.hasOwn(fund.raw_fields, f.raw))) return undefined;
   const config = datasetConfig(file.dataset);
   const make = (f: (typeof HOLDINGS_FIELDS)[number]) => {
     const rawText = (fund.raw_fields[f.raw] ?? "").trim();
@@ -677,7 +677,7 @@ export function buildHoldings(
   return {
     total_assets: make(HOLDINGS_FIELDS[0]),
     stock_market_exposure: make(HOLDINGS_FIELDS[1]),
-    ...(HOLDINGS_FIELDS[2].raw in fund.raw_fields ? { foreign_currency_exposure: make(HOLDINGS_FIELDS[2]) } : {}),
+    ...(Object.hasOwn(fund.raw_fields, HOLDINGS_FIELDS[2].raw) ? { foreign_currency_exposure: make(HOLDINGS_FIELDS[2]) } : {}),
   };
 }
 
@@ -688,7 +688,7 @@ const YIELD_FIELDS = [
 
 /** Whether a track opened less than `years` full years before the end of the report period (it cannot have a figure for the window). */
 export const youngerThan = (inception: string | null | undefined, period: string, years: number): boolean => {
-  if (!inception) return false;
+  if (inception === undefined || inception === null || inception === "") return false;
   const [y, m] = period.split("-").map(Number) as [number, number];
   return inception > periodEnd(`${y - years}-${String(m).padStart(2, "0")}`);
 };
@@ -704,7 +704,7 @@ export function buildYields(
   file: Pick<CmaPeriodFile, "dataset" | "report_period" | "checked" | "source">,
   fund: Pick<CmaFund, "raw_fields" | "inception_date">,
 ): CmaFund["yields"] | undefined {
-  if (!YIELD_FIELDS.some((f) => f.raw in fund.raw_fields)) return undefined;
+  if (!YIELD_FIELDS.some((f) => Object.hasOwn(fund.raw_fields, f.raw))) return undefined;
   const config = datasetConfig(file.dataset);
   const make = (f: (typeof YIELD_FIELDS)[number]) => {
     const rawText = (fund.raw_fields[f.raw] ?? "").trim();
@@ -785,7 +785,7 @@ export function inceptionDate(raw: string): string | null | undefined {
 /** The latest REPORT_PERIOD of a regulator CSV (YYYYMM) and the FUND_IDs of its rows, for what a refresh reads beside it; null where unreadable. */
 export function latestFundIds(csvText: string): { readonly period: string; readonly ids: readonly number[] } | null {
   const [header = [], ...body] = parseCsv(csvText);
-  const at = (name: string) => header.indexOf(name);
+  const at = (name: string): number => header.indexOf(name);
   const [period, id] = [at("REPORT_PERIOD"), at("FUND_ID")];
   if (period < 0 || id < 0) return null;
   const periods = body.map((r) => (r[period] ?? "").trim()).filter((p) => /^\d{6}$/.test(p));
@@ -807,7 +807,7 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
     return { period: null, rowCount: 0, file: null, problems };
   }
   const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
-  const get = (r: readonly string[], name: string): string => (name in col ? (r[col[name]!] ?? "") : "");
+  const get = (r: readonly string[], name: string): string => (Object.hasOwn(col, name) ? (r[col[name]!] ?? "") : "");
 
   const body = table.slice(1).filter((r) => r.length === header.length);
   const ragged = table.length - 1 - body.length;
@@ -871,7 +871,7 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
       raw_fields: {
         AVG_ANNUAL_MANAGEMENT_FEE: get(r, "AVG_ANNUAL_MANAGEMENT_FEE"),
         AVG_DEPOSIT_FEE: get(r, "AVG_DEPOSIT_FEE"),
-        ...Object.fromEntries([...HOLDINGS_COLUMNS, ...KEPT_COLUMNS].filter((c) => c in col).map((c) => [c, get(r, c)])),
+        ...Object.fromEntries([...HOLDINGS_COLUMNS, ...KEPT_COLUMNS].filter((c) => Object.hasOwn(col, c)).map((c) => [c, get(r, c)])),
       },
       fees: null as unknown as CmaFund["fees"], // filled below, once the file-level fields exist
     });
@@ -1000,7 +1000,7 @@ export function listPeriods(cmaDir: string, dataset: CmaDataset): readonly strin
     .map((n) => FILE_RE.exec(n))
     .filter((m): m is RegExpExecArray => m !== null && m[1] === dataset)
     .map((m) => m[2]!)
-    .sort();
+    .toSorted();
 }
 
 export function readCmaFile(cmaDir: string, dataset: CmaDataset, period: string): CmaPeriodFile {

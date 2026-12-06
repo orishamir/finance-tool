@@ -54,22 +54,22 @@ const sourcesOf = (card: RuleCard): readonly SourceLike[] => {
 };
 
 /** The value objects of a figure, each with its source. */
-const figureValues = (figure: unknown) => objectsIn(figure).flatMap(({ node }) => (isValueObject(node) ? [node as { readonly source: SourceLike; readonly update_rule?: unknown }] : []));
+const figureValues = (figure: unknown): readonly { readonly source: SourceLike; readonly update_rule?: unknown; }[] => objectsIn(figure).flatMap(({ node }) => (isValueObject(node) ? [node as { readonly source: SourceLike; readonly update_rule?: unknown }] : []));
 
 /** The document a source's link opens: its address without the place in it. */
-const documentOf = (source: SourceLike) => (typeof source.url === "string" ? (source.url.split("#")[0] ?? "") : "");
+const documentOf = (source: SourceLike): string => (typeof source.url === "string" ? (source.url.split("#")[0] ?? "") : "");
 
 function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence> {
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {
     const cited = new Set(sourcesOf(card).map(documentOf));
-    const own = sourcesOf(card).map(shownTitleFlaw).find((x) => x);
+    const own = sourcesOf(card).map(shownTitleFlaw).find((x) => x !== null && x !== "");
     if (own !== undefined && own !== null && own !== "") found.set(card.id, { file: card.file, what: `a source's line names no document: ${own}`, fix: "write the document's Hebrew title in title_he, or give the source its kind" });
     for (const [key, figure] of Object.entries(card.figures ?? {})) {
       const flaw = figureValues(figure)
         .filter((v) => !cited.has(documentOf(v.source ?? {})))
         .map((v) => shownTitleFlaw(v.source ?? {}))
-        .find((x) => x);
+        .find((x) => x !== null && x !== "");
       if (flaw !== undefined && flaw !== null && flaw !== "") found.set(`${card.id}#${key}`, { file: card.file, what: `the figure's source line names no document: ${flaw}`, fix: "write the document's Hebrew title in the figure's source title" });
     }
   }
@@ -101,7 +101,7 @@ function portalOffences(cards: ReadonlyMap<string, RuleCard>, data: CheckData): 
   for (const card of cards.values()) {
     const named = sourcesOf(card).find((s) => {
       const own = names.get(hostOf(s.url));
-      return !!own && [s.publisher, s.publisher_he].some((n) => typeof n === "string" && own.has(n));
+      return own !== undefined && [s.publisher, s.publisher_he].some((n) => typeof n === "string" && own.has(n));
     });
     if (named) found.set(card.id, { file: card.file, what: `a source on ${hostOf(named.url)} names the portal as its publisher`, fix: "name the authority that published the document in publisher and publisher_he" });
   }
@@ -116,10 +116,10 @@ export function check(data: CheckData): readonly CheckProblem[] {
   for (const flaw of FLAWS) {
     const listed = lists[flaw] ?? [];
     for (const [entry, o] of found[flaw]) if (!listed.includes(entry)) out.push({ file: o.file, message: `${entry} (${flaw}): ${o.what}; ${o.fix}` });
-    const record = (entry: string) => {
+    const record = (entry: string): boolean => {
       const [id = "", key] = entry.split("#");
       const card = cards.get(id);
-      return !!card && (key === undefined || key in (card.figures ?? {}));
+      return card !== undefined && (key === undefined || Object.hasOwn(card.figures ?? {}, key));
     };
     for (const message of staleEntries(listed, data, record, (entry) => found[flaw].has(entry), () => ({ file: `leftovers/${FILE}`, list: flaw }))) out.push({ file: data.dataDir, message });
   }

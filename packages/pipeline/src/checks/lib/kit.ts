@@ -193,7 +193,7 @@ export function latestRecords(data: CheckData, collection: string): readonly Lat
     if (seen === undefined || seen === "" || file > seen) latest.set(id, file);
   }
   return [...latest.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .toSorted(([a], [b]) => (a < b ? -1 : 1))
     .flatMap(([id, file]) => {
       const record = readData(file);
       if (collection !== "cma") return [{ key: `${collection}/${id}`, file, record }];
@@ -211,7 +211,7 @@ export function hostOf(url: unknown): string {
 
 /** A value object: an object with a value and a source (data-schema §1). */
 export function isValueObject(node: unknown): node is { readonly value: unknown; readonly unit?: unknown; readonly source: unknown; readonly notes?: unknown; readonly rule_ids?: unknown } {
-  return !!node && typeof node === "object" && !Array.isArray(node) && "value" in node && "source" in node;
+  return node !== null && typeof node === "object" && !Array.isArray(node) && "value" in node && "source" in node;
 }
 
 /** Each object inside `node`, with its JSON pointer from `node` ("/fees/management"), in document order. */

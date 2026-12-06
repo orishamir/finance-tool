@@ -19,7 +19,7 @@ export function scopeLineOf(body: string): string | undefined {
 }
 
 /** Splits a list of names written "A, B, C". */
-const splitNames = (s: string) =>
+const splitNames = (s: string): readonly string[] =>
   s
     .split(",")
     .map((x) => x.trim())
@@ -31,7 +31,7 @@ const splitNames = (s: string) =>
  */
 export function resolveInstitution(name: string, ruleId: string, registry: readonly InstitutionRegistryRow[]): InstitutionRegistryRow | undefined {
   const rows = registry.filter((r) => r.scope_names.some((n) => n.name === name));
-  const special = rows.filter((r) => r.scope_names.some((n) => n.name === name && n.only_records?.includes(ruleId)));
+  const special = rows.filter((r) => r.scope_names.some((n) => n.name === name && n.only_records?.includes(ruleId) === true));
   if (special.length === 1) return special[0];
   const defaults = rows.filter((r) => r.scope_names.some((n) => n.name === name && !n.only_records));
   return defaults.length === 1 ? defaults[0] : undefined;
@@ -63,7 +63,7 @@ export function scopeFromLine(line: string, ruleId: string, registry: readonly I
   const uns = /^unsettled(?::\s*(.*?))?(?:;\s*seen at:\s*(.+))?$/.exec(line);
   if (uns) {
     const settle = (uns[1] ?? "").trim();
-    const seen = uns[2] ? resolve(splitNames(uns[2])) : [];
+    const seen = uns[2] !== undefined && uns[2] !== "" ? resolve(splitNames(uns[2])) : [];
     if (problems.length > 0) return { problems };
     if (!settle) return { problems: [`Scope line "${line}" says unsettled but not what would settle it`] };
     return { fields: { scope: "unsettled", scope_settle: settle, ...(seen.length > 0 ? { scope_institutions: seen } : {}) }, problems };
@@ -173,7 +173,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
     for (const r of registry) for (const n of r.scope_names) if (!n.only_records) defaults.set(n.name, [...(defaults.get(n.name) ?? []), r.id]);
     for (const [name, ids] of defaults) if (ids.length > 1) report(registryPath, `institutions: the name "${name}" is the default of ${ids.join(" and ")}; give all but one only_records`);
     const cma = new Set<string>();
-    for (const f of listJson(join(dataDir, "cma"))) for (const fund of ((readJson(f) as { readonly funds?: readonly { readonly managing_corporation?: { readonly legal_id?: string } }[] } | undefined)?.funds ?? [])) if (fund.managing_corporation?.legal_id) cma.add(fund.managing_corporation.legal_id);
+    for (const f of listJson(join(dataDir, "cma"))) for (const fund of ((readJson(f) as { readonly funds?: readonly { readonly managing_corporation?: { readonly legal_id?: string } }[] } | undefined)?.funds ?? [])) if (fund.managing_corporation?.legal_id !== undefined && fund.managing_corporation.legal_id !== "") cma.add(fund.managing_corporation.legal_id);
     const fees = new Set(listJson(join(dataDir, "fees")).map((f) => (readJson(f) as { readonly id?: string } | undefined)?.id).filter((x): x is string => x !== undefined && x !== ""));
     const banks = new Set(listJson(join(dataDir, "terms/deposits")).map((f) => (readJson(f) as { readonly bank?: string } | undefined)?.bank).filter((x): x is string => x !== undefined && x !== ""));
     for (const r of registry) {
@@ -197,7 +197,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
       brandIds.add(b.id);
       for (const m of b.members ?? []) {
         if (registry.length > 0 && !byId.has(m)) report(brandsPath, `brands: ${b.id}: member ${m} is not in data/sources/institutions.json`);
-        if (memberOf.has(m)) report(brandsPath, `brands: ${m} is a member of ${memberOf.get(m)} and ${b.id}`);
+        if (memberOf.has(m)) report(brandsPath, `brands: ${m} is a member of ${String(memberOf.get(m))} and ${b.id}`);
         memberOf.set(m, b.id);
       }
       for (const n of b.fund_managers ?? []) if (!managers.has(n)) report(brandsPath, `brands: ${b.id}: no record under data/funds/ has the manager "${n}"`);
@@ -205,7 +205,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
   }
 
   // ---- each rule
-  const ruleFile = (id: string) => join(dataDir, "rules", `${id.toLowerCase()}.json`);
+  const ruleFile = (id: string): string => join(dataDir, "rules", `${id.toLowerCase()}.json`);
   for (const rule of rules.values()) {
     if (rule.scope === undefined || rule.scope === "") continue; // the schema reports a missing scope
     if (rule.scope === "general" || rule.scope === "institution" || rule.scope === "unsettled") counts[rule.scope]++;
@@ -232,7 +232,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
       report(file, `scope: ${rule.id} is ${rule.scope} (${names}) but cites no own document of a company it names; a company's section lists only records from that company's own documents (add the company's site to own_hosts, or its filing names to filing_names, in data/sources/institutions.json)`);
     }
     if (rule.scope === "general") {
-      for (const d of rule.derived_from ?? []) if (rules.has(d) && rules.get(d)!.scope !== "general") report(file, `derived_from: a general rule derives from general rules only; ${d} is ${rules.get(d)!.scope} (a company's term it mentions is an example: re-run npm run extract:sources -w @finance-tool/pipeline)`);
+      for (const d of rule.derived_from ?? []) if (rules.has(d) && rules.get(d)!.scope !== "general") report(file, `derived_from: a general rule derives from general rules only; ${d} is ${String(rules.get(d)!.scope)} (a company's term it mentions is an example: re-run npm run extract:sources -w @finance-tool/pipeline)`);
       for (const d of rule.examples ?? []) if (rules.has(d) && rules.get(d)!.scope === "general") report(file, `examples: ${d} is general; a general rule it points to belongs in derived_from`);
       const first = rule.sources?.[0];
       if (!first) warn("general rule with no source to check", rule.id);
@@ -241,16 +241,16 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
     }
   }
 
-  const isGeneral = (id: string) => rules.get(id)?.scope === "general";
+  const isGeneral = (id: string): boolean => rules.get(id)?.scope === "general";
   /** The file's path as the not-rules allowance writes it ("data/instruments/wrappers/x.json"), whatever folder the data sits in. */
-  const repoPath = (file: string) => `data/${relative(dataDir, file).split(/[\\/]/).join("/")}`;
+  const repoPath = (file: string): string => `data/${relative(dataDir, file).split(/[\\/]/).join("/")}`;
   /** A not-rule that is not general: its citations are held to the files its entry names. */
-  const trackedNotRule = (id: string) => Object.hasOwn(notRules, id) && rules.has(id) && !isGeneral(id);
-  const scopeWord = (id: string) => {
+  const trackedNotRule = (id: string): boolean => Object.hasOwn(notRules, id) && rules.has(id) && !isGeneral(id);
+  const scopeWord = (id: string): string => {
     const r = rules.get(id);
     if (!r) return "no record";
     const who = (r.scope_institutions ?? []).map((i) => i.id).join(", ");
-    return who ? `${r.scope}: ${who}` : `${r.scope}`;
+    return who ? `${String(r.scope)}: ${who}` : `${String(r.scope)}`;
   };
 
   // ---- P-09: the questions page and "שווה לדעת"

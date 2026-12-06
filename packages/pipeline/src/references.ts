@@ -40,14 +40,14 @@ export interface OpenQuestionItem {
 export function readOpenQuestionItems(referencesDir: string): readonly OpenQuestionItem[] {
   const prefixOf = readQuestionPrefixes(referencesDir);
   const out: OpenQuestionItem[] = [];
-  for (const file of readdirSync(referencesDir).filter((f) => f.endsWith(".md")).sort()) {
+  for (const file of readdirSync(referencesDir).filter((f) => f.endsWith(".md")).toSorted()) {
     const prefix = prefixOf.get(file);
     if (prefix === undefined || prefix === "") continue;
     const text = readFileSync(join(referencesDir, file), "utf8");
     const oqStart = text.search(/^## Open questions/m);
     if (oqStart < 0) continue;
     const section = text.slice(oqStart).split(/^## (?!Open questions)/m)[0]!;
-    for (const m of section.matchAll(/^(\d+)\. (.*)$/gm)) out.push({ id: `${prefix} OQ${m[1]}`, file, struck: m[2]!.trimStart().startsWith("~~") });
+    for (const m of section.matchAll(/^(\d+)\. (.*)$/gm)) out.push({ id: `${prefix} OQ${String(m[1])}`, file, struck: m[2]!.trimStart().startsWith("~~") });
   }
   return out;
 }
@@ -66,8 +66,8 @@ export function readQuestionPrefixes(referencesDir: string): ReadonlyMap<string,
 export function questionCodesIn(text: string): readonly string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b((?:(?:,| and|, and| to) OQ ?\d+\b)*)/g)) {
-    out.push(`${m[1]} OQ${m[2]}`);
-    for (const n of m[3]!.matchAll(/OQ ?(\d+)/g)) out.push(`${m[1]} OQ${n[1]}`);
+    out.push(`${String(m[1])} OQ${String(m[2])}`);
+    for (const n of m[3]!.matchAll(/OQ ?(\d+)/g)) out.push(`${String(m[1])} OQ${String(n[1])}`);
   }
   return out;
 }
@@ -89,9 +89,9 @@ export function questionWordsAt(text: string, ownPrefix: string, prefixOf: Reado
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
   for (const m of text.matchAll(re)) {
     const named = m[5] ?? m[1];
-    const prefix = named !== undefined && named !== "" ? prefixOf.get(named) : m[2] && prefixes.has(m[2]) ? m[2] : ownPrefix;
+    const prefix = named !== undefined && named !== "" ? prefixOf.get(named) : m[2] !== undefined && m[2] !== "" && prefixes.has(m[2]) ? m[2] : ownPrefix;
     if (prefix === undefined || prefix === "") continue;
-    for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push({ at: m.index, id: `${prefix} OQ${n[0]}` });
+    for (const n of `${String(m[3])}${String(m[4])}`.matchAll(/\d+/g)) out.push({ at: m.index, id: `${prefix} OQ${n[0]}` });
   }
   return out;
 }
@@ -113,7 +113,7 @@ export function readRuleBaseIds(referencesDir: string): RuleBaseIds {
     if (oqStart < 0) continue;
     const oqSection = text.slice(oqStart).split(/^## (?!Open questions)/m)[0]!;
     for (const m of oqSection.matchAll(/^(\d+)\. /gm)) {
-      prefixes.forEach((p) => openQuestions.add(`${p}-OQ${m[1]}`));
+      prefixes.forEach((p) => openQuestions.add(`${p}-OQ${String(m[1])}`));
     }
   }
   return { rules, openQuestions, blocks, questions: readOpenQuestionItems(referencesDir) };
@@ -146,7 +146,7 @@ export function urlInBlock(url: string, block: RuleBlock): boolean {
   if (text.includes(url)) return true;
   const m = /#page=\d+/.exec(url);
   if (!m) return false;
-  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`${escape(url.slice(0, m.index))}#page=\\d+${escape(url.slice(m.index + m[0].length))}`).test(text);
 }
 

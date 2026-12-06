@@ -62,5 +62,5 @@ export function dataGovOwner(url: string): DatasetOwner | undefined {
   // an SQL query names its resource in the FROM clause (`FROM "a30dcbea-…"`)
   const id = u.searchParams.get("resource_id") ?? u.searchParams.get("id") ?? /\bFROM\s+"([^"]+)"/i.exec(u.searchParams.get("sql") ?? "")?.[1];
   const owner = id !== undefined && id !== "" ? OWNER_OF_ID[id] : undefined;
-  return owner ? ORGANIZATIONS[owner] : undefined;
+  return owner !== undefined && owner !== "" ? ORGANIZATIONS[owner] : undefined;
 }

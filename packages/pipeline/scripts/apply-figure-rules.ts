@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { latestRecords, listFiles, OWN_DATA } from "../src/checks/lib/kit.ts";
-import { judgeId, pathOf, pointerKeys, readCards, ruleHolders, trimIds, type FigureCollection } from "../src/figure-rules.ts";
+import { judgeId, pathOf, pointerKeys, readCards, ruleHolders, trimIds, type FigureCollection, type IdVerdict } from "../src/figure-rules.ts";
 
 const COLLECTIONS: readonly FigureCollection[] = ["terms/deposits", "fees", "funds", "instruments", "averages"];
 const args = process.argv.slice(2);
@@ -28,7 +28,7 @@ const cards = readCards(data);
 
 /** The file's JSON with each number kept as written ("3.0", "1.50"), so a file written back changes only where its ids change. */
 function parseKeepingNumbers(text: string): unknown {
-  const reviver = (_key: string, value: unknown, context?: { readonly source?: string }) =>
+  const reviver = (_key: string, value: unknown, context?: { readonly source?: string }): unknown =>
     typeof value === "number" && context?.source !== undefined && context.source !== String(value) ? (JSON as unknown as { readonly rawJSON: (s: string) => unknown }).rawJSON(context.source) : value;
   return JSON.parse(text, reviver);
 }
@@ -67,7 +67,7 @@ const merged = (before: readonly string[], now: readonly string[], back: Readonl
 const removed = new Map<string, number>();
 const restored = new Map<string, number>();
 const contextual = new Map<string, number>();
-const count = (m: Map<string, number>, what: string) => m.set(what, (m.get(what) ?? 0) + 1);
+const count = (m: Map<string, number>, what: string): ReadonlyMap<string, number> => m.set(what, (m.get(what) ?? 0) + 1);
 const unknown: string[] = [];
 let changedFiles = 0;
 let records = 0;
@@ -80,7 +80,7 @@ for (const collection of collections) {
     let changed = false;
     const moved: string[] = [];
     for (const { pointer, value, ids } of ruleHolders(collection, record)) {
-      const judge = (id: string) => judgeId(collection, record as Readonly<Record<string, unknown>>, pointer, value, id, cards);
+      const judge = (id: string): IdVerdict => judgeId(collection, record as Readonly<Record<string, unknown>>, pointer, value, id, cards);
       const { kept, dropped } = trimIds(collection, record as Readonly<Record<string, unknown>>, pointer, value, ids, cards);
       for (const id of ids) if (!dropped.includes(id) && judge(id) === "unknown") unknown.push(`${key}#${pointer} ${id}`);
       for (const id of dropped) count(removed, `${collection} ${pathOf(pointer)} ${id}`);
@@ -113,9 +113,9 @@ for (const collection of collections) {
 }
 
 console.log(`${dry ? "would change" : "changed"} ${changedFiles} of ${records} records (${collections.join(", ")})`);
-for (const [what, n] of [...removed].sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`removed ${what}: ${n}`);
-for (const [what, n] of [...restored].sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`restored from ${restoreFrom} ${what}: ${n}`);
-for (const what of [...contextual.keys()].sort()) console.log(`moved to context_rule_ids: ${what}`);
+for (const [what, n] of [...removed].toSorted(([a], [b]) => (a < b ? -1 : 1))) console.log(`removed ${what}: ${n}`);
+for (const [what, n] of [...restored].toSorted(([a], [b]) => (a < b ? -1 : 1))) console.log(`restored from ${String(restoreFrom)} ${what}: ${n}`);
+for (const what of [...contextual.keys()].toSorted()) console.log(`moved to context_rule_ids: ${what}`);
 console.log(`unknown ids kept: ${unknown.length}`);
 for (const u of unknown) console.log(`  ${u}`);
 console.log(`data folder: ${relative(process.cwd(), OWN_DATA) || "."}`);

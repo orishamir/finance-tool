@@ -63,10 +63,10 @@ export function parseEcbXml(xml: string): EcbDay {
   const rates: Record<string, number> = {};
   for (const m of day[2]!.matchAll(/<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]\s*\/>/g)) {
     const n = Number(m[2]);
-    if (!Number.isFinite(n) || n <= 0) throw new Error(`ECB XML: bad rate for ${m[1]}: ${m[2]}`);
+    if (!Number.isFinite(n) || n <= 0) throw new Error(`ECB XML: bad rate for ${String(m[1])}: ${String(m[2])}`);
     rates[m[1]!] = n;
   }
-  for (const code of ["USD", "ILS"]) if (!(code in rates)) throw new Error(`ECB XML: no ${code} rate (the site needs it)`);
+  for (const code of ["USD", "ILS"]) if (!Object.hasOwn(rates, code)) throw new Error(`ECB XML: no ${code} rate (the site needs it)`);
   return { date: day[1]!, rates };
 }
 
@@ -92,7 +92,7 @@ export function buildSeries(day: EcbDay, ctx: BuildCtx): SeriesRecord {
     notes:
       "Units of each currency per one euro, as the ECB prints them (published around 16:00 CET on working days, the rate is for that day). One observation per currency, `key` is the ISO code; the file keeps the latest reference day only. ECB copyright conditions (read 2026-10-25): use is free if the information appears accurately, the ECB is cited, and any modification is stated. NIS per unit of another currency is a cross rate computed by the site (ILS per EUR divided by the currency per EUR). The ECB's rates are reference rates, not rates at which anyone trades; the Bank of Israel's representative rates stay a link (D20).",
     observations: Object.entries(day.rates)
-      .sort(([a], [b]) => a.localeCompare(b))
+      .toSorted(([a], [b]) => a.localeCompare(b))
       .map(([code, rate]) => ({
         key: code,
         date: day.date,
@@ -134,7 +134,7 @@ export function parseMonthCsv(csv: string): MonthRate[] {
   return out;
 }
 
-const lastDay = (month: string) => {
+const lastDay = (month: string): string => {
   const [y, m] = month.split("-").map(Number) as [number, number];
   return `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
 };
@@ -142,7 +142,7 @@ const lastDay = (month: string) => {
 /** The series file, checked (read) on `ctx.runDate`: months both currencies have, oldest first. */
 export function buildMonthSeries(rates: readonly MonthRate[], ctx: BuildCtx): SeriesRecord {
   const source = monthEndSource();
-  const months = [...new Set(rates.map((r) => r.month))].filter((m) => CODES.every((c) => rates.some((r) => r.code === c && r.month === m))).sort();
+  const months = [...new Set(rates.map((r) => r.month))].filter((m) => CODES.every((c) => rates.some((r) => r.code === c && r.month === m))).toSorted();
   return {
     id: "ecb-fx-month-end",
     names: { he: ["שערי הייחוס של האירו בסוף כל חודש (הבנק המרכזי האירופי)"], en: ["ECB euro reference rates, end of month"] },
@@ -170,7 +170,7 @@ export function buildMonthSeries(rates: readonly MonthRate[], ctx: BuildCtx): Se
   };
 }
 
-const sameRate = (a: SeriesObservation, b: SeriesObservation) => a.key === b.key && a.date === b.date && a.value === b.value;
+const sameRate = (a: SeriesObservation, b: SeriesObservation): boolean => a.key === b.key && a.date === b.date && a.value === b.value;
 
 /** Rows already stored keep their `checked` while the value is unchanged (`keepChecked`). */
 export function keepStored(next: SeriesRecord, previous: SeriesRecord | null): SeriesRecord {
@@ -202,7 +202,7 @@ export function diffSeries(previous: SeriesRecord | null, next: SeriesRecord): S
   return {
     isEmpty: changed === 0 && stored.length === next.observations.length,
     newPeriod: !previous || last !== lastDate(previous),
-    summary: `latest ${last}; ${changed} rate(s) new or changed`,
+    summary: `latest ${String(last)}; ${changed} rate(s) new or changed`,
   };
 }
 
@@ -212,8 +212,8 @@ const fetchEcb = (name: string, url: string) => async (): Promise<Downloaded> =>
   return { bytes: new Uint8Array(await res.arrayBuffer()), lastModified: null };
 };
 
-const decode = (dl: Downloaded) => new TextDecoder("utf-8").decode(dl.bytes);
-const validated = (file: SeriesRecord, previous: SeriesRecord | null) => ({ file: keepStored(seriesRecord.parse(file), previous), problems: [] });
+const decode = (dl: Downloaded): string => new TextDecoder("utf-8").decode(dl.bytes);
+const validated = (file: SeriesRecord, previous: SeriesRecord | null): { readonly file: SeriesRecord; readonly problems: readonly string[] } => ({ file: keepStored(seriesRecord.parse(file), previous), problems: [] });
 
 const archive = (id: string) => ({
   tag: (runDate: string) => `raw-${id}-${runDate.slice(0, 7)}`,

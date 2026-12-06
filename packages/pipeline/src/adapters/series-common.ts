@@ -142,7 +142,7 @@ export async function refreshSeries(spec: SeriesSpec, opts: SeriesRefreshOptions
     const diff = spec.diff(previous, file);
     if (diff.isEmpty) {
       report.status = "unchanged";
-      log(`${spec.source}: latest ${report.period}, ${file.observations.length} observations, nothing changed`);
+      log(`${spec.source}: latest ${String(report.period)}, ${file.observations.length} observations, nothing changed`);
       return report;
     }
     report.status = diff.newPeriod ? "new-period" : "updated";

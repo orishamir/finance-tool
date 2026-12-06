@@ -77,7 +77,7 @@ export function printedForms(value: number, unit: string): readonly string[] {
   return [...new Set([plain.format(value), grouped.format(value)])];
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * The pattern of a printed form of a figure (printedForms) typed in a text, standing alone: not part of a longer number or of an id joined
@@ -175,7 +175,7 @@ export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers
     for (const { id, figure } of figureSlots(rule.text_he ?? "")) {
       const target = rules.get(id);
       if (!target) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a rule with no record under data/rules/` });
-      else if (!(figure in (target.figures ?? {}))) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a figure ${id} does not have (${Object.keys(target.figures ?? {}).join(",") || "none"})` });
+      else if (!Object.hasOwn(target.figures ?? {}, figure)) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a figure ${id} does not have (${Object.keys(target.figures ?? {}).join(",") || "none"})` });
     }
     for (const [flaw, what] of Object.entries(textFlaws(rule, leftovers)) as [TextFlaw, string][])
       if (!leftovers.leftovers[flaw].includes(rule.id)) out.push({ id: rule.id, message: `text_he (${flaw}): ${what}; ${FIX[flaw]} (data-schema §3.1)` });
@@ -190,7 +190,7 @@ export function staleTextLeftovers(rules: ReadonlyMap<string, RuleText>, leftove
     for (const id of leftovers.leftovers[flaw]) {
       const rule = rules.get(id);
       if (!rule) out.push(`${ruleListFile(id)} lists ${id} under "${flaw}", and it has no record under data/rules/: strike it`);
-      else if (!(flaw in textFlaws(rule, leftovers))) out.push(`${ruleListFile(id)} lists ${id} under "${flaw}", which its text no longer carries: strike it (the list only shrinks)`);
+      else if (!Object.hasOwn(textFlaws(rule, leftovers), flaw)) out.push(`${ruleListFile(id)} lists ${id} under "${flaw}", which its text no longer carries: strike it (the list only shrinks)`);
     }
   return out;
 }

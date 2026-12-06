@@ -14,7 +14,7 @@ export const name = "note-text";
 const NOTE_COLLECTIONS = ["fees", "funds", "instruments", "averages", "terms/deposits", "cma", "series"] as const;
 
 /** The file that keeps a collection's note leftovers, under leftovers/. */
-const notesFile = (collection: string) => `notes/${collection.replace(/\//g, "-")}.json`;
+const notesFile = (collection: string): string => `notes/${collection.replace(/\//g, "-")}.json`;
 /** A collection's note leftovers: by flaw, the keys still allowed it. */
 const listsFile = z.partialRecord(z.enum(NOTE_FLAWS), z.array(z.string()));
 
@@ -42,7 +42,7 @@ function shownNotes(key: string, file: string, record: unknown, titleOf: (id: st
 export function check(data: CheckData): readonly CheckProblem[] {
   const talk = readPhrases().research_talk;
   const cards = ruleCards(data);
-  const titleOf = (id: string) => cards.get(id)?.title_he;
+  const titleOf = (id: string): string | undefined => cards.get(id)?.title_he;
   const out: CheckProblem[] = [];
   /** Each place's notes and leftovers: data/rules first, then each collection. */
   const places = [

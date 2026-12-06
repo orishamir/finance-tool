@@ -63,7 +63,7 @@ const byDateThenKey = (a: { readonly date: string; readonly key?: string | undef
 export function isoFromDmy(raw: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());
   if (!m) return null;
-  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const iso = `${String(m[3])}-${String(m[2])}-${String(m[1])}`;
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso ? null : iso;
 }
@@ -147,10 +147,10 @@ export function parseRates(csvText: string, runDate: string): Parsed {
   if (unreadableDate > 0) problems.push(`${unreadableDate} row(s) with an unreadable INTERESTSDATE`);
   if (future > 0) problems.push(`${future} row(s) dated after the run date ${runDate}`);
   if (unreadableValue > 0) problems.push(`${unreadableValue} rate cell(s) empty or not a number`);
-  if (dupes.size > 0) problems.push(`${dupes.size} (date, key) pair(s) appear more than once, e.g. ${[...dupes][0]}`);
+  if (dupes.size > 0) problems.push(`${dupes.size} (date, key) pair(s) appear more than once, e.g. ${String([...dupes][0])}`);
   const series = new Map<string, readonly { readonly date: string; readonly value: number }[]>();
   for (const [key, byDate] of raw) {
-    series.set(key, [...byDate].map(([date, value]) => ({ date, value })).sort((a, b) => (a.date < b.date ? -1 : 1)));
+    series.set(key, [...byDate].map(([date, value]) => ({ date, value })).toSorted((a, b) => (a.date < b.date ? -1 : 1)));
   }
   if (series.size === 0) problems.push("no usable rows inside the window");
   return { series, rowsRead, problems };
@@ -233,7 +233,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   const reasons: string[] = [];
   for (const o of next.observations) {
     if (typeof o.value !== "number" || o.value < SANITY.minRate || o.value > SANITY.maxRate) {
-      reasons.push(`${o.date} ${o.key}: rate ${String(o.value)} is outside ${SANITY.minRate} to ${SANITY.maxRate}`);
+      reasons.push(`${o.date} ${String(o.key)}: rate ${String(o.value)} is outside ${SANITY.minRate} to ${SANITY.maxRate}`);
       if (reasons.length >= 5) break;
     }
   }
@@ -241,7 +241,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   const latest = lastDate(next);
   const onLatest = [...state.values()].filter((s) => s.date === latest).length;
   if (state.size > 0 && onLatest < SANITY.minKeyRatio * state.size) {
-    reasons.push(`only ${onLatest} of ${state.size} keys have a value on the latest date ${latest}; the minimum is ${SANITY.minKeyRatio * 100}%`);
+    reasons.push(`only ${onLatest} of ${state.size} keys have a value on the latest date ${String(latest)}; the minimum is ${SANITY.minKeyRatio * 100}%`);
   }
   if (previous) {
     const prevState = currentState(previous);
@@ -276,7 +276,7 @@ export function diffSeries(previous: SeriesRecord | null, next: SeriesRecord): S
     isEmpty: !d.latestDateChanged && d.added.length === 0 && d.removed.length === 0 && d.changed.length === 0,
     newPeriod: d.latestDateChanged,
     summary:
-      `${d.latestDateChanged ? `NEW latest date ${lastDate(next)}` : `values changed on ${lastDate(next)}`}: ` +
+      `${d.latestDateChanged ? `NEW latest date ${String(lastDate(next))}` : `values changed on ${String(lastDate(next))}`}: ` +
       `${d.added.length} key(s) added, ${d.removed.length} removed, ${d.changed.length} current value(s) changed`,
   };
 }
