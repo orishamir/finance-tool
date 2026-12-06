@@ -171,15 +171,18 @@ const BRACKET_HELD = 32;
 
 /** Words that end with a "?" (`mark`, a `HelpMark`): the last word and the mark on one line, so the mark never stands on a line of its own
  *  when the words wrap (a title, a label in a narrow column). Words that end with a short term in brackets ("(Currency hedged)") hold the
- *  whole term with the mark, so it never breaks across lines (390 px). */
-export function HeldMark({ words, mark }: { readonly words: string; readonly mark: ReactNode }): ReactElement {
+ *  whole term with the mark, so it never breaks across lines (390 px). `quietTerm`: that term in quiet ink, so a form's question reads
+ *  first and the term its page prints reads as an aside. */
+export function HeldMark({ words, mark, quietTerm = false }: { readonly words: string; readonly mark: ReactNode; readonly quietTerm?: boolean }): ReactElement {
   const bracket = words.endsWith(")") ? words.lastIndexOf(" (") : -1;
-  const cut = bracket >= 0 && words.length - bracket <= BRACKET_HELD ? bracket + 1 : words.lastIndexOf(" ") + 1;
+  const termHeld = bracket >= 0 && words.length - bracket <= BRACKET_HELD;
+  const cut = termHeld ? bracket + 1 : words.lastIndexOf(" ") + 1;
+  const tail = words.slice(cut);
   return (
     <>
       {words.slice(0, cut)}
       <span className="whitespace-nowrap">
-        {words.slice(cut)} {mark}
+        {quietTerm && termHeld ? <span className="font-normal text-muted-foreground">{tail}</span> : tail} {mark}
       </span>
     </>
   );

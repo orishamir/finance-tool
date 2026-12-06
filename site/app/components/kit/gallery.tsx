@@ -2316,6 +2316,11 @@ function Lists({ today, statements }: { readonly today: string; readonly stateme
             <HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} />
           </span>
         </State>
+        <State label={'HeldMark with quietTerm: a form\'s question, the English term its page prints in quiet ink and held whole with the "?"'}>
+          <p className="max-w-xs text-sm font-medium">
+            <HeldMark words={investWords.customEntries.ask.hedged} mark={<HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} />} quietTerm />
+          </p>
+        </State>
         <State label="rules: the text ends with the chip of the rules behind it (a sentence moved from beside a table keeps its rules)">
           <span className="inline-flex items-center gap-1 text-sm font-medium">
             {g.sample.helpText.head}

@@ -38,9 +38,9 @@ const MARK: Readonly<Record<NeedState, { readonly icon: ReactNode; readonly tone
 const CloseList = createContext<(() => void) | null>(null);
 
 /**
- * The items, one under the other: a mark of its state in its colour, the item, and under one that is not done the word of its state with
- * what it leaves, so the state is said in words too; under a done item its note alone, in quiet ink, where it has one. An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it
- * closes the bar's list on the way.
+ * The items, one under the other: a mark of its state in its colour, the item, and on one that is not done the word of its state at the
+ * line's end, so the state is said in words too; under it, in quiet ink, what the state leaves or a done item follows, where it has a note.
+ * An item not done that the form asks (`go`) is its way there, and in a `NeedBar` it closes the bar's list on the way.
  */
 export function NeedList({ items }: { readonly items: readonly NeedItem[] }): ReactElement {
   const close = useContext(CloseList);
@@ -51,30 +51,26 @@ export function NeedList({ items }: { readonly items: readonly NeedItem[] }): Re
           <span aria-hidden="true" className={cx("mt-1 inline-flex shrink-0", MARK[x.state].tone)}>
             {MARK[x.state].icon}
           </span>
-          <span className="flex flex-col gap-0.5 min-w-0 text-sm">
-            {x.go && x.state !== "done" ? (
-              <span>
-                <Button
-                  variant="inline"
-                  onClick={() => {
-                    close?.();
-                    x.go?.();
-                  }}
-                >
-                  {x.text}
-                </Button>
-              </span>
-            ) : (
-              <span>{x.text}</span>
-            )}
-            {x.state !== "done" ? (
-              <span className="text-xs text-muted-foreground">
-                <span className={MARK[x.state].tone}>{copy.needStates[x.state]}</span>
-                {x.note ? <>: {x.note}</> : null}
-              </span>
-            ) : (
-              x.note && <span className="text-xs text-muted-foreground">{x.note}</span>
-            )}
+          <span className="flex flex-1 flex-col gap-0.5 min-w-0 text-sm">
+            <span className="flex items-baseline justify-between gap-x-3">
+              {x.go && x.state !== "done" ? (
+                <span className="min-w-0">
+                  <Button
+                    variant="inline"
+                    onClick={() => {
+                      close?.();
+                      x.go?.();
+                    }}
+                  >
+                    {x.text}
+                  </Button>
+                </span>
+              ) : (
+                <span className="min-w-0">{x.text}</span>
+              )}
+              {x.state !== "done" && <span className={cx("shrink-0 text-xs", MARK[x.state].tone)}>{copy.needStates[x.state]}</span>}
+            </span>
+            {x.note && <span className="text-xs text-muted-foreground">{x.note}</span>}
             {x.action && <span className="self-start">{x.action}</span>}
           </span>
         </li>
