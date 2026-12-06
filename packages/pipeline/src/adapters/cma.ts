@@ -147,7 +147,7 @@ export function unreadTrack(readings: TrackReadings, row: TrackRow, rows: readon
 export const unreadTracks = (readings: TrackReadings, rows: readonly TrackRow[]): readonly string[] =>
   rows.flatMap((row) => {
     const said = unreadTrack(readings, row, rows);
-    return said ? [said] : [];
+    return said !== null && said !== "" ? [said] : [];
   });
 
 /** Whether a dataset's families need each track's parent fund (`TrackFamily.byParentFund`). */
@@ -533,7 +533,7 @@ const IRA_NAME = /בניהול אישי|\bIRA\b/i;
  * left out: only their names say what they are, and PF-06's record does not name them.
  */
 export function balanceFeeOnly(fund: Partial<Pick<CmaFund, "fund_classification" | "names">>): boolean {
-  if (fund.fund_classification && BALANCE_ONLY_CLASSIFICATIONS.has(fund.fund_classification)) return true;
+  if (fund.fund_classification !== undefined && fund.fund_classification !== "" && BALANCE_ONLY_CLASSIFICATIONS.has(fund.fund_classification)) return true;
   return (fund.names?.cma ?? []).some((n) => IRA_NAME.test(n));
 }
 
@@ -588,7 +588,7 @@ export function buildFees(
     } else if (value === null) {
       // the fee is the average of one calendar year (CAT-36), so the start date is set against that year, never against the reading date;
       // a Pension-Net fee is the fund's pair on every track (CAT-39), so a pension track's start date explains nothing
-      if (!pension && fund.inception_date && fund.inception_date > `${year}-01-01`) {
+      if (!pension && fund.inception_date !== null && fund.inception_date !== "" && fund.inception_date > `${year}-01-01`) {
         const after = fund.inception_date > `${year}-12-31` ? "סוף" : "תחילת";
         notes = `הממוצע הוא של שנת ${year}. ${startDate(fund.inception_date)}, אחרי ${after} השנה.`;
         ruleIds = ["CAT-36"];
@@ -710,12 +710,12 @@ export function buildYields(
     const rawText = (fund.raw_fields[f.raw] ?? "").trim();
     const n = rawText === "" ? null : Number(rawText);
     const value = n !== null && Number.isFinite(n) ? n : null;
-    const young = value === null && !!fund.inception_date && youngerThan(fund.inception_date, file.report_period, f.years);
+    const young = value === null && fund.inception_date !== null && fund.inception_date !== "" && youngerThan(fund.inception_date, file.report_period, f.years);
     // the window ends at the report month (CAT-05, CAT-41), so the years are counted to the period's end, never to the reading date
     const notes =
       value !== null
         ? undefined
-        : young && fund.inception_date
+        : young && fund.inception_date !== null && fund.inception_date !== ""
           ? `${startDate(fund.inception_date)}. מאז ועד ${heDate(periodEnd(file.report_period))}, סוף תקופת הדיווח, לא עברו ${f.years} שנים מלאות.`
           : REASON_UNKNOWN;
     return {
@@ -881,7 +881,8 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
 
   const { config } = ctx;
   const url = downloadUrl(config);
-  const lm = ctx.lastModified ? `; resource last_modified ${ctx.lastModified}` : "";
+  const lastModified = ctx.lastModified ?? "";
+  const lm = lastModified !== "" ? `; resource last_modified ${lastModified}` : "";
   const candidate = {
     dataset: config.dataset,
     report_period: periodDashed(period),
@@ -1012,7 +1013,7 @@ export function currentBaseline(cmaDir: string, dataset: CmaDataset, period: str
   const pick = periods.includes(period) ? period : [...periods].reverse().find((p) => p < period);
   const latest = periods.at(-1);
   const chosen = pick ?? latest;
-  return chosen ? readCmaFile(cmaDir, dataset, chosen) : null;
+  return chosen !== undefined && chosen !== "" ? readCmaFile(cmaDir, dataset, chosen) : null;
 }
 
 export const serialise = (file: CmaPeriodFile): string => JSON.stringify(file, null, 2) + "\n";
@@ -1033,7 +1034,7 @@ export async function fetchRaw(config: DatasetConfig): Promise<Downloaded> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length < 1000) throw new Error(`${config.dataset}: download is only ${bytes.length} bytes`);
   const lm = res.headers.get("last-modified");
-  const d = lm ? new Date(lm) : null;
+  const d = lm !== null && lm !== "" ? new Date(lm) : null;
   return { bytes, lastModified: d && !Number.isNaN(d.getTime()) ? d.toISOString().replace(/\.\d+Z$/, "Z") : null };
 }
 
@@ -1145,7 +1146,7 @@ export async function refreshCma(opts: RefreshOptions): Promise<readonly Dataset
         }
       }
       const res = normalise(text, { config, runDate: opts.runDate, sha256: sha, lastModified: dl.lastModified, ...(parents ? { parents } : {}) });
-      report.period = res.period ? periodDashed(res.period) : null;
+      report.period = res.period !== null && res.period !== "" ? periodDashed(res.period) : null;
       const reasons = [...parentProblems, ...res.problems];
       let previous: CmaPeriodFile | null = null;
       if (res.file) {

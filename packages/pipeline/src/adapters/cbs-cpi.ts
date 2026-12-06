@@ -169,7 +169,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   if (previous) {
     const prevLast = lastDate(previous);
     const nextLast = lastDate(next);
-    if (prevLast && nextLast && nextLast < prevLast) reasons.push(`latest month ${monthKey(nextLast)} is older than the stored ${monthKey(prevLast)}`);
+    if (prevLast !== null && prevLast !== "" && nextLast !== null && nextLast !== "" && nextLast < prevLast) reasons.push(`latest month ${monthKey(nextLast)} is older than the stored ${monthKey(prevLast)}`);
     const nextByDate = new Map(obs.map((o) => [o.date, o.value]));
     for (const p of previous.observations) {
       const n = nextByDate.get(p.date);

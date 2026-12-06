@@ -118,7 +118,7 @@ export function parseRates(csvText: string, runDate: string): Parsed {
   for (const r of body) {
     for (const c of TEXT_COLUMNS) if (get(r, c).includes("�")) decodeBad.add(c);
     const date = isoFromDmy(get(r, "INTERESTSDATE"));
-    if (!date) {
+    if (date === null || date === "") {
       unreadableDate++;
       continue;
     }
@@ -246,7 +246,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   if (previous) {
     const prevState = currentState(previous);
     const prevLatest = lastDate(previous);
-    if (prevLatest && latest && latest < prevLatest) reasons.push(`latest date ${latest} is older than the stored ${prevLatest}`);
+    if (prevLatest !== null && prevLatest !== "" && latest !== null && latest !== "" && latest < prevLatest) reasons.push(`latest date ${latest} is older than the stored ${prevLatest}`);
     if (state.size < SANITY.minKeyRatio * prevState.size) {
       reasons.push(`key count ${state.size} is below ${SANITY.minKeyRatio * 100}% of the stored ${prevState.size}`);
     }
@@ -287,7 +287,7 @@ export async function fetchRaw(): Promise<Downloaded> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length < 1000) throw new Error(`mof-child-savings: download is only ${bytes.length} bytes`);
   const lm = res.headers.get("last-modified");
-  const d = lm ? new Date(lm) : null;
+  const d = lm !== null && lm !== "" ? new Date(lm) : null;
   return { bytes, lastModified: d && !Number.isNaN(d.getTime()) ? d.toISOString().replace(/\.\d+Z$/, "Z") : null };
 }
 

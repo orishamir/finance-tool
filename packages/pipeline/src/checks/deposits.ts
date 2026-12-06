@@ -39,8 +39,8 @@ function depositFields(d: Deposit): readonly string[] {
   return [
     ...(d.term_months?.value !== null && d.term_months?.value !== undefined ? ["a term"] : []),
     ...(d.term_days !== undefined ? ["a term in days"] : []),
-    ...(d.exit_points?.exists ? ["exit points"] : []),
-    ...(d.auto_renew?.value ? ["a renewal"] : []),
+    ...(d.exit_points?.exists === true ? ["exit points"] : []),
+    ...(d.auto_renew?.value === true ? ["a renewal"] : []),
     ...(d.break?.penalty !== undefined && d.break.penalty !== "none" ? [`a break "${d.break.penalty}"`] : []),
   ];
 }
@@ -52,13 +52,13 @@ export function check(data: CheckData): readonly CheckProblem[] {
   const records = new Set<string>();
   const offend = (list: List, at: string, file: string, message: string) => {
     found.get(list)?.add(at);
-    if (!listed[list]?.includes(at)) out.push({ file, message: `${at} (${list}): ${message}` });
+    if (listed[list]?.includes(at) !== true) out.push({ file, message: `${at} (${list}): ${message}` });
   };
   for (const { key, file, record } of latestRecords(data, "terms/deposits")) {
     records.add(key);
     const d = (record ?? {}) as Deposit;
-    if (d.doubt_he && !d.doubt_on && !NAMES_RATE.test(d.doubt_he)) offend("doubt-field", `${key}#/doubt_he`, file, "the doubt names no rate, so it is about another field: say which in doubt_on, or word it about the rate it doubts");
-    if (d.conditions_he && SITE_REMARK.test(d.conditions_he)) offend("site-remark", `${key}#/conditions_he`, file, "the conditions hold a remark of the site's own: move it to doubt_he, leaving the bank's printed conditions");
+    if (d.doubt_he !== undefined && d.doubt_he !== "" && (d.doubt_on === undefined || d.doubt_on === "") && !NAMES_RATE.test(d.doubt_he)) offend("doubt-field", `${key}#/doubt_he`, file, "the doubt names no rate, so it is about another field: say which in doubt_on, or word it about the rate it doubts");
+    if (d.conditions_he !== undefined && d.conditions_he !== "" && SITE_REMARK.test(d.conditions_he)) offend("site-remark", `${key}#/conditions_he`, file, "the conditions hold a remark of the site's own: move it to doubt_he, leaving the bank's printed conditions");
     if (d.wrapper_id === "current-account") {
       const fields = depositFields(d);
       if (fields.length) offend("current-account", `${key}#`, file, `a current account holds ${fields.join(", ")}: a deposit's field, which its page leaves out`);

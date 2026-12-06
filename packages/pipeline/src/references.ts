@@ -42,7 +42,7 @@ export function readOpenQuestionItems(referencesDir: string): readonly OpenQuest
   const out: OpenQuestionItem[] = [];
   for (const file of readdirSync(referencesDir).filter((f) => f.endsWith(".md")).sort()) {
     const prefix = prefixOf.get(file);
-    if (!prefix) continue;
+    if (prefix === undefined || prefix === "") continue;
     const text = readFileSync(join(referencesDir, file), "utf8");
     const oqStart = text.search(/^## Open questions/m);
     if (oqStart < 0) continue;
@@ -89,8 +89,8 @@ export function questionWordsAt(text: string, ownPrefix: string, prefixOf: Reado
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
   for (const m of text.matchAll(re)) {
     const named = m[5] ?? m[1];
-    const prefix = named ? prefixOf.get(named) : m[2] && prefixes.has(m[2]) ? m[2] : ownPrefix;
-    if (!prefix) continue;
+    const prefix = named !== undefined && named !== "" ? prefixOf.get(named) : m[2] && prefixes.has(m[2]) ? m[2] : ownPrefix;
+    if (prefix === undefined || prefix === "") continue;
     for (const n of `${m[3]}${m[4]}`.matchAll(/\d+/g)) out.push({ at: m.index, id: `${prefix} OQ${n[0]}` });
   }
   return out;
@@ -157,9 +157,9 @@ export function readFilePages(indexPath: string): ReadonlyMap<string, number> {
   for (const line of readFileSync(indexPath, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const d = JSON.parse(line) as { readonly url?: string; readonly ext?: string; readonly pages?: number; readonly superseded_by?: string };
-    if (!d.url || d.ext !== ".pdf" || !d.pages) continue;
+    if (d.url === undefined || d.url === "" || d.ext !== ".pdf" || !d.pages) continue;
     const key = d.url.replace(/#.*$/, "");
-    if (!d.superseded_by || !pages.has(key)) pages.set(key, d.pages);
+    if (d.superseded_by === undefined || d.superseded_by === "" || !pages.has(key)) pages.set(key, d.pages);
   }
   return pages;
 }

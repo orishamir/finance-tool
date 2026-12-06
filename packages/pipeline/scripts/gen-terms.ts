@@ -76,8 +76,8 @@ for (const f of readdirSync(termsDir).filter((x) => x.endsWith(".json")).sort())
     if (r.kind === "dimension" || !r.explain_he) continue;
     const he = r.term_he.trim();
     const s = r.source;
-    const src = s?.url && s.title && s.checked ? { url: s.url, title: s.title, strength: (s.strength ?? "secondary") as Strength, checked: s.checked, ...(s.publisher ? { publisher: s.publisher } : {}) } : null;
-    const row: Merged = { ...(r.id ? { id: r.id } : {}), ...(r.seen_by ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v && v !== he), search: (r.search_he ?? []).filter((v) => v && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
+    const src = s?.url && s.title !== undefined && s.title !== "" && s.checked !== undefined && s.checked !== "" ? { url: s.url, title: s.title, strength: (s.strength ?? "secondary") as Strength, checked: s.checked, ...(s.publisher !== undefined && s.publisher !== "" ? { publisher: s.publisher } : {}) } : null;
+    const row: Merged = { ...(r.id !== undefined && r.id !== "" ? { id: r.id } : {}), ...(r.seen_by !== undefined && r.seen_by !== "" ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v && v !== he), search: (r.search_he ?? []).filter((v) => v && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
     const key = `${topic}|${he}`;
     const prev = merged.get(key);
     if (!prev) {
@@ -104,7 +104,8 @@ function slug(he: string): string {
   let out = "";
   for (const ch of he.normalize("NFC").replace(/[֑-ׇ]/g, "")) {
     if (/["'׳״’“”]/.test(ch)) continue;
-    if (letters[ch]) out += letters[ch];
+    const letter = letters[ch];
+    if (letter !== undefined && letter !== "") out += letter;
     else if (/[a-zA-Z0-9]/.test(ch)) out += ch.toLowerCase();
     else out += "-";
   }
@@ -121,7 +122,7 @@ let hashed = 0;
 for (const [s, group] of bySlug) {
   const distinct = new Set(group.map((g) => g.he));
   for (const g of group) {
-    if (g.id) {
+    if (g.id !== undefined && g.id !== "") {
       idOf.set(g, g.id);
       continue;
     }
@@ -158,7 +159,7 @@ function publisherOf(url: string): string | null {
 }
 
 // ------------------------------------------------------------------ write terms
-const outRoot = process.env.GLOSSARY_OUT ? resolve(process.env.GLOSSARY_OUT) : root;
+const outRoot = process.env.GLOSSARY_OUT !== undefined && process.env.GLOSSARY_OUT !== "" ? resolve(process.env.GLOSSARY_OUT) : root;
 const termsOut = join(outRoot, "data/terms");
 const dimsOut = join(outRoot, "data/dimensions");
 mkdirSync(termsOut, { recursive: true });
@@ -226,7 +227,7 @@ for (const r of rows) {
   }
   noPublisher++;
   let publisher = r.source.publisher ?? publisherOf(r.source.url);
-  if (!publisher) {
+  if (publisher === null || publisher === "") {
     publisher = "see title";
     publisherSeeTitle++;
   }
@@ -245,7 +246,7 @@ for (const r of rows) {
     ...(r.search.length ? { search: r.search } : {}),
     rule_ids: [...new Set(r.ruleIds)].sort(),
     source: { url: r.source.url, title: r.source.title, publisher, strength: r.source.strength, checked: r.source.checked },
-    ...(r.seenBy ? { seen_by: r.seenBy } : {}),
+    ...(r.seenBy !== undefined && r.seenBy !== "" ? { seen_by: r.seenBy } : {}),
   };
   termRecord.parse(rec);
   for (const w of rec.wrapper_ids) count(perWrapper, w);

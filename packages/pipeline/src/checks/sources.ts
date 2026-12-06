@@ -64,13 +64,13 @@ function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offenc
   for (const card of cards.values()) {
     const cited = new Set(sourcesOf(card).map(documentOf));
     const own = sourcesOf(card).map(shownTitleFlaw).find((x) => x);
-    if (own) found.set(card.id, { file: card.file, what: `a source's line names no document: ${own}`, fix: "write the document's Hebrew title in title_he, or give the source its kind" });
+    if (own !== undefined && own !== null && own !== "") found.set(card.id, { file: card.file, what: `a source's line names no document: ${own}`, fix: "write the document's Hebrew title in title_he, or give the source its kind" });
     for (const [key, figure] of Object.entries(card.figures ?? {})) {
       const flaw = figureValues(figure)
         .filter((v) => !cited.has(documentOf(v.source ?? {})))
         .map((v) => shownTitleFlaw(v.source ?? {}))
         .find((x) => x);
-      if (flaw) found.set(`${card.id}#${key}`, { file: card.file, what: `the figure's source line names no document: ${flaw}`, fix: "write the document's Hebrew title in the figure's source title" });
+      if (flaw !== undefined && flaw !== null && flaw !== "") found.set(`${card.id}#${key}`, { file: card.file, what: `the figure's source line names no document: ${flaw}`, fix: "write the document's Hebrew title in the figure's source title" });
     }
   }
   return found;

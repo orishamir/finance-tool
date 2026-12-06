@@ -17,10 +17,10 @@ const args = process.argv.slice(2);
 const dry = args.includes("--dry");
 const restoreAt = args.indexOf("--restore");
 const restoreFrom = restoreAt >= 0 ? args[restoreAt + 1] : undefined;
-if (restoreAt >= 0 && (!restoreFrom || restoreFrom.startsWith("--"))) throw new Error("apply-figure-rules: --restore needs a git revision");
+if (restoreAt >= 0 && (restoreFrom === undefined || restoreFrom === "" || restoreFrom.startsWith("--"))) throw new Error("apply-figure-rules: --restore needs a git revision");
 const named = args.filter((a, i) => a !== "--dry" && (restoreAt < 0 || (i !== restoreAt && i !== restoreAt + 1)));
 const unknownCollection = named.find((c) => !(COLLECTIONS as readonly string[]).includes(c));
-if (unknownCollection) throw new Error(`apply-figure-rules: "${unknownCollection}" is not a collection the table covers (${COLLECTIONS.join(", ")})`);
+if (unknownCollection !== undefined && unknownCollection !== "") throw new Error(`apply-figure-rules: "${unknownCollection}" is not a collection the table covers (${COLLECTIONS.join(", ")})`);
 const collections = (named.length ? named : ["terms/deposits"]) as readonly FigureCollection[];
 
 const data = { dataDir: OWN_DATA, files: listFiles(OWN_DATA), whole: true };
@@ -76,7 +76,7 @@ for (const collection of collections) {
     records++;
     const text = readFileSync(file, "utf8");
     const out = parseKeepingNumbers(text);
-    const before = restoreFrom ? recordAt(restoreFrom, file) : undefined;
+    const before = restoreFrom !== undefined && restoreFrom !== "" ? recordAt(restoreFrom, file) : undefined;
     let changed = false;
     const moved: string[] = [];
     for (const { pointer, value, ids } of ruleHolders(collection, record)) {

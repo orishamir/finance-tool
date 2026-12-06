@@ -740,7 +740,7 @@ export function judgeId(collection: FigureCollection, record: Json, pointer: str
   const row = rowFor(collection, pointer);
   const allow = row?.allow.filter((a) => a.id === id) ?? [];
   if (allow.length > 0) return allow.some((a) => !a.when || a.when(record, value, { pointer, cards })) ? "allowed" : "disallowed";
-  if (row?.closed) return "unknown";
+  if (row?.closed === true) return "unknown";
   // the document the value's source is: the page a reader opens (`url`) or the machine address a collector read (`fetched_from`)
   const source = value.source as Json | undefined;
   const documents = [source?.url, source?.fetched_from].flatMap((u) => (typeof u === "string" ? [documentOf(u)] : []));
@@ -755,7 +755,7 @@ export function ruleHolders(collection: FigureCollection, record: unknown): read
   return objectsIn(record).flatMap(({ pointer, node: o }) => {
     if (!Array.isArray(o.rule_ids)) return [];
     const row = rowFor(collection, pointer);
-    if (row?.outside || (!row && !isValueObject(o))) return [];
+    if ((row?.outside ?? "") !== "" || (!row && !isValueObject(o))) return [];
     return [{ pointer, value: o, ids: o.rule_ids.filter((x): x is string => typeof x === "string") }];
   });
 }

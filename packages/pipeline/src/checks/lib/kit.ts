@@ -190,7 +190,7 @@ export function latestRecords(data: CheckData, collection: string): readonly Lat
     if (rel.startsWith("../") || !rel.endsWith(".json") || rel.split("/").length !== depth) continue;
     const id = rel.replace(/\.json$/, "").split("@")[0] ?? "";
     const seen = latest.get(id);
-    if (!seen || file > seen) latest.set(id, file);
+    if (seen === undefined || seen === "" || file > seen) latest.set(id, file);
   }
   return [...latest.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))

@@ -183,7 +183,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   const reasons: string[] = [];
   const prevLast = previous && lastDate(previous);
   const nextLast = lastDate(next);
-  if (!previous || !prevLast || !nextLast) return reasons;
+  if (!previous || prevLast === null || prevLast === "" || nextLast === null || nextLast === "") return reasons;
   if (nextLast < prevLast) reasons.push(`latest day ${nextLast} is older than the stored ${prevLast}`);
   for (const code of CODES) {
     const was = previous.observations.find((o) => o.key === code && o.date === prevLast)?.value;

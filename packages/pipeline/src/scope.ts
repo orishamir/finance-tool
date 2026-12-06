@@ -174,12 +174,12 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
     for (const [name, ids] of defaults) if (ids.length > 1) report(registryPath, `institutions: the name "${name}" is the default of ${ids.join(" and ")}; give all but one only_records`);
     const cma = new Set<string>();
     for (const f of listJson(join(dataDir, "cma"))) for (const fund of ((readJson(f) as { readonly funds?: readonly { readonly managing_corporation?: { readonly legal_id?: string } }[] } | undefined)?.funds ?? [])) if (fund.managing_corporation?.legal_id) cma.add(fund.managing_corporation.legal_id);
-    const fees = new Set(listJson(join(dataDir, "fees")).map((f) => (readJson(f) as { readonly id?: string } | undefined)?.id).filter((x): x is string => !!x));
-    const banks = new Set(listJson(join(dataDir, "terms/deposits")).map((f) => (readJson(f) as { readonly bank?: string } | undefined)?.bank).filter((x): x is string => !!x));
+    const fees = new Set(listJson(join(dataDir, "fees")).map((f) => (readJson(f) as { readonly id?: string } | undefined)?.id).filter((x): x is string => x !== undefined && x !== ""));
+    const banks = new Set(listJson(join(dataDir, "terms/deposits")).map((f) => (readJson(f) as { readonly bank?: string } | undefined)?.bank).filter((x): x is string => x !== undefined && x !== ""));
     for (const r of registry) {
-      if (r.cma_legal_id && cma.size > 0 && !cma.has(r.cma_legal_id)) report(registryPath, `institutions: ${r.id}: cma_legal_id ${r.cma_legal_id} is not a managing company in data/cma/`);
-      if (r.fees_id && !fees.has(r.fees_id)) report(registryPath, `institutions: ${r.id}: fees_id ${r.fees_id} has no snapshot under data/fees/`);
-      if (r.deposit_bank_id && !banks.has(r.deposit_bank_id)) report(registryPath, `institutions: ${r.id}: deposit_bank_id ${r.deposit_bank_id} has no record under data/terms/deposits/`);
+      if (r.cma_legal_id !== null && r.cma_legal_id !== "" && cma.size > 0 && !cma.has(r.cma_legal_id)) report(registryPath, `institutions: ${r.id}: cma_legal_id ${r.cma_legal_id} is not a managing company in data/cma/`);
+      if (r.fees_id !== null && r.fees_id !== "" && !fees.has(r.fees_id)) report(registryPath, `institutions: ${r.id}: fees_id ${r.fees_id} has no snapshot under data/fees/`);
+      if (r.deposit_bank_id !== null && r.deposit_bank_id !== "" && !banks.has(r.deposit_bank_id)) report(registryPath, `institutions: ${r.id}: deposit_bank_id ${r.deposit_bank_id} has no record under data/terms/deposits/`);
     }
   }
   const byId = new Map(registry.map((r) => [r.id, r]));
@@ -188,11 +188,11 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
   const brandsPath = join(dataDir, "sources/brands.json");
   const brands = (readJson(brandsPath) as readonly { readonly id?: string; readonly members?: readonly string[]; readonly fund_managers?: readonly string[] }[] | undefined) ?? [];
   if (brands.length > 0) {
-    const managers = new Set(listJson(join(dataDir, "funds")).map((f) => (readJson(f) as { readonly manager?: string } | undefined)?.manager).filter((x): x is string => !!x));
+    const managers = new Set(listJson(join(dataDir, "funds")).map((f) => (readJson(f) as { readonly manager?: string } | undefined)?.manager).filter((x): x is string => x !== undefined && x !== ""));
     const brandIds = new Set<string>();
     const memberOf = new Map<string, string>();
     for (const b of brands) {
-      if (!b.id) continue;
+      if (b.id === undefined || b.id === "") continue;
       if (brandIds.has(b.id)) report(brandsPath, `brands: id ${b.id} appears twice`);
       brandIds.add(b.id);
       for (const m of b.members ?? []) {
@@ -207,7 +207,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
   // ---- each rule
   const ruleFile = (id: string) => join(dataDir, "rules", `${id.toLowerCase()}.json`);
   for (const rule of rules.values()) {
-    if (!rule.scope) continue; // the schema reports a missing scope
+    if (rule.scope === undefined || rule.scope === "") continue; // the schema reports a missing scope
     if (rule.scope === "general" || rule.scope === "institution" || rule.scope === "unsettled") counts[rule.scope]++;
     const file = ruleFile(rule.id);
     const block = ctx.ruleBase.blocks?.get(rule.id);
@@ -327,7 +327,7 @@ export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: R
     for (const f of entry.files.filter((x) => x.startsWith("data/"))) {
       const path = join(dataDir, f.slice("data/".length));
       if (!existsSync(path)) report(path, `notRules: ${id} names ${f}, which does not exist; remove it from its entry in packages/schema/src/scope.ts`);
-      else if (!notRuleCites.get(f)?.has(id)) report(path, `notRules: ${id} no longer stands in ${f}; remove the file from its entry in packages/schema/src/scope.ts`);
+      else if (notRuleCites.get(f)?.has(id) !== true) report(path, `notRules: ${id} no longer stands in ${f}; remove the file from its entry in packages/schema/src/scope.ts`);
     }
   }
 

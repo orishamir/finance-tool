@@ -99,7 +99,7 @@ const CHECKS: readonly ValueCheck[] = [
     flaw: (v: Readonly<Record<string, unknown>>) => {
       const s = v.source as Source;
       const shared = [hostOf(s.url), hostOf(s.fetched_from)].find((h) => SHARED_PORTAL_HOSTS.has(h));
-      return shared && typeof s.publisher_he !== "string" ? `the source is on ${shared}, which serves many publishers, and names none` : null;
+      return shared !== undefined && shared !== "" && typeof s.publisher_he !== "string" ? `the source is on ${shared}, which serves many publishers, and names none` : null;
     },
     fix: "write source.publisher_he, the body that publishes the data, never the portal",
   },
@@ -123,7 +123,7 @@ const CHECKS: readonly ValueCheck[] = [
       const note = shownNote(v);
       const ids = Array.isArray(v.rule_ids) ? v.rule_ids.filter((x): x is string => typeof x === "string") : [];
       const copied = note === null ? undefined : ids.find((id) => copiesText(note, ctx.cardText.get(id) ?? ""));
-      return copied ? `the note the sheet shows largely repeats the card of ${copied}, which the sheet shows as a chip` : null;
+      return copied !== undefined && copied !== "" ? `the note the sheet shows largely repeats the card of ${copied}, which the sheet shows as a chip` : null;
     },
     fix: "keep in the note only what is true of this value beyond the card, or drop it",
   },

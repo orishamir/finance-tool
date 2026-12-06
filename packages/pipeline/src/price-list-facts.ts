@@ -35,7 +35,7 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
   if (line.max_deposit) {
     if (line.max_per !== "security") out.push(`${at}: max_deposit stands beside a maximum on each security (max_per: security)`);
     if (line.max_deposit.unit !== "nis") out.push(`${at}: max_deposit is in nis`);
-    if (!line.max_deposit.source.quote) out.push(`${at}: max_deposit carries the list's words (source.quote)`);
+    if (line.max_deposit.source.quote === undefined || line.max_deposit.source.quote === "") out.push(`${at}: max_deposit carries the list's words (source.quote)`);
     if (typeof line.max_deposit.value === "number" && typeof line.max?.value === "number" && line.max_deposit.value < line.max.value)
       out.push(`${at}: the maximum on the whole deposit is below the maximum on each security`);
   }
@@ -65,7 +65,7 @@ export function checkLineFacts(line: Line, latest: boolean): readonly string[] {
 }
 
 const num = (v: { readonly value?: unknown } | null | undefined): number | null => (typeof v?.value === "number" ? v.value : null);
-const sameCurrency = (a: string | undefined, b: string | undefined) => !!a && !!b && a.slice(0, 3) === b.slice(0, 3);
+const sameCurrency = (a: string | undefined, b: string | undefined) => a !== undefined && a !== "" && b !== undefined && b !== "" && a.slice(0, 3) === b.slice(0, 3);
 
 /**
  * data-schema §3.6a item 3: a step by size never makes a conversion dearer than the line's own price at the same size, since a list prints a step
@@ -153,7 +153,7 @@ export function checkFundPromotions(rec: Pick<FundRecord, "fees" | "promotions">
       if (typeof p.rate.value !== "number" || !(p.rate.value < fee.value)) out.push(`${at}: a promotion's rate is a number below the fee's own`);
     }
     const { effective_from: from, effective_to: to } = p.rate;
-    if (!from || !to) out.push(`${at}: a promotion states its first and last days (effective_from, effective_to)`);
+    if (from === null || from === "" || to === null || to === "") out.push(`${at}: a promotion states its first and last days (effective_from, effective_to)`);
     else if (from > to) out.push(`${at}: the promotion ends before it starts`);
   }
   return out;

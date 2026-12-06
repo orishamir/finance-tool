@@ -41,7 +41,7 @@ async function refresh(args: readonly string[]): Promise<number> {
   for (const source of sources) {
     if (source === "cma") {
       for (const r of await refreshCma(opts)) {
-        reports.push({ source: r.dataset, status: r.status, period: r.period, reasons: r.reasons, written: r.written, ...(r.note ? { note: r.note } : {}) });
+        reports.push({ source: r.dataset, status: r.status, period: r.period, reasons: r.reasons, written: r.written, ...(r.note !== undefined && r.note !== "" ? { note: r.note } : {}) });
       }
     } else if (source === "cbs-cpi") reports.push(await refreshCbsCpi(opts));
     else if (source === "ecb-fx") reports.push(await refreshEcbFx(opts));
@@ -55,7 +55,7 @@ async function refresh(args: readonly string[]): Promise<number> {
   // What changed, for the commit message: "<source> <period>", e.g. "cma 2026-09, cbs-cpi 2026-09-01".
   const period = changed.map((r) => `${r.source} ${r.period}`).join(", ");
   console.log(`refresh ${sources.join(" ")}: ${status}${period ? ` (${period})` : ""}`);
-  if (process.env.GITHUB_OUTPUT) {
+  if (process.env.GITHUB_OUTPUT !== undefined && process.env.GITHUB_OUTPUT !== "") {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `status=${status}\nperiod=${period}\nreasons<<EOF\n${reports.flatMap((r) => r.reasons.map((x) => `${r.source}: ${x}`)).join("\n")}\nEOF\n`,

@@ -45,7 +45,7 @@ export function check(data: CheckData): readonly CheckProblem[] {
     const names = Array.isArray(record.also_called) ? record.also_called.filter((x): x is string => typeof x === "string") : [];
     const others = new Set([...heads].filter((h) => h !== record.he));
     const why = names.map((n) => notAName(record.he, n, others)).find((x) => x);
-    if (!why) continue;
+    if (why === undefined || why === null || why === "") continue;
     found.add(record.id);
     if (!listed.includes(record.id)) out.push({ file, message: `${record.id} (not-a-name): ${why}; move it from variants_he to search_he in its glossary row and run npm run gen:terms` });
   }

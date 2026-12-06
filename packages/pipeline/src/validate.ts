@@ -221,7 +221,7 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
     }
     const parsed = parseJson(readFileSync(file, "utf8"));
     rememberRead(file, parsed.value);
-    if (parsed.error) {
+    if (parsed.error !== undefined && parsed.error !== "") {
       report(file, parsed.error);
       continue;
     }
@@ -308,7 +308,7 @@ export function validateData(ctx: ValidationContext): readonly Problem[] {
       if (isLatest) for (const message of checkLinesUnderCap(parsed.value as DiscountSnapshot, feeCaps)) report(file, message);
       // a house that is part of another (D43) names one that has a record, and not itself
       const partOf = (parsed.value as { readonly provider: { readonly part_of?: string } }).provider.part_of;
-      if (partOf && (partOf === name.split("@")[0] || !files.some((f) => f.split(/[\\/]/).pop()!.startsWith(`${partOf}@`))))
+      if (partOf !== undefined && partOf !== "" && (partOf === name.split("@")[0] || !files.some((f) => f.split(/[\\/]/).pop()!.startsWith(`${partOf}@`))))
         report(file, `provider.part_of: ${partOf} is no other house with a record under data/fees/`);
       for (const message of checkTariffTitle((parsed.value as { readonly tariff: { readonly title: string } }).tariff.title)) report(file, message);
       for (const message of checkDiscountLines(parsed.value as DiscountSnapshot)) report(file, message);
@@ -462,7 +462,7 @@ export function checkTrackingRecord(record: Pick<FundRecord, "exposure_id" | "tr
     const rule = GROSS_INDEX_RULE[record.exposure_id];
     // the document that says the index is gross, on any index: its own `source`, or the record's report at `page`
     if (!t.benchmark.source && !t.benchmark.page) out.push("tracking_record.benchmark: a gross benchmark names the document that says so, in its own source or by the page of the record's report");
-    if (rule && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
+    if (rule !== undefined && rule !== "" && !(t.benchmark.rule_ids ?? []).includes(rule)) out.push(`tracking_record.benchmark.rule_ids: ${record.exposure_id} is recorded by ${rule}, not ${(t.benchmark.rule_ids ?? []).join(", ") || "nothing"}`);
     const wrong = (t.benchmark.rule_ids ?? []).filter((id) => Object.values(GROSS_INDEX_RULE).includes(id) && id !== rule);
     if (wrong.length) out.push(`tracking_record.benchmark.rule_ids: ${wrong.join(", ")} records another index`);
   }
@@ -533,15 +533,15 @@ interface TariffDateSnapshot {
  */
 export function checkTariffDate(snap: TariffDateSnapshot): readonly string[] {
   const { published, printed } = snap.tariff;
-  if (published && printed) return ["tariff.printed: only where the document prints no date for the whole (tariff.published is null)"];
-  if (!published && !printed && !snap.missing)
+  if (published !== null && published !== "" && printed) return ["tariff.printed: only where the document prints no date for the whole (tariff.published is null)"];
+  if ((published === null || published === "") && !printed && !snap.missing)
     return ["tariff.printed: a collected price list with no published date says what it prints instead (part, version or none), so the page can say it"];
   if (printed?.kind === "part" && printed.as_printed !== undefined) {
     // a print reads day, month, year (Israeli order); a year of other than four digits, or a day or month out of range, is no date
     const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d+)\s*$/.exec(printed.as_printed);
     const read = m && m[3]!.length === 4 && +m[2]! >= 1 && +m[2]! <= 12 && +m[1]! >= 1 && +m[1]! <= 31 ? `${m[3]}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}` : null;
     if ((printed.date ?? null) !== read)
-      return [read ? `tariff.printed.date: ${printed.date ?? "null"} is not the date printed on the part (${printed.as_printed})` : `tariff.printed.date: the part prints no real date (${printed.as_printed}), so it is null, never a guess`];
+      return [read !== null && read !== "" ? `tariff.printed.date: ${printed.date ?? "null"} is not the date printed on the part (${printed.as_printed})` : `tariff.printed.date: the part prints no real date (${printed.as_printed}), so it is null, never a guess`];
   }
   return [];
 }
@@ -605,7 +605,7 @@ interface FlatLineLike {
   readonly flat_up_to?: { readonly amount: { readonly value?: number | null; readonly unit?: string }; readonly up_to: { readonly value?: number | null; readonly unit?: string } };
 }
 
-const currencyOfUnit = (unit: string | undefined) => (unit && /^usd/.test(unit) ? "usd" : unit && /^nis/.test(unit) ? "nis" : unit);
+const currencyOfUnit = (unit: string | undefined) => (unit !== undefined && unit !== "" && /^usd/.test(unit) ? "usd" : unit !== undefined && unit !== "" && /^nis/.test(unit) ? "nis" : unit);
 
 /**
  * F-12, F-13: a flat price for an order or a conversion up to a sum is below the line's minimum, in the same currency. On a trade the engine
@@ -619,7 +619,7 @@ export function checkFlatPrices(snap: { readonly lines: readonly FlatLineLike[] 
     const f = l.flat_up_to;
     if (!f) continue;
     const name = l.id ?? l.base;
-    if (!f.amount.unit || !f.up_to.unit) {
+    if (f.amount.unit === undefined || f.amount.unit === "" || f.up_to.unit === undefined || f.up_to.unit === "") {
       out.push(`${name}: flat_up_to's amount and up_to each need a unit`);
       continue;
     }
@@ -693,19 +693,19 @@ function siteOf(url: string): string {
  */
 export function checkAdvertising(snap: PremiseSnapshot): readonly string[] {
   const out: string[] = [];
-  const cited = new Set([snap.tariff?.url, ...snap.lines.map((l) => l.rate?.source?.url)].filter((u): u is string => !!u).map(docOf));
+  const cited = new Set([snap.tariff?.url, ...snap.lines.map((l) => l.rate?.source?.url)].filter((u): u is string => u !== undefined && u !== "").map(docOf));
   const home = snap.tariff ? siteOf(snap.tariff.url) : "";
   const seen = new Set<string>();
   for (const a of snap.advertising ?? []) {
     const at = `advertising: "${a.claim_he.slice(0, 40)}"`;
     const b = a.binding_source;
-    if (a.verdict !== "not_found" && !a.binding_he) out.push(`${at}: ${a.verdict} needs the binding document's words (binding_he)`);
-    if (a.verdict === "not_found" && a.binding_he) out.push(`${at}: not_found has no binding words; a document that says it makes it contradicted or offer`);
+    if (a.verdict !== "not_found" && (a.binding_he === undefined || a.binding_he === "")) out.push(`${at}: ${a.verdict} needs the binding document's words (binding_he)`);
+    if (a.verdict === "not_found" && a.binding_he !== undefined && a.binding_he !== "") out.push(`${at}: not_found has no binding words; a document that says it makes it contradicted or offer`);
     if (docOf(b.url) === docOf(a.claim_source.url)) out.push(`${at}: the binding source is the advert's own page`);
     if (b.kind === "price_list" && !cited.has(docOf(b.url))) out.push(`${at}: a price_list that is neither the record's tariff nor a document its lines cite`);
     if (b.kind !== "price_list" && siteOf(b.url) !== home) out.push(`${at}: ${b.kind} on ${siteOf(b.url)}, not on the house's own site (${home})`);
     if (b.dated > b.checked) out.push(`${at}: the document is dated after the day it was checked`);
-    if (snap.snapshot && (b.checked > snap.snapshot || a.claim_source.seen > snap.snapshot)) out.push(`${at}: read after the record's snapshot date`);
+    if (snap.snapshot !== undefined && snap.snapshot !== "" && (b.checked > snap.snapshot || a.claim_source.seen > snap.snapshot)) out.push(`${at}: read after the record's snapshot date`);
     const key = `${a.fee}|${a.claim_he}`;
     if (seen.has(key)) out.push(`${at}: the same claim twice`);
     seen.add(key);
@@ -744,7 +744,7 @@ export function checkGroupWords(snap: PremiseSnapshot): readonly string[] {
   const byWords = new Map<string, { readonly fees: string; readonly valued: boolean }>();
   for (const e of g.entries) {
     const at = `groups: ${e.name_he}`;
-    if (!e.who_short_he || !e.cheaper_he || !e.ends_short_he) {
+    if (e.who_short_he === undefined || e.who_short_he === "" || e.cheaper_he === undefined || e.cheaper_he === "" || e.ends_short_he === undefined || e.ends_short_he === "") {
       out.push(`${at}: the sub-row needs who_short_he, cheaper_he and ends_short_he`);
       continue;
     }
@@ -808,25 +808,25 @@ export function checkGroupValues(snap: PremiseSnapshot): readonly string[] {
       const pool = [...numbersOf(x.price_he), ...numbersOf(x.source?.quote ?? "")];
       const stated: [string, number | undefined][] = [["rate_pct", v.rate_pct], ["flat", v.flat], ["flat_up_to", v.flat_up_to], ["per_share_cents", v.per_share_cents], ["discount_pct", v.discount_pct], ["not_below_pct", v.not_below_pct], ["min", v.min], ["max", v.max]];
       for (const [k, n] of stated) if (n !== undefined && !pool.some((p) => Math.abs(p - n) < 1e-9)) out.push(`${at}: value.${k} ${n} is in neither the price's words nor its quote`);
-      if (v.exempt && !/פטור|0 עמלה/.test(`${x.price_he} ${x.source?.quote ?? ""}`)) out.push(`${at}: value.exempt, and the words do not say פטור`);
+      if (v.exempt === true && !/פטור|0 עמלה/.test(`${x.price_he} ${x.source?.quote ?? ""}`)) out.push(`${at}: value.exempt, and the words do not say פטור`);
       const trade = x.fee?.startsWith("trade");
       if (v.rate_pct !== undefined) {
-        if (trade ? v.per !== "trade" : v.per === "trade" || v.per === undefined) out.push(`${at}: value.per ${v.per} does not fit a ${trade ? "trade" : "custody"} fee`);
-        const word = v.per ? PERIOD_WORD[v.per] : undefined;
+        if (trade === true ? v.per !== "trade" : v.per === "trade" || v.per === undefined) out.push(`${at}: value.per ${v.per} does not fit a ${trade === true ? "trade" : "custody"} fee`);
+        const word = v.per !== undefined && v.per !== "" ? PERIOD_WORD[v.per] : undefined;
         if (word && !word.test(x.price_he)) out.push(`${at}: value.per ${v.per}, and the words do not say it`);
       }
       if (v.side !== undefined) {
         const words = `${x.price_he} ${x.source?.quote ?? ""}`;
-        if (!trade) out.push(`${at}: value.side belongs to a trade fee`);
+        if (trade !== true) out.push(`${at}: value.side belongs to a trade fee`);
         const buyWord = /קני|רכיש/.test(words);
         const sellWord = /מכיר|מכר/.test(words);
         if (v.side === "buy" ? !buyWord || sellWord : !sellWord || buyWord) out.push(`${at}: value.side ${v.side}, and the words do not name ${v.side === "buy" ? "a purchase alone" : "a sale alone"}`);
       }
-      if (v.side === undefined && trade) {
+      if (v.side === undefined && trade === true) {
         const words = `${x.price_he} ${x.source?.quote ?? ""}`;
         if (/קני|רכיש/.test(words) !== /מכיר|מכר/.test(words) && (/קני|רכיש|מכיר|מכר/.test(words))) out.push(`${at}: the words name one side of a trade alone and value.side is absent`);
       }
-      if (v.flat !== undefined && !trade) out.push(`${at}: a flat price per operation belongs to a trade fee`);
+      if (v.flat !== undefined && trade !== true) out.push(`${at}: a flat price per operation belongs to a trade fee`);
       if (v.currency === "USD" && !USD_WORD.test(x.price_he)) out.push(`${at}: value.currency USD, and the words print no dollar`);
       if (v.currency === "ILS" && !ILS_WORD.test(x.price_he)) out.push(`${at}: value.currency ILS, and the words print no shekel`);
       if (v.for_months !== undefined) {
@@ -882,7 +882,7 @@ export function checkSharePrice(rec: Pick<FundRecord, "share_price" | "domicile"
   if (onHost(host, ["tase.co.il"]) && !fromTase) out.push(`share_price: ${p.source.url} is Maya's or not TASE's security page; a unit's price is the issuer's NAV or TASE's last price on ${TASE_PRICE_HOST} (D94)`);
   if (fromTase && !telAviv) out.push(`share_price: TASE's price is a Tel Aviv line's; a fund bought abroad takes its issuer's NAV (D94)`);
   if (fromTase && p.unit !== TASE_QUOTE_UNIT) out.push(`share_price: TASE quotes a unit in agorot (ETF-92), not ${p.unit}`);
-  if (fromTase && !p.effective_from) out.push(`share_price: TASE's last price names the trading day it is for in effective_from (D94)`);
+  if (fromTase && (p.effective_from === null || p.effective_from === "")) out.push(`share_price: TASE's last price names the trading day it is for in effective_from (D94)`);
   return out;
 }
 
@@ -944,7 +944,7 @@ export function checkDiscountLines(snap: DiscountSnapshot): readonly string[] {
   // the page states one discount period for a wrapper's balance and deposit lines (the terms block, the fee page's rows): two discounted
   // list lines of the same wrapper print the same period, or the page would state one line's period for the other
   const months = (l: DiscountSnapshot["lines"][number]) => { const v = (l.discount_months as { readonly value?: unknown } | undefined)?.value; return typeof v === "number" ? v : null; };
-  const discounted = snap.lines.filter((l) => l.level === "list" && (l.base === "balance" || l.base === "deposit") && l.reverts_to && !l.offer_he && typeof l.rate.value === "number" && typeof l.reverts_to.value === "number" && l.reverts_to.value > l.rate.value);
+  const discounted = snap.lines.filter((l) => l.level === "list" && (l.base === "balance" || l.base === "deposit") && l.reverts_to && (l.offer_he === undefined || l.offer_he === "") && typeof l.rate.value === "number" && typeof l.reverts_to.value === "number" && l.reverts_to.value > l.rate.value);
   for (const a of discounted) for (const b of discounted) {
     if (a.base !== "balance" || b.base !== "deposit") continue;
     const shared = (a.applies_to ?? []).filter((w) => (b.applies_to ?? []).includes(w));
@@ -997,9 +997,9 @@ export function checkLinesUnderCap(snap: DiscountSnapshot, caps: FeeCaps): reado
 
 /** Before a price ranks: who pays it, on what named holding, and whether a person can do it there. */
 export function checkPricePremises(snap: PremiseSnapshot): readonly string[] {
-  if (!["bank", "broker", "foreign_broker"].includes(snap.provider.class) || snap.missing) return [];
+  if (!["bank", "broker", "foreign_broker"].includes(snap.provider.class) || snap.missing === true) return [];
   const out: string[] = [];
-  if (!snap.price_for_he) out.push("price_for_he: a bank's or broker's record says who pays its prices");
+  if (snap.price_for_he === undefined || snap.price_for_he === "") out.push("price_for_he: a bank's or broker's record says who pays its prices");
   // F-09, G-20: who computes the tax on a sale there decides the commissions its gain counts; an Israeli bank or member withholds (TXS-05)
   if (!snap.gain_tax) out.push("gain_tax: a bank's or broker's record says who computes the tax on a sale there and the commissions it is confirmed to count (data-schema 3.6)");
   else if (snap.provider.class !== "foreign_broker" && snap.gain_tax.computed_by !== "withholder") out.push("gain_tax: an Israeli bank or TASE member withholds the tax on a sale (TXS-05), so computed_by is withholder");
@@ -1009,11 +1009,11 @@ export function checkPricePremises(snap: PremiseSnapshot): readonly string[] {
   // D64: a bank's row counts the monthly minimum of a current account there (F-102); an investment house has none, and a house that is
   // part of another is priced on that house's row
   const ca = snap.current_account;
-  if (snap.provider.class === "bank" && !snap.provider.part_of && !ca) out.push("current_account: a bank's record says what its current account costs a month, from its price list (D64)");
-  if ((snap.provider.class !== "bank" || snap.provider.part_of) && ca) out.push("current_account: only a bank's own record carries a current account (D64)");
+  if (snap.provider.class === "bank" && (snap.provider.part_of === undefined || snap.provider.part_of === "") && !ca) out.push("current_account: a bank's record says what its current account costs a month, from its price list (D64)");
+  if ((snap.provider.class !== "bank" || (snap.provider.part_of !== undefined && snap.provider.part_of !== "")) && ca) out.push("current_account: only a bank's own record carries a current account (D64)");
   if (ca && (ca.monthly_minimum.unit !== "nis_per_month" || typeof ca.monthly_minimum.value !== "number")) out.push("current_account.monthly_minimum: a number in nis_per_month (F-102)");
   // a minimum a row counts carries the price list's own words (data-schema "current_account"); a free account read only in a browser may not
-  if (ca && typeof ca.monthly_minimum.value === "number" && ca.monthly_minimum.value > 0 && !ca.monthly_minimum.source?.quote) out.push("current_account.monthly_minimum: a minimum the row counts quotes its price list (source.quote)");
+  if (ca && typeof ca.monthly_minimum.value === "number" && ca.monthly_minimum.value > 0 && (ca.monthly_minimum.source?.quote ?? "") === "") out.push("current_account.monthly_minimum: a minimum the row counts quotes its price list (source.quote)");
   const g = snap.groups;
   if (!g) out.push("groups: a bank's or broker's record says its group prices, or that it has none, or that they could not be read");
   else {
@@ -1045,7 +1045,7 @@ export function checkPricePremises(snap: PremiseSnapshot): readonly string[] {
     if (!entries.some((a) => a.applies_to.includes(c))) out.push(`availability: ${c} has a price and no entry saying a person can do it there`);
   }
   for (const a of entries) {
-    if (a.available === "unknown" && !a.reason_he) out.push(`availability: ${a.applies_to.join(", ")} is unknown and gives no reason_he for the row`);
+    if (a.available === "unknown" && (a.reason_he === undefined || a.reason_he === "")) out.push(`availability: ${a.applies_to.join(", ")} is unknown and gives no reason_he for the row`);
     // "by phone only" is said of a kind a person can buy there, in the house's words; its exchanges only for a fund bought abroad
     const phone = a.phone_only;
     if (phone) {
@@ -1189,7 +1189,7 @@ const PRINTS_FIRST_EXIT = new RegExp(`(?:תחנ\\S*|יציאה|exit (?:points?|s
  */
 export function checkFirstExitPoint(record: unknown): readonly string[] {
   const e = (record as { readonly exit_points?: { readonly exists?: boolean; readonly first_after_months?: number | null } }).exit_points;
-  if (!e?.exists || typeof e.first_after_months === "number") return [];
+  if (e?.exists !== true || typeof e.first_after_months === "number") return [];
   const found = PRINTS_FIRST_EXIT.exec(JSON.stringify(record));
   return found ? [`exit_points.first_after_months: null, but the record's own text dates an exit point ("${found[0].slice(0, 80)}"); give the months to the first one`] : [];
 }
@@ -1231,7 +1231,7 @@ export function checkCitedPages(record: unknown, filePages?: ReadonlyMap<string,
 
 /** A link that opens a PDF: by its address, or because the document library filed the document at it as a PDF (`filePages`). */
 function isPdfUrl(url: string, filePages?: ReadonlyMap<string, number>): boolean {
-  if (filePages?.has(url.replace(/#.*$/, ""))) return true;
+  if (filePages?.has(url.replace(/#.*$/, "")) === true) return true;
   const parsed = parseUrl(url);
   if (!parsed.ok) return false;
   const u = parsed.value;
@@ -1364,7 +1364,7 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: ReadonlyM
   const today = ctx.today ?? israelToday();
   const extractionLanded = [...all.values()].some((r) => r.sources !== undefined || r.sources_missing_reason !== undefined);
   const sources = rule.sources ?? [];
-  if (sources.length === 0 && !rule.sources_missing_reason) {
+  if (sources.length === 0 && (rule.sources_missing_reason === undefined || rule.sources_missing_reason === "")) {
     if (extractionLanded) out.push("rule has neither sources nor sources_missing_reason (data-schema §3.1)");
     else warn("rules with neither sources nor sources_missing_reason (extraction not run)", rule.id);
   }
@@ -1384,7 +1384,7 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: ReadonlyM
     if ((STRENGTH_RANK[rule.strength] ?? -1) !== best) warn("rule strength differs from its strongest source", rule.id);
   }
   const first = sources[0];
-  if (first && (!first.publisher_he || !first.title_he)) warn("first source lacks publisher_he or title_he", rule.id);
+  if (first && (first.publisher_he === undefined || first.publisher_he === "" || first.title_he === undefined || first.title_he === "")) warn("first source lacks publisher_he or title_he", rule.id);
   for (const id of rule.derived_from ?? []) {
     if (!all.has(id)) out.push(`derived_from: ${id} has no record under data/rules/`);
   }
@@ -1400,7 +1400,7 @@ function checkRuleSources(rule: RuleLike, ctx: ValidationContext, all: ReadonlyM
 /** P-09 (`data/parameters/pinned-rules.json`): its ids exist, and a row's first rule has a primary source. */
 function checkPinnedRules(files: readonly string[], dataDir: string, all: ReadonlyMap<string, RuleLike>, report: (file: string, message: string) => void) {
   const file = files.find((f) => relative(dataDir, f).replace(/\\/g, "/") === "parameters/pinned-rules.json");
-  if (!file) return;
+  if (file === undefined || file === "") return;
   const rec = parseJson(readFileSync(file, "utf8")).value as { readonly rows?: readonly { readonly ids?: readonly string[]; readonly answer_he?: string }[]; readonly facts?: readonly { readonly id?: string; readonly text_he?: string }[]; readonly guide_blocks?: Readonly<Record<string, readonly string[]>> } | undefined;
   if (!rec) return;
   const ids = [...(rec.rows ?? []).flatMap((r) => r.ids ?? []), ...Object.values(rec.guide_blocks ?? {}).flat()];
@@ -1428,14 +1428,14 @@ function checkPinnedRules(files: readonly string[], dataDir: string, all: Readon
   }
   for (const row of rec.rows ?? []) {
     const first = row.ids?.[0];
-    const rule = first ? all.get(first) : undefined;
+    const rule = first !== undefined && first !== "" ? all.get(first) : undefined;
     if (rule?.sources && !rule.sources.some((s) => s.strength === "primary"))
       report(file, `pinned-rules: the first rule of a row (${first}) has no primary source`);
     // the answer line of the questions page: no digit typed by hand; every figure is a {ID:figure} slot over one of the row's rules
     if (typeof row.answer_he === "string") {
       if (/\d/.test(withoutSlots(row.answer_he))) report(file, `pinned-rules: the answer to "${row.ids?.join(",")}" carries a typed digit; use a {ID:figure} slot`);
       for (const { id, figure } of figureSlots(row.answer_he)) {
-        if (!row.ids?.includes(id)) report(file, `pinned-rules: the answer slot {${id}:${figure}} names a rule outside the row (${row.ids?.join(",")})`);
+        if (row.ids?.includes(id) !== true) report(file, `pinned-rules: the answer slot {${id}:${figure}} names a rule outside the row (${row.ids?.join(",")})`);
         const figures = (all.get(id) as { readonly figures?: Readonly<Record<string, unknown>> } | undefined)?.figures ?? {};
         if (!(figure in figures)) report(file, `pinned-rules: the answer slot {${id}:${figure}} names a figure ${id} does not have (${Object.keys(figures).join(",") || "none"})`);
       }
@@ -1447,7 +1447,7 @@ function checkPinnedRules(files: readonly string[], dataDir: string, all: Readon
 function checkHomeGuideDoor(files: readonly string[], dataDir: string, report: (file: string, message: string) => void) {
   const at = (f: string) => relative(dataDir, f).replace(/\\/g, "/");
   const file = files.find((f) => at(f) === "parameters/home-guide-door.json");
-  if (!file) return;
+  if (file === undefined || file === "") return;
   const rec = parseJson(readFileSync(file, "utf8")).value as { readonly wrappers?: unknown } | undefined;
   if (!Array.isArray(rec?.wrappers) || rec.wrappers.length === 0) return report(file, "home-guide-door: `wrappers` must be a non-empty list of wrapper ids");
   const known = new Set(files.filter((f) => (at(f).startsWith("instruments/wrappers/") || at(f).startsWith("instruments/securities/")) && f.endsWith(".json")).map((f) => (parseJson(readFileSync(f, "utf8")).value as { readonly id?: string } | undefined)?.id));
@@ -1466,7 +1466,7 @@ function checkHomeGuideDoor(files: readonly string[], dataDir: string, report: (
 function checkDepositAmounts(files: readonly string[], dataDir: string, report: (file: string, message: string) => void) {
   const at = (f: string) => relative(dataDir, f).replace(/\\/g, "/");
   const file = files.find((f) => at(f) === "parameters/deposit-amounts.json");
-  if (!file) return;
+  if (file === undefined || file === "") return;
   const rec = parseJson(readFileSync(file, "utf8")).value as { readonly steps?: { readonly value?: unknown; readonly unit?: unknown }[] } | undefined;
   const steps = rec?.steps;
   if (!Array.isArray(steps) || steps.length === 0) return report(file, "deposit-amounts: `steps` must be a non-empty list of value objects in NIS");
@@ -1476,7 +1476,7 @@ function checkDepositAmounts(files: readonly string[], dataDir: string, report: 
     else if (i > 0 && typeof values[i - 1] === "number" && s.value <= (values[i - 1] as number)) report(file, `deposit-amounts: step ${i} (${s.value}) must be above the one before it`);
   });
   const p05 = files.find((f) => at(f) === "parameters/illustrative-scenario.json");
-  const start = p05 ? (parseJson(readFileSync(p05, "utf8")).value as { readonly inputs?: { readonly amount_now?: { readonly value?: unknown } } } | undefined)?.inputs?.amount_now?.value : undefined;
+  const start = p05 !== undefined && p05 !== "" ? (parseJson(readFileSync(p05, "utf8")).value as { readonly inputs?: { readonly amount_now?: { readonly value?: unknown } } } | undefined)?.inputs?.amount_now?.value : undefined;
   if (typeof start !== "number" || !values.includes(start)) report(file, `deposit-amounts: P-05's amount now (${String(start)}) must be one of the steps, since the deposits page starts there`);
 }
 
@@ -1572,11 +1572,11 @@ function checkOpenQuestions(files: readonly string[], ctx: ValidationContext, re
   for (const f of ctx.citing?.files ?? []) {
     const text = readFileSync(f, "utf8");
     const own = ctx.citing!.prefixOf.get(f.split(/[\\/]/).pop()!);
-    const codes = [...questionCodesIn(text), ...(own ? questionWordsIn(text, own, ctx.citing!.prefixOf) : [])];
+    const codes = [...questionCodesIn(text), ...(own !== undefined && own !== "" ? questionWordsIn(text, own, ctx.citing!.prefixOf) : [])];
     for (const code of new Set(codes)) if (!known(code)) report(f, missing(code));
   }
   const file = files.find((f) => relative(ctx.dataDir, f) === "open-questions.json");
-  if (!file) return;
+  if (file === undefined || file === "") return;
   const list = parseJson(readFileSync(file, "utf8")).value as OpenQuestionEntry[] | undefined;
   if (!Array.isArray(list)) return;
   const byId = new Map(list.map((q) => [q.id, q]));
@@ -1617,7 +1617,7 @@ export function checkSeries(record: SeriesRecord): readonly string[] {
     const prev = record.observations[i - 1];
     if (!prev) return;
     const [a, b] = [order(prev), order(o)];
-    if (a === b) out.push(`observations[${i}]: duplicate of the previous one (date ${o.date}${o.key ? `, key ${o.key}` : ""})`);
+    if (a === b) out.push(`observations[${i}]: duplicate of the previous one (date ${o.date}${o.key !== undefined && o.key !== "" ? `, key ${o.key}` : ""})`);
     else if (a > b) out.push(`observations[${i}]: not sorted by date (${o.date} after ${prev.date})`);
   });
   return out;
@@ -1677,7 +1677,7 @@ function checkInstrumentsMap(files: string[], dataDir: string, ruleIds: Readonly
       check("ira_fees", fees.withList.has(spec?.ira_fees as string), "has no fees snapshot with a list line under data/fees/");
       check("series_rule", ruleIds.has(spec?.series_rule as string), "has no rule record under data/rules/");
       const track = spec?.track;
-      if (track !== undefined && !(typeof track === "number" && cmaFundIds?.has(track))) report(file, `${at}.track: ${JSON.stringify(track)} is not a fund_id in the latest data/cma/ period`);
+      if (track !== undefined && !(typeof track === "number" && cmaFundIds?.has(track) === true)) report(file, `${at}.track: ${JSON.stringify(track)} is not a fund_id in the latest data/cma/ period`);
     }
   }
 }
@@ -1707,7 +1707,7 @@ function checkForeignInvestmentFunds(files: readonly string[], dataDir: string, 
     }
     if (fif === undefined && latest.get(id) === rel)
       report(file, "tax_status.foreign_investment_fund: the latest record of an Israeli fund says whether its report names it a foreign-investment fund (TXS-14, data-schema §3.5)");
-    const exposureCurrency = rec.exposure_id ? currencies.get(rec.exposure_id) : undefined;
+    const exposureCurrency = rec.exposure_id !== undefined && rec.exposure_id !== "" ? currencies.get(rec.exposure_id) : undefined;
     if (typeof fif?.value === "string" && exposureCurrency !== undefined && fif.value !== exposureCurrency)
       report(file, `tax_status.foreign_investment_fund: principal currency ${fif.value} is not the exposure's currency ${exposureCurrency}, the one exchange-rate path a run has (F-04)`);
   }
@@ -1882,7 +1882,7 @@ export function checkDimensionMarks(
   const cites = new Set([...collectStrings(record, "rule_ids"), ...collectStrings(record, "context_rule_ids")]);
   for (const [dim, mark] of Object.entries((record.dimensions ?? {}) as Readonly<Record<string, string>>)) {
     const id = /^covered:(.+)$/.exec(mark)?.[1];
-    if (id && !cites.has(id)) out.push(`dimensions.${dim}: marked ${mark}, but the record cites ${id} in no rule_ids (§4 item 9)`);
+    if (id !== undefined && id !== "" && !cites.has(id)) out.push(`dimensions.${dim}: marked ${mark}, but the record cites ${id} in no rule_ids (§4 item 9)`);
   }
   if (kind === "fund") return out;
   // a security's `held_in` rules (where it is held) can cover a dimension, but a dimension only they carry need not be marked:

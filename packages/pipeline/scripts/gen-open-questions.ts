@@ -126,7 +126,7 @@ export function buildEntry(id: string, text: string, was: OpenQuestionEntry | un
 
 /** What the script prints of an id that left the markdown: everything written by hand for it. */
 export const droppedLine = (q: OpenQuestionEntry): string =>
-  `dropped (not in the markdown any more): ${q.id}${q.title_he ? ` "${q.title_he}"` : ""}${q.blocks_he ? ` blocks "${q.blocks_he}"` : ""}${q.meanwhile_he ? ` meanwhile "${q.meanwhile_he}"` : ""}${q.answered_by ? ` answered by ${q.answered_by.join(", ")}` : ""}`;
+  `dropped (not in the markdown any more): ${q.id}${q.title_he !== undefined && q.title_he !== "" ? ` "${q.title_he}"` : ""}${q.blocks_he !== undefined && q.blocks_he !== "" ? ` blocks "${q.blocks_he}"` : ""}${q.meanwhile_he !== undefined && q.meanwhile_he !== "" ? ` meanwhile "${q.meanwhile_he}"` : ""}${q.answered_by ? ` answered by ${q.answered_by.join(", ")}` : ""}`;
 
 function main(): void {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -174,7 +174,7 @@ function main(): void {
   console.log(
     `data/open-questions.json: ${out.length} questions (${count("open")} open, ${count("narrowed")} narrowed); ${out.filter((q) => q.title_he).length} with a Hebrew title, ${out.filter((q) => q.answered_by).length} with answered_by, ${out.filter((q) => q.meanwhile_he).length} with meanwhile_he`,
   );
-  for (const { q, was } of changed) console.log(`status: ${q.id} ${was} -> ${q.status}${q.title_he ? ` "${q.title_he}"` : ""}`);
+  for (const { q, was } of changed) console.log(`status: ${q.id} ${was} -> ${q.status}${q.title_he !== undefined && q.title_he !== "" ? ` "${q.title_he}"` : ""}`);
   for (const q of dropped) console.warn(droppedLine(q));
 }
 

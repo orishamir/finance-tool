@@ -705,7 +705,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
     }
     // a segment with no strength word of its own takes the nearest word after it on the line (the trailer "· all checked … · institution"
     // closes a run of links), then the line's last word (lead, 2026-10-24; before, a later unrelated word could win)
-    if (!word) word = strengthHits(raw.slice(link.end))[0]?.word;
+    if (word === undefined || word === "") word = strengthHits(raw.slice(link.end))[0]?.word;
     // a segment with no date of its own takes the next date after it on the line, as with the strength word: the trailer
     // "· checked … · primary" closes the run of links before it. Until 2026-11-12 it took the line's last date, so a source added at
     // the end of a line with today's date re-dated every undated source before it.
@@ -760,20 +760,20 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
       checked,
     };
     const titleHe = doc?.title_he ?? (/[A-Za-z]/.test(title) ? undefined : /[א-ת]/.test(title) ? title : undefined);
-    if (titleHe) entry.title_he = titleHe;
+    if (titleHe !== undefined && titleHe !== "") entry.title_he = titleHe;
     const publisherHe = doc?.publisher_he ?? pub?.publisher_he;
-    if (publisherHe) entry.publisher_he = publisherHe;
+    if (publisherHe !== undefined && publisherHe !== "") entry.publisher_he = publisherHe;
     // a source opens at the first page its own locator names, so the locator the card shows and the page the link opens agree
     const locate = (e: ExtractedSource, loc: string, quoteText: string) => {
       const quote = findQuote(quoteText, url);
       if (loc) {
         e.locator = loc;
         const he = toHebrewLocator(loc, url);
-        if (he) e.locator_he = he;
+        if (he !== undefined && he !== "") e.locator_he = he;
       }
       const page = (loc ? firstPage(loc, url) : undefined) ?? pageInUrl(url);
       if (page) e.page = page;
-      if (quote) e.quote = quote;
+      if (quote !== undefined && quote !== "") e.quote = quote;
     };
     const body = rest.slice(0, rest.includes("·") ? rest.indexOf("·") : rest.length);
     // One link may cite several passages of its document, each from its own page ("p.8, s.4.1 "…"; p.9, s.4.2.3 "…"; p.11,
@@ -847,7 +847,7 @@ export function extractFromLine(rawLine: string, ctx: LineContext): LineResult {
   unique.sort((a, b) => {
     const r = rankOf(a, hostOf(a.url)) - rankOf(b, hostOf(b.url));
     if (r) return r;
-    const l = Number(!!b.locator) - Number(!!a.locator);
+    const l = Number(b.locator !== undefined && b.locator !== "") - Number(a.locator !== undefined && a.locator !== "");
     if (l) return l;
     if (a.checked !== b.checked) return a.checked < b.checked ? 1 : -1;
     return order.get(a)! - order.get(b)!;
@@ -965,10 +965,10 @@ export function placeInTitle(title: string, url: string): TitlePlace | "kept" | 
   const quote = findQuote(tail);
   // nothing but the place and its quoted words may stand there, or reading it would lose them
   const bare = (x: string) => x.replace(/["“”״\uE001]/g, "").replace(/[\s,;:.()]/g, "");
-  if (bare(tail).replace(quote ? bare(quote) : "", "") !== bare(locator)) return "kept";
+  if (bare(tail).replace(quote !== undefined && quote !== "" ? bare(quote) : "", "") !== bare(locator)) return "kept";
   const he = toHebrewLocator(locator, url);
   const page = firstPage(locator, url);
-  return { title: [title.slice(0, cut).trim(), ...remarks].join(" "), locator, ...(he ? { locator_he: he } : {}), ...(page ? { page } : {}), ...(quote ? { quote } : {}) };
+  return { title: [title.slice(0, cut).trim(), ...remarks].join(" "), locator, ...(he !== undefined && he !== "" ? { locator_he: he } : {}), ...(page ? { page } : {}), ...(quote !== undefined && quote !== "" ? { quote } : {}) };
 }
 
 const FIGURE_SOURCE_ORDER = ["url", "title", "publisher", "publisher_he", "strength", "fetched_from", "locator", "locator_he", "page", "quote"];
@@ -1096,7 +1096,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
   const documentsPath = join(root, "data/sources/documents.json");
   const publishers = existsSync(publishersPath) ? (JSON.parse(readFileSync(publishersPath, "utf8")) as Readonly<Record<string, PublisherRow>>) : undefined;
   // a row with `doc_kind` is filed for the law and terms browser and names no rule's source
-  const documents = existsSync(documentsPath) ? (JSON.parse(readFileSync(documentsPath, "utf8")) as readonly (DocumentRow & { readonly doc_kind?: string })[]).filter((d) => !d.doc_kind) : undefined;
+  const documents = existsSync(documentsPath) ? (JSON.parse(readFileSync(documentsPath, "utf8")) as readonly (DocumentRow & { readonly doc_kind?: string })[]).filter((d) => d.doc_kind === undefined || d.doc_kind === "") : undefined;
   const registry = readRegistry(join(root, "data"));
   const scopeProblems: string[] = [];
   const scopeCounts: Record<string, number> = {};
@@ -1146,7 +1146,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
       if (fields) {
         add.scope = fields.scope;
         if (fields.scope_institutions) add.scope_institutions = fields.scope_institutions;
-        if (fields.scope_settle) add.scope_settle = fields.scope_settle;
+        if (fields.scope_settle !== undefined && fields.scope_settle !== "") add.scope_settle = fields.scope_settle;
         scopeCounts[fields.scope] = (scopeCounts[fields.scope] ?? 0) + 1;
       }
     }
@@ -1165,20 +1165,20 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
         pf.entries += res.sources.length;
         for (const s of res.sources) {
           rep.totals.entries!++;
-          if (s.locator) rep.totals.locator!++;
-          if (s.locator_he) rep.totals.locator_he!++;
-          if (s.quote) rep.totals.quote!++;
+          if (s.locator !== undefined && s.locator !== "") rep.totals.locator!++;
+          if (s.locator_he !== undefined && s.locator_he !== "") rep.totals.locator_he!++;
+          if (s.quote !== undefined && s.quote !== "") rep.totals.quote!++;
           if (s.page) rep.totals.page!++;
-          if (s.title_he) rep.totals.title_he!++;
+          if (s.title_he !== undefined && s.title_he !== "") rep.totals.title_he!++;
           else rep.untitled.set(titleKey(s.title), (rep.untitled.get(titleKey(s.title)) ?? 0) + 1);
-          if (s.publisher_he) rep.totals.publisher_he!++;
+          if (s.publisher_he !== undefined && s.publisher_he !== "") rep.totals.publisher_he!++;
           if (s.standing) bump(rep.totals, "standing");
           bump(rep.strengths, s.strength);
           bump(rep.kinds, s.kind);
           const host = hostOf(s.url);
           if (!publishers?.[host]) rep.hostsMissing.set(host, (rep.hostsMissing.get(host) ?? 0) + 1);
         }
-        if (!res.sources[0]!.publisher_he) rep.noPublisherHe.push(rec.id);
+        if ((res.sources[0]!.publisher_he ?? "") === "") rep.noPublisherHe.push(rec.id);
       } else {
         add.sources_missing_reason = res.raw || "the rule base Source line is empty";
         rep.unresolved.push({ id: rec.id, reason: res.raw.slice(0, 120) || "(empty Source line)" });
@@ -1195,7 +1195,7 @@ export function extractAll(root: string, opts: { readonly write?: boolean; reado
     }
     const pointerSkips: string[] = [];
     const own = block ? prefixOf.get(block.file) : undefined;
-    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips, own ? { own, prefixOf } : undefined) : [];
+    const seeAlso = block ? seeAlsoFrom([line ?? "", conditionsLineOf(block.body) ?? ""], formulas, questions, pointerSkips, own !== undefined && own !== "" ? { own, prefixOf } : undefined) : [];
     pointerSkips.forEach((what) => rep.skipped.push({ id: rec.id, what }));
     if (seeAlso.length > 0) {
       add.see_also = seeAlso;
@@ -1224,7 +1224,7 @@ function main() {
   const drift = process.argv.includes("--drift");
   const dry = process.argv.includes("--dry") || drift;
   const onlyArg = process.argv.find((a) => a.startsWith("--only="));
-  const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").map((x) => x.trim().toUpperCase()).filter(Boolean)) : undefined;
+  const only = onlyArg !== undefined && onlyArg !== "" ? new Set(onlyArg.slice("--only=".length).split(",").map((x) => x.trim().toUpperCase()).filter(Boolean)) : undefined;
   const { drifted, records, unknownOnly, rep, tables, scopeCounts, scopeProblems, qualifierProblems, strengthProblems } = extractAll(root, { write: !dry, only });
   for (const id of unknownOnly) console.error(`--only: no record for ${id}`);
   // a parenthetical the standing table does not name is read and given its row (QUALIFIER_STANDING) before the record is trusted
@@ -1276,4 +1276,4 @@ function renderReport(r: Report, tables: { readonly publishers: boolean; readonl
   return L.join("\n");
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+if ((process.argv[1] ?? "") !== "" && fileURLToPath(import.meta.url) === process.argv[1]) main();
