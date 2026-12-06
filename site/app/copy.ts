@@ -7,8 +7,7 @@ import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestme
 import type { IndexError } from "./lib/index-draft";
 import type { IndexProvider } from "./lib/index-provider";
 import type { EntryError } from "./lib/custom-entries";
-import type { FundSite, Where } from "./lib/fund-id";
-import type { TaseSite } from "./lib/sources";
+import type { FundSite, TaseSite, Where } from "./lib/fund-id";
 import type { FundYearsCurrency, YearsCurrency } from "./lib/index-years";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { NetReadingWhy } from "./lib/labels";
@@ -3377,7 +3376,7 @@ export const brands = {
     phoneFees: "דמי ניהול:",
     indexWord: "מדד",
     numberWord: "מספר נייר",
-    /** The number is the link to the fund's own page, an ETF's on the exchange's market site and any other fund's on Maya (sources.ts `israeliFundPage`); this is its spoken name. */
+    /** The number is the link to the fund's own page, an ETF's on the exchange's market site and any other fund's on Maya (fund-id.ts `israeliFundPage`); this is its spoken name. */
     pageLink: { "tase-market": (n: string) => `${n}, בדף הקרן באתר הבורסה`, maya: (n: string) => `${n}, בדף הקרן במאיה` } satisfies Readonly<Record<TaseSite, (n: string) => string>>,
     moneyMarketKinds: { daily: "קרן כספית יומית", renewable: "קרן כספית מתחדשת" },
   },
@@ -5234,7 +5233,7 @@ export const invest = {
        */
       years: { about: "כמה הקרן עלתה או ירדה בכל שנה", text: "התשואה הכוללת של הקרן בכל שנה, כולל החלוקות שלה, כאילו הושקעו בה מחדש, אחרי כל העלויות שלה. לא תשואת המחיר לבד: בקרן שמחלקת דיבידנד היא חסרה את החלוקות, והחישוב היה סופר אותן פעמיים. החישוב משווה אותה לשנים של המדד: הפיגור הממוצע אחרי המדד, פחות דמי הניהול שהקרן גובה היום, הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה. עלות מתחת לאפס נספרת כאפס. איפה מוצאים: ב־justETF, בטבלה Returns, בשורות של השנים הקלנדריות. justETF כותב שם שהתשואות כוללות את החלוקות. העבירו קודם את המטבע בראש הדף למטבע של המדד, ובחרו למעלה באיזה מטבע הזנתם. ממקור אחר, הזינו את התשואה הכוללת, עם החלוקות. מזינים את המספרים כמו שהם, עם מינוס בשנה שהקרן ירדה.", pages: ["justetf"] },
       /**
-       * The fees' rows on an Israeli fund's own page, by their printed names (sources.ts `israeliFundPage`: an ETF's on the market site,
+       * The fees' rows on an Israeli fund's own page, by their printed names (fund-id.ts `israeliFundPage`: an ETF's on the market site,
        * 1148162, any other fund's on Maya, 5139282, both read 2026-12-06), and the fund's own documents, the prospectus and the annual report.
        */
       israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: בקרן שקונים בבורסה בתל אביב, בדף שלה באתר הבורסה; בקרן שקונים דרך מנהל הקרן, בדף שלה במאיה, מערכת ההודעות של הבורסה. בשני הדפים הם בשורות ״דמי ניהול (%)״, ״דמי ניהול משתנים (%)״ ו״דמי נאמנות (%)״. הם גם בתשקיף ובדוח השנתי של הקרן. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות.", pages: ["israeli-fund"] },

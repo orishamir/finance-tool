@@ -1,7 +1,7 @@
 // Sources of a rule, as the source block shows them (knowledge layer W2, synthesis 3.3). Pure helpers: no I/O, no React.
 // The rule records are gaining `sources` and `derived_from` (W1); the shape is typed here so this file stands until the
 // schema export is there. A record without `sources` falls back to the sources of its figures.
-import { assertNever, type RuleRecord, type SourceStanding, type SourceStrength } from "@finance-tool/schema";
+import type { RuleRecord, SourceStanding, SourceStrength } from "@finance-tool/schema";
 import { documents as documentsCopy, sourceBlock } from "../copy";
 import { countPhrase, fmt } from "./format";
 import { monthsBefore } from "./dates";
@@ -174,45 +174,6 @@ export function sourceLabel2(source: RuleSource): SourceNames {
     locator: source.locator_he ?? null,
     pdf: isPdfUrl(source.url),
   };
-}
-
-/** The Tel Aviv exchange's two sites a fund's page is on: the market site, with every traded security's prices, and Maya, its reports site. */
-export type TaseSite = "tase-market" | "maya";
-
-/** A fund's page on one of the exchange's sites: its address and the site, which the link's words name. */
-export interface TasePage {
-  readonly site: TaseSite;
-  readonly href: string;
-}
-
-/**
- * A security's generic page on the market site, by its Tel Aviv number: every security traded in Tel Aviv has one, a foreign fund's too,
- * and it prints the last price in agorot, "שער אחרון (באגורות)", but no fees (1148162, an Israeli ETF, and 1159094, a foreign fund traded
- * in Tel Aviv, read 2026-12-06).
- */
-export const taseSecurityHref = (number: string): string => `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
-
-/** The kind of an Israeli fund that decides where its own page is: an ETF (קרן סל), traded on the exchange, or any other fund, a mutual fund bought through its manager among them. */
-export type IsraeliFundKind = "etf" | "mutual";
-
-/**
- * An Israeli fund's own page, with its fees and its payout policy, by its kind and Tel Aviv number. An ETF's is on the market site under
- * "etf", the page Maya's own fund list (maya.tase.co.il/he/funds/all) links each ETF to; its "פרטי קרן" part prints "מדיניות תשלומים", the
- * fixed, variable and trustee fees and the prospectus's link, and its top part "שער אחרון" in agorot (1148162, read 2026-12-06; its fees
- * match data/funds/1148162@2026-12-04.json). Maya's page of an ETF shows its name and no data: its data call answered 404 for 1148162 and
- * 1143718. Any other fund's is on Maya, which prints its buy and redemption prices, "מדיניות תשלומים", its ISIN and its three fees
- * (5139282, read 2026-12-06); the market site has no page for it ("etf" and "security" both fall back to the exchange's home page). On Maya
- * an ETF's number sits under the same "mutual-funds" address as any other fund's; "etfs" does not exist there (47 of 47 checked).
- */
-export function israeliFundPage(kind: IsraeliFundKind, number: string): TasePage {
-  switch (kind) {
-    case "etf":
-      return { site: "tase-market", href: `https://market.tase.co.il/he/market_data/etf/${number}/major_data` };
-    case "mutual":
-      return { site: "maya", href: `https://maya.tase.co.il/he/funds/mutual-funds/${number}` };
-    default:
-      return assertNever(kind);
-  }
 }
 
 /**

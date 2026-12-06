@@ -3,7 +3,7 @@
 // how a pick moves the other half, and the pieces the lists (lists.tsx), the receipt's parts (receipt.tsx) and the custom index's lists
 // (no-fund.tsx) share: why an account prices no fund, standing-order and phone-only prices, the notes on prices abroad, and a fund's gap
 // from its index.
-import { israeliFundPage, type TasePage } from "../../lib/sources";
+import { israeliFundPage, type TasePage } from "../../lib/fund-id";
 import { type ReactNode, type ReactElement } from "react";
 import { isTie } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";

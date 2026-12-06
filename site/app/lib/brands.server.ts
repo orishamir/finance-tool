@@ -1,7 +1,7 @@
 // The brands (D33): the companies of one group shown as one company under the name people know it by. One page
 // holds every product of every member (the managing company's tracks, the brokerage account, the funds its fund manager runs), each
 // under its own heading, and every member's old address shows that page. Server-only; the table is data/sources/brands.json.
-import { israeliFundPage, type IsraeliFundKind, type TasePage } from "./sources";
+import { israeliFundPage, type IsraeliFundKind, type TasePage } from "./fund-id";
 import { exposurePath, guidePath } from "./site-paths";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";

@@ -4,7 +4,6 @@
 // opens are built from it (`justEtfUrl`, `taseUrl`, `whereUrl`).
 import { assertNever } from "@finance-tool/schema";
 import type { BuyAt, CountryAnswer } from "./custom-entries";
-import { israeliFundPage, taseSecurityHref, type IsraeliFundKind, type TaseSite } from "./sources";
 
 declare const isinBrand: unique symbol;
 /** An ISIN, upper case, made only by `readFundNumber`. */
@@ -50,6 +49,45 @@ export function readFundNumber(text: string): FundNumber {
 
 /** Whether a number is one a save takes: an ISIN or a Tel Aviv security number. */
 export const isFundNumber = (n: FundNumber): n is Extract<FundNumber, { readonly kind: "isin" | "tase" }> => n.kind === "isin" || n.kind === "tase";
+
+/** The Tel Aviv exchange's two sites a fund's page is on: the market site, with every traded security's prices, and Maya, its reports site. */
+export type TaseSite = "tase-market" | "maya";
+
+/** A fund's page on one of the exchange's sites: its address and the site, which the link's words name. */
+export interface TasePage {
+  readonly site: TaseSite;
+  readonly href: string;
+}
+
+/**
+ * A security's generic page on the market site, by its Tel Aviv number: every security traded in Tel Aviv has one, a foreign fund's too,
+ * and it prints the last price in agorot, "שער אחרון (באגורות)", but no fees (1148162, an Israeli ETF, and 1159094, a foreign fund traded
+ * in Tel Aviv, read 2026-12-06).
+ */
+const taseSecurityHref = (number: string): string => `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
+
+/** The kind of an Israeli fund that decides where its own page is: an ETF (קרן סל), traded on the exchange, or any other fund, a mutual fund bought through its manager among them. */
+export type IsraeliFundKind = "etf" | "mutual";
+
+/**
+ * An Israeli fund's own page, with its fees and its payout policy, by its kind and Tel Aviv number. An ETF's is on the market site under
+ * "etf", the page Maya's own fund list (maya.tase.co.il/he/funds/all) links each ETF to; its "פרטי קרן" part prints "מדיניות תשלומים", the
+ * fixed, variable and trustee fees and the prospectus's link, and its top part "שער אחרון" in agorot (1148162, read 2026-12-06; its fees
+ * match data/funds/1148162@2026-12-04.json). Maya's page of an ETF shows its name and no data: its data call answered 404 for 1148162 and
+ * 1143718. Any other fund's is on Maya, which prints its buy and redemption prices, "מדיניות תשלומים", its ISIN and its three fees
+ * (5139282, read 2026-12-06); the market site has no page for it ("etf" and "security" both fall back to the exchange's home page). On Maya
+ * an ETF's number sits under the same "mutual-funds" address as any other fund's; "etfs" does not exist there (47 of 47 checked).
+ */
+export function israeliFundPage(kind: IsraeliFundKind, number: string): TasePage {
+  switch (kind) {
+    case "etf":
+      return { site: "tase-market", href: `https://market.tase.co.il/he/market_data/etf/${number}/major_data` };
+    case "mutual":
+      return { site: "maya", href: `https://maya.tase.co.il/he/funds/mutual-funds/${number}` };
+    default:
+      return assertNever(kind);
+  }
+}
 
 /** The fund's page on justETF, by its ISIN: the profile address justETF gives every fund. */
 export const justEtfUrl = (isin: Isin): string => `https://www.justetf.com/en/etf-profile.html?isin=${isin}`;
