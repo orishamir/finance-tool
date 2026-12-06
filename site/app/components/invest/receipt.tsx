@@ -1,7 +1,7 @@
 // The index page's answer: the chosen pair's receipt (F-91, F-106, F-129, F-130), one line each, top to bottom, to one total: what was
 // paid in, what the index added before any cost, what the account and the fund took (and, beside the account's fees, what the cash waiting
-// for a whole unit did, F-109, not a fee), all in the shekels of the horizon; then what the inflation takes from what they leave on the
-// way to today's money, the tax in today's money (F-91's state), and what is left, in today's money. Under the total one line says that
+// for a whole unit did, F-109, not a fee) and the tax (F-91's state), all in the shekels of the horizon; then what the inflation takes from
+// what they leave on the way to today's money, and what is left, in today's money. Under the total one line says that
 // the dollar holds still, where the figure rests on it (D118). The figures follow the plan as a slider moves (the pair is priced once per plan for this card and what else reads it,
 // `pairCostsKept`), and they add up as a reader adds them (lib/receipt).
 // From 1280 px it is a ticket across the page's column, above the two lists and the ruler: the account's part at the start side and the
@@ -10,14 +10,15 @@
 // lines) behind a tap on its name; its stub at the screen's foot keeps what is left in sight and leads back to it.
 import { Fragment, type ReactNode, type Ref, type RefObject, type ReactElement } from "react";
 import { brands, feeDeal, invest as c, site } from "../../copy";
-import { amountShown, fmt, wholeSum } from "../../lib/format";
+import { fmt, wholeSum } from "../../lib/format";
 import { beyondFeesOf, pricedVariable, accountSum, pairCostsKept, withoutCostFlags, type FundWay, type InvestView, type PairCosts, allFunds, indexSeenBy, rulesRate } from "../../lib/invest";
 import { priced } from "../../lib/stretch";
 import { assertNever, filingHosts, isOwnDocument, type FundDocument, type FundRecord } from "@finance-tool/schema";
 import { startsDeal, type IndicesBundle, type WorkbenchInputs } from "../../lib/providers";
 import { monthlyBound, rateWords, type RatePart, type RateWords } from "../../lib/rate-words";
-import { accountLinesOf, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
-import { computed, differenceOf, insideTaxPct, ownBy, restated, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
+import { accountLinesOf, asWritten, receiptAmounts, receiptChain, takenWords, type AccountLine, type ReceiptChain } from "../../lib/receipt";
+import { atHorizon } from "../../lib/horizon";
+import { computed, differenceOf, insideTaxPct, ownBy, stepSentences, sumOf, type LeftOut, type SiteValue } from "../../lib/value";
 import { catchesOf, CatchesSaid, ListCatchMark, Num, partsAlsoIn, repeatedCatches, ShortRow, shortRow, useCatchPlace, useProvenanceData, useViewCatches, withoutParts, type CatchPlace } from "../provenance";
 import { hostOf } from "../../lib/source-label";
 import type { CompanyLink } from "../../lib/scope";
@@ -148,15 +149,9 @@ function feeRows(rec: FundRecord, bundle: IndicesBundle, today: string) {
 
 type Costs = NonNullable<ReturnType<typeof pairCostsKept>>;
 
-/**
- * A figure of the receipt's chain in the shekels of the horizon: an F-91 figure, a value at the horizon divided by `I_T`, times `I_T` (F-06
- * read back), its sheet listing the figure in today's money and the index (`pc.index`, F-03, which the plan's inflation sets).
- */
+/** A figure of the receipt's chain in the shekels of the horizon (`atHorizon`), at the pair's run's index (`pc.index`, F-03). */
 export function nominalOf(pc: Costs, v: SiteValue, label: string, today: string): SiteValue {
-  const n = typeof v.value === "number" && typeof pc.index.value === "number" ? v.value * pc.index.value : null;
-  // F-129's first line, `Y^nom = Y × I_T`
-  const working = { kind: "formula", entry: "F-129", line: 0, symbols: { [c.receipt.nominal.today]: "Y", [c.pair.indexInput]: "I_T" } } as const;
-  return computed(n, "nis", "F-129", { [c.receipt.nominal.today]: v, [c.pair.indexInput]: pc.index }, { today, about: c.receipt.nominal.about(label), working });
+  return atHorizon(v, pc.index, label, today);
 }
 
 /** What the index added before any cost, in the shekels of the horizon: F-91's X there less the deposits as they are paid (F-05). */
@@ -178,24 +173,16 @@ export function leftOf(pc: Costs, today: string): SiteValue {
   return sumOf({ [c.receipt.paidInToday]: whole(pc.paidIn), [c.receipt.gain]: gainOf(pc, today) }, "F-91", { today, about: c.receipt.leftAbout, labels: pc.left.labels });
 }
 
-/**
- * A line as the receipt writes it, in whole shekels (`n`): the figure with that number, its working kept where the figure as the page
- * writes it is that number; otherwise its working is left off (`restated`), since it comes to another number.
- */
-function asWritten(v: SiteValue, n: number): SiteValue {
-  return typeof v.value === "number" && amountShown(v.value, v.unit, v.state) === n ? { ...v, value: n } : restated(v, n);
-}
-
-/** The tax line, in today's money (F-91's state); its sheet says so, and that it holds the surtax where the income with the gain passes its threshold (F-43). */
+/** The tax in today's money (F-91's state), which the tax line shows in the shekels of the horizon; its sheet says it is in today's money, and that it holds the surtax where the income with the gain passes its threshold (F-43). */
 export function taxOf(pc: Costs): SiteValue {
   return { ...pc.tax, about: pc.distributes ? c.receipt.taxSheet.payouts : c.receipt.taxSheet.sale };
 }
 
 /**
- * What the lines above the inflation leave, in the shekels of the horizon (F-129's `B^nom`): the sum of those lines as the receipt writes
- * them, whole shekels each, so its sheet lists each line, the costs as the amounts they take.
+ * What the lines above the inflation leave, in the shekels of the horizon (F-130's `V^nom`): the sum of those lines as the receipt writes
+ * them, whole shekels each, the tax among them, so its sheet lists each line, the costs as the amounts they take.
  */
-function beforeTaxOf(pc: Costs, ch: ReceiptChain, today: string): SiteValue {
+function leftNominalOf(pc: Costs, ch: ReceiptChain, taxName: string, today: string): SiteValue {
   const at = asWritten;
   const r = ch.nominal;
   const nom = (v: SiteValue, label: string, n: number) => at(nominalOf(pc, v, label, today), n);
@@ -205,22 +192,20 @@ function beforeTaxOf(pc: Costs, ch: ReceiptChain, today: string): SiteValue {
     [c.receipt.parts.account]: nom(accountSum(pc, c.pair.who.account, today), c.receipt.parts.account, r.account),
     ...(pc.waiting && r.waiting !== 0 ? { [c.pair.waiting]: nom(pc.waiting, c.pair.waiting, r.waiting) } : {}),
     [c.receipt.parts.fund]: nom(pc.fund, c.receipt.parts.fund, r.fund),
+    [taxName]: nom(taxOf(pc), taxName, r.tax),
   };
-  // what is left before tax is no cost: the account line's flag about its cost stays on that line (F-102)
-  return withoutCostFlags(computed(ch.beforeTax, "nis", "F-129", lines, { today, about: c.receipt.beforeTax.nominal, lead: c.receipt.beforeTax.lead }));
+  // what is left is no cost: the account line's flag about its cost stays on that line (F-102)
+  return withoutCostFlags(computed(r.left, "nis", "F-129", lines, { today, about: c.receipt.leftNominal.about, lead: c.receipt.leftNominal.lead }));
 }
 
 /**
- * What bringing what the lines above leave to today's money takes (F-130): that value in the shekels of the horizon (`beforeTaxOf`) less the
- * same value in today's money, what is left and the state. Each input holds the whole shekels the receipt writes.
+ * What bringing what is left to today's money takes (F-130): what the lines above leave in the shekels of the horizon (`leftNominalOf`) less
+ * what is left in today's money. Each input holds the whole shekels the receipt writes.
  */
 export function inflationOf(pc: Costs, ch: ReceiptChain, taxName: string, today: string): SiteValue {
-  const at = asWritten;
-  const b = c.receipt.beforeTax;
-  const real = sumOf({ [c.receipt.left]: at(pc.left, ch.left), [taxName]: at(taxOf(pc), ch.tax) }, "F-130", { today, about: b.today });
-  // F-130's first line, `inflation = B^nom − B^real`
-  const working = { kind: "formula", entry: "F-130", line: 0, symbols: { [b.nominal]: "B^{nom}", [b.today]: "B^{real}" } } as const;
-  return differenceOf([b.nominal, beforeTaxOf(pc, ch, today)], [b.today, real], "F-130", { today, about: c.receipt.inflation, lead: c.receipt.inflationLead, working });
+  // F-130's first line, `inflation = V^nom − V^real`
+  const working = { kind: "formula", entry: "F-130", line: 0, symbols: { [c.receipt.leftNominal.about]: "V^{nom}", [c.receipt.leftAbout]: "V^{real}" } } as const;
+  return differenceOf([c.receipt.leftNominal.about, leftNominalOf(pc, ch, taxName, today)], [c.receipt.leftAbout, asWritten(pc.left, ch.left)], "F-130", { today, about: c.receipt.inflation, lead: c.receipt.inflationLead, working });
 }
 
 /**
@@ -442,8 +427,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const placeAt = useCatchPlace();
   if (!pc) return null;
   const today = bundle.today;
-  // the chain in the shekels of the horizon down to what the account and the fund leave, then the inflation, then the tax and what is left
-  // in today's money
+  // the chain in the shekels of the horizon down to what is left there, then the inflation, then what is left in today's money
   const ch = receiptChain(pc);
   const r = ch.nominal;
   const house = providerName(view, pick.house);
@@ -463,7 +447,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   // a catch two or more of the lines that add up to the total carry, beyond what the account's and the fund's parts say, is said once,
   // after the receipt's title, with the lines it holds for by their names
   const line = (value: SiteValue | null | false, name: string) => value && { value, name };
-  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.inflation, c.receipt.inflation), line(shown.tax, v.taxName), line(shown.left, c.receipt.left)], false, ticket ? said.parts : said.fund);
+  const lineCatches = shared([line(shown.paidIn, c.pair.paidIn), line(shown.added, c.receipt.added), line(shown.account, short), waits && line(shown.waiting, c.pair.waiting), line(shown.fund, fund?.name ?? pick.fund), line(shown.tax, v.taxName), line(shown.inflation, c.receipt.inflation), line(shown.left, c.receipt.left)], false, ticket ? said.parts : said.fund);
   const top = (
     <>
       <span>
@@ -529,9 +513,9 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
         <ReceiptLine size="sm" swatch={ticket ? "bg-chart-by-fund" : undefined} label={fundLabel} value={fundValue} opens={ticket ? undefined : { title: <>{c.pair.who.fund} {fundName}</>, body: fundOwn }} />
       </CatchesSaid>
       <CatchesSaid catches={ticket ? said.parts : said.fund}>
-        <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
         {/* what the tax rests on that every option shares, said in the step the receipt shows for it rather than by a mark (`stepSentences`) */}
-        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(ch.tax)} />} sub={stepSentences(shown.tax).join(" ") || undefined} />
+        <ReceiptLine size="sm" label={v.taxName} value={<Num value={shown.tax} display={minus(r.tax)} />} sub={stepSentences(shown.tax).join(" ") || undefined} />
+        <ReceiptLine size="sm" label={c.receipt.inflation} value={<Num value={shown.inflation} display={minus(ch.inflation)} />} />
       </CatchesSaid>
     </div>
   );
@@ -539,7 +523,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const steadyLine = steady && <p className="text-xs text-muted-foreground">{`${steady}.`}</p>;
   const total = <Num value={shown.left} display={fmt.nisWhole(ch.left)} />;
   // one form for the receipt's large figures: where one is a billion or more, its others of a hundred million or more are short too
-  const shortFigures = shortRow(r.paidIn, r.added, r.account, r.waiting, r.fund, ...r.accountLines, r.remainder, ch.inflation, ch.tax, ch.left);
+  const shortFigures = shortRow(r.paidIn, r.added, r.account, r.waiting, r.fund, ...r.accountLines, r.remainder, r.tax, ch.inflation, ch.left);
   if (ticket)
     return (
       <ShortRow when={shortFigures}>
@@ -607,8 +591,8 @@ export function fundLeftOutOf(view: InvestView, bundle: IndicesBundle, pick: Pic
 const keptFigures = new WeakMap<Costs, Map<string, ReturnType<typeof figuresOf>>>();
 
 /**
- * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines, the tax and
- * what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what the fund's part leaves out (by its id), so the lists
+ * The figures of a pair's receipt, as its lines show them: the chain in the shekels of the horizon, the account's own lines and the tax
+ * among them, the inflation and what is left. Worked out once for a priced pair and kept, by the tax's name, the day and what the fund's part leaves out (by its id), so the lists
  * under the receipt read the receipt's own figures.
  */
 export function receiptFigures(pc: Costs, taxName: string, today: string, fundLeftOut?: LeftOut): ReturnType<typeof figuresOf> {
@@ -634,7 +618,7 @@ function figuresOf(pc: Costs, taxName: string, today: string, fundLeftOut: LeftO
     waiting: pc.waiting && ch.nominal.waiting !== 0 ? nom(pc.waiting, c.pair.waiting) : null,
     fund: { ...nom(pc.fund, c.receipt.parts.fund), ...(fundLeftOut ? { leftOut: fundLeftOut } : {}) },
     inflation: inflationOf(pc, ch, taxName, today),
-    tax: taxOf(pc),
+    tax: nom(taxOf(pc), taxName),
     left: leftOf(pc, today),
   };
 }

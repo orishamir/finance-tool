@@ -14,6 +14,7 @@ import type { FundRecord } from "@finance-tool/schema";
 import { invest, numbers } from "../copy";
 import { CatchSheet } from "../components/provenance-sheets";
 import { gapStateOf, gapValue } from "../components/invest/pair";
+import { receiptFigures } from "../components/invest/receipt";
 import { ProvenanceProvider, catchesOf, type CatchPlace } from "../components/provenance";
 import { allFunds, buildInvest, indexById, pairCostsKept, pairRow, rulesRate, type InvestView, type WayPrice } from "./invest";
 import { dividendTaxLabel, fundLabels } from "./labels";
@@ -199,8 +200,9 @@ describe("the card check: the \"~\" of a version not stated opens on the sheet o
   const a07Of = (fund: SiteValue): SiteValue | undefined => Object.values((fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>).find((v) => v.computed_from?.formula === "F-133" || v.computed_from?.formula === "F-92");
   it("VOO's figures, with nothing read from its printed returns, say its documents do not state the version, in the years' words, never the typed fund's", () => {
     const pc = pairOf("unread", "us-voo");
-    // what is left and the state's part carry it, and the fund's part lists the A-07 it rests on, which carries it on its own row
-    for (const v of [pc.left, pc.tax, must(a07Of(pc.fund), "VOO's A-07")]) {
+    // what is left and the state's part carry it, and the fund's part lists the A-07 it rests on, which carries it on its own row; the
+    // receipt's tax line, the state's part in the shekels of the horizon (F-129), carries it as the state's part does
+    for (const v of [pc.left, pc.tax, receiptFigures(pc, invest.pair.taxLine, t).tax, must(a07Of(pc.fund), "VOO's A-07")]) {
       expect(versionMark(v)).toBe(true);
       const text = sheetText(v);
       expect(text).toContain(first(numbers.gapVersionDoubt.years.text));

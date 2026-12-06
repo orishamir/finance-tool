@@ -204,7 +204,7 @@ describe("F-128 a deal filled from a house prices as the house does, on a few in
     const funds = view.options.filter((o) => o.exists).flatMap((o) => o.funds);
     const tops = view.providers.flatMap((p) => { const st = stretchOf(funds, p.id); return st ? [st.best] : []; }).sort((a, z) => z - a);
     const fundId = funds[0]!.rec.id;
-    const at = (valueN: number) => new Map([[fundId, { kind: "ok" as const, valueN, byFee: {}, accountCost: 0, reach: [], figure: () => { throw new Error("unused"); }, left: () => { throw new Error("unused"); } }]]);
+    const at = (valueN: number) => new Map([[fundId, { kind: "ok" as const, valueN, byFee: {}, accountCost: 0, reach: [], figure: () => { throw new Error("unused"); }, left: () => { throw new Error("unused"); }, index: { value: 1 } as SiteValue }]]);
     const pid = "deal:none";
     // just under the first: second, as the list puts its row, however close to the first
     expect(dealTiles(view, at(tops[0]! * 0.999), pid, "x", null, fundId, funds).place).toEqual({ k: 1 + tops.filter((v) => v > tops[0]! * 0.999).length, of: tops.length + 1 });

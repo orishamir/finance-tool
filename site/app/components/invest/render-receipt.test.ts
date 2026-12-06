@@ -41,7 +41,7 @@ function lines(out: string): Record<string, number> {
 describe("the receipt", () => {
   const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
   const pick = defined(pickOfHeadline(view), "pickOfHeadline gives a value for these arguments");
-  it("its lines add up as a reader adds them, top to bottom to one total: the horizon's shekels down to the value before tax, the inflation, the tax in today's money", () => {
+  it("its lines add up as a reader adds them, top to bottom to one total: the horizon's shekels, the tax among them, down to what is left there, then the inflation", () => {
     const out = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false }));
     const pc = defined(pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house }), "pairCostsKept gives a value for these arguments");
     const ch = receiptChain(pc);
@@ -50,12 +50,12 @@ describe("the receipt", () => {
     expect(l[w.pair.paidIn]).toBe(r.paidIn);
     expect(l[w.receipt.added]).toBe(r.added);
     expect(l[w.receipt.inflation]).toBe(-ch.inflation);
-    expect(l[w.pair.taxLine]).toBe(-ch.tax);
+    expect(l[w.pair.taxLine]).toBe(-r.tax);
     expect(l[w.receipt.left]).toBe(receiptAmounts(pc).left);
-    expect(r.paidIn + r.added - r.account - r.fund - r.waiting - ch.inflation - ch.tax).toBe(ch.left);
-    // the order: the account and the fund before the inflation, the tax after it, the total last
+    expect(r.paidIn + r.added - r.account - r.waiting - r.fund - r.tax - ch.inflation).toBe(ch.left);
+    // the order: the account, the fund and the tax before the inflation, the total last
     const text = shown(out);
-    const order = [w.pair.paidIn, w.receipt.added, w.pair.who.account, w.pair.who.fund, w.receipt.inflation, w.pair.taxLine, w.receipt.left].map((x) => text.indexOf(x));
+    const order = [w.pair.paidIn, w.receipt.added, w.pair.who.account, w.pair.who.fund, w.pair.taxLine, w.receipt.inflation, w.receipt.left].map((x) => text.indexOf(x));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // nothing under the total: it is the receipt's last figure
@@ -192,7 +192,7 @@ describe("the receipt", () => {
     expect(tax.value as number).toBeCloseTo((pc.tax.value as number) * 1.02 ** plan.years, 6);
     expect(Object.keys(tax.computed_from?.inputs ?? {})).toEqual([w.receipt.nominal.today, w.pair.indexInput]);
   });
-  it("the total's sheet adds the deposits in today's money (F-106) and the gain, and the tax is in today's money with its sheet saying it holds the surtax", () => {
+  it("the total's sheet adds the deposits in today's money (F-106) and the gain, and the tax line is the tax in today's money times I_T, whose sheet says it holds the surtax", () => {
     const pc = pairCostsKept({ bundle, index: view.index, plan, fundId: pick.fund, providerId: pick.house });
     if (!pc) throw new Error("the page's own pair is priced");
     const left = leftOf(pc, t);
@@ -204,14 +204,22 @@ describe("the receipt", () => {
     expect(left.value).toBe(Math.round(pc.left.value as number));
     expect(taxOf(pc).about).toContain("מס נוסף");
     expect(taxOf(pc).value).toBe(pc.tax.value);
-    // the tax line's sheet says it is in today's money, on a fund that pays out too
+    // the tax in today's money says so, on a fund that pays out too
     for (const distributes of [false, true]) {
       const about = taxOf({ ...pc, distributes }).about;
       expect(about, `distributes: ${distributes}`).toContain("בהתחשב באינפלציה");
       expect(about).toBe(distributes ? w.receipt.taxSheet.payouts : w.receipt.taxSheet.sale);
     }
+    // the tax line shows it in the horizon's shekels, as every cost (F-129): its sheet lists the tax in today's money and I_T
+    const line = receiptFigures(pc, w.pair.taxLine, t).tax;
+    expect(line.computed_from?.formula).toBe("F-129");
+    expect(line.about).toBe(w.receipt.nominal.about(w.pair.taxLine));
+    expect(line.value as number).toBeCloseTo((pc.tax.value as number) * 1.02 ** plan.years, 6);
+    const lineInputs = line.computed_from?.inputs as Record<string, SiteValue>;
+    expect(Object.keys(lineInputs)).toEqual([w.receipt.nominal.today, w.pair.indexInput]);
+    expect(lineInputs[w.receipt.nominal.today]?.about).toBe(taxOf(pc).about);
   });
-  it("the inflation's sheet is the line's own, what the account and the fund leave in both moneys as written, on every plan; the future-shekel one is the sum of the lines above it (F-129)", () => {
+  it("the inflation's sheet is the line's own, what is left in both moneys as written, on every plan; the future-shekel one is the sum of the lines above it (F-129)", () => {
     for (const years of [1, 3, 7, 10, 20, 33]) for (const monthly of [0, 250, 1_234]) {
       const p = planOf(t, { years, monthly, returnPct: 7 });
       const pc = pairCostsKept({ bundle, index: view.index, plan: p, fundId: pick.fund, providerId: pick.house });
@@ -220,14 +228,16 @@ describe("the receipt", () => {
       const infl = inflationOf(pc, ch, w.pair.taxLine, t);
       const inputs = infl.computed_from?.inputs as Record<string, SiteValue>;
       expect(infl.value, `${years} years, ${monthly} a month`).toBe(ch.inflation);
-      const nominal = inputs[w.receipt.beforeTax.nominal];
-      expect(nominal?.value).toBe(ch.beforeTax);
+      const nominal = inputs[w.receipt.leftNominal.about];
+      expect(nominal?.value).toBe(ch.nominal.left);
       expect(nominal?.computed_from?.formula).toBe("F-129");
-      expect(nominal?.lead).toBe(w.receipt.beforeTax.lead);
-      // its sheet lists the lines above it as written: the deposits and the index's addition less the costs
-      const [paid = 0, added = 0, ...costs] = Object.values(nominal?.computed_from?.inputs ?? {}).map((x) => (x as SiteValue).value as number);
-      expect(paid + added - costs.reduce((a, x) => a + x, 0)).toBe(ch.beforeTax);
-      expect(inputs[w.receipt.beforeTax.today]?.value).toBe(ch.beforeTaxToday);
+      expect(nominal?.lead).toBe(w.receipt.leftNominal.lead);
+      // its sheet lists the lines above it as written: the deposits and the index's addition less the costs and the tax
+      const above = nominal?.computed_from?.inputs as Record<string, SiteValue>;
+      expect(Object.keys(above)).toContain(w.pair.taxLine);
+      const [paid = 0, added = 0, ...costs] = Object.values(above).map((x) => x.value as number);
+      expect(paid + added - costs.reduce((a, x) => a + x, 0)).toBe(ch.nominal.left);
+      expect(inputs[w.receipt.leftAbout]?.value).toBe(ch.left);
       expect(leftOf(pc, t).value).toBe(ch.left);
     }
   });
@@ -250,7 +260,7 @@ describe("the receipt", () => {
     expect(added.lead).toBe(w.receipt.addedLead);
     expect(added.value).toBe(Math.round(pc.base * (pc.index.value as number)) - Math.round(pc.paidInNominal.value as number));
   });
-  it("its inflation line is the value before tax in the horizon's shekels less the same in today's money, with no rate under it, and follows an entered one", () => {
+  it("its inflation line is what is left in the horizon's shekels less the same in today's money, with no rate under it, and follows an entered one", () => {
     const at = (pct: number) => {
       const p = { ...plan, inflation: pct / 100, values: { ...plan.values, inflation: entered(pct, "pct_per_year", t) } };
       const v = buildInvest({ bundle, index: view.index, plan: p });
@@ -265,9 +275,9 @@ describe("the receipt", () => {
     expect(two.text).not.toContain("2% בשנה");
     expect(three.text).not.toContain("3.5% בשנה");
     expect(two.inflation.computed_from?.formula).toBe("F-130");
-    expect(two.inflation.value).toBe(two.ch.beforeTax - two.ch.beforeTaxToday);
-    // on the collected data, within a few shekels of what the account and the fund leave, in today's money, times (I_T − 1)
-    expect(Math.abs((two.inflation.value as number) - ((two.pc.left.value as number) + (two.pc.tax.value as number)) * ((two.pc.index.value as number) - 1))).toBeLessThan(3);
+    expect(two.inflation.value).toBe(two.ch.nominal.left - two.ch.left);
+    // what is left in today's money times (I_T − 1), within the two roundings of what is left
+    expect(Math.abs((two.inflation.value as number) - (two.pc.left.value as number) * ((two.pc.index.value as number) - 1))).toBeLessThan(1);
     // a higher inflation takes more on the way to today's money
     expect(three.inflation.value as number).toBeGreaterThan(two.inflation.value as number);
   });
@@ -327,7 +337,7 @@ describe("in whole units, the fees charged and the waiting cash apart (F-91, F-1
           expect(out.split(w.pair.waiting).length - 1).toBe(1);
         }
         // the waiting cash is among the lines that add up to the total
-        expect(r.paidIn + r.added - r.account - r.fund - r.waiting - ch.inflation - ch.tax).toBe(ch.left);
+        expect(r.paidIn + r.added - r.account - r.waiting - r.fund - r.tax - ch.inflation).toBe(ch.left);
         expect(lines(out)[w.receipt.left]).toBe(ch.left);
       }
     });

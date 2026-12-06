@@ -20,7 +20,8 @@ import { IconFile, IconPencil } from "../icons";
 import { feeDeal, invest as root } from "../../copy";
 import { fmt } from "../../lib/format";
 import { asideLines, dealOnFunds, dealRunOf, pairCosts, type BrokerCell, type DealOnPlan, type FundWay, type IndexRef, type InvestView, allFunds } from "../../lib/invest";
-import { accountLinesOf, receiptAmounts } from "../../lib/receipt";
+import { accountLinesOf, asWritten, receiptChain } from "../../lib/receipt";
+import { atHorizon } from "../../lib/horizon";
 import type { IndicesBundle, WorkbenchInputs } from "../../lib/providers";
 import { termsHouse, type FeesData } from "../../lib/fee-page-data";
 import { averageOf as columnAverage, type AverageColumn } from "../../lib/house-averages";
@@ -312,10 +313,11 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { readonly data: Fee
   const settled = useDeferredValue(bundle);
   const got = useMemo(() => (fundId !== null && fundId !== "" ? dealOnFunds({ bundle: settled, index: world.index, plan: world.plan, fundIds: [...new Set([fundId, ...funds.map((f) => f.rec.id), ...abroadFunds.map((f) => f.rec.id)])], providerId }) : new Map<string, DealOnPlan>()), [settled, world.index, world.plan, fundId, funds, abroadFunds, providerId]);
   const at = fundId !== null && fundId !== "" ? (got.get(fundId) ?? null) : null;
-  // each fee's whole shekels as the receipt writes them on the same pair (`accountLinesOf`), so a fee reads the same in both places
+  // each fee's whole shekels as the receipt writes them on the same pair, in the shekels of the horizon (`accountLinesOf` on its chain), so a
+  // fee reads the same in both places
   const wholeByFee = useMemo(() => {
     const pc = fundId !== null && fundId !== "" && at?.kind === "ok" ? pairCosts({ bundle: settled, index: world.index, plan: world.plan, fundId, providerId }) : null;
-    return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc), settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
+    return pc ? new Map(accountLinesOf(pc, receiptChain(pc).nominal, settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
   }, [settled, world.index, world.plan, fundId, providerId, at?.kind]);
   const listing = at?.listing;
   const run = useMemo(() => (fundId !== null && fundId !== "" ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);
@@ -345,8 +347,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { readonly data: Fee
     const gap = abroad.find((g) => g.missing.fee === fee.id);
     const foot = gap ? <AbroadCaseLine words={gap.words} {...(onAddCase ? { onAdd: () => onAddCase(fee, gap) } : {})} /> : null;
     const switchedOff = isFeeOff(off, deal.id, fee.id);
-    const whole = wholeByFee?.get(fee.id);
-    const cost: FeeCost = switchedOff ? "off" : at?.kind === "ok" ? at.figure(whole !== undefined ? -whole || 0 : shownCost(at.byFee[fee.id] ?? 0), w.feeCostAbout(feeNameOf(fee.kind, fee.name)), fee.id) : null;
+    const cost: FeeCost = switchedOff ? "off" : at?.kind === "ok" ? feeCostOf(at, fee, wholeByFee?.get(fee.id), settled.today) : null;
     const slot = x ? feeHeadOf(x, cost) : {};
     // the cases the plan reads, a step of the account's size with the years the plan spends in it (B, F), any other step the plan reaches
     // plainly, where the plan charges the fee and it is counted
@@ -626,6 +627,16 @@ function feeHeadOf(x: FeeOnPlan, cost: FeeCost): FeeHeadSlot {
 
 /** What a fee took on the plan, less than nothing (a nothing never −0). */
 const shownCost = (c: number): number => -c || 0;
+
+/**
+ * What fee `fee` took on the plan as its head shows it (F-128): what was paid on it carried to the horizon in today's money (F-91), in the
+ * shekels of the horizon (`atHorizon`, F-129), written as the receipt writes the same fee (`whole`, where the receipt prices the pair).
+ */
+function feeCostOf(at: Extract<DealOnPlan, { kind: "ok" }>, fee: Fee, whole: number | undefined, today: string): SiteValue {
+  const name = feeNameOf(fee.kind, fee.name);
+  const n = atHorizon(at.figure(shownCost(at.byFee[fee.id] ?? 0), w.feeCostAbout(name), fee.id), at.index, w.feeCost(name), today);
+  return whole === undefined ? n : asWritten(n, -whole || 0);
+}
 /** A fee's cost as the popup writes it: whole shekels, agorot under 10 ₪ (wording.md). */
 const costText = (n: number): string => (Math.abs(n) < 10 ? fmt.nis(n) : fmt.nisWhole(n));
 

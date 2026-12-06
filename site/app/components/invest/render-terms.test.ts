@@ -1,12 +1,14 @@
 // A house's terms on the indices page (D106, `TermsPopup`): the deal popup filled from the house's latest price list, inside the kit's
 // `ReadOnly`, which is never saved or changed. Rendered on the collected data, but for one list: on an index with a fund bought abroad, at a
 // house that trades it but whose list has no case for it, the terms say what the list lacks and offer nothing that changes the deal, while
-// the editable popup on the same deal offers to add that case. Under each fee's name, the terms keep the one average of what the plan buys.
+// the editable popup on the same deal offers to add that case. Under each fee's name, the terms keep the one average of what the plan buys,
+// and at its end what the plan charges for it, the receipt's own figure in the shekels of the horizon.
 import { createElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { help, houseAverage, invest, numbers, provenance as provenanceWords, site } from "../../copy";
 import { feesData } from "../../lib/fees.server";
-import { buildInvest, dealOnFunds, hasKinds, knownIndices, type IndexRef, allFunds } from "../../lib/invest";
+import { buildInvest, dealOnFunds, hasKinds, indexById, knownIndices, pairCosts, type IndexRef, allFunds } from "../../lib/invest";
+import { accountLinesOf, receiptAmounts, receiptChain, type ReceiptAmounts } from "../../lib/receipt";
 import { dealProviderId, withDeals } from "../../lib/deal-account/bundle";
 import { houseDeal } from "../../lib/deal-account/house-deal";
 import { dealStore } from "../../lib/fee-deal/store";
@@ -118,5 +120,28 @@ describe("the averages under a fee's name in a house's terms", () => {
     const lines = [...text.matchAll(new RegExp(`${houseAverage.paidBy("[^ ]+(?: [^ ]+)?")}(.{0,60})`, "g"))].map((m) => m[1] ?? "");
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) for (const name of Object.values(houseAverage.columns)) expect(line).not.toContain(name);
+  });
+});
+
+describe("each fee's figure on the plan in a house's terms (F-128, F-129)", () => {
+  it("is the receipt's figure for the same fee on the same pair, in the shekels of the horizon, not in today's money", () => {
+    const index = indexById(bundle, "index-sp500");
+    const world = index ? worldOn(index) : null;
+    const pick = world?.pick;
+    if (!world || !pick) throw new Error("the S&P 500's headline picks no pair");
+    const first = houseDeal(`house:${pick.house}`, data, t);
+    if (!first) throw new Error(`${pick.house} fills no deal`);
+    // the pair the popup reads: the deal filled from the house's list, on the headline's fund
+    const pc = pairCosts({ bundle: withDeals(bundle, [first], data.kinds), index: world.index, plan, fundId: pick.fund, providerId: dealProviderId(first.id) });
+    if (!pc) throw new Error(`the deal filled from ${pick.house} prices ${pick.fund}`);
+    // a fee the plan charges that took nothing has no line on the receipt and "0 ₪" in the terms: neither is compared
+    const feesOf = (r: ReceiptAmounts) => accountLinesOf(pc, r, t).flatMap((l) => (l.kind === "deal" && l.amount !== 0 ? [-l.amount] : [])).toSorted((a, b) => a - b);
+    const horizon = feesOf(receiptChain(pc).nominal);
+    const today = feesOf(receiptAmounts(pc));
+    // the plan's inflation sets them apart: 2% a year over its years
+    expect(horizon).not.toEqual(today);
+    const text = shown(terms(world, pick.house) ?? "").replace(/[⁦-⁩‎‏]/g, "");
+    const got = [...text.matchAll(new RegExp(`${w.onPlan}\\s*([−+-]?[\\d,]+(?:\\.\\d+)?) ₪`, "g"))].map((m) => Number((m[1] ?? "").replace(/,/g, "").replace("−", "-"))).filter((n) => n !== 0).toSorted((a, b) => a - b);
+    expect(got).toEqual(horizon);
   });
 });

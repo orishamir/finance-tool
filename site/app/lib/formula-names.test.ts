@@ -37,7 +37,6 @@ const DITTO_LEFTOVERS: readonly string[] = [
   "formulaKeys.F-05.I_m",
   "formulaKeys.F-129.Y",
   "formulaKeys.F-129.C_m",
-  "formulaKeys.F-130.B^{real}",
   "formulaKeys.F-131.s(a, m)",
   "formulaKeys.F-06.V",
   "formulaKeys.F-06.I_m",
