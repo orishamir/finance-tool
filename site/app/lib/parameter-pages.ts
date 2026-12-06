@@ -31,6 +31,8 @@ export const parameterPages: Readonly<Record<string, readonly ParameterPage[]>> 
   "P-10": ["home"],
   // the deposits page's quick amounts
   "P-11": ["deposits"],
+  // the index page's fund panel: a pasted fund's year further than this from its index's is named, and the save asks to confirm the fund
+  "P-12": ["indices"],
 };
 
 /** Whether the parameters page shows this parameter. */

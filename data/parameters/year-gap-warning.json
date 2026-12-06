@@ -2,7 +2,7 @@
   "id": "year-gap-warning",
   "method_id": "P-12",
   "value": {
-    "value": null,
+    "value": 4,
     "unit": "percentage_points",
     "state": "sourced",
     "source": {
@@ -12,12 +12,11 @@
       "strength": "primary"
     },
     "checked": "2026-12-06",
-    "effective_from": null,
+    "effective_from": "2026-12-06",
     "effective_to": null,
     "update_rule": "founder",
-    "notes": "awaiting source: the value is being researched; until it is set, no year is called far from the index.",
-    "empty_because": "not-collected",
-    "rationale_he": "ההפרש בין התשואה של הקרן לתשואה של המדד באותה שנה, בנקודות אחוז, שמעליו האתר שואל אם זו הקרן הנכונה."
+    "notes": "Set by the founder on 2026-12-06 from the research summarised in docs/parameters-rationale.md#years-far-from-the-index.",
+    "rationale_he": "ההפרש בין התשואה של הקרן לתשואה של המדד באותה שנה, בנקודות אחוז, שמעליו האתר שואל אם זו הקרן הנכונה. זה שיקול של האתר, לא כלל."
   },
   "rationale": "After a fund's justETF page is pasted on an index the person added, a year where the fund's return is further than this from the index's return that year is named, and the save asks the person to confirm the fund: a gap that large is more likely another index or another currency than the fund's costs.",
   "rationale_he": "אחרי הדבקה של דף קרן מ־justETF על מדד שהוספתם, שנה שבה התשואה של הקרן רחוקה מהתשואה של המדד יותר מהסף הזה מוצגת, והשמירה מבקשת לאשר שזו הקרן הנכונה. פער גדול כזה הוא סימן אפשרי למדד אחר או למטבע אחר, יותר מאשר לעלויות של הקרן.",

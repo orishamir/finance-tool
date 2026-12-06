@@ -859,6 +859,7 @@ export const parametersPage = {
     "P-09": "העובדות שהאתר מבליט",
     "P-10": "סוגי החיסכון שבעמוד הראשון",
     "P-11": "הסכומים שאפשר לבחור בעמוד הפיקדונות",
+    "P-12": "שנה רחוקה מהמדד",
   } as Record<string, string>,
   /** The pages a parameter is used on, each a link (lib/parameter-pages.ts). */
   pages: {
@@ -874,6 +875,7 @@ export const parametersPage = {
   /** Hebrew label of every parameter field, keyed by method id and field path ({name} is the assumption a bound moves). copy.md 3.15 */
   fields: {
     "P-01.value": "הפרש יחסי שמתחתיו שתי אפשרויות שקולות",
+    "P-12.value": "פער בשנה אחת בין הקרן למדד שמעליו האתר שואל אם זו הקרן הנכונה",
     "P-02.bounds.lo": "{name}: הגבול התחתון",
     "P-02.bounds.hi": "{name}: הגבול העליון",
     "P-05.inputs.amount_now": "סכום התחלתי",
