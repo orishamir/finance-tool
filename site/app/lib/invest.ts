@@ -1970,7 +1970,7 @@ export type DealOnPlan =
        */
       figure: (n: number, about: string, fee?: string) => SiteValue;
       /** `I_T`, the run's price index at the horizon (F-03). */
-      index: SiteValue;
+      readonly index: SiteValue;
       /** What is left after the run's tax as a figure, which reads the income and age the tax does (`RunReads.tax`). */
       left: (n: number, about: string) => SiteValue;
       /** Where the fund is bought on the reading priced (`Priced.listing`), which the deal's run is read for (`dealRunOf`). */
