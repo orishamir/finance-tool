@@ -66,7 +66,7 @@ const thetaValue = (bundle: IndicesBundle): SiteValue | null => {
 };
 
 /** The legend's words for the band, the threshold written as its figure, which opens its source (P-01). */
-function ThetaWords({ bundle }: { readonly bundle: IndicesBundle }): ReactElement {
+const thetaWords = (bundle: IndicesBundle): ReactElement => {
   const fig = thetaValue(bundle);
   return (
     <>
@@ -74,7 +74,7 @@ function ThetaWords({ bundle }: { readonly bundle: IndicesBundle }): ReactElemen
       {fig ? <Num value={fig} display={thetaText(bundle)} /> : thetaText(bundle)}
     </>
   );
-}
+};
 
 /** The card of the map, in plain words (a card is a tab, and a tab holds no control); where there is no map, why. */
 export function mapCard(answer: MapAnswer, view: InvestView, house: string, held: boolean): TabCard {
@@ -275,7 +275,7 @@ function PlanMap({ view, bundle, map, on }: { readonly view: InvestView; readonl
       areas={areas}
       field={field}
       edge={edge}
-      bandLabel={{ text: m.sameLegend(thetaText(bundle)), node: <ThetaWords bundle={bundle} />, pair: m.samePair }}
+      bandLabel={{ text: m.sameLegend(thetaText(bundle)), node: thetaWords(bundle), pair: m.samePair }}
       mark={mark}
       xTitle={m.xTitle}
       yTitle={m.yTitle}
