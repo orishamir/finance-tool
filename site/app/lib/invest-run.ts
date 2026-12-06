@@ -15,11 +15,11 @@ import type { IndicesBundle } from "./providers";
  * A request, with the data it is on: kept as one object while neither changes, since a new object is a new request. The page may keep more
  * beside them, which stays on the page and comes back with the answer.
  */
-export type Asked<K extends WorkKind> = { bundle: IndicesBundle; ask: Works[K]["ask"] };
+export type Asked<K extends WorkKind> = { readonly bundle: IndicesBundle; readonly ask: Works[K]["ask"] };
 /** An answer, with the request it was worked out on, as the page passed it. */
-type Got<K extends WorkKind, A extends Asked<K>> = { asked: A; answer: Works[K]["answer"] };
+type Got<K extends WorkKind, A extends Asked<K>> = { readonly asked: A; readonly answer: Works[K]["answer"] };
 /** What a channel holds: an answer, or the error the work threw (thrown again where the page renders it, for its error boundary). */
-export type Held<K extends WorkKind, A extends Asked<K> = Asked<K>> = Got<K, A> | { failed: string };
+export type Held<K extends WorkKind, A extends Asked<K> = Asked<K>> = Got<K, A> | { readonly failed: string };
 
 /** The answer as the page reads it: the fund records and the index are the page's own objects, as an answer worked out in place has them. */
 export const relink: { [K in WorkKind]: (asked: Asked<K>, answer: Works[K]["answer"]) => Works[K]["answer"] } = {
@@ -38,12 +38,12 @@ export const relink: { [K in WorkKind]: (asked: Asked<K>, answer: Works[K]["answ
 const inPlace = <K extends WorkKind, A extends Asked<K>>(kind: K, asked: A): Got<K, A> => ({ asked, answer: work[kind](asked.bundle, asked.ask) });
 
 /** One request on its way, or waiting for the one before it: `live` until a newer one or the page's leaving replaces it. */
-export type Job<K extends WorkKind, A extends Asked<K> = Asked<K>> = { asked: A; live: boolean; done: (held: Held<K, A>) => void };
+export type Job<K extends WorkKind, A extends Asked<K> = Asked<K>> = { readonly asked: A; live: boolean; readonly done: (held: Held<K, A>) => void };
 
 /** Whether this browser runs Web Workers (the tests and the build have none). */
 const HAS_WORKER = typeof Worker !== "undefined";
 
-export type Client = { post: <K extends WorkKind>(kind: K, asked: Asked<K>, reply: (m: FromWorker) => void) => void };
+export type Client = { readonly post: <K extends WorkKind>(kind: K, asked: Asked<K>, reply: (m: FromWorker) => void) => void };
 
 /** What the client reads of a worker: a Web Worker, or a test's stand-in. */
 export type WorkerLike = Pick<Worker, "postMessage" | "addEventListener" | "terminate">;
@@ -71,16 +71,16 @@ function answerHere(id: number, run: () => Works[WorkKind]["answer"]): FromWorke
  */
 export function makeClient(start: () => WorkerLike, warn: (why: string) => void): Client {
   // a request still owed its answer: what the worker is sent, the same work on the page, and where its answer goes
-  type Waiting = { kind: WorkKind; bundle: IndicesBundle; ask: Works[WorkKind]["ask"]; run: () => Works[WorkKind]["answer"]; reply: (m: FromWorker) => void; timer: ReturnType<typeof setTimeout> | undefined };
+  type Waiting = { readonly kind: WorkKind; readonly bundle: IndicesBundle; readonly ask: Works[WorkKind]["ask"]; readonly run: () => Works[WorkKind]["answer"]; readonly reply: (m: FromWorker) => void; timer: ReturnType<typeof setTimeout> | undefined };
   const waiting = new Map<number, Waiting>();
   // the data the worker keeps, as it keeps it: the latest KEPT_DATA sent
-  let sent: { bundle: IndicesBundle; n: number }[] = [];
+  let sent: { readonly bundle: IndicesBundle; readonly n: number }[] = [];
   let id = 0;
   let n = 0;
   let restarts = 0;
   let worker: WorkerLike | null = null;
   // the data's number, and the data itself where the worker does not keep it
-  const dataOf = (bundle: IndicesBundle): { data: number; bundle?: IndicesBundle } => {
+  const dataOf = (bundle: IndicesBundle): { readonly data: number; readonly bundle?: IndicesBundle } => {
     const kept = sent.find((x) => x.bundle === bundle);
     if (kept) return { data: kept.n };
     n += 1;
@@ -88,7 +88,7 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     if (sent.length > KEPT_DATA) sent.shift();
     return { data: n, bundle };
   };
-  const reply = (m: FromWorker) => {
+  const reply = (m: FromWorker): void => {
     const w = waiting.get(m.id);
     if (!w) return;
     clearTimeout(w.timer);
@@ -96,8 +96,8 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     w.reply(m);
   };
   // on the page: after the task that asked, as an answer from the worker comes
-  const here = (i: number, w: Waiting) => setTimeout(() => reply(answerHere(i, w.run)), 0);
-  const send = (i: number, w: Waiting) => {
+  const here = (i: number, w: Waiting): NodeJS.Timeout => setTimeout(() => reply(answerHere(i, w.run)), 0);
+  const send = (i: number, w: Waiting): void => {
     if (!worker) {
       here(i, w);
       return;
@@ -106,7 +106,7 @@ export function makeClient(start: () => WorkerLike, warn: (why: string) => void)
     w.timer = setTimeout(() => fail(`no answer to a request within ${ANSWER_WITHIN_MS / 1000} s`), ANSWER_WITHIN_MS);
     worker.postMessage({ id: i, ...dataOf(w.bundle), kind: w.kind, ask: w.ask });
   };
-  const fail = (why: string) => {
+  const fail = (why: string): void => {
     worker?.terminate();
     worker = null;
     sent = [];
@@ -179,7 +179,7 @@ const clientOf = (kind: WorkKind): Client =>
 export function channelOf<K extends WorkKind, A extends Asked<K> = Asked<K>>(kind: K) {
   let busy = false;
   let next: Job<K, A> | null = null;
-  const send = (job: Job<K, A>, c: Client) => {
+  const send = (job: Job<K, A>, c: Client): void => {
     busy = true;
     c.post(kind, job.asked, (m) => {
       busy = false;
@@ -191,11 +191,11 @@ export function channelOf<K extends WorkKind, A extends Asked<K> = Asked<K>>(kin
     });
   };
   return {
-    ask(job: Job<K, A>, c: Client) {
+    ask(job: Job<K, A>, c: Client): void {
       if (busy) next = job;
       else send(job, c);
     },
-    drop(job: Job<K, A>) {
+    drop(job: Job<K, A>): void {
       job.live = false;
       if (next === job) next = null;
     },
@@ -222,7 +222,7 @@ function useWork<K extends WorkKind, A extends Asked<K>>(kind: K, asked: A | nul
  * The index page's view of the plan on the index (`buildInvest`), with the request it was worked out on (`asked`, as the page passed it, with
  * anything the page keeps beside the data and the ask); null until the first answer.
  */
-export function useInvestView<A extends Asked<"view">>(asked: A | null): { view: InvestView; asked: A } | null {
+export function useInvestView<A extends Asked<"view">>(asked: A | null): { readonly view: InvestView; readonly asked: A } | null {
   const got = useWork("view", asked);
   return useMemo(() => got && { view: got.answer, asked: got.asked }, [got]);
 }
@@ -232,7 +232,7 @@ export function useInvestView<A extends Asked<"view">>(asked: A | null): { view:
  * asked now; null where nothing is asked or the pair has no value left. An answer for another pair (the one picked before) is `held`: the
  * page shows it dimmed, never as the new pair's, until the new pair's answer comes.
  */
-export function usePlanChangesRun(asked: Asked<"changes"> | null): { run: PlanChanges; held: boolean } | "waiting" | null {
+export function usePlanChangesRun(asked: Asked<"changes"> | null): { readonly run: PlanChanges; readonly held: boolean } | "waiting" | null {
   const got = useWork("changes", asked);
   return useMemo(() => {
     if (!asked) return null;
@@ -249,7 +249,7 @@ export const forPair = (run: PlanChanges, ask: Asked<"changes">["ask"]): boolean
  * was worked out on, and whether it is for the request asked now (`held` otherwise: the page shows it dimmed until the new one comes); null
  * where nothing is asked.
  */
-export function useAccountMapRun(asked: Asked<"map"> | null): { answer: MapAnswer; on: Asked<"map">; held: boolean } | "waiting" | null {
+export function useAccountMapRun(asked: Asked<"map"> | null): { readonly answer: MapAnswer; readonly on: Asked<"map">; readonly held: boolean } | "waiting" | null {
   const got = useWork("map", asked);
   return useMemo(() => {
     if (!asked) return null;
@@ -271,7 +271,7 @@ export function useMapWindowRun(asked: Asked<"window"> | null): WindowMap | null
  * A fund the person is typing priced at every account, with its difference over the dollar's range where its row will show one (`WayAnswer`),
  * and the request it was worked out on; null until the first answer.
  */
-export function useFundWayRun<A extends Asked<"way">>(asked: A | null): { answer: WayAnswer | null; asked: A } | null {
+export function useFundWayRun<A extends Asked<"way">>(asked: A | null): { readonly answer: WayAnswer | null; readonly asked: A } | null {
   const got = useWork("way", asked);
   return useMemo(() => got && { answer: got.answer, asked: got.asked }, [got]);
 }

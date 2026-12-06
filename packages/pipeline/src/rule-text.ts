@@ -59,9 +59,9 @@ export function spelledNumbers(text: string): readonly string[] {
 
 /** A figure's value objects: itself, or one per tax year. A table of brackets has no single value to type. */
 function figureValues(figure: unknown): readonly { readonly value?: unknown; readonly unit?: unknown }[] {
-  if (!figure || typeof figure !== "object" || Array.isArray(figure)) return [];
+  if (figure === null || typeof figure !== "object" || Array.isArray(figure)) return [];
   const byYear = (figure as { readonly by_tax_year?: unknown }).by_tax_year;
-  return byYear && typeof byYear === "object" ? (Object.values(byYear) as readonly { readonly value?: unknown; readonly unit?: unknown }[]) : [figure];
+  return byYear !== null && typeof byYear === "object" ? (Object.values(byYear) as readonly { readonly value?: unknown; readonly unit?: unknown }[]) : [figure];
 }
 
 const grouped = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 6 });
@@ -177,7 +177,7 @@ export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers
       if (!target) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a rule with no record under data/rules/` });
       else if (!Object.hasOwn(target.figures ?? {}, figure)) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a figure ${id} does not have (${Object.keys(target.figures ?? {}).join(",") || "none"})` });
     }
-    for (const [flaw, what] of Object.entries(textFlaws(rule, leftovers)) as [TextFlaw, string][])
+    for (const [flaw, what] of Object.entries(textFlaws(rule, leftovers)) as readonly [TextFlaw, string][])
       if (!leftovers.leftovers[flaw].includes(rule.id)) out.push({ id: rule.id, message: `text_he (${flaw}): ${what}; ${FIX[flaw]} (data-schema §3.1)` });
   }
   return out;

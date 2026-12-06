@@ -67,16 +67,16 @@ for (const path of paths.split(",")) {
     console.log(`\n== ${path} at ${VIEW[w].width} px: ${lists.map((l) => l.length).join(" + ")} rows`);
     for (const [label, e] of seen) {
       if (!rowed.has(label)) continue; // a group of chips further down the page, not a list that is picked from
-      const tops = [...e.tops.keys()].sort((a, b) => a - b);
+      const tops = [...e.tops.keys()].toSorted((a, b) => a - b);
       const spread = tops[tops.length - 1] - tops[0];
-      const inCard = [...e.inCard].sort((a, b) => a - b);
+      const inCard = [...e.inCard].toSorted((a, b) => a - b);
       const shift = inCard[inCard.length - 1] - inCard[0];
       if (shift > TOL) failed++;
       // on a phone the second list stands under the whole of the first, whose rows differ from one pick to the next: its place in the page is told, and only what stands above it in its own card fails the check
       console.log(`  ${label}: inside its card ${inCard[0]} to ${inCard[inCard.length - 1]} (moves ${shift} px); in the page ${tops[0]} to ${tops[tops.length - 1]} (moves ${spread} px)`);
       for (const [i, m] of e.parts) {
         if (m.size > 1) {
-          const hs = [...m.keys()].sort((a, b) => a - b);
+          const hs = [...m.keys()].toSorted((a, b) => a - b);
           if (hs[hs.length - 1] - hs[0] > TOL) console.log(`    above it, part ${i}: ${hs.join(" / ")} px; ${[...m.values()].slice(0, 3).join(" | ")}`);
         }
       }

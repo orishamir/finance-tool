@@ -45,14 +45,14 @@ export function ideaGuideData(id: IdeaGuideId) {
   // an entry the guide list does not hold has no page, and so no chip
   const related = content.relatedEntries.flatMap((key) => {
     const page = entryPage(key);
-    return page ? [{ href: page, label: guideIndex.entries[key].name }] : [];
+    return page !== null && page !== "" ? [{ href: page, label: guideIndex.entries[key].name }] : [];
   });
   const { chart, ruleIds } = chartOf(id);
   // the records the guide may cite in their company's own context (D31): their figures are that company's own here, by the company each names
   const all = loadRules();
   const ownFigures: Record<string, string> = Object.fromEntries((ownContextGuides[id] ?? []).flatMap((rule) => {
     const company = all[rule]?.scope_institutions?.[0]?.id;
-    return company ? [[rule, company]] : [];
+    return company !== undefined && company !== "" ? [[rule, company]] : [];
   }));
   return { id, ...proseGuideData({ content: id, ruleIds, termIds: content.termIds, product: content.termProduct, guide: id }), related, chart, ownFigures };
 }

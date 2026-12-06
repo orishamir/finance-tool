@@ -217,7 +217,7 @@ export function isValueObject(node: unknown): node is { readonly value: unknown;
 /** Each object inside `node`, with its JSON pointer from `node` ("/fees/management"), in document order. */
 export function objectsIn(node: unknown, pointer = ""): readonly { readonly pointer: string; readonly node: Readonly<Record<string, unknown>> }[] {
   if (Array.isArray(node)) return node.flatMap((n, i) => objectsIn(n, `${pointer}/${i}`));
-  if (!node || typeof node !== "object") return [];
+  if (node === null || typeof node !== "object") return [];
   return [{ pointer, node: node as Readonly<Record<string, unknown>> }, ...Object.entries(node).flatMap(([k, v]) => objectsIn(v, `${pointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`))];
 }
 

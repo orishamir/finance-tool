@@ -11,7 +11,7 @@
 //     ownRates: { [goalId]: { [wrapperId]: pctPerYear | { rate?, fee?, provider?, index? } } }, deals: FeeDeal[] } (the object form as lib/own-rate.ts reads it) (ownRates (sweep), deals; a file without one reads as none;
 //   a tick key of the old `wrapper|from|to` shape is folded into the wrapper's key on import)
 // Keys of the stores are kept verbatim (a tick key is a product id, or an old `wrapper|from|to` key, folded on import).
-import { andThen, err, mapResult, ok, parseJson, valueObject, type Result, type Thrown } from "@finance-tool/schema";
+import { defined, andThen, err, mapResult, ok, parseJson, valueObject, type Result, type Thrown } from "@finance-tool/schema";
 import type { Store } from "./edge";
 import { readDeal, type FeeDeal } from "./fee-deal/model";
 import { DEALS_KEY, dealsDoc, parseDeals, readDealsDoc } from "./fee-deal/store";
@@ -45,31 +45,31 @@ export interface SideCounts {
 }
 
 export const noSideCounts = (): SideCounts => ({ offers: 0, variants: 0, ticks: 0, ownRates: 0, deals: 0 });
-const countRates = (r: OwnRates) => Object.values(r).reduce((n, w) => n + Object.keys(w).length, 0);
+const countRates = (r: OwnRates): number => Object.values(r).reduce((n, w) => n + Object.keys(w).length, 0);
 
 export function sideCounts(s: SideStores): SideCounts {
   return { offers: s.offers.length, variants: Object.keys(s.variantAssumptions).length, ticks: Object.values(s.playbookTicks).reduce((n, ids) => n + ids.length, 0), ownRates: countRates(s.ownRates), deals: s.deals.length };
 }
 
-export const sideTotal = (s: SideStores) => {
+export const sideTotal = (s: SideStores): number => {
   const c = sideCounts(s);
   return c.offers + c.variants + c.ticks + c.ownRates + c.deals;
 };
 
-export const sideIsEmpty = (s: SideStores) => sideTotal(s) === 0;
+export const sideIsEmpty = (s: SideStores): boolean => sideTotal(s) === 0;
 
 export interface SideProblem {
   /** Which side store and which item, for the message. */
-  store: "offers" | "variants" | "ticks" | "ownRates";
-  item: string;
-  reason: "structure" | "not-number";
+  readonly store: "offers" | "variants" | "ticks" | "ownRates";
+  readonly item: string;
+  readonly reason: "structure" | "not-number";
 }
 
 /** A saved deal in an import file that is not a deal (`readDeal`): its id where it has one. Kept apart from `SideProblem`, whose stores are the ones the transfer panel names. */
 export interface DealProblem {
-  store: "deals";
-  item: string;
-  reason: "structure";
+  readonly store: "deals";
+  readonly item: string;
+  readonly reason: "structure";
 }
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -118,7 +118,7 @@ function assumptionsProblem(v: unknown): "structure" | "not-number" | null {
 }
 
 /** Reads the `sideStores` of an import file: what is sound, and one problem per item that is not (a deal's in `dealProblems`). */
-export function readSideFile(raw: unknown): { side: SideStores | null; problems: SideProblem[]; dealProblems: DealProblem[] } {
+export function readSideFile(raw: unknown): { readonly side: SideStores | null; readonly problems: readonly SideProblem[]; readonly dealProblems: readonly DealProblem[] } {
   if (raw === undefined) return { side: null, problems: [], dealProblems: [] };
   const problems: SideProblem[] = [];
   const dealProblems: DealProblem[] = [];
@@ -252,12 +252,12 @@ export function removeImportedSide(s: Store | null): boolean {
 
 /** The result of merging a file's side stores into the device's. */
 export interface SideMerge {
-  merged: SideStores;
-  added: SideCounts;
+  readonly merged: SideStores;
+  readonly added: SideCounts;
   /** Items the file had that the device already held (same provider, same exposure, same tick, same deal id). */
-  skipped: number;
+  readonly skipped: number;
   /** Only the items this merge put in (for the "delete what was imported" record). */
-  addedItems: SideStores;
+  readonly addedItems: SideStores;
 }
 
 /**
@@ -324,7 +324,7 @@ export function mergeSide(device: SideStores, file: SideStores | null, mode: "ad
   return { merged: { offers, variantAssumptions, playbookTicks, ownRates, deals }, added, skipped, addedItems };
 }
 /** The stored deals the device holds that the page cannot open (fee-deal/store.ts): kept as stored when the deals are written. */
-function unreadDealsOn(s: Store): unknown[] {
+function unreadDealsOn(s: Store): readonly unknown[] {
   const unread = mapResult(readJson(s, SIDE_KEYS.deals), (doc) => readDealsDoc(doc).unread);
   return unread.ok ? unread.value : [];
 }
@@ -332,7 +332,7 @@ function unreadDealsOn(s: Store): unknown[] {
 /** Writes the side keys and tells the stores of this page (a `storage` event reaches only other tabs on its own). Returns whether the device kept them. */
 export function writeSideStores(s: Store | null, side: SideStores): boolean {
   if (!s) return false;
-  const docs: [string, unknown][] = [
+  const docs: readonly [string, unknown][] = [
     [SIDE_KEYS.offers, { version: 1, offers: side.offers }],
     [SIDE_KEYS.variants, { version: 1, byExposure: side.variantAssumptions }],
     [SIDE_KEYS.ticks, { version: 1, byKey: side.playbookTicks }],
@@ -355,7 +355,7 @@ export function writeSideStores(s: Store | null, side: SideStores): boolean {
 export function migrateTickKeys(byKey: Record<string, string[]>): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const [k, ids] of Object.entries(byKey)) {
-    const wrapper = k.split("|")[0]!;
+    const wrapper = defined(k.split("|")[0], "k.split(\"|\")[0] is there");
     out[wrapper] = [...new Set([...(out[wrapper] ?? []), ...ids])];
   }
   return out;

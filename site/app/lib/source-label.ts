@@ -40,7 +40,7 @@ export interface SourceLabel {
   readonly english: string | null;
 }
 
-const iso = (s: string) => `\u2066${s}\u2069`;
+const iso = (s: string): string => `\u2066${s}\u2069`;
 /**
  * A Hebrew title's Maya citation in Hebrew, its number isolated: "(Maya filing 1725200, PDF)" read "(1725200, PDF), עמ' 1" and
  * "Maya filing)" in two places of a fund's fee sheet. The data keeps its working words; only the line on screen changes.
@@ -59,6 +59,6 @@ export function hebrewCitation(title: string): string {
 export function sourceLabel(source: { readonly title: string; readonly url: string }, localLabel: string): SourceLabel {
   if (isHebrewTitle(source.title)) return { text: hebrewCitation(source.title), host: false, english: null };
   const host = hostOf(source.url);
-  if (host) return { text: host, host: true, english: source.title };
+  if (host !== null && host !== "") return { text: host, host: true, english: source.title };
   return { text: localLabel, host: false, english: source.title };
 }

@@ -7,7 +7,7 @@
 // encodeURIComponent. A hash is written as given (without its `#`): a caller whose hash may hold any character encodes it first.
 
 /** What follows a path: the query string as given (with its `?`, or empty) and the hash. */
-const tail = (search: string, hash: string | undefined): string => `${search}${hash ? `#${hash}` : ""}`;
+const tail = (search: string, hash: string | undefined): string => `${search}${hash !== undefined && hash !== "" ? `#${hash}` : ""}`;
 
 /**
  * Products whose guide became part of another guide (D123): the general pension fund is explained in the pension fund's guide, the
@@ -40,7 +40,7 @@ export const exposurePath = (id: string): string => `/exposure/${id}`;
 
 /** A company's page, `/companies/<id>`, opened at one of its products (`?product=`) and at an element on it. */
 export const companyPath = (id: string, { product, hash }: { readonly product?: string; readonly hash?: string } = {}): string =>
-  `/companies/${id}${tail(product ? `?product=${encodeURIComponent(product)}` : "", hash)}`;
+  `/companies/${id}${tail(product !== undefined && product !== "" ? `?product=${encodeURIComponent(product)}` : "", hash)}`;
 
 /** A track's page, `/companies/<company>/<fund>`: the managing company's number and the track's fund number. */
 export const trackPath = (companyId: string, fundId: string | number): string => `${companyPath(companyId)}/${fundId}`;
@@ -53,7 +53,7 @@ export const trackBrowserPath = (productId: string, { search = "" }: { readonly 
  * filters (with its `?`, or empty), and at one record (`#<rule id>`).
  */
 export const rulesPath = ({ product, search, hash }: { readonly product?: string; readonly search?: string; readonly hash?: string } = {}): string =>
-  `/rules${tail(product ? `?product=${encodeURIComponent(product)}` : (search ?? ""), hash)}`;
+  `/rules${tail(product !== undefined && product !== "" ? `?product=${encodeURIComponent(product)}` : (search ?? ""), hash)}`;
 
 /** The documents page, `/documents`, at one card or group (`#<key>`). */
 export const documentsPath = ({ hash }: { readonly hash?: string } = {}): string => `/documents${tail("", hash)}`;
@@ -62,7 +62,7 @@ export const documentsPath = ({ hash }: { readonly hash?: string } = {}): string
 export const parametersPath = "/parameters";
 
 /** The companies page, `/companies`, with only the companies that offer one product lit (`?product=`, lib/company-focus.ts). */
-export const companiesPath = ({ product }: { readonly product?: string } = {}): string => `/companies${product ? `?product=${encodeURIComponent(product)}` : ""}`;
+export const companiesPath = ({ product }: { readonly product?: string } = {}): string => `/companies${product !== undefined && product !== "" ? `?product=${encodeURIComponent(product)}` : ""}`;
 
 /** The deal page (the fee page, D112), `/deal`. */
 export const DEAL_PATH = "/deal";

@@ -2,6 +2,7 @@
 // document is never general (D30): each row names its company, leads to the page in the document, and the site does not sum it up.
 import { documentTopicWords } from "./search-aliases";
 import { isPdfUrl, sourceHref } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 export type DocGroup = "bank" | "fund" | "other";
 export const docGroups: readonly DocGroup[] = ["bank", "fund", "other"];
@@ -23,8 +24,8 @@ export function docGroup(publisher: string, docKind: string | undefined): DocGro
   return docKind === "regulations" ? "fund" : "other";
 }
 
-const clean = (s: string) => s.replace(/[?!.,:;()]/g, " ");
-const hasWord = (words: readonly string[], word: string) => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(w[0]!) && w.slice(1) === word));
+const clean = (s: string): string => s.replace(/[?!.,:;()]/g, " ");
+const hasWord = (words: readonly string[], word: string): boolean => words.some((w) => w === word || (w.length === word.length + 1 && "הובלמכש".includes(defined(w[0], "w[0] is there")) && w.slice(1) === word));
 
 /** The document topics a claim names. */
 export function claimTopics(claim: string): readonly string[] {
@@ -36,18 +37,18 @@ export function claimTopics(claim: string): readonly string[] {
 export function docsForTopics(docs: readonly CompanyDoc[], topics: readonly string[]): readonly (CompanyDoc & { readonly pages: readonly number[] })[] {
   const set = new Set(topics);
   return docs
-    .map((d) => ({ ...d, pages: [...new Set(d.topics.filter((t) => set.has(t.topic)).map((t) => t.page))].sort((a, b) => a - b) }))
+    .map((d) => ({ ...d, pages: [...new Set(d.topics.filter((t) => set.has(t.topic)).map((t) => t.page))].toSorted((a, b) => a - b) }))
     .filter((d) => d.pages.length > 0);
 }
 
 /** A link to the page inside the document: a PDF opens at the page (any `#` it had gives way), another document at its start. */
-export const pageHref = (url: string, page: number) => sourceHref({ url: isPdfUrl(url) ? url.split("#")[0]! : url, page });
+export const pageHref = (url: string, page: number): string => sourceHref({ url: isPdfUrl(url) ? defined(url.split("#")[0], "url.split(\"#\")[0] is there") : url, page });
 
 /** An edition for the table: "2026-03-15" as 15.03.2026, "2026-03" as 03.2026, anything else as it stands. */
 export function editionText(version: string | null): string | null {
-  if (!version) return null;
+  if ((version === null || version === "")) return null;
   const p = version.split("-");
-  if (p.length === 3) return `${p[2]}.${p[1]}.${p[0]}`;
-  if (p.length === 2 && /^\d{4}$/.test(p[0]!)) return `${p[1]}.${p[0]}`;
+  if (p.length === 3) return `${String(p[2])}.${String(p[1])}.${String(p[0])}`;
+  if (p.length === 2 && /^\d{4}$/.test(defined(p[0], "p[0] is there"))) return `${String(p[1])}.${String(p[0])}`;
   return version;
 }

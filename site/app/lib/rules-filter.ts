@@ -3,27 +3,28 @@
 // by the rule-base file they come from, and lay the products out in the product list's groups. No React, no I/O.
 import { fileRank, shelfIds, type ShelfId } from "./rule-shelves";
 import type { RowPill } from "./rule-row";
+import { defined } from "@finance-tool/schema";
 
 /** What the loader sends for every rule: enough to filter, count, group and draw its row; the full record comes with its shelf's file. */
 export interface LightRule {
-  id: string;
-  title: string;
-  shelf: ShelfId;
-  file: string;
-  strength: string;
-  likely_to_change?: string | undefined;
-  recheck_date?: string | null | undefined;
-  score: number;
-  products: string[];
+  readonly id: string;
+  readonly title: string;
+  readonly shelf: ShelfId;
+  readonly file: string;
+  readonly strength: string;
+  readonly likely_to_change?: string | undefined;
+  readonly recheck_date?: string | null | undefined;
+  readonly score: number;
+  readonly products: string[];
   /** The first sentence of the rule's text (`firstSentence`). */
-  lead: string;
+  readonly lead: string;
   /** The text has an open question past that sentence (`openPart`): the row says so. */
-  openPart?: boolean;
+  readonly openPart?: boolean;
   /** Its own numbers (`rowPills`). */
-  pills: RowPill[];
+  readonly pills: readonly RowPill[];
   /** Who published its first source, and how many sources it cites (`rowSource`). */
-  authority: string;
-  sources: number;
+  readonly authority: string;
+  readonly sources: number;
 }
 
 export interface Filters {
@@ -31,7 +32,7 @@ export interface Filters {
   shelf: ShelfId | null;
   product: string | null;
   changing: boolean;
-  q: string;
+  readonly q: string;
 }
 
 export const emptyFilters: Filters = { shelf: null, product: null, changing: false, q: "" };
@@ -51,7 +52,7 @@ export function parseFilters(search: string): Filters {
 /** The query string (with its "?", or "" when nothing is set) that `parseFilters` reads back. */
 export function filtersToSearch(f: Filters): string {
   const p = new URLSearchParams();
-  if (f.product) p.set("product", f.product);
+  if (f.product !== null && f.product !== "") p.set("product", f.product);
   if (f.shelf) p.set("shelf", f.shelf);
   if (f.changing) p.set("changing", "1");
   if (f.q) p.set("q", f.q);
@@ -61,13 +62,13 @@ export function filtersToSearch(f: Filters): string {
 
 /** Whether a rule passes the filters, the search text apart; `skip` leaves one filter out (a choice counts what choosing it would show). */
 export function passesFilters(r: LightRule, f: Filters, skip?: "shelf" | "product" | "changing"): boolean {
-  return (skip === "shelf" || !f.shelf || r.shelf === f.shelf) && (skip === "product" || !f.product || r.products.includes(f.product)) && (skip === "changing" || !f.changing || !!r.recheck_date);
+  return (skip === "shelf" || !f.shelf || r.shelf === f.shelf) && (skip === "product" || (f.product === null || f.product === "") || r.products.includes(f.product)) && (skip === "changing" || !f.changing || Boolean(r.recheck_date));
 }
 
 export interface FacetCounts {
   all: number;
-  shelf: Map<string, number>;
-  product: Map<string, number>;
+  readonly shelf: Map<string, number>;
+  readonly product: Map<string, number>;
 }
 
 /** What each choice would show given the others, over `pool` (every rule, or those a search found). */
@@ -85,25 +86,25 @@ export function facetCounts(pool: readonly LightRule[], f: Filters): FacetCounts
 }
 
 /** The tab a page with these filters shows: the one asked for when it has rules, else the first that has. */
-export function shownShelf(asked: ShelfId | null, counts: Map<string, number>): ShelfId | null {
+export function shownShelf(asked: ShelfId | null, counts: ReadonlyMap<string, number>): ShelfId | null {
   if (asked && (counts.get(asked) ?? 0) > 0) return asked;
   return shelfIds.find((s) => (counts.get(s) ?? 0) > 0) ?? null;
 }
 
 export interface Group {
   /** "<shelf>-<file without .md>", unique on the page (a file can sit on two shelves). */
-  id: string;
-  file: string;
-  ids: string[];
+  readonly id: string;
+  readonly file: string;
+  readonly ids: string[];
 }
 
-const byScore = (a: LightRule, b: LightRule) => b.score - a.score || a.id.localeCompare(b.id, "en", { numeric: true });
+const byScore = (a: LightRule, b: LightRule): number => b.score - a.score || a.id.localeCompare(b.id, "en", { numeric: true });
 
 /** One question's rules by the rule-base file they come from, the files in `fileRank` order and the rules by score. */
-export function shelfGroups(rules: readonly LightRule[], shelf: ShelfId): Group[] {
+export function shelfGroups(rules: readonly LightRule[], shelf: ShelfId): readonly Group[] {
   const mine = rules.filter((r) => r.shelf === shelf);
-  const files = [...new Set(mine.map((r) => r.file))].sort((a, b) => fileRank(a) - fileRank(b));
-  return files.map((file) => ({ id: `${shelf}-${file.replace(/\.md$/, "")}`, file, ids: mine.filter((r) => r.file === file).sort(byScore).map((r) => r.id) }));
+  const files = [...new Set(mine.map((r) => r.file))].toSorted((a, b) => fileRank(a) - fileRank(b));
+  return files.map((file) => ({ id: `${shelf}-${file.replace(/\.md$/, "")}`, file, ids: mine.filter((r) => r.file === file).toSorted(byScore).map((r) => r.id) }));
 }
 
 /**
@@ -111,7 +112,7 @@ export function shelfGroups(rules: readonly LightRule[], shelf: ShelfId): Group[
  * catch-alls, "common" (every provident product) and "tier2" (not on the site yet). A product the table does not name goes in the last
  * group, so a new one never disappears; a product with no rules is left out, and so is a group left empty.
  */
-export const productLayout: { id: string; ids: readonly string[] }[] = [
+export const productLayout: readonly { readonly id: string; readonly ids: readonly string[] }[] = [
   { id: "bank", ids: ["current-account", "bank-deposit", "savings-plan", "child-savings-bank"] },
   { id: "market", ids: ["brokerage-account", "money-market-fund-daily", "money-market-fund-renewable", "government-bond", "makam"] },
   { id: "provident", ids: ["keren-hishtalmut", "ira-hishtalmut", "kupat-gemel-lehashkaa", "ira-provident", "child-savings-provident", "common"] },
@@ -119,11 +120,11 @@ export const productLayout: { id: string; ids: readonly string[] }[] = [
   { id: "other", ids: ["tier2"] },
 ];
 
-export function groupProducts(present: readonly string[], layout = productLayout): { id: string; ids: string[] }[] {
+export function groupProducts(present: readonly string[], layout = productLayout): readonly { readonly id: string; readonly ids: string[] }[] {
   const have = new Set(present);
   const known = new Set(layout.flatMap((g) => g.ids));
   const groups = layout.map((g) => ({ id: g.id, ids: g.ids.filter((id) => have.has(id)) }));
-  const last = groups[groups.length - 1]!;
+  const last = defined(groups[groups.length - 1], "groups[groups.length - 1] is there");
   last.ids.push(...present.filter((id) => !known.has(id)));
   return groups.filter((g) => g.ids.length > 0);
 }

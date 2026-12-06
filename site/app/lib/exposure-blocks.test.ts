@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { exposurePage } from "../copy";
 import { blockGroups, buildExposurePage } from "./guide.server";
+import { defined } from "@finance-tool/schema";
 
 describe("an exposure page's blocked tag", () => {
   it("sorts the blockers by what they leave open", () => {
@@ -13,7 +14,7 @@ describe("an exposure page's blocked tag", () => {
   it("no pension product on an exposure page is called unclear in tax", () => {
     const page = buildExposurePage("sp500") ?? buildExposurePage("index-sp500");
     expect(page).toBeTruthy();
-    const blocked = page!.holders.filter((h) => h.blockedBy.length > 0);
+    const blocked = defined(page, "page is there").holders.filter((h) => h.blockedBy.length > 0);
     expect(blocked.length).toBeGreaterThan(0);
     for (const h of blocked) {
       expect(h.blocks.map((g) => g.kind), h.id).not.toContain("tax");

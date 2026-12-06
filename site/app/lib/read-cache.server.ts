@@ -10,8 +10,8 @@ import type { z } from "zod";
 import { fragmentsMtime, withFragments } from "./fragments.server";
 
 interface Entry<T> {
-  mtime: number | string;
-  value: T;
+  readonly mtime: number | string;
+  readonly value: T;
 }
 
 /**
@@ -28,7 +28,7 @@ export const watching = import.meta.env?.DEV !== false && process.env.VITEST_MOD
  * where files can change. Frozen, as the cache's records are, since every page shares it.
  */
 export function builtOnce<T>(build: () => T): () => T {
-  let built: { value: T } | null = null;
+  let built: { readonly value: T } | null = null;
   return () => (watching ? build() : (built ??= { value: deepFreeze(build()) }).value);
 }
 

@@ -28,14 +28,14 @@ const cost = allCost.filter((r) => generic(r) || r.value > 0);
 const linesOf = (r) => r.lines ?? {};
 const houses = [...new Set(rows.map((r) => r.house))].filter((h) => !h.startsWith("_"));
 const scen = new Set(rows.map((r) => key(r, "idx", "a", "m", "y")));
-say(`eaten (nothing left): ${eaten.length} cells; by house: ${JSON.stringify(Object.fromEntries(Object.entries(eaten.reduce((o, r) => ((o[r.house] = (o[r.house] ?? 0) + 1), o), {})).sort((a, b) => b[1] - a[1])))}`);
+say(`eaten (nothing left): ${eaten.length} cells; by house: ${JSON.stringify(Object.fromEntries(Object.entries(eaten.reduce((o, r) => ((o[r.house] = (o[r.house] ?? 0) + 1), o), {})).toSorted((a, b) => b[1] - a[1])))}`);
 say(`grid: ${rows.length} rows, ${scen.size} index-plan scenarios, ${cost.length} priced cells, houses ${houses.length}`);
 
 // ---------- R1: near-zero account cost
 say("\n## R1 account cost below 0.05% of what was paid in (or zero), by house and option");
 const r1 = {};
 for (const r of cost) if (r.acct <= 0.0005 * paid(r)) { const k = `${r.house} ${r.opt}`; (r1[k] ??= { n: 0, ex: r, zero: 0 }).n++; if (r.acct <= 0.01) r1[k].zero++; }
-for (const [k, v] of Object.entries(r1).sort((a, b) => b[1].n - a[1].n)) say(`  ${k}: ${v.n} cells (${v.zero} at 0); e.g. ${v.ex.idx} a=${v.ex.a} m=${v.ex.m} y=${v.ex.y} fund=${v.ex.fund} acct=${v.ex.acct} lines=${JSON.stringify(v.ex.lines)}`);
+for (const [k, v] of Object.entries(r1).toSorted((a, b) => b[1].n - a[1].n)) say(`  ${k}: ${v.n} cells (${v.zero} at 0); e.g. ${v.ex.idx} a=${v.ex.a} m=${v.ex.m} y=${v.ex.y} fund=${v.ex.fund} acct=${v.ex.acct} lines=${JSON.stringify(v.ex.lines)}`);
 
 // ---------- R2: pairs that should be ordered or equal
 say("\n## R2 pairs");
@@ -105,7 +105,7 @@ for (const r of cost) {
     const there = rankOf.get(key({ ...r, [ax]: vals[i + 1] }, "idx", "a", "m", "y", "opt", "fund", "house")); if (!there) continue;
     if (Math.abs(there - me) >= 5) (flips[`${r.house} ${r.opt} along ${ax}`] ??= []).push(`${r.idx} ${r.fund} a=${r.a} m=${r.m} y=${r.y}: rank ${me} -> ${there}`); }
 }
-for (const [h, xs] of Object.entries(flips).sort((a, b) => b[1].length - a[1].length).slice(0, 40)) say(`  FLIP>=5 ${h}: ${xs.length}; e.g. ${xs[0]}`);
+for (const [h, xs] of Object.entries(flips).toSorted((a, b) => b[1].length - a[1].length).slice(0, 40)) say(`  FLIP>=5 ${h}: ${xs.length}; e.g. ${xs[0]}`);
 
 // ---------- R5: parts missing where the record has a line, or charged where it has none
 say("\n## R5 parts against the record's lines");
@@ -138,7 +138,7 @@ for (const r of cost) {
   if (!e.account && (r.lines.account ?? 0) > 0.5) p("account part with no current-account minimum");
   for (const l of Object.keys(r.lines)) if (!["trade", "custody", "fixed", "fx", "account", "spread"].includes(l)) p(`other part '${l}'=${r.lines[l]}`);
 }
-for (const [k, v] of Object.entries(parts).sort((a, b) => b[1].n - a[1].n)) say(`  ${k} — ${v.n} cells; e.g. ${v.ex}`);
+for (const [k, v] of Object.entries(parts).toSorted((a, b) => b[1].n - a[1].n)) say(`  ${k} — ${v.n} cells; e.g. ${v.ex}`);
 
 // ---------- R7: availability against pricing
 say("\n## R7 availability against pricing");
@@ -151,5 +151,5 @@ for (const r of rows) {
   const k = `${r.house} ${r.opt} [avail ${JSON.stringify(states)}] -> ${r.kind}${r.reason ? " " + r.reason : ""}`;
   av[k] = (av[k] ?? 0) + 1;
 }
-for (const [k, n] of Object.entries(av).sort()) { if (/\[avail \[true\]\] -> cost$/.test(k) || /\[avail \[false\]\] -> unavailable/.test(k)) continue; say(`  ${k}: ${n}`); }
+for (const [k, n] of Object.entries(av).toSorted()) { if (/\[avail \[true\]\] -> cost$/.test(k) || /\[avail \[false\]\] -> unavailable/.test(k)) continue; say(`  ${k}: ${n}`); }
 console.log(out.join("\n"));

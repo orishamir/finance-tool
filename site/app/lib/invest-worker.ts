@@ -9,7 +9,7 @@ import type { IndicesBundle } from "./providers";
 
 const data = new Map<number, IndicesBundle>();
 
-const answer = (m: FromWorker) => self.postMessage(m);
+const answer = (m: FromWorker): void => self.postMessage(m);
 
 /** A request's work, by its kind (`work` holds one for every kind). */
 const workOf = <K extends WorkKind>(bundle: IndicesBundle, m: { readonly kind: K; readonly ask: Works[K]["ask"] }): Works[K]["answer"] => work[m.kind](bundle, m.ask);

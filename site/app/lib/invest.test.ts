@@ -1,5 +1,5 @@
 // "השקעה במדד" on the collected data (spec §8): the founder's plan, the grid, the custom index and D27.
-import { asPercent } from "@finance-tool/schema";
+import { defined, asPercent } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import { BlockedError } from "@finance-tool/engine";
 import type { FundRecord } from "@finance-tool/schema";
@@ -44,7 +44,7 @@ const plan = (over: Partial<WorkbenchInputs> = {}, ret = 7): WorkbenchInputs => 
   values: { amount: entered(6000, "nis", t), monthly: entered(400, "nis_per_month", t), years: entered(20, "years", t), returnV: entered(ret, "pct_per_year", t), inflation: entered(2, "pct_per_year", t) },
   ...over,
 });
-const sp = indexById(bundle, "index-sp500")!;
+const sp = defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there");
 /**
  * A plan where neither the CPI nor the dollar moves (A-02 = A-03 = 0): the two readings of TXS OQ26 give one result (method §13), so every
  * Israeli fund whose status is open is ranked as the others are, and the dollar is steady.
@@ -55,12 +55,12 @@ describe("invest page computation", () => {
   const view = buildInvest({ bundle, index: sp, plan: plan() });
 
   it("prices the distributing funds abroad from their records' yields, and names a missing yield as missing (A-10, D85, D107)", () => {
-    const abroad = view.options.find((o) => o.id === "abroad")!;
-    const of = (id: string) => abroad.funds.find((f) => f.rec.id === id)!;
+    const abroad = defined(view.options.find((o) => o.id === "abroad"), "view.options.find((o) => o.id === \"abroad\") is there");
+    const of = (id: string) => defined(abroad.funds.find((f) => f.rec.id === id), "abroad.funds.find((f) => f.rec.id === id) is there");
     for (const id of ["ie0031442068", "ie00b3xxrp09"]) {
       expect(of(id).best?.valueN).toBeGreaterThan(0);
       // paying out costs tax along the way: below the same house's accumulating fund at the same fee
-      expect(of(id).best!.valueN).toBeLessThan(of("ie00b5bmr087").best!.valueN);
+      expect(defined(of(id).best, "of(id).best is there").valueN).toBeLessThan(defined(of("ie00b5bmr087").best, "of(\"ie00b5bmr087\").best is there").valueN);
     }
     // a US fund organised as a trust is priced on the yield its record carries
     for (const id of ["us-voo", "us-ivv"]) expect(of(id).best?.valueN, id).toBeGreaterThan(0);
@@ -111,7 +111,7 @@ describe("invest page computation", () => {
     const bare = new Map(israeli(without).map((x) => [x.key, x.f]));
     let seen = 0;
     for (const id of banks) {
-      const setAside = bundle.snapshots.find((s) => s.id === id)!.lines.filter((l) => l.not_ranked !== undefined).map((l) => l.id);
+      const setAside = defined(bundle.snapshots.find((s) => s.id === id), "bundle.snapshots.find((s) => s.id === id) is there").lines.filter((l) => l.not_ranked !== undefined).map((l) => l.id);
       expect(setAside.length, id).toBeGreaterThan(0);
       for (const { key, f } of withLines) {
         const match = bare.get(key);
@@ -127,19 +127,19 @@ describe("invest page computation", () => {
         expect(setAside).toContain(at.aside[0]);
         expect(other.aside).toEqual([]);
       }
-      expect(view.houses.find((h) => h.provider.id === id)!.aside.length, id).toBeGreaterThan(0);
+      expect(defined(view.houses.find((h) => h.provider.id === id), "view.houses.find((h) => h.provider.id === id) is there").aside.length, id).toBeGreaterThan(0);
     }
     expect(seen).toBeGreaterThan(20);
   });
 
 
   it("Psagot prices funds abroad with no doubt on the row, as its written answer of 10.11.2026 settles them (D42)", () => {
-    const abroad = view.options.find((o) => o.id === "abroad")!;
+    const abroad = defined(view.options.find((o) => o.id === "abroad"), "view.options.find((o) => o.id === \"abroad\") is there");
     const accumulating = abroad.funds.filter((f) => f.rec.distribution_policy === "accumulating");
     expect(accumulating.length).toBeGreaterThan(0);
-    for (const f of accumulating) expect("valueN" in f.byHouse.psagot!).toBe(true);
+    for (const f of accumulating) expect("valueN" in defined(f.byHouse.psagot, "f.byHouse.psagot is there")).toBe(true);
     expect(doubtOf(bundle.snapshots.find((s) => s.id === "psagot"), "abroad")).toBeNull();
-    expect(view.headline!.providerId).toBe("psagot");
+    expect(defined(view.headline, "view.headline is there").providerId).toBe("psagot");
   });
 
   it("One Zero sells no Israeli ETF and leaves the foreign funds traded in Tel Aviv open, each with its own reason (2026-11-12)", () => {
@@ -147,7 +147,7 @@ describe("invest page computation", () => {
     // the Israeli ETF is a plain no: no doubt on that option; the foreign fund in Tel Aviv reads its own entry, not the ETF's
     expect(doubtOf(oz, "il-etf")).toBeNull();
     expect(doubtOf(oz, "tase-foreign")).toContain("קרנות חוץ");
-    const at = (option: string) => view.options.find((o) => o.id === option)!.funds.map((f) => f.byHouse["one-zero"] as { availability?: unknown; valueN?: number } | undefined);
+    const at = (option: string) => defined(view.options.find((o) => o.id === option), "view.options.find((o) => o.id === option) is there").funds.map((f) => f.byHouse["one-zero"] as { availability?: unknown; valueN?: number } | undefined);
     const etfs = view.options.find((o) => o.id === "il-etf")?.funds ?? [];
     expect(etfs.length).toBeGreaterThan(0);
     // a fund priced at the houses reads One Zero's "not sold"
@@ -178,9 +178,9 @@ describe("invest page computation", () => {
 
   it("the founder's plan: the cheapest way is Psagot Trade with a tracking fund, priced with the fund's own class", () => {
     expect(view.headline).not.toBeNull();
-    expect(view.headline!.providerId).toBe("psagot");
-    expect(view.headline!.option).toBe("il-tracking");
-    expect(optionOfFund(view.headline!.fund.rec, sp.exposure!)).toBe("il-tracking");
+    expect(defined(view.headline, "view.headline is there").providerId).toBe("psagot");
+    expect(defined(view.headline, "view.headline is there").option).toBe("il-tracking");
+    expect(optionOfFund(defined(view.headline, "view.headline is there").fund.rec, defined(sp.exposure, "sp.exposure is there"))).toBe("il-tracking");
   });
 
   it("Interactive Israel is not available where TASE units are sold", () => {
@@ -192,7 +192,7 @@ describe("invest page computation", () => {
   });
 
   it("the abroad column has numbers or a per-broker reason, never a page error", () => {
-    const abroad = view.options.find((o) => o.id === "abroad")!;
+    const abroad = defined(view.options.find((o) => o.id === "abroad"), "view.options.find((o) => o.id === \"abroad\") is there");
     expect(abroad.cells.length).toBe(view.providers.length);
     for (const c of abroad.cells) expect(c.kind === "cost" ? typeof c.costN === "number" : c.kind === "unavailable" || !!c.reason).toBe(true);
     expect(abroad.cells.some((c) => c.kind === "cost")).toBe(true);
@@ -222,8 +222,8 @@ describe("invest page computation", () => {
     expect(phoneOnlyOf(ibi, "abroad", "us")).toBeNull();
     expect(phoneOnlyOf(ibi, "abroad", null)).toBeNull();
     expect(phoneOnlyOf(ibi, "il-etf", "europe")).toBeNull();
-    const v = phoneOnlyValue(ibi, "abroad", "europe", "IBI")!;
-    expect(v).toMatchObject({ value: "בטלפון בלבד", unit: "text", state: "sourced", own: ibi!.provider.name_he });
+    const v = defined(phoneOnlyValue(ibi, "abroad", "europe", "IBI"), "phoneOnlyValue(ibi, \"abroad\", \"europe\", \"IBI\") is there");
+    expect(v).toMatchObject({ value: "בטלפון בלבד", unit: "text", state: "sourced", own: defined(ibi, "ibi is there").provider.name_he });
     expect(v.source.url).toBe("docs/company-answers.md#ibi-2026-11-08");
     expect(v.lead).toContain("טלפונית מול חדר מסחר");
   });
@@ -248,7 +248,7 @@ describe("invest page computation", () => {
       expect(o.funds).toHaveLength(0);
       if (o.id !== "tase-foreign") expect(o.cells.some((x) => x.kind === "cost")).toBe(true);
     }
-    const tase = v.options.find((o) => o.id === "tase-foreign")!;
+    const tase = defined(v.options.find((o) => o.id === "tase-foreign"), "v.options.find((o) => o.id === \"tase-foreign\") is there");
     expect(tase.cells.some((x) => x.kind === "cost")).toBe(false);
     for (const x of tase.cells.filter((x) => x.kind !== "unavailable")) expect(x.reason).toEqual({ code: "rule-open", ruleId: "TXF-04" });
     expect(v.headline).toBeNull();
@@ -258,8 +258,8 @@ describe("invest page computation", () => {
   it("prices a foreign fund in Tel Aviv whose annex states no index on the site's reading of TXF-04, with no doubt on its figure; one whose annex states it is priced on its statement (F-04, TXF OQ10, D84, D119)", () => {
     let stated = 0, unstated = 0;
     for (const id of ["index-sp500", "index-msci-acwi", "index-msci-world", "index-nasdaq100"]) {
-      const v = buildInvest({ bundle, index: indexById(bundle, id)!, plan: plan() });
-      const tase = v.options.find((o) => o.id === "tase-foreign")!;
+      const v = buildInvest({ bundle, index: defined(indexById(bundle, id), "indexById(bundle, id) is there"), plan: plan() });
+      const tase = defined(v.options.find((o) => o.id === "tase-foreign"), "v.options.find((o) => o.id === \"tase-foreign\") is there");
       expect(tase.funds.length, id).toBeGreaterThan(0);
       for (const f of tase.funds) {
         expect(f.reason, f.rec.id).toBeUndefined();
@@ -339,7 +339,7 @@ describe("invest page computation", () => {
     // net index as its whole cost beyond its fee, F-133 (b)) and
     // Psagot's price list as the bundle holds it, its dollar sums at the frozen rates above. A change of either moves these figures:
     // re-pin them with the data, never to fit.
-    const v = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan: plan() });
+    const v = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there"), plan: plan() });
     const f = v.options.find((o) => o.id === "tase-foreign")!.funds.find((x) => x.rec.id === "1159250")!;
     const at = f.byHouse.psagot!;
     if (!("value" in at)) throw new Error("Psagot prices 1159250");
@@ -350,12 +350,12 @@ describe("invest page computation", () => {
     // what it rests on: that nothing is taxed before the sale (TXF-11, the fund's own ruling), and S&P's net deduction (ETF-126), which
     // its years against the net index are raised by; no treaty rate of its own (TXF-16), its years carrying its tax (F-133 (b)); never
     // TXF-04, whose place the annex's own statement takes, named as the fund's, its page linked
-    const used = at.value.rulesUsed!.map((r) => r.id);
+    const used = defined(at.value.rulesUsed, "at.value.rulesUsed is there").map((r) => r.id);
     expect(used).toEqual(expect.arrayContaining(["TXF-11", "ETF-126"]));
     const inputRules = Object.values(need(at.value.computed_from, "the figure's inputs").inputs as Record<string, SiteValue>).flatMap((x) => x.rulesUsed ?? []).map((r) => r.id);
     expect([...used, ...inputRules]).not.toContain("TXF-16");
     expect(used).not.toContain("TXF-04");
-    expect(at.value.statements).toEqual([expect.objectContaining({ term: "tax-index", index: "fx", currency: "USD", page: 17, source: expect.objectContaining({ url: f.rec.tax_ruling!.source.url }) })]);
+    expect(at.value.statements).toEqual([expect.objectContaining({ term: "tax-index", index: "fx", currency: "USD", page: 17, source: expect.objectContaining({ url: defined(f.rec.tax_ruling, "f.rec.tax_ruling is there").source.url }) })]);
     // the account's cost before tax reads no tax index, and so no statement
     expect(at.cost.statements).toBeUndefined();
     // with no index stated, its documents read, the same fund takes the site's reading of TXF OQ10, the CPI (D119), so its figure is the one
@@ -374,7 +374,7 @@ describe("invest page computation", () => {
   });
 
   it("an Israeli index has two options only", () => {
-    const v = buildInvest({ bundle, index: indexById(bundle, "index-ta35")!, plan: plan() });
+    const v = buildInvest({ bundle, index: defined(indexById(bundle, "index-ta35"), "indexById(bundle, \"index-ta35\") is there"), plan: plan() });
     expect(v.options.filter((o) => o.exists).map((o) => o.id)).toEqual(["il-tracking", "il-etf"]);
   });
 
@@ -385,13 +385,13 @@ describe("invest page computation", () => {
 
   it("the houses: ranked by what is left, the headline's own house first", () => {
     const il = view.houses.filter((h) => h.group === "il" && h.best);
-    expect(il[0]!.provider.id).toBe(view.headline!.providerId);
+    expect(defined(il[0], "il[0] is there").provider.id).toBe(defined(view.headline, "view.headline is there").providerId);
     const left = il.map((h) => h.best!.price!.valueN);
     expect([...left].sort((a, b) => b - a)).toEqual(left);
   });
 
   it("opens on an unhedged fund (founder, 2026-10-28); hedged funds stay in the list, priced and pickable", () => {
-    const world = indexById(bundle, "index-msci-world")!;
+    const world = defined(indexById(bundle, "index-msci-world"), "indexById(bundle, \"index-msci-world\") is there");
     // on a plan where the two readings of TXS OQ26 agree, so a fund whose status is open is ranked too
     const v = buildInvest({ bundle, index: world, plan: steady() });
     const funds = v.options.flatMap((o) => o.funds);
@@ -402,15 +402,15 @@ describe("invest page computation", () => {
     expect(hedged.length).toBeGreaterThan(0);
     // F-92: a hedged fund's shortfall beyond its fees is counted, so none leaves more than the headline on a steady dollar;
     // the one with no full year in its report is listed with its reason, not priced
-    expect(Math.max(...hedged.map((f) => f.best!.valueN))).toBeLessThan(v.headline!.valueN);
-    expect(funds.find((f) => f.rec.id === "5140165")!.reason).toEqual({ code: "no-hedge-record" });
-    expect(v.headline!.fund.rec.hedged).not.toBe(true);
+    expect(Math.max(...hedged.map((f) => defined(f.best, "f.best is there").valueN))).toBeLessThan(defined(v.headline, "v.headline is there").valueN);
+    expect(defined(funds.find((f) => f.rec.id === "5140165"), "funds.find((f) => f.rec.id === \"5140165\") is there").reason).toEqual({ code: "no-hedge-record" });
+    expect(defined(v.headline, "v.headline is there").fund.rec.hedged).not.toBe(true);
     const unhedged = funds.filter((f) => f.rec.hedged !== true && f.best);
-    expect(v.headline!.valueN).toBe(Math.max(...unhedged.map((f) => f.best!.valueN)));
+    expect(defined(v.headline, "v.headline is there").valueN).toBe(Math.max(...unhedged.map((f) => defined(f.best, "f.best is there").valueN)));
   });
 
   it("a hedged fund's years are priced whatever version of the index they are against, never dropped for it: a version not stated at the net reading, the cautious end, a gross one at the gross reading (F-92 (d)); one with no years falls back to the hedged rule", () => {
-    const world = indexById(bundle, "index-msci-world")!;
+    const world = defined(indexById(bundle, "index-msci-world"), "indexById(bundle, \"index-msci-world\") is there");
     const id = "5139696";
     // on a plan where the two readings of TXS OQ26 agree, so the fund's status as a foreign-investment fund does not list it
     const wayOf = (b: typeof bundle) => need(buildInvest({ bundle: b, index: world, plan: steady() }).options.flatMap((o) => o.funds).find((f) => f.rec.id === id), id);
@@ -428,7 +428,7 @@ describe("invest page computation", () => {
   });
 
   it("a hedged fund is not moved by the dollar against the shekel; an unhedged one is (F-04, 2026-10-29)", () => {
-    const sp500 = indexById(bundle, "index-sp500")!;
+    const sp500 = defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there");
     // each Israeli fund's figure after tax at its best house
     const left = (fx: number) => {
       const v = buildInvest({ bundle, index: sp500, plan: plan(), assumptions: { fxChange: asPercent(fx) } });
@@ -456,8 +456,8 @@ describe("invest page computation", () => {
 
 describe("one account and one fund, broken down (2026-10-27)", () => {
   const view = buildInvest({ bundle, index: sp, plan: plan() });
-  const w = view.headline!;
-  const pc = pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: w.providerId })!;
+  const w = defined(view.headline, "view.headline is there");
+  const pc = defined(pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: w.providerId }), "pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund. is there");
   const num = (v: { readonly value: unknown }) => v.value as number;
 
   it("the pair keeps what the account charges, by its tariff lines", () => {
@@ -468,7 +468,7 @@ describe("one account and one fund, broken down (2026-10-27)", () => {
   it("the pair: the same value left as the list, the account's lines, the fund's fee and the tax", () => {
     expect(num(pc.left)).toBeCloseTo(w.valueN, 6);
     expect(num(pc.paidIn)).toBeCloseTo(6000 + 400 * 240, 6);
-    expect(pc.paidIn.computed_from!.formula).toBe("F-106");
+    expect(defined(pc.paidIn.computed_from, "pc.paidIn.computed_from is there").formula).toBe("F-106");
     expect(pc.account.length).toBeGreaterThan(0);
     expect(num(pc.tax)).toBeGreaterThan(0);
     expect(num(pc.fund)).toBeGreaterThanOrEqual(0);
@@ -476,12 +476,12 @@ describe("one account and one fund, broken down (2026-10-27)", () => {
 
   it("the parts add up: what is left plus every cost is the same for every way, so a gap in what is left is the gap in cost (F-91)", () => {
     const all = (v: typeof view) => v.options.flatMap((o) => o.funds).flatMap((f) => Object.entries(f.byHouse).flatMap(([house, at]) => ("valueN" in at ? [{ fund: f.rec.id, house, at }] : [])));
-    for (const [ix, ret] of [[sp, 7], [indexById(bundle, "index-ta125")!, 5], [indexById(bundle, "index-msci-world")!, 7]] as const) {
+    for (const [ix, ret] of [[sp, 7], [defined(indexById(bundle, "index-ta125"), "indexById(bundle, \"index-ta125\") is there"), 5], [defined(indexById(bundle, "index-msci-world"), "indexById(bundle, \"index-msci-world\") is there"), 7]] as const) {
       const v = buildInvest({ bundle, index: ix, plan: plan({}, ret) });
       const ways = all(v);
       expect(ways.length).toBeGreaterThan(10);
       const sums = ways.map(({ fund, house, at }) => {
-        const p = pairCosts({ bundle, index: ix, plan: plan({}, ret), fundId: fund, providerId: house })!;
+        const p = defined(pairCosts({ bundle, index: ix, plan: plan({}, ret), fundId: fund, providerId: house }), "pairCosts({ bundle, index: ix, plan: plan({}, ret), fundId:  is there");
         const cost = p.account.reduce((a, l) => a + num(l.cost), 0) + p.interaction + p.waitingN + num(p.fund) + num(p.tax);
         // a way's cost is the receipt's fees for the same way: the lines and the remainder, without the waiting cash (F-109), which the
         // account's part holds beside them
@@ -491,7 +491,7 @@ describe("one account and one fund, broken down (2026-10-27)", () => {
         expect(num(p.left) + cost).toBeCloseTo(p.base, 6);
         return p.base;
       });
-      for (const b of sums) expect(b).toBeCloseTo(sums[0]!, 6);
+      for (const b of sums) expect(b).toBeCloseTo(defined(sums[0], "sums[0] is there"), 6);
     }
   });
 
@@ -504,22 +504,22 @@ describe("one account and one fund, broken down (2026-10-27)", () => {
     const paying = ways.filter((x) => x.fund === w.fund.rec.id);
     expect(paying.length).toBeGreaterThan(0);
     const bases = ways.map(({ fund, house }) => {
-      const p = pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, fundId: fund, providerId: house })!;
+      const p = defined(pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, fundId: fund, providerId: house }), "pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, is there");
       const cost = p.account.reduce((a, l) => a + num(l.cost), 0) + p.interaction + p.waitingN + num(p.fund) + num(p.tax);
       expect(num(p.left) + cost).toBeCloseTo(p.base, 6);
       return p.base;
     });
-    for (const b of bases) expect(b).toBeCloseTo(bases[0]!, 6);
+    for (const b of bases) expect(b).toBeCloseTo(defined(bases[0], "bases[0] is there"), 6);
     // the paying fund leaves less than the same fund held without payouts, and the difference is in the state's part
-    const still = pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: w.providerId })!;
-    const pays = pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, fundId: w.fund.rec.id, providerId: w.providerId })!;
+    const still = defined(pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: w.providerId }), "pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund. is there");
+    const pays = defined(pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, fundId: w.fund.rec.id, providerId: w.providerId }), "pairCosts({ bundle: b, index: sp, plan: plan(), assumptions, is there");
     expect(num(pays.left)).toBeLessThan(num(still.left));
     expect(num(pays.tax)).toBeGreaterThan(num(still.tax));
   });
 
   it("the fund's part is the same at every account", () => {
-    const at = Object.entries(w.fund.byHouse).filter(([, x]) => "valueN" in x).map(([h]) => num(pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: h })!.fund));
-    for (const f of at) expect(f).toBeCloseTo(at[0]!, 6);
+    const at = Object.entries(w.fund.byHouse).filter(([, x]) => "valueN" in x).map(([h]) => num(defined(pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund.rec.id, providerId: h }), "pairCosts({ bundle, index: sp, plan: plan(), fundId: w.fund. is there").fund));
+    for (const f of at) expect(f).toBeCloseTo(defined(at[0], "at[0] is there"), 6);
   });
 
   it("an account that cannot price the fund gives no breakdown", () => {
@@ -570,14 +570,14 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
   });
 
   it("lists the bank's monthly minimum among the figure's inputs, with its price list as the source, wherever the row counts it (lens review S5)", () => {
-    const minimumOf = (v: typeof before, id: string) => (best(v, id).cost.computed_from!.inputs as Record<string, { value: unknown; source: { url: string }; state: string }>)[words.pair.accountMinimum];
+    const minimumOf = (v: typeof before, id: string) => (defined(best(v, id).cost.computed_from, "best(v, id).cost.computed_from is there").inputs as Record<string, { value: unknown; source: { url: string }; state: string }>)[words.pair.accountMinimum];
     for (const id of banks) {
       const rec = bundle.snapshots.find((s) => s.id === id)!.current_account!.monthly_minimum;
       const m = minimumOf(counted, id)!;
       expect(m.value).toBe(rec.value);
       expect(m.source.url).toBe(rec.source.url);
       expect(m.state).toBe("sourced");
-      expect((best(counted, id).value.computed_from!.inputs)[words.pair.accountMinimum]).toBeDefined();
+      expect((defined(best(counted, id).value.computed_from, "best(counted, id).value.computed_from is there").inputs)[words.pair.accountMinimum]).toBeDefined();
     }
     // not where nothing is counted: before the page counts it, at an investment house
     expect(minimumOf(before, "leumi")).toBeUndefined();
@@ -611,7 +611,7 @@ describe("a bank's current account on the indices page (D64, F-102)", () => {
     expect(order(before10).indexOf("jerusalem")).toBeLessThan(order(before10).indexOf("leumi"));
     expect(order(counted10).indexOf("leumi")).toBeLessThan(order(counted10).indexOf("jerusalem"));
     expect(order(counted).indexOf("ibi")).toBeLessThan(order(counted).indexOf("discount"));
-    expect(counted.headline!.providerId).toBe(before.headline!.providerId);
+    expect(defined(counted.headline, "counted.headline is there").providerId).toBe(defined(before.headline, "before.headline is there").providerId);
     expect(need(counted10.headline, "the ten-year headline with current accounts").providerId).toBe(need(before10.headline, "the ten-year headline").providerId);
   });
 });
@@ -752,9 +752,9 @@ describe("each figure of a run lists the rules of the parts its number is made o
 
 describe("what each figure's sheet lists", () => {
   const view = buildInvest({ bundle, index: sp, plan: plan({ currentAccounts: true }) });
-  const inputs = (v: SiteValue) => v.computed_from!.inputs as Record<string, SiteValue>;
-  const abroad = view.options.find((o) => o.id === "abroad")!;
-  const irish = abroad.funds.find((f) => f.rec.id === "ie0031442068")!;
+  const inputs = (v: SiteValue) => defined(v.computed_from, "v.computed_from is there").inputs as Record<string, SiteValue>;
+  const abroad = defined(view.options.find((o) => o.id === "abroad"), "view.options.find((o) => o.id === \"abroad\") is there");
+  const irish = defined(abroad.funds.find((f) => f.rec.id === "ie0031442068"), "abroad.funds.find((f) => f.rec.id === \"ie0031442068\") is there");
   const israeli = view.options.find((o) => o.id === "il-etf")!.funds.find((f) => f.best)!;
   const dollar = words.pair.rateInput("USD");
 
@@ -766,31 +766,31 @@ describe("what each figure's sheet lists", () => {
     const cell = abroad.cells.find((x) => x.kind === "cost");
     if (!cell?.cost) throw new Error("the abroad option has a priced generic cell");
     expect(inputs(cell.cost)[dollar]).toBeDefined();
-    expect(inputs(israeli.best!.value)[dollar]).toBeUndefined();
-    expect(inputs(israeli.best!.value)[words.pair.fundInputs.payout]).toBeUndefined();
+    expect(inputs(defined(israeli.best, "israeli.best is there").value)[dollar]).toBeUndefined();
+    expect(inputs(defined(israeli.best, "israeli.best is there").value)[words.pair.fundInputs.payout]).toBeUndefined();
   });
 
   it("an Irish fund that holds the US shares, with no years, lists the US tax on their dividends (F-107, A-11); with years against the net index none (F-133 (b)); a swap fund with no years the net index's deduction (F-133 (a)); an Israeli fund none", () => {
     // the collected record's years against S&P's net index carry its tax: no tax of its own beside them
-    expect(inputs(irish.best!.value)[words.pair.fundInputs.insideTax]).toBeUndefined();
+    expect(inputs(defined(irish.best, "irish.best is there").value)[words.pair.fundInputs.insideTax]).toBeUndefined();
     // the same fund with no years bears F-107 (b)'s rate
     const noYears = { ...irish.rec, id: "ie-held-case", tracking_record: undefined };
     const heldView = buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, noYears] }, index: sp, plan: plan({ currentAccounts: true }) });
     const held = need(heldView.options.flatMap((o) => o.funds).find((f) => f.rec.id === "ie-held-case")?.best, "the Irish fund with no years' best pair");
-    const tax = inputs(held.value)[words.pair.fundInputs.insideTax]!;
-    expect(tax.computed_from!.formula).toBe("F-107");
+    const tax = defined(inputs(held.value)[words.pair.fundInputs.insideTax], "inputs(held.value)[words.pair.fundInputs.insideTax] is there");
+    expect(defined(tax.computed_from, "tax.computed_from is there").formula).toBe("F-107");
     // whether the fund obtains the treaty rate is open (TXF OQ7): the figure and the value it costs both say so
     expect(tax.flags).toContain("TXF-OQ7");
     expect(held.value.flags).toContain("TXF-OQ7");
     const of = inputs(tax);
     const rateName = need(need(bundle.rules.find((r) => r.id === "TXF-16"), "TXF-16").figure_names_he?.irish_fund_us_dividend_treaty_rate, "TXF-16's rate by name");
-    expect(of[words.pair.fundInputs.rate(rateName)]!.value).toBe(15);
+    expect(defined(of[words.pair.fundInputs.rate(rateName)], "of[words.pair.fundInputs.rate(rateName)] is there").value).toBe(15);
     expect(of[words.pair.fundInputs.usYield]!.value).toBe(bundle.exposures.find((e) => e.id === "index-sp500")!.us_dividends!.yield.value);
     // the S&P 500 is made of US companies: no weight to list
     expect(of[words.pair.fundInputs.usWeight]).toBeUndefined();
     expect(tax.value).toBeCloseTo(0.15 * (of[words.pair.fundInputs.usYield]!.value as number), 3);
     // the swap funds collected trade in Tel Aviv, whose tax is open (F-04): the same Irish fund abroad, held as a swap, is the case
-    const asSwap = { ...irish.rec, id: "ie-swap-case", replication: { ...irish.rec.replication!, method: "swap" as const }, tracking_record: undefined };
+    const asSwap = { ...irish.rec, id: "ie-swap-case", replication: { ...defined(irish.rec.replication, "irish.rec.replication is there"), method: "swap" as const }, tracking_record: undefined };
     const swapView = buildInvest({ bundle: { ...bundle, funds: [...bundle.funds, asSwap] }, index: sp, plan: plan({ currentAccounts: true }) });
     const swap = swapView.options.flatMap((o) => o.funds).find((f) => f.rec.id === "ie-swap-case");
     expect(swap?.best).toBeDefined();
@@ -799,12 +799,12 @@ describe("what each figure's sheet lists", () => {
     expect(swapTax.computed_from?.formula).toBe("F-133");
     const tau = need(need(bundle.rules.find((r) => r.id === "ETF-126"), "ETF-126").figures?.us as { value: number } | undefined, "ETF-126's US rate");
     expect(swapTax.value).toBeCloseTo((tau.value / 100) * (need(of[words.pair.fundInputs.usYield], "the US yield").value as number), 3);
-    expect(inputs(israeli.best!.value)[words.pair.fundInputs.insideTax]).toBeUndefined();
+    expect(inputs(defined(israeli.best, "israeli.best is there").value)[words.pair.fundInputs.insideTax]).toBeUndefined();
   });
 
   it("A-07 from a report that prints no fees charged lists the fees listed today, which F-92 (b) measures those years against", () => {
     const funds = view.options.flatMap((o) => o.funds).filter((f) => f.best && f.rec.tracking_record?.years.some((y) => !y.fees_charged));
-    const beyond = funds.flatMap((f) => Object.entries(inputs(f.best!.value)).filter(([k]) => k.startsWith(words.pair.fundInputs.beyond([2000, 2001], false).slice(0, 10))).map(([, v]) => [f.rec, v] as const));
+    const beyond = funds.flatMap((f) => Object.entries(inputs(defined(f.best, "f.best is there").value)).filter(([k]) => k.startsWith(words.pair.fundInputs.beyond([2000, 2001], false).slice(0, 10))).map(([, v]) => [f.rec, v] as const));
     expect(beyond.length).toBeGreaterThan(0);
     // an Israeli fund's fixed fee, a foreign fund's one figure, its TER
     for (const [rec, b] of beyond) expect(inputs(b)[rec.domicile === "IL" ? words.pair.fundInputs.listedFixed : words.pair.fundInputs.listedTer], rec.id).toBeDefined();
@@ -928,12 +928,12 @@ describe("Interactive Brokers abroad: its pricing plans and ways to convert", ()
   // (no commission, a markup the documents do not limit, D65) beats a spot order (at least USD 2) on every purchase, as Interactive Israel's
   // plan conversion does; the sale converts by a spot order whichever way the purchases convert (form 3203 s.30C covers a purchase only, F-13)
   const monthly = plan({ amountNow: 0, monthly: 2000, years: 10, values: { ...plan().values, amount: entered(0, "nis", t), monthly: entered(2000, "nis_per_month", t), years: entered(10, "years", t) } });
-  const ibkr = bundle.snapshots.find((s) => s.id === "interactive-brokers")!;
+  const ibkr = defined(bundle.snapshots.find((s) => s.id === "interactive-brokers"), "bundle.snapshots.find((s) => s.id === \"interactive-brokers\") is there");
   it("an account built on it starts from the reading the comparison prices it on", () => {
-    expect(listReading(bundle, ibkr, "abroad", monthly)!.built.linesUsed).toEqual(expect.arrayContaining(["interactive-brokers-buy-sell-lse-usd-tiered", "interactive-brokers-fx-auto-conversion"]));
+    expect(defined(listReading(bundle, ibkr, "abroad", monthly), "listReading(bundle, ibkr, \"abroad\", monthly) is there").built.linesUsed).toEqual(expect.arrayContaining(["interactive-brokers-buy-sell-lse-usd-tiered", "interactive-brokers-fx-auto-conversion"]));
   });
   it("charges at Interactive Brokers only the sale's conversion, a spot order's minimum, and costs less there than at Interactive Israel on a unit 2,000 a month buys", () => {
-    const at = (fundId: string, providerId: string) => pairCosts({ bundle, index: sp, plan: monthly, fundId, providerId })!;
+    const at = (fundId: string, providerId: string) => defined(pairCosts({ bundle, index: sp, plan: monthly, fundId, providerId }), "pairCosts({ bundle, index: sp, plan: monthly, fundId, provid is there");
     expect(listReading(bundle, ibkr, "abroad", monthly)?.built.linesUsed).toEqual(expect.arrayContaining(["interactive-brokers-fx-spot"]));
     // the proceeds, under USD 100,000, pay the spot order's minimum of USD 2 once, at the exit, carried to today's money: a few shekels
     const fx = at("ie00b5bmr087", "interactive-brokers").account.find((l) => l.line === "fx")?.cost.value as number;
@@ -1001,7 +1001,7 @@ describe("an Israeli fund that may be measured by a principal currency (F-04, TX
   const base = buildInvest({ bundle, index: sp, plan: plan() });
   const known = base.options.flatMap((o) => o.funds).find((f) => f.rec.domicile === "IL" && f.rec.tax_status.foreign_investment_fund?.value === false && f.best);
   if (!known) throw new Error("a ranked Israeli S&P 500 fund whose documents say it is not a foreign-investment fund");
-  const status = known.rec.tax_status.foreign_investment_fund!;
+  const status = defined(known.rec.tax_status.foreign_investment_fund, "known.rec.tax_status.foreign_investment_fund is there");
   const twinOf = (id: string, value: string | null) => ({ ...known.rec, id, identifiers: { ...known.rec.identifiers, isin: null, tase_number: id }, tax_status: { ...known.rec.tax_status, foreign_investment_fund: { ...status, value, notes: "as the test sets it" } } });
   const named = "9999911";
   const unknown = "9999912";
@@ -1063,7 +1063,7 @@ describe("the sheet's F-133 (b) figure is the A-07 the run charged (F-133, F-92 
     const world = need(indexById(bundle, "index-msci-world"), "MSCI World");
     for (const [index, fundId] of [[acwi, "1147362"], [world, "ie00b4l5y983"]] as const) {
       const v = buildInvest({ bundle, index, plan: plan() });
-      const providerId = need(v.houses.find((h) => v.options.some((o) => o.funds.some((f) => f.rec.id === fundId && f.byHouse[h.provider.id] && "valueN" in f.byHouse[h.provider.id]!)))?.provider.id, `a house that prices ${fundId}`);
+      const providerId = need(v.houses.find((h) => v.options.some((o) => o.funds.some((f) => f.rec.id === fundId && f.byHouse[h.provider.id] && "valueN" in defined(f.byHouse[h.provider.id], "f.byHouse[h.provider.id] is there"))))?.provider.id, `a house that prices ${fundId}`);
       const pc = need(pairCosts({ bundle, index, plan: plan(), fundId, providerId }), `${fundId}'s costs`);
       const row = need(pairRow({ bundle, index, plan: plan(), fundId, providerId, fxChange: asPercent(0) }), `${fundId}'s run`);
       const inputs = Object.values((pc.fund.computed_from?.inputs ?? {}) as Record<string, SiteValue>);

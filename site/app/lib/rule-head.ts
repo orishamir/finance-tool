@@ -7,5 +7,5 @@ import type { SlotSource } from "./figure-slots";
 
 /** A rule's head, from its record: its title read with `slots` (the records whose figures fill its text's slots, and the day). */
 export function ruleHeadOf(rule: RuleRecord, slots: SlotSource): RuleHead {
-  return { id: rule.id, title: ruleTitle(rule, slots), ...(rule.reading_he ? { reading: rule.reading_he } : {}), strength: rule.strength, scope: rule.scope, ...(rule.scope_institutions ? { scope_institutions: rule.scope_institutions } : {}) };
+  return { id: rule.id, title: ruleTitle(rule, slots), ...(rule.reading_he !== undefined && rule.reading_he !== "" ? { reading: rule.reading_he } : {}), strength: rule.strength, scope: rule.scope, ...(rule.scope_institutions ? { scope_institutions: rule.scope_institutions } : {}) };
 }

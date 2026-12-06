@@ -18,53 +18,54 @@ import { readJsonCached } from "./read-cache.server";
 import { tariffDated, type TariffDated } from "./tariff-date";
 import { heCollator } from "./format";
 import { depositName } from "./deposit-kind";
+import { defined } from "@finance-tool/schema";
 
 export type SectionId = "laws" | "regulators" | "exchange" | "institutions" | "research";
-export const sectionOrder: SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
+export const sectionOrder: readonly SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
 
 export interface DocumentCard {
-  key: string;
-  title: string;
+  readonly key: string;
+  readonly title: string;
   /** True when only an English title was left: the page isolates it as left-to-right text. */
-  titleEnglish: boolean;
-  publisher: string;
-  kind: string;
-  url: string;
-  strength: Strength;
-  checked: string;
-  rules: { id: string; title: string; href: string }[];
-  section: SectionId;
+  readonly titleEnglish: boolean;
+  readonly publisher: string;
+  readonly kind: string;
+  readonly url: string;
+  readonly strength: Strength;
+  readonly checked: string;
+  readonly rules: readonly { readonly id: string; readonly title: string; readonly href: string }[];
+  readonly section: SectionId;
   /** Shown as a full card (named in documents.json, or three or more rules rest on it); the rest are one-line rows. */
-  featured: boolean;
+  readonly featured: boolean;
 }
 
 interface TableDoc {
-  id: string;
-  match: string[];
-  title_he?: string;
-  publisher_he?: string;
-  kind?: string;
-  official_url?: string | null;
+  readonly id: string;
+  readonly match: string[];
+  readonly title_he?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly official_url?: string | null;
   /** A document filed for the law and terms browser (`doc_kind`), which does not name a card on this page. */
-  doc_kind?: string;
+  readonly doc_kind?: string;
 }
 interface PublisherRow {
-  publisher?: string;
-  publisher_he?: string;
-  kind?: string;
+  readonly publisher?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
 }
 
 /** One source entry, from a rule's `sources[]` or from a figure's own `source`. */
 interface Entry {
-  ruleId: string;
-  url: string;
-  title: string;
-  title_he?: string;
-  publisher?: string;
-  publisher_he?: string;
-  kind?: string;
-  strength?: Strength;
-  checked?: string;
+  readonly ruleId: string;
+  readonly url: string;
+  readonly title: string;
+  readonly title_he?: string;
+  readonly publisher?: string;
+  readonly publisher_he?: string;
+  readonly kind?: string;
+  readonly strength?: Strength;
+  readonly checked?: string;
 }
 
 // a study ranks with the law: it owns a claim of how the world behaves (guidelines/research.md)
@@ -78,7 +79,7 @@ const hostOf = (url: string): string => {
     return "";
   }
 };
-const hostIs = (host: string, base: string) => host === base || host.endsWith("." + base);
+const hostIs = (host: string, base: string): boolean => host === base || host.endsWith("." + base);
 
 /** A short stable slug for a document the table does not name: "doc-" and eight hex digits of a hash of its url (an anchor id must not be a raw url). */
 function slugOf(url: string): string {
@@ -99,7 +100,7 @@ export function stripUrl(url: string): string {
     const isFile = /\.[a-z0-9]{2,5}$/i.test(path) && !/\.(aspx?|php|jsp|cgi|svc)$/i.test(path);
     return u.origin + path + (isFile ? "" : u.search);
   } catch {
-    return url.split(/[#?]/)[0]!;
+    return defined(url.split(/[#?]/)[0], "url.split(/[#?]/)[0] is there");
   }
 }
 
@@ -114,9 +115,9 @@ function readJson<T>(rel: string, fallback: T, root: string): T {
 }
 
 /** The table document an entry belongs to: the longest `match` token found in its url or titles, case-insensitive. */
-function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
+function tableMatch(e: Entry, table: readonly TableDoc[]): TableDoc | null {
   const hay = [e.url, e.title, e.title_he ?? ""].join("\n").toLowerCase();
-  let best: { doc: TableDoc; len: number } | null = null;
+  let best: { readonly doc: TableDoc; readonly len: number } | null = null;
   for (const doc of table) {
     for (const tok of doc.match ?? []) {
       const t = tok.toLowerCase();
@@ -126,9 +127,9 @@ function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
   return best?.doc ?? null;
 }
 
-type Sourced = { source?: { url: string; title: string; publisher: string; strength: string }; checked?: string };
+type Sourced = { readonly source?: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked?: string };
 /** The value objects inside a figure (a figure may be one value, a bracket list or a nested record). */
-function valueObjects(x: unknown): Sourced[] {
+function valueObjects(x: unknown): readonly Sourced[] {
   if (!x || typeof x !== "object") return [];
   const o = x as Record<string, unknown>;
   if (o.source && typeof o.source === "object" && "url" in o.source) return [o];
@@ -136,10 +137,10 @@ function valueObjects(x: unknown): Sourced[] {
 }
 
 /** Every `sources[]` entry of every rule, plus every figure `source` whose url no `sources[]` entry of that rule already covers. */
-export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
+export function entriesOf(rules: Record<string, RuleRecord>): readonly Entry[] {
   const out: Entry[] = [];
   for (const rule of Object.values(rules)) {
-    const sources = ((rule as unknown as { sources?: Omit<Entry, "ruleId">[] }).sources ?? []);
+    const sources = ((rule as unknown as { readonly sources?: readonly Omit<Entry, "ruleId">[] }).sources ?? []);
     const seen = new Set<string>();
     for (const s of sources) {
       out.push({ ...s, ruleId: rule.id });
@@ -155,10 +156,10 @@ export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
   return out;
 }
 
-const mostCommon = <T,>(xs: T[]): T | undefined => {
+const mostCommon = <T,>(xs: readonly T[]): T | undefined => {
   const n = new Map<T, number>();
   for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return [...n.entries()].toSorted((a, b) => b[1] - a[1])[0]?.[0];
 };
 
 function sectionOf(kind: string, strength: Strength, host: string, publisherKind: string | undefined): SectionId {
@@ -172,10 +173,10 @@ function sectionOf(kind: string, strength: Strength, host: string, publisherKind
 
 /** The grouping itself, on given inputs (the tests use fixtures). */
 /** `hrefOf`: where a rule's link goes; by default the rules page (a company's term goes to where it is listed, D30: loadDocuments passes that). */
-export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): DocumentCard[] {
-  const groups = new Map<string, { doc: TableDoc | null; entries: Entry[] }>();
+export function groupDocuments(rules: Record<string, RuleRecord>, table: readonly TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): readonly DocumentCard[] {
+  const groups = new Map<string, { readonly doc: TableDoc | null; readonly entries: Entry[] }>();
   const all = entriesOf(rules);
-  const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
+  const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he !== undefined && r.publisher_he !== "" ? [[host, r.publisher_he]] : [])));
   // the same address is the same document whatever a link called it ("[1](url)"): the table match found by any entry of an address serves them all
   const docByUrl = new Map<string, TableDoc>();
   for (const e of all) {
@@ -195,29 +196,29 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDo
     // a title written in Hebrew, a web host before it allowed: "data.gov.il, בנק ישראל: רשימת תאגידים בנקאיים" is a Hebrew title, and
     // "Tax Authority, מדריך…" an English working title that quotes one (a count of letters alone showed it)
     const titleHe = doc?.title_he ?? mostCommon(entries.filter((e) => hebrewDocTitle(e.title_he ?? e.title)).map((e) => e.title_he ?? e.title));
-    const url0 = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
-    const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x));
+    const url0 = doc?.official_url ?? defined(mostCommon(entries.map((e) => e.url)), "mostCommon(entries.map((e) => e.url)) is there");
+    const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x)));
     // never an English working title: the kind's word stands in
-    const title = titleHe ?? (kind0 ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
+    const title = titleHe ?? (kind0 !== undefined && kind0 !== "" ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
     // the record's own Hebrew name before the host table's, and never a shared portal's name or host (`publisherName`): there the
     // title names who published the document
-    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => !!x)) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
-    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => !!x)) ?? pub(entries[0]!)?.kind ?? "other";
+    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he !== undefined && e.publisher_he !== "" ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => Boolean(x))) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
+    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x))) ?? pub(defined(entries[0], "entries[0] is there"))?.kind ?? "other";
     // an official url is the card's link; without one the most common url
-    const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
-    const strength = entries.map((e) => e.strength ?? "secondary").sort((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
-    const checked = entries.map((e) => e.checked ?? "").sort().at(-1) ?? "";
-    const ids = [...new Set(entries.map((e) => e.ruleId))].sort();
+    const url = doc?.official_url ?? defined(mostCommon(entries.map((e) => e.url)), "mostCommon(entries.map((e) => e.url)) is there");
+    const strength = entries.map((e) => e.strength ?? "secondary").toSorted((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
+    const checked = entries.map((e) => e.checked ?? "").toSorted().at(-1) ?? "";
+    const ids = [...new Set(entries.map((e) => e.ruleId))].toSorted();
     const cardRules = ids.map((id) => ({ id, title: ruleTitle(rules[id]!, { rules, today: dataServer.today() }).text, href: hrefOf(id) }));
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
-    const featured = !!doc || ids.length >= 3;
-    const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(entries[0]!)?.kind);
-    cards.push({ key, title, titleEnglish: !titleHe && !(kind0 && documentsCopy.kinds[kind0]), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
+    const featured = Boolean(doc) || ids.length >= 3;
+    const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(defined(entries[0], "entries[0] is there"))?.kind);
+    cards.push({ key, title, titleEnglish: (titleHe === undefined || titleHe === "") && !(kind0 !== undefined && kind0 !== "" && documentsCopy.kinds[kind0] !== undefined && documentsCopy.kinds[kind0] !== ""), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
   }
   return cards.sort((a, b) => b.rules.length - a.rules.length || a.title.localeCompare(b.title, "he"));
 }
 
-export function loadDocuments(): DocumentCard[] {
+export function loadDocuments(): readonly DocumentCard[] {
   const { root, loadRules } = dataServer;
   const table = readJson<TableDoc[]>("data/sources/documents.json", [], root);
   const publishers = readJson<Record<string, PublisherRow>>("data/sources/publishers.json", {}, root);
@@ -225,22 +226,22 @@ export function loadDocuments(): DocumentCard[] {
   // the rules page lists general rules only (D30): a company's term links to where it is listed
   const links = companyLinks();
   const ownDocs = ownDocuments(rules);
-  const hrefOf = (id: string) => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
-  return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => !d.doc_kind), publishers, hrefOf);
+  const hrefOf = (id: string): string => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
+  return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => (d.doc_kind === undefined || d.doc_kind === "")), publishers, hrefOf);
 }
 
 /** A kind of document on the documents page, as its first HTML carries it: the count on its head, and the anchors of its documents, so a link
  *  to one opens its group (and the fold of the short rows) before the cards come from `/documents-data.json`. */
 export interface DocumentSection {
-  id: SectionId;
-  count: number;
+  readonly id: SectionId;
+  readonly count: number;
   /** The documents shown as cards. */
-  cards: string[];
+  readonly cards: string[];
   /** The documents shown as one-line rows under the group's second fold. */
-  rows: string[];
+  readonly rows: string[];
 }
 
-export function documentSections(docs: readonly DocumentCard[]): DocumentSection[] {
+export function documentSections(docs: readonly DocumentCard[]): readonly DocumentSection[] {
   return sectionOrder
     .map((id) => {
       const list = docs.filter((x) => x.section === id);
@@ -253,24 +254,24 @@ export function documentSections(docs: readonly DocumentCard[]): DocumentSection
 // ---------------------------------------------------------------- the data part
 
 export interface DataCard {
-  key: string;
-  title: string;
+  readonly key: string;
+  readonly title: string;
   /** A line under the title (date, manager, ...). */
-  line?: string;
-  missing?: boolean;
-  href: string | null;
+  readonly line?: string;
+  readonly missing?: boolean;
+  readonly href: string | null;
   /** The unit and value of a series' newest observation, for a `Num` (a single-key series only). */
-  value?: import("./value").SiteValue;
-  valueDate?: string;
-  attribution?: string;
-  lines?: number;
+  readonly value?: import("./value").SiteValue;
+  readonly valueDate?: string;
+  readonly attribution?: string;
+  readonly lines?: number;
 }
 export interface DocumentData {
-  tariffs: (DataCard & { dated: TariffDated })[];
-  funds: DataCard[];
-  deposits: DataCard[];
-  series: DataCard[];
-  datasetsHref: string;
+  readonly tariffs: readonly (DataCard & { readonly dated: TariffDated })[];
+  readonly funds: readonly DataCard[];
+  readonly deposits: readonly DataCard[];
+  readonly series: readonly DataCard[];
+  readonly datasetsHref: string;
 }
 
 export async function loadDocumentData(): Promise<DocumentData> {
@@ -280,7 +281,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
   const { indexPath } = await import("./site-paths");
   // an index fund on its index's page, any other on its holding's page (the funds page is gone)
   const indexIds = new Set(loadExposures().filter((e) => e.kind === "equity_index").map((e) => e.id));
-  const fundHref = (exposureId: string) => (indexIds.has(exposureId) ? indexPath(exposureId) : exposureHref(exposureId));
+  const fundHref = (exposureId: string): string => (indexIds.has(exposureId) ? indexPath(exposureId) : exposureHref(exposureId));
   const { latestSnapshots, companyLinks } = await import("./providers.server");
   const snaps = latestSnapshots();
   const institutions = new Set(institutionIds());
@@ -293,28 +294,28 @@ export async function loadDocumentData(): Promise<DocumentData> {
       missing: s.missing,
       lines: s.lines.length,
       // banks and brokers have their own page; a manager has its company page when the regulator's data names it; else no link
-      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] ? companyPath(providerCompany[s.id]!) : null,
+      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] !== undefined && providerCompany[s.id] !== "" ? companyPath(defined(providerCompany[s.id], "providerCompany[s.id] is there")) : null,
     }))
-    .sort((a, b) => heCollator.compare(a.title, b.title));
+    .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const funds = loadFunds()
     .map((f) => ({ key: f.id, title: f.names.he[0] ?? f.names.en[0] ?? f.id, line: f.manager, href: fundHref(f.exposure_id) }))
-    .sort((a, b) => heCollator.compare(a.title, b.title));
+    .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const deposits = loadDepositTerms().map((d) => ({ key: d.id, title: depositName(d), line: d.bank, href: companyPath(d.bank), bank: d.bank }));
   const { institutionRows } = await import("./institutions.server");
   const bankName = new Map(institutionRows().map((r) => [r.id, r.name]));
-  const depositCards: DataCard[] = deposits.map(({ bank, ...d }) => ({ ...d, line: bankName.get(bank) ?? d.line }));
+  const depositCards: readonly DataCard[] = deposits.map(({ bank, ...d }) => ({ ...d, line: bankName.get(bank) ?? d.line }));
   const series: DataCard[] = [];
   for (const id of ["cbs-cpi", "mof-child-savings-rates", "mof-gov-bond-auction-coupons", "ecb-fx", "ecb-fx-month-end"]) {
     const p = join(root, "data/series", id + ".json");
     if (!existsSync(p)) continue;
-    const rec = readJsonCached(p) as { observations?: (import("./value").SiteValue & { date: string; key?: string })[]; names?: { he?: string[] }; terms_of_use?: { attribution?: string } };
-    const newest = [...(rec.observations ?? [])].sort((a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date)).at(-1);
-    const single = newest && !newest.key;
+    const rec = readJsonCached(p) as { readonly observations?: readonly (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
+    const newest = [...(rec.observations ?? [])].toSorted((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
+    const single = newest && (newest.key === undefined || newest.key === "");
     series.push({
       key: id,
       title: rec.names?.he?.[0] ?? id,
       href: null,
-      value: single ? newest : undefined,
+      value: single === true ? newest : undefined,
       valueDate: newest?.date,
       attribution: rec.terms_of_use?.attribution,
     });
@@ -323,7 +324,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
 }
 
 /** The rows of data/sources/documents.json read for where each topic sits: the rules page leads a claim to their pages. */
-export function loadCompanyDocRows(): { id: string; publisher_he: string; title_he: string; version?: string; official_url: string; doc_kind?: string; topics: { topic: string; page: number }[] }[] {
-  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as { id: string; publisher_he: string; title_he: string; version?: string; official_url: string; doc_kind?: string; topics?: { topic: string; page: number }[] }[];
-  return rows.filter((d): d is typeof d & { topics: { topic: string; page: number }[] } => (d.topics?.length ?? 0) > 0);
+export function loadCompanyDocRows(): readonly { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics: readonly { readonly topic: string; readonly page: number }[] }[] {
+  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as readonly { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics?: readonly { readonly topic: string; readonly page: number }[] }[];
+  return rows.filter((d): d is typeof d & { readonly topics: readonly { readonly topic: string; readonly page: number }[] } => (d.topics?.length ?? 0) > 0);
 }

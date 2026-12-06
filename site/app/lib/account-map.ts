@@ -33,27 +33,27 @@ export type LeftAt = (amount: number, monthly: number, houses: readonly string[]
 /** Where another account becomes clearly cheaper along one of the plan's own lines: at `at` shekels (today's amount, or a month), `to` being
  *  the account cheapest just past it. */
 export interface MapSwitch {
-  at: number;
+  readonly at: number;
   /** Up: at more than the plan's own value; down: at less. */
-  dir: "up" | "down";
-  to: string;
+  readonly dir: "up" | "down";
+  readonly to: string;
 }
 
 /** A stretch of one of the plan's lines where another account is clearly cheaper than the plan's, though not to the end of the search (so
  *  no switch): from `lo` to `hi` shekels (today's amount, or a month), `to` being the account clearly cheaper there. */
 interface MapStretch {
-  lo: number;
-  hi: number;
+  readonly lo: number;
+  readonly hi: number;
   /** Up: at more than the plan's own value; down: at less. */
-  dir: "up" | "down";
-  to: string;
+  readonly dir: "up" | "down";
+  readonly to: string;
   /** The switch past it the same way along the line, by this account or another, where the line has one: the words name it after the
    *  stretch. Only the first stretch is named, and this switch; a second stretch after the first, with no switch, is not. */
-  then?: MapSwitch | null;
+  readonly then?: MapSwitch | null;
 }
 
 /** The plan's own point: no money at all, one account at least θ ahead of every other, or several within θ of the first (the first first). */
-type PlanLead = { kind: "empty" } | { kind: "clear"; first: string } | { kind: "near"; tied: [string, string, ...string[]] };
+type PlanLead = { readonly kind: "empty" } | { readonly kind: "clear"; readonly first: string } | { readonly kind: "near"; readonly tied: readonly [string, string, ...string[]] };
 
 /**
  * Who leads at each node of an even grid, row by row from the bottom, left to right: the index in `AccountMap.accounts` of the account that
@@ -61,78 +61,78 @@ type PlanLead = { kind: "empty" } | { kind: "clear"; first: string } | { kind: "
  * the first is, from 0 (the two leave the same) to 1 (θ ahead or more).
  */
 export interface MapField {
-  cols: number;
-  rows: number;
-  first: number[];
-  second: number[];
-  ahead: number[];
+  readonly cols: number;
+  readonly rows: number;
+  readonly first: readonly number[];
+  readonly second: readonly number[];
+  readonly ahead: readonly number[];
   /** At each node, the accounts asked for there that have no ranked price (F-80), as bits over `AccountMap.asked` (bit k for its k-th
    *  account; the first 31 only); absent, none. The first is the first among the accounts priced there. */
-  missing?: number[];
+  readonly missing?: readonly number[];
 }
 
 /** A window of the map: from and to today's amount, and from and to the monthly deposit, in shekels. */
 export interface MapWindow {
-  amount: readonly [number, number];
-  monthly: readonly [number, number];
+  readonly amount: readonly [number, number];
+  readonly monthly: readonly [number, number];
 }
 
 /** How far a window may reach: from 0 to `amount` today and to `monthly` a month, and no narrower than `least` on each. */
 export interface MapLimits {
-  amount: number;
-  monthly: number;
-  least: { amount: number; monthly: number };
+  readonly amount: number;
+  readonly monthly: number;
+  readonly least: { readonly amount: number; readonly monthly: number };
 }
 
 /** Who leads over a map's window, read on the surface's lattice (`areasIn`). */
 interface Areas {
   /** The areas' rows run from `bottom` a month up: a 96th of the window above its start where it starts at no monthly deposit, else its
    *  start. */
-  bottom: number;
+  readonly bottom: number;
   /** The accounts the map shows: first somewhere, or within θ of the first somewhere. The plan's first comes first, then by the area each is
    *  first in, largest first. */
-  accounts: string[];
+  readonly accounts: string[];
   /** The accounts priced on the map, in the order `MapField.missing` names them by. */
-  asked: string[];
+  readonly asked: string[];
   /** The areas: `cols` nodes over the window's amounts, `rows` from `bottom` to the window's monthly end. */
-  field: MapField;
+  readonly field: MapField;
   /** The bottom edge, no monthly deposit: one row of nodes along today's amount; null where the window starts above it. */
-  edge: MapField | null;
+  readonly edge: MapField | null;
 }
 
 /** The areas over a window the person moved the map to (`mapWindow`): the window as read, held inside the map's limits. */
 export interface WindowMap extends Areas {
-  window: MapWindow;
+  readonly window: MapWindow;
 }
 
 export interface AccountMap extends Areas {
   /** The plan's window: from 0 to `amount` today and from 0 to `monthly` a month. */
-  max: { amount: number; monthly: number };
+  readonly max: { readonly amount: number; readonly monthly: number };
   /** How far a window the person moves the map to may reach. */
-  limits: MapLimits;
+  readonly limits: MapLimits;
   /** The plan's window starts at no monthly deposit: its bottom edge. */
-  edge: MapField;
-  plan: { amount: number; monthly: number; lead: PlanLead };
+  readonly edge: MapField;
+  readonly plan: { readonly amount: number; readonly monthly: number; readonly lead: PlanLead };
   /** The least today's amount and monthly deposit the search reads (a hundredth of the sliders' reach): a switch down holds from there
    *  to its point, so its words name that range. */
-  floor: { amount: number; monthly: number };
+  readonly floor: { readonly amount: number; readonly monthly: number };
   /** The nearest point along today's amount (the monthly deposit held), and along the monthly deposit, where another account becomes clearly
    *  cheaper and stays so to the end of the search, up or down. */
-  switches: { amount: MapSwitch | null; monthly: MapSwitch | null };
+  readonly switches: { readonly amount: MapSwitch | null; readonly monthly: MapSwitch | null };
   /** Along a line with no switch, the stretch nearest the plan where another account is clearly cheaper, as the line's samples find it. */
-  stretches: { amount: MapStretch | null; monthly: MapStretch | null };
+  readonly stretches: { readonly amount: MapStretch | null; readonly monthly: MapStretch | null };
   /** Up each of the plan's lines from the plan, the first points where its reading changes, within the search's reach: where the plan's
    *  first stops being θ ahead (`band`; null where it is not θ ahead at the plan) and where another account leaves more (`even`). */
-  changes: { amount: LineChanges; monthly: LineChanges };
+  readonly changes: { readonly amount: LineChanges; readonly monthly: LineChanges };
   /** The nearest point along each of the plan's lines, up or down, where another account leaves as much as the plan's first (`to`, the one
    *  that leaves more just past it): where the line crosses the place the two are equal. */
-  equal: { amount: MapSwitch | null; monthly: MapSwitch | null };
+  readonly equal: { readonly amount: MapSwitch | null; readonly monthly: MapSwitch | null };
 }
 
 /** Where the reading first changes up one of the plan's lines; null where it does not within the search's reach. */
 interface LineChanges {
-  band: number | null;
-  even: number | null;
+  readonly band: number | null;
+  readonly even: number | null;
 }
 
 /** An equal point is named only where the leads either side of it are each under this share of θ: where the gap jumps across zero (a step
@@ -183,13 +183,13 @@ const LEAST_SPAN = NAMED;
  * point of every finer one), each worked out from whole numbers (i × reach / 2^k), so the same point always comes out the same. A window
  * reads the level whose step is nearest its N-th part (from 0.71 to 1.41 of it), so it reads about as many points as a grid of its own.
  */
-function latticeOf(reach: number, span: number): { least: number; at: (i: number) => number } {
+function latticeOf(reach: number, span: number): { readonly least: number; readonly at: (i: number) => number } {
   const k = Math.round(Math.log2((reach * N) / span));
   return { least: reach / 2 ** k, at: (i) => (i * reach) / 2 ** k };
 }
 
 /** The accounts at a point, most first, a tie to the earlier in `order` (as the headline breaks it, `rankByValue`). */
-function rankedAt(left: ReadonlyMap<string, number>, order: readonly string[]): { id: string; v: number }[] {
+function rankedAt(left: ReadonlyMap<string, number>, order: readonly string[]): readonly { readonly id: string; readonly v: number }[] {
   return rankByValue(
     order.flatMap((id) => {
       const v = left.get(id);
@@ -200,7 +200,7 @@ function rankedAt(left: ReadonlyMap<string, number>, order: readonly string[]): 
 }
 
 /** The first, the next, and how far ahead the first is against θ (0 to 1); null where no account is priced. */
-function leadOf(left: ReadonlyMap<string, number>, order: readonly string[], theta: number): { first: string; second: string | null; ahead: number } | null {
+function leadOf(left: ReadonlyMap<string, number>, order: readonly string[], theta: number): { readonly first: string; readonly second: string | null; readonly ahead: number } | null {
   const [a, b] = rankedAt(left, order);
   if (!a) return null;
   return { first: a.id, second: b?.id ?? null, ahead: b ? Math.min(1, relativeGap(a.v, b.v) / theta) : 1 };
@@ -241,19 +241,19 @@ export function cleanUp(v: number): number {
 }
 
 /** A point of one of the plan's lines and what each account priced there leaves. */
-type LineSample = { v: number; left: ReadonlyMap<string, number> };
+type LineSample = { readonly v: number; readonly left: ReadonlyMap<string, number> };
 
 /** One of the plan's lines, one way, from the plan to `end`, and how it is priced: a few samples with every account; after them, only the
  *  plan's accounts and those near the top at any of them (`houses`), at many more samples (`samples`, from the plan outwards, made when
  *  first asked) and at any point (`price`). The samples are points fixed along the axis (LINE_POINTS), the same whatever the plan, so a line
  *  a plan shares with an earlier one (the same deposit, or the same amount today) reads the points it read. */
 interface Line {
-  own: number;
-  end: number;
-  dir: MapSwitch["dir"];
-  all: LineSample[];
-  samples: () => LineSample[];
-  price: (v: number) => ReadonlyMap<string, number>;
+  readonly own: number;
+  readonly end: number;
+  readonly dir: MapSwitch["dir"];
+  readonly all: readonly LineSample[];
+  readonly samples: () => readonly LineSample[];
+  readonly price: (v: number) => ReadonlyMap<string, number>;
 }
 
 function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: readonly string[], plan: MapPoint, axis: 0 | 1, dir: MapSwitch["dir"], end: number, reach: number): Line | null {
@@ -261,18 +261,18 @@ function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: r
   if (dir === "up" ? end <= own : end >= own) return null;
   const at = (v: number): MapPoint => (axis === 0 ? [v, plan[1]] : [plan[0], v]);
   // the fixed points strictly between the plan and the end, from the plan outwards, and the end
-  const inside = (k: number) => {
+  const inside = (k: number): boolean => {
     const v = (reach * k * k) / (LINE_POINTS * LINE_POINTS);
     return dir === "up" ? v > own && v < end : v < own && v > end;
   };
   const ks = Array.from({ length: LINE_POINTS }, (_, k) => k + 1).filter(inside);
   if (dir === "down") ks.reverse();
-  const point = (k: number) => (reach * k * k) / (LINE_POINTS * LINE_POINTS);
+  const point = (k: number): number => (reach * k * k) / (LINE_POINTS * LINE_POINTS);
   const all = [...ks.filter((k) => k % LINE_EVERY === 0).map(point), end].map((v) => ({ v, left: leftAt(...at(v), null) }));
   const houses = order.filter((id) => tied.includes(id) || all.some((s) => nearTop(s.left, order, theta).includes(id)));
-  const price = (v: number) => leftAt(...at(v), houses);
-  let dense: LineSample[] | null = null;
-  const samples = () => (dense ??= [...all, ...ks.filter((k) => k % LINE_EVERY !== 0).map((k) => ({ v: point(k), left: price(point(k)) }))].sort((x, y) => (dir === "up" ? x.v - y.v : y.v - x.v)));
+  const price = (v: number): ReadonlyMap<string, number> => leftAt(...at(v), houses);
+  let dense: readonly LineSample[] | null = null;
+  const samples = (): readonly LineSample[] => (dense ??= [...all, ...ks.filter((k) => k % LINE_EVERY !== 0).map((k) => ({ v: point(k), left: price(point(k)) }))].toSorted((x, y) => (dir === "up" ? x.v - y.v : y.v - x.v)));
   return { own, end, dir, all, samples, price };
 }
 
@@ -288,11 +288,11 @@ function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: r
  */
 function switchAlong(line: Line | null, order: readonly string[], theta: number, tied: readonly string[], floor: number): MapSwitch | null {
   const to = line ? clearOf(line.all.at(-1)?.left ?? new Map(), order, tied, theta) : null;
-  if (!line || !to) return null;
+  if (!line || (to === null || to === "")) return null;
   const samples = line.samples().filter((s) => s.v >= floor);
-  const holds = (left: ReadonlyMap<string, number>) => clearOf(left, order, tied, theta) === to;
+  const holds = (left: ReadonlyMap<string, number>): boolean => clearOf(left, order, tied, theta) === to;
   const k = samples.findLastIndex((s) => !holds(s.left));
-  const test = (v: number) => holds(line.price(v));
+  const test = (v: number): boolean => holds(line.price(v));
   const from = Math.max(line.own, floor);
   const at = k < 0 && from > line.own && test(from) ? from : narrow(samples[k]?.v ?? from, samples[k + 1]?.v ?? line.end, test);
   return { at, dir: line.dir, to };
@@ -332,10 +332,10 @@ function stretchAlong(line: Line | null, order: readonly string[], theta: number
   const k = holds.findIndex((h) => h !== null);
   const to = holds[k];
   const first = samples[k];
-  if (!to || !first) return null;
+  if ((to === null || to === undefined || to === "") || !first) return null;
   let e = k;
   while (holds[e + 1] === to) e++;
-  const test = (v: number) => clearOf(line.price(v), order, tied, theta) === to;
+  const test = (v: number): boolean => clearOf(line.price(v), order, tied, theta) === to;
   const from = Math.max(line.own, floor);
   const start = k === 0 && from > line.own && test(from) ? from : narrow(samples[k - 1]?.v ?? from, first.v, test);
   const after = samples[e + 1];
@@ -347,7 +347,7 @@ function stretchAlong(line: Line | null, order: readonly string[], theta: number
 /** The first point along a line where `changed` holds of the reading there: the first sample where it does, narrowed by halving from the
  *  sample before it (the plan, for the first). Null where no sample to the line's end reads changed. As a switch's search, it reads nothing
  *  under `floor`: on a line up from a plan under it, a reading changed there already is placed at it (`at` the floor, `cut`). */
-function firstChange(line: Line | null, order: readonly string[], theta: number, floor: number, changed: (l: ReturnType<typeof leadOf>, left: ReadonlyMap<string, number>) => boolean): { at: number; lead: ReturnType<typeof leadOf>; before: ReturnType<typeof leadOf>; cut: boolean } | null {
+function firstChange(line: Line | null, order: readonly string[], theta: number, floor: number, changed: (l: ReturnType<typeof leadOf>, left: ReadonlyMap<string, number>) => boolean): { readonly at: number; readonly lead: ReturnType<typeof leadOf>; readonly before: ReturnType<typeof leadOf>; readonly cut: boolean } | null {
   if (!line) return null;
   const samples = line.samples().filter((s) => s.v >= floor);
   const k = samples.findIndex((s) => changed(leadOf(s.left, order, theta), s.left));
@@ -377,7 +377,7 @@ function nearer(own: number, up: MapSwitch | null, down: MapSwitch | null): MapS
 }
 
 /** The blend of the corners' figures at (u, w) inside a cell, 0 to 1 from its first corner, for every account priced at all four. */
-function blend(corners: readonly [ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>], ids: readonly string[], u: number, w: number): Map<string, number> {
+function blend(corners: readonly [ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>], ids: readonly string[], u: number, w: number): ReadonlyMap<string, number> {
   const [c00, c10, c11, c01] = corners;
   const out = new Map<string, number>();
   for (const id of ids) {
@@ -405,7 +405,7 @@ function readsOtherwise(said: ReturnType<typeof leadOf>, got: ReturnType<typeof 
  * ends, P-05, or the plan's own value where it is past them). Null where no account is ranked at the plan (for a plan of nothing, at a
  * tenth of the reach).
  */
-export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: LeftAt; order: readonly string[]; theta: number; plan: { amount: number; monthly: number }; reach: { amount: number; monthly: number } }): AccountMap | null {
+export function accountMap({ leftAt, order, theta, plan, reach }: { readonly leftAt: LeftAt; readonly order: readonly string[]; readonly theta: number; readonly plan: { readonly amount: number; readonly monthly: number }; readonly reach: { readonly amount: number; readonly monthly: number } }): AccountMap | null {
   const planPt: MapPoint = [plan.amount, plan.monthly];
   const reachA = Math.max(reach.amount, plan.amount);
   const reachM = Math.max(reach.monthly, plan.monthly);
@@ -418,18 +418,18 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: Left
   // own, as the bottom edge is, and a change found only near it is too small to act on. The searches read nothing under it: a line down
   // ends there, and one up from a plan under it starts there
   const floor = { amount: Math.max(reachA * LOWEST, reach.amount * NAMED), monthly: Math.max(reachM * LOWEST, reach.monthly * NAMED) };
-  const lineOn = (axis: 0 | 1, dir: MapSwitch["dir"], to: number) => (tied.length === 0 ? null : lineOf(leftAt, order, theta, tied, planPt, axis, dir, to, axis === 0 ? reachA : reachM));
+  const lineOn = (axis: 0 | 1, dir: MapSwitch["dir"], to: number): Line | null => (tied.length === 0 ? null : lineOf(leftAt, order, theta, tied, planPt, axis, dir, to, axis === 0 ? reachA : reachM));
   const lines = { amount: { up: lineOn(0, "up", reachA), down: lineOn(0, "down", floor.amount) }, monthly: { up: lineOn(1, "up", reachM), down: lineOn(1, "down", floor.monthly) } };
   // each way along each line, the first change: the switch, unless an account is clearly cheaper first for a stretch before it (its first
   // run of samples, ending before the line does), then the stretch with the switch after it, so the words name what comes first, each
   // account only where it holds, and what follows the stretch. A stretch and a switch by the same account, first at every sample between
   // them (its lead only dipping under θ, as whole units make it, F-109), are the switch alone
-  const changeOn = (line: Line | null, floorAt: number): { sw: MapSwitch | null; st: MapStretch | null } => {
+  const changeOn = (line: Line | null, floorAt: number): { readonly sw: MapSwitch | null; readonly st: MapStretch | null } => {
     const sw = switchAlong(line, order, theta, tied, floorAt);
     const st = stretchAlong(line, order, theta, tied, floorAt);
     if (!line || !st) return { sw, st: null };
     const toEnd = line.dir === "up" ? st.hi >= line.end : st.lo <= line.end;
-    const gap = (v: number) => (!sw ? false : line.dir === "up" ? v > st.hi && v < sw.at : v < st.lo && v > sw.at);
+    const gap = (v: number): boolean => (!sw ? false : line.dir === "up" ? v > st.hi && v < sw.at : v < st.lo && v > sw.at);
     const dip = !!sw && sw.to === st.to && line.samples().every((x) => !gap(x.v) || leadOf(x.left, order, theta)?.first === st.to);
     return toEnd || dip ? { sw, st: null } : { sw: null, st: { ...st, then: sw } };
   };
@@ -440,8 +440,8 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: Left
   const up = { amount: ways.amount.up.sw, monthly: ways.monthly.up.sw };
   const stretchBy = { amount: { up: ways.amount.up.st, down: ways.amount.down.st }, monthly: { up: ways.monthly.up.st, down: ways.monthly.down.st } };
   // of the two ways, the one whose change starts nearer the plan
-  const nearEnd = (own: number, c: { sw: MapSwitch | null; st: MapStretch | null }) => (c.sw ? Math.abs(c.sw.at - own) : c.st ? (c.st.dir === "up" ? c.st.lo - own : own - c.st.hi) : Infinity);
-  const pick = (axis: "amount" | "monthly") => {
+  const nearEnd = (own: number, c: { readonly sw: MapSwitch | null; readonly st: MapStretch | null }): number => (c.sw ? Math.abs(c.sw.at - own) : c.st ? (c.st.dir === "up" ? c.st.lo - own : own - c.st.hi) : Infinity);
+  const pick = (axis: "amount" | "monthly"): { readonly sw: MapSwitch | null; readonly st: MapStretch | null; } => {
     const own = plan[axis];
     const { up: u, down: d } = ways[axis];
     return nearEnd(own, u) <= nearEnd(own, d) ? u : d;
@@ -451,14 +451,14 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: Left
   const stretches = { amount: picked.amount.st, monthly: picked.monthly.st };
   // where another account first leaves more than the plan's first, up or down a line: there the two leave the same. Where the plan's first
   // has no ranked price it is not compared (F-80), so its reading has not changed there
-  const firstPriced = (left: ReadonlyMap<string, number>) => planFirst !== null && left.has(planFirst);
+  const firstPriced = (left: ReadonlyMap<string, number>): boolean => planFirst !== null && left.has(planFirst);
   const evenOn = (line: Line | null, at: number): MapSwitch | null => {
     const c = firstChange(line, order, theta, at, (l, left) => firstPriced(left) && l?.first !== planFirst);
     const to = c?.lead?.first;
     // where the gap jumps across zero rather than passing through it, the two never leave the same amount
     // and where the change is under the floor already, the point where they are equal is under it too: not named
     const through = !!c && !c.cut && (c.lead?.ahead ?? 1) < EVEN_JUMP && (c.before?.ahead ?? 1) < EVEN_JUMP;
-    return line && c && to && through ? { at: c.at, dir: line.dir, to } : null;
+    return line && c && to !== undefined && to !== "" && through ? { at: c.at, dir: line.dir, to } : null;
   };
   const evenUp = { amount: evenOn(lines.amount.up, floor.amount), monthly: evenOn(lines.monthly.up, floor.monthly) };
   const changesUp = (line: Line | null, at: number, even: MapSwitch | null): LineChanges => ({
@@ -479,19 +479,19 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: Left
   // the change up the axis's low edge, at the least the search reads of the other (a deposit of a hundredth of its reach, or today's amount):
   // where the account first there gives way, as the line where two leave the same meets that edge. It is on no line of the plan's, and
   // an axis cut just short of it hides that a larger amount (or deposit) changes the answer for small deposits (or amounts) too
-  const baseUp = (axis: 0 | 1, near: number) => {
+  const baseUp = (axis: 0 | 1, near: number): number | null => {
     const base: MapPoint = axis === 0 ? [plan.amount, floor.monthly] : [floor.amount, plan.monthly];
     const first = leadOf(leftAt(...base, null), order, theta)?.first;
-    if (!first) return null;
+    if ((first === undefined || first === "")) return null;
     const line = lineOf(leftAt, order, theta, [first], base, axis, "up", near, axis === 0 ? reachA : reachM);
     return firstChange(line, order, theta, axis === 0 ? floor.amount : floor.monthly, (l) => !!l && l.first !== first)?.at ?? null;
   };
-  const nearUp = (axis: "amount" | "monthly", own: number, r: number) => {
+  const nearUp = (axis: "amount" | "monthly", own: number, r: number): number => {
     const near = NEAR_CHANGE * Math.max(own, r * MIN_SPAN);
     const changed = [up[axis]?.at, stretchBy[axis].up?.hi, changes[axis].even, changes[axis].band, baseUp(axis === "amount" ? 0 : 1, near)];
     return Math.max(0, ...changed.filter((v): v is number => v != null && v <= near));
   };
-  const axisEnd = (own: number, to: number, r: number, cap: number) => Math.min(cleanUp(Math.max(PLAN_SPAN * own, ROOM * to, r * MIN_SPAN)), cap);
+  const axisEnd = (own: number, to: number, r: number, cap: number): number => Math.min(cleanUp(Math.max(PLAN_SPAN * own, ROOM * to, r * MIN_SPAN)), cap);
   const maxA = axisEnd(plan.amount, nearUp("amount", plan.amount, reach.amount), reach.amount, capA);
   const maxM = axisEnd(plan.monthly, nearUp("monthly", plan.monthly, reach.monthly), reach.monthly, capM);
   const areas = areasIn({ leftAt, order, theta, tied, planFirst, reach, window: { amount: [0, maxA], monthly: [0, maxM] } });
@@ -504,14 +504,14 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { leftAt: Left
  * How far a window the person moves may reach (F-131, *A window moved*): from 0 to the end the plan's own axes may reach on each axis (the
  * sliders' reach, P-05, or the plan with room past it, at a clean value), and no narrower than a hundredth of the sliders' reach.
  */
-function mapLimits(plan: { amount: number; monthly: number }, reach: { amount: number; monthly: number }): MapLimits {
-  const end = (own: number, r: number) => cleanUp(Math.max(r, ROOM * own));
+function mapLimits(plan: { readonly amount: number; readonly monthly: number }, reach: { readonly amount: number; readonly monthly: number }): MapLimits {
+  const end = (own: number, r: number): number => cleanUp(Math.max(r, ROOM * own));
   return { amount: end(plan.amount, reach.amount), monthly: end(plan.monthly, reach.monthly), least: { amount: reach.amount * LEAST_SPAN, monthly: reach.monthly * LEAST_SPAN } };
 }
 
 /** A window held inside the limits: on each axis no narrower than the least span and no wider than 0 to the end, then moved inside them. */
 export function windowIn(w: MapWindow, limits: MapLimits): MapWindow {
-  const axis = ([lo, hi]: readonly [number, number], end: number, least: number): [number, number] => {
+  const axis = ([lo, hi]: readonly [number, number], end: number, least: number): readonly [number, number] => {
     const span = Math.min(end, Math.max(least, hi - lo));
     const from = Math.min(end - span, Math.max(0, lo));
     return [from, from + span];
@@ -524,7 +524,7 @@ export function windowIn(w: MapWindow, limits: MapLimits): MapWindow {
  * plan's own window is, with the plan's lead, and none of the plan's line searches, which only fit the plan's window. Null where no account
  * is ranked at the plan.
  */
-export function mapWindow({ leftAt, order, theta, plan, reach, window }: { leftAt: LeftAt; order: readonly string[]; theta: number; plan: { amount: number; monthly: number }; reach: { amount: number; monthly: number }; window: MapWindow }): WindowMap | null {
+export function mapWindow({ leftAt, order, theta, plan, reach, window }: { readonly leftAt: LeftAt; readonly order: readonly string[]; readonly theta: number; readonly plan: { readonly amount: number; readonly monthly: number }; readonly reach: { readonly amount: number; readonly monthly: number }; readonly window: MapWindow }): WindowMap | null {
   const at = planLeadOf(leftAt, order, theta, plan, Math.max(reach.amount, plan.amount), Math.max(reach.monthly, plan.monthly));
   if (!at) return null;
   const held = windowIn(window, mapLimits(plan, reach));
@@ -535,7 +535,7 @@ export function mapWindow({ leftAt, order, theta, plan, reach, window }: { leftA
  * The plan's own lead (F-131, *The plan*), the accounts within θ of its first (none for a plan of nothing) and that first; null where no
  * account is ranked at the plan (for a plan of nothing, at a tenth of the reach).
  */
-function planLeadOf(leftAt: LeftAt, order: readonly string[], theta: number, plan: { amount: number; monthly: number }, reachA: number, reachM: number): { lead: PlanLead; tied: string[]; first: string | null } | null {
+function planLeadOf(leftAt: LeftAt, order: readonly string[], theta: number, plan: { readonly amount: number; readonly monthly: number }, reachA: number, reachM: number): { readonly lead: PlanLead; readonly tied: string[]; readonly first: string | null } | null {
   // a plan of nothing is read at a tenth of the reach, only to know some account is ranked with the fund
   const empty = plan.amount === 0 && plan.monthly === 0;
   const planLeft = empty ? leftAt(reachA / 10, reachM / 10, null) : leftAt(plan.amount, plan.monthly, null);
@@ -544,7 +544,7 @@ function planLeadOf(leftAt: LeftAt, order: readonly string[], theta: number, pla
   if (!top) return null;
   const tiedIds = atPlan.filter((x) => isTie(top.v, x.v, theta)).map((x) => x.id);
   const [t0, t1, ...rest] = tiedIds;
-  const lead: PlanLead = empty ? { kind: "empty" } : t0 && t1 ? { kind: "near", tied: [t0, t1, ...rest] } : { kind: "clear", first: top.id };
+  const lead: PlanLead = empty ? { kind: "empty" } : t0 !== undefined && t0 !== "" && t1 !== undefined && t1 !== "" ? { kind: "near", tied: [t0, t1, ...rest] } : { kind: "clear", first: top.id };
   return { lead, tied: lead.kind === "empty" ? [] : tiedIds, first: lead.kind === "clear" ? lead.first : lead.kind === "near" ? lead.tied[0] : null };
 }
 
@@ -553,7 +553,7 @@ function planLeadOf(leftAt: LeftAt, order: readonly string[], theta: number, pla
  * monthly deposit, and the accounts shown. Every account is priced at the coarse nodes, then `tied` (the plan's accounts) and those near the
  * top there; `planFirst` comes first among the accounts shown.
  */
-function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { leftAt: LeftAt; order: readonly string[]; theta: number; tied: readonly string[]; planFirst: string | null; reach: { amount: number; monthly: number }; window: MapWindow }): Areas {
+function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { readonly leftAt: LeftAt; readonly order: readonly string[]; readonly theta: number; readonly tied: readonly string[]; readonly planFirst: string | null; readonly reach: { readonly amount: number; readonly monthly: number }; readonly window: MapWindow }): Areas {
   const [x0, x1] = window.amount;
   const [y0, y1] = window.monthly;
   const spanA = x1 - x0;
@@ -576,8 +576,8 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
   const jBase = Math.max(0, Math.floor((y0 / lm.least - 1) / coarse + 1e-9) * coarse);
   // the first column and row of the lattice itself, where the figures can turn within a step (below)
   const [firstCol, firstRow] = [iBase === 0, jBase === 0];
-  const xOf = (i: number) => la.at(iBase + i);
-  const yOf = (j: number) => lm.at(jBase + j + 1);
+  const xOf = (i: number): number => la.at(iBase + i);
+  const yOf = (j: number): number => lm.at(jBase + j + 1);
   // the window's start and end, in least steps from the first cell's corner
   const iFrom = x0 / la.least - iBase;
   const jFrom = Math.max(0, bottom / lm.least - 1 - jBase);
@@ -585,7 +585,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
   const rows = Math.ceil(y1 / lm.least - 1 - jBase - 1e-9);
   const ci = Math.ceil(cols / coarse) * coarse;
   const cj = Math.ceil(rows / coarse) * coarse;
-  const key = (i: number, j: number) => i * (cj + 1) + j;
+  const key = (i: number, j: number): number => i * (cj + 1) + j;
   const priced = new Map<number, ReadonlyMap<string, number>>();
   const can = new Set<string>(tied);
   // the coarse nodes, and the middle of each cell side along the lattice's first row and its first column, where the window holds them
@@ -620,12 +620,12 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
   // F-12, or for a whole unit, F-109), and a blend from the side's corners would carry the turn across the whole cell. A cell outside the
   // window, where the first or last coarse cell runs past it, is not read
   const leaves: [number, number, number][] = [];
-  const cell = (i: number, j: number, z: number) => {
+  const cell = (i: number, j: number, z: number): void => {
     if (z > 1 && i < cols && j < rows && i + z > iFrom && j + z > jFrom) {
       const corners = cornersOf(i, j, z);
       const firsts = new Set(corners.map((c) => leadOf(c, houses, theta)?.first));
       const h = z / 2;
-      const otherwise = (u: number, w: number) => readsOtherwise(leadOf(blend(corners, houses, u / z, w / z), houses, theta), leadOf(at(i + u, j + w), houses, theta));
+      const otherwise = (u: number, w: number): boolean => readsOtherwise(leadOf(blend(corners, houses, u / z, w / z), houses, theta), leadOf(at(i + u, j + w), houses, theta));
       if ((firsts.size > 1 && z > BORDER_CELL) || otherwise(h, h) || (firstRow && j === 0 && otherwise(h, 1)) || (firstCol && i === 0 && otherwise(1, h))) {
         for (const [di, dj] of [[0, 0], [h, 0], [h, h], [0, h]] as const) cell(i + di, j + dj, h);
         return;
@@ -656,7 +656,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
   // ------------------------------------------------ the bottom edge: no monthly deposit at all, on the amount's lattice, from a thousandth of the axis,
   // under a window that starts at it
   const edgeRow = () => {
-    const ex = (i: number) => (iBase + i === 0 ? spanA * LOWEST : xOf(i));
+    const ex = (i: number): number => (iBase + i === 0 ? spanA * LOWEST : xOf(i));
     const edgePriced = new Map<number, ReadonlyMap<string, number>>();
     // the plan's accounts are asked for along the edge too, as on the areas, so one with no price there is known to have none
     const edgeCan = new Set<string>(tied);
@@ -666,7 +666,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
       for (const id of nearTop(left, order, theta)) edgeCan.add(id);
     }
     const edgeHouses = order.filter((id) => edgeCan.has(id));
-    const eAt = (i: number) => {
+    const eAt = (i: number): ReadonlyMap<string, number> => {
       let got = edgePriced.get(i);
       if (!got) {
         got = leftAt(ex(i), 0, edgeHouses);
@@ -675,7 +675,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
       return got;
     };
     const edgeLeaves: [number, number][] = [];
-    const stretch = (i: number, z: number) => {
+    const stretch = (i: number, z: number): void => {
       if (z > 1 && i < cols && i + z > iFrom) {
         const [a, b] = [eAt(i), eAt(i + z)];
         const h = z / 2;
@@ -714,12 +714,12 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { lef
     if (!l) continue;
     area.set(l.first, (area.get(l.first) ?? 0) + 1);
     shows.add(l.first);
-    if (l.second && l.ahead < 1) shows.add(l.second);
+    if (l.second !== null && l.second !== "" && l.ahead < 1) shows.add(l.second);
   }
-  const size = (id: string) => area.get(id) ?? 0;
-  const accounts = [...shows].sort((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));
+  const size = (id: string): number => area.get(id) ?? 0;
+  const accounts = [...shows].toSorted((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));
   const index = new Map(accounts.map((id, k) => [id, k]));
-  const asked = order.filter((id) => houses.includes(id) || !!edge?.houses.includes(id));
+  const asked = order.filter((id) => houses.includes(id) || Boolean(edge?.houses.includes(id)));
   const bit = new Map(asked.slice(0, 31).map((id, k) => [id, 1 << k]));
   const fieldOf = (ls: readonly (ReturnType<typeof leadOf>)[], gaps: readonly string[][], cols: number, rows: number): MapField => ({
     cols,

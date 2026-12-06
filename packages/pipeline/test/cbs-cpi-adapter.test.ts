@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { seriesRecord, type SeriesRecord } from "@finance-tool/schema";
+import { seriesRecord, type SeriesRecord, defined } from "@finance-tool/schema";
 import { describe, expect, it } from "vitest";
 import {
   API_URL,
@@ -32,7 +32,7 @@ function responseWith(rows: { year: number; month: number; value: number; base?:
 const good = (): SeriesRecord => {
   const r = normalise(dl(fixtureText), null, ctx);
   expect(r.problems).toEqual([]);
-  return r.file!;
+  return defined(r.file, "r.file is there");
 };
 const clone = (f: SeriesRecord): SeriesRecord => JSON.parse(JSON.stringify(f));
 
@@ -79,7 +79,7 @@ describe("normalise", () => {
     expect(f.terms_of_use.attribution).toContain("as is");
   });
   it("records each month as a sourced value object", () => {
-    const o = good().observations[2]!;
+    const o = defined(good().observations[2], "good().observations[2] is there");
     expect(o).toMatchObject({
       date: "2026-09-01", value: 105.3, unit: "index_points", checked: "2026-10-23",
       effective_from: "2026-09-01", effective_to: "2026-09-30", update_rule: "market", state: "sourced",
@@ -90,10 +90,10 @@ describe("normalise", () => {
     const first = good();
     const next = normalise(dl(responseWith([{ year: 2026, month: 7, value: 105.1 }, { year: 2026, month: 8, value: 105.8 }, { year: 2026, month: 9, value: 105.3 }, { year: 2026, month: 10, value: 105.9 }])), first, { ...ctx, runDate: "2026-11-16" });
     expect(next.problems).toEqual([]);
-    const obs = next.file!.observations;
+    const obs = defined(next.file, "next.file is there").observations;
     expect(obs.map((o) => o.date)).toEqual(["2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"]);
-    expect(obs[0]!.checked).toBe("2026-10-23");
-    expect(obs[3]!.checked).toBe("2026-11-16");
+    expect(defined(obs[0], "obs[0] is there").checked).toBe("2026-10-23");
+    expect(defined(obs[3], "obs[3] is there").checked).toBe("2026-11-16");
   });
   it("returns no file when the response is unusable", () => {
     const r = normalise(dl("{}"), null, ctx);
@@ -112,18 +112,18 @@ describe("sanityCheck", () => {
   it("fails a value outside 50-300 index points", () => {
     for (const v of [49.9, 300.1]) {
       const f = clone(good());
-      f.observations[1]!.value = v;
+      defined(f.observations[1], "f.observations[1] is there").value = v;
       expect(sanityCheck(f, null).join()).toMatch(/outside 50-300/);
     }
     const f = clone(good());
-    f.observations[2]!.value = 50;
+    defined(f.observations[2], "f.observations[2] is there").value = 50;
     expect(sanityCheck(f, null).filter((r) => /outside/.test(r))).toEqual([]);
   });
   it("fails a fall of more than 5% from one month to the next, not 5%", () => {
     const f = clone(good());
-    f.observations[2]!.value = 99.9; // 105.8 -> 99.9 = -5.6%
+    defined(f.observations[2], "f.observations[2] is there").value = 99.9; // 105.8 -> 99.9 = -5.6%
     expect(sanityCheck(f, null).join()).toMatch(/fell 5\.6%/);
-    f.observations[2]!.value = 100.51; // -5.0%
+    defined(f.observations[2], "f.observations[2] is there").value = 100.51; // -5.0%
     expect(sanityCheck(f, null).filter((r) => /fell/.test(r))).toEqual([]);
   });
   it("fails an older latest month, a lost stored month and a revised stored value", () => {
@@ -132,7 +132,7 @@ describe("sanityCheck", () => {
     older.observations.pop();
     expect(sanityCheck(older, prev).join()).toMatch(/older than the stored 2026-09|missing from the new file/);
     const revised = clone(prev);
-    revised.observations[0]!.value = 105.2;
+    defined(revised.observations[0], "revised.observations[0] is there").value = 105.2;
     expect(sanityCheck(revised, prev).join()).toMatch(/revised to 105\.2/);
   });
 });
@@ -145,10 +145,10 @@ describe("diff", () => {
     const prev = good();
     expect(diffSeries(prev, clone(prev)).isEmpty).toBe(true);
     const next = clone(prev);
-    next.observations.push({ ...next.observations[2]!, date: "2026-10-01", value: 105.9 });
+    next.observations.push({ ...defined(next.observations[2], "next.observations[2] is there"), date: "2026-10-01", value: 105.9 });
     expect(diffSeries(prev, next)).toMatchObject({ isEmpty: false, newPeriod: true });
     const revised = clone(prev);
-    revised.observations[0]!.value = 105.2;
+    defined(revised.observations[0], "revised.observations[0] is there").value = 105.2;
     expect(diffSeries(prev, revised)).toMatchObject({ isEmpty: false, newPeriod: false });
   });
   it("mergeObservations keeps the stored checked date while the value is unchanged, and takes the fresh source", () => {

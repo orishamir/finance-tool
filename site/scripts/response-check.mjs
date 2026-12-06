@@ -278,7 +278,7 @@ function inputsOf(events) {
 function slowInputs(step, events) {
   return inputsOf(events)
     .filter((e) => e.duration > LIMIT_MS)
-    .sort((a, b) => b.duration - a.duration)
+    .toSorted((a, b) => b.duration - a.duration)
     .map((e) => ({ step, check: "input", value: e.duration, detail: `a ${e.name} on ${e.target} was answered ${e.duration} ms after it` }));
 }
 

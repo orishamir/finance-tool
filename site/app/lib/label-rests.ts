@@ -10,5 +10,5 @@ export const labelRules = (l: Label): readonly string[] => ("rules" in l.rests ?
 export function labelDoc(l: Label): { readonly href: string; readonly title: string; readonly lead?: string } | undefined {
   const r = l.rests;
   if ("statement" in r) return { href: sourceHref({ url: r.statement.source.url, page: r.statement.page }), title: r.statement.source.title };
-  return r.doc && { ...r.doc, ...(r.docLead ? { lead: r.docLead } : {}) };
+  return r.doc && { ...r.doc, ...(r.docLead !== undefined && r.docLead !== "" ? { lead: r.docLead } : {}) };
 }

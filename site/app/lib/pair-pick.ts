@@ -23,9 +23,9 @@ export type PickAddress = { readonly kind: "both"; readonly house: string; reado
 
 /** The address's pair from its `?house=` and `?fund=`; null where it names neither. */
 export function addressOf(house: string | null, fund: string | null): PickAddress | null {
-  if (house && fund) return { kind: "both", house, fund };
-  if (house) return { kind: "house", house };
-  if (fund) return { kind: "fund", fund };
+  if (house !== null && house !== "" && fund !== null && fund !== "") return { kind: "both", house, fund };
+  if (house !== null && house !== "") return { kind: "house", house };
+  if (fund !== null && fund !== "") return { kind: "fund", fund };
   return null;
 }
 
@@ -62,7 +62,7 @@ export function pickAt(view: InvestView, a: PickAddress): Pick | null {
 // ---------------------------------------------------------------- the two kinds in the fund list (F-94)
 
 /** Whether the list shows the two kinds apart: an index with a priced fund of each (`hasKinds`) and the dollar's range to set them against. */
-export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && !!bundle.dollarRange;
+export const kindsShown = (view: InvestView, bundle: IndicesBundle): boolean => hasKinds(view) && Boolean(bundle.dollarRange);
 
 /** A fund's kind's place in the list: where it shows the two kinds, the unhedged first. */
 export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && kindOf(f.rec) === "hedged" ? 1 : 0);
@@ -70,7 +70,7 @@ export const kindRank = (kinds: boolean) => (f: FundWay): number => (kinds && ki
 /** The funds an account prices, in the list's order: where it shows the two kinds, the unhedged first; in each, by what they leave there. */
 export function pricedOrderAt(funds: readonly FundWay[], house: string, kinds: boolean): readonly FundWay[] {
   const rank = kindRank(kinds);
-  return funds.filter((f) => priced(f.byHouse[house])).sort((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
+  return funds.filter((f) => priced(f.byHouse[house])).toSorted((a, b) => rank(a) - rank(b) || (b.byHouse[house] as WayPrice).valueN - (a.byHouse[house] as WayPrice).valueN);
 }
 
 /**
@@ -102,7 +102,7 @@ const movesAcross = (f: FundWay): boolean => {
 };
 
 /** The pair in the receipt's name in a difference's inputs: the receipt's words for it (`invest.shownPair`) and its fund. */
-export const pickKeyOf = (chosen: boolean, fundName: string) => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
+export const pickKeyOf = (chosen: boolean, fundName: string): string => c.pair.input(`${c.shownPair(chosen).name}, ${fundName}`, c.pair.colLeft);
 
 /** A fund of the other kind against the pair in the receipt, over the dollar's range (F-94): each end's difference, and the two figures its sheet opens. */
 export interface Cross {
@@ -121,10 +121,10 @@ export function crossOf(a: { readonly bundle: IndicesBundle; readonly index: Ind
   const range = a.bundle.dollarRange;
   if (!range) return null;
   const bound = { lo: dollarBound(a.bundle, "lo"), hi: dollarBound(a.bundle, "hi") };
-  const at = (f: { readonly id: string; readonly name: string }, end: "lo" | "hi") => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
+  const at = (f: { readonly id: string; readonly name: string }, end: "lo" | "hi"): SiteValue | null => pairValueFigure({ bundle: a.bundle, index: a.index, plan: a.plan, fundId: f.id, providerId: a.pick.house, fxChange: range[end], about: f.name, dollarChange: bound[end] });
   const pLo = at({ id: a.pick.fund, name: a.pickName }, "lo"), pHi = at({ id: a.pick.fund, name: a.pickName }, "hi");
   if (!pLo || !pHi) return null;
-  const gap = (v: SiteValue, name: string, p: SiteValue) => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
+  const gap = (v: SiteValue, name: string, p: SiteValue): SiteValue => differenceOf([c.pair.input(name, c.pair.colLeft), v], [a.pickKey, p], "F-94", { today: a.today, about: a.about, round: Math.round });
   return (f) => {
     const lo = at(f, "lo"), hi = at(f, "hi");
     return lo && hi ? { atLo: (lo.value as number) - (pLo.value as number), atHi: (hi.value as number) - (pHi.value as number), lo: gap(lo, f.name, pLo), hi: gap(hi, f.name, pHi) } : null;
@@ -159,7 +159,7 @@ export function crossAfter(a: { readonly bundle: IndicesBundle; readonly plan: W
   const pickFund = funds.find((f) => f.rec.id === pick.fund);
   const kinds = kindsShown(view, bundle);
   const crosses = pickFund ? crossesWith(kinds, pickFund, pick.house) : null;
-  if (!pickFund || !crosses?.(way)) return null;
+  if (!pickFund || crosses?.(way) !== true) return null;
   const crossAt = crossOf({ bundle, index: view.index, plan: a.plan, pick, pickName: pickFund.name, pickKey: pickKeyOf(chosen, pickFund.name), today: a.today, about: c.shownPair(chosen).diffAbout });
   const x = crossAt?.({ id: way.rec.id, name: way.name });
   if (!crossAt || !x) return null;

@@ -6,6 +6,7 @@ import { loadFormulaTex } from "./data.server";
 import { withValues } from "./working";
 import type { PairCosts } from "./invest";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const bundle = buildIndicesBundle();
 
@@ -154,14 +155,14 @@ describe("in whole units the receipt writes the fees charged as fees and the wai
     const pc = allPricedPairs(bundle, "index-sp500", { years: 10, monthly: 500, returnPct: -5 }).find((x) => x.providerId === "interactive-brokers" && x.fundId === "ie00b5bmr087");
     // the pair is in whole units while the house's record says nothing of selling that listing by amount (F-109); a record that does moves the case
     expect(pc?.units, "the pair is no longer bought in whole units: pick another").toBeTruthy();
-    const r = receiptAmounts(pc!);
-    const lines = pc!.account.reduce((a, l) => a + (l.cost.value as number), 0);
-    expect(r.account).toBe(Math.round(lines + pc!.interaction));
-    expect(Math.abs(pc!.interaction)).toBeLessThan(1);
+    const r = receiptAmounts(defined(pc, "pc is there"));
+    const lines = defined(pc, "pc is there").account.reduce((a, l) => a + (l.cost.value as number), 0);
+    expect(r.account).toBe(Math.round(lines + defined(pc, "pc is there").interaction));
+    expect(Math.abs(defined(pc, "pc is there").interaction)).toBeLessThan(1);
     expect(r.waiting).toBeLessThan(0);
     // the account's whole part (F-91) is the fees and the waiting cash together, below the fees by the waiting cash's gain
-    expect(Math.abs(Math.round(pc!.accountCost) - (r.account + r.waiting))).toBeLessThanOrEqual(1);
-    expect(pc!.accountCost).toBeLessThan(r.account);
+    expect(Math.abs(Math.round(defined(pc, "pc is there").accountCost) - (r.account + r.waiting))).toBeLessThanOrEqual(1);
+    expect(defined(pc, "pc is there").accountCost).toBeLessThan(r.account);
   });
 });
 

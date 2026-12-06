@@ -5,15 +5,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fundPromotions } from "./fund-promotions";
 import { loadFunds } from "./instruments.server";
+import { defined } from "@finance-tool/schema";
 
 describe("a fund's promotion where its fees show", () => {
-  const rec = loadFunds().find((f) => f.id === "1148162")!;
+  const rec = defined(loadFunds().find((f) => f.id === "1148162"), "loadFunds().find((f) => f.id === \"1148162\") is there");
   it("the latest record carries the promotion", () => expect(rec.promotions ?? []).toHaveLength(1));
   it("shows until its last day, and not after", () => {
     expect(fundPromotions(rec, "2026-11-14")).toMatchObject([{ fee: "trustee", value: { value: 0.0085 }, until: "2026-12-31" }]);
     expect(fundPromotions(rec, "2026-12-31")).toHaveLength(1);
     expect(fundPromotions(rec, "2027-01-01")).toEqual([]);
-    expect(fundPromotions(loadFunds().find((f) => f.id === "1223866")!, "2026-11-14")).toMatchObject([{ fee: "trustee", value: { value: 0.007 } }]);
+    expect(fundPromotions(defined(loadFunds().find((f) => f.id === "1223866"), "loadFunds().find((f) => f.id === \"1223866\") is there"), "2026-11-14")).toMatchObject([{ fee: "trustee", value: { value: 0.007 } }]);
   });
   it("shows from its first day, and not before", () => {
     const p = rec.promotions![0]!;
@@ -41,7 +42,7 @@ describe("a guide run's figures list a promotion only while it is in force", asy
 describe("the fee lines of a fund with a promotion", async () => {
   const { fundFeeItems } = await import("../components/invest/funds");
   it("the variable fee is one line, its figure the rate charged, its promotion after it", () => {
-    const rec = loadFunds().find((f) => f.id === "1148162")!;
+    const rec = defined(loadFunds().find((f) => f.id === "1148162"), "loadFunds().find((f) => f.id === \"1148162\") is there");
     const trustee = rec.promotions![0]!;
     const variable = { ...rec.fees.trustee!, value: 0.2 };
     const withVariable = { ...rec, fees: { ...rec.fees, variable_management: variable }, promotions: [...rec.promotions!, { fee: "variable_management" as const, rate: { ...trustee.rate, value: 0.1 } }] };

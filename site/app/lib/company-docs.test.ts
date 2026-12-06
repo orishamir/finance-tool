@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { claimTopics, docGroup, docsForTopics, editionText, pageHref, type CompanyDoc } from "./company-docs";
+import { defined } from "@finance-tool/schema";
 
 describe("a claim names a document topic", () => {
   it("needs every part of the topic", () => {
@@ -18,7 +19,7 @@ describe("a claim names a document topic", () => {
 describe("company documents", () => {
   const doc: CompanyDoc = { id: "a", company: "בנק א", title: "תנאים", version: "2026-03-15", url: "https://x.example/a.pdf", group: "bank", topics: [{ topic: "סגירת חשבון", page: 9 }, { topic: "סגירת חשבון", page: 4 }, { topic: "המרת מטבע", page: 4 }, { topic: "דמי ניהול", page: 2 }] };
   it("gives each document's pages once, ascending", () => {
-    expect(docsForTopics([doc], ["סגירת חשבון", "המרת מטבע"])[0]!.pages).toEqual([4, 9]);
+    expect(defined(docsForTopics([doc], ["סגירת חשבון", "המרת מטבע"])[0], "docsForTopics([doc], [\"סגירת חשבון\", \"המרת מטבע\"])[0] is there").pages).toEqual([4, 9]);
     expect(docsForTopics([doc], ["מס זר"])).toEqual([]);
   });
   it("opens a PDF at its page, and another document at its start", () => {

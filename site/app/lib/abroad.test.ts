@@ -13,6 +13,7 @@ import { abroadView } from "./abroad";
 import { loadAbroad, loadRules } from "./data.server";
 import { ruleFigure } from "./value";
 import type { ContentProps } from "../content/guide/types";
+import { defined } from "@finance-tool/schema";
 
 const ids = ["kupat-gemel-lehashkaa", "keren-hishtalmut"];
 const rules = loadRules();
@@ -21,15 +22,15 @@ const html = (el: React.ReactElement) => renderToString(createElement(MemoryRout
 
 describe("the note on other countries", () => {
   for (const id of ids) {
-    const record = loadAbroad(id)!;
+    const record = defined(loadAbroad(id), "loadAbroad(id) is there");
     const view = abroadView(record);
-    const words = abroadWords(id)!;
+    const words = defined(abroadWords(id), "abroadWords(id) is there");
 
     it(`${id}: the guide has words for every country the record found, and they name only facts the record holds`, () => {
       const places = abroadPlaces(view, words, cp);
       expect(places).not.toBeNull();
-      expect(places!.map((p) => p.id)).toEqual(["gb", "us", "fr", "it"]);
-      expect(() => html(createElement(AbroadNote, { places: places!, start: view.opensOn, heads: words.heads }))).not.toThrow();
+      expect(defined(places, "places is there").map((p) => p.id)).toEqual(["gb", "us", "fr", "it"]);
+      expect(() => html(createElement(AbroadNote, { places: defined(places, "places is there"), start: view.opensOn, heads: words.heads }))).not.toThrow();
     });
 
     it(`${id}: an amount keeps its own currency and the page's words, without the record's working notes`, () => {
@@ -49,13 +50,13 @@ describe("the note on other countries", () => {
 
   it("opens who may open a product on the page's own words, like a fact", () => {
     for (const id of ids) {
-      for (const c of abroadView(loadAbroad(id)!).countries) {
+      for (const c of abroadView(defined(loadAbroad(id), "loadAbroad(id) is there")).countries) {
         if (!c.found) continue;
         const who = c.facts.who;
         expect(who, `${id} ${c.country}`).toBeDefined();
-        expect(who!.state).toBe("sourced");
-        expect(who!.foreign).toBe(true);
-        expect(who!.quote?.length).toBeGreaterThan(7);
+        expect(defined(who, "who is there").state).toBe("sourced");
+        expect(defined(who, "who is there").foreign).toBe(true);
+        expect(defined(who, "who is there").quote?.length).toBeGreaterThan(7);
       }
     }
     const kupat = abroadPlaces(abroadView(loadAbroad("kupat-gemel-lehashkaa")!), abroadWords("kupat-gemel-lehashkaa")!, cp)!;
@@ -64,16 +65,16 @@ describe("the note on other countries", () => {
   });
 
   it("ends a foreign fact's sheet at its own page, with no link to the Israeli rules, as any figure's sheet with no rule, parameter or company behind it", () => {
-    const view = abroadView(loadAbroad("kupat-gemel-lehashkaa")!);
-    const gb = view.countries[0]!;
+    const view = abroadView(defined(loadAbroad("kupat-gemel-lehashkaa"), "loadAbroad(\"kupat-gemel-lehashkaa\") is there"));
+    const gb = defined(view.countries[0], "view.countries[0] is there");
     if (!gb.found) throw new Error("Britain is found");
     const data = { rules: {}, terms: {}, dimensions: {}, today: "2026-11-13", rulesOf: { name: "קופת גמל להשקעה", href: "/rules?product=x" } };
-    const sheet = (value: typeof gb.facts.deposit_limit) => html(createElement(ValueSheet, { value: value!, exact: false, data, headId: "h", descId: "d" }));
+    const sheet = (value: typeof gb.facts.deposit_limit) => html(createElement(ValueSheet, { value: defined(value, "value is there"), exact: false, data, headId: "h", descId: "d" }));
     const foreign = sheet(gb.facts.deposit_limit);
     expect(foreign).toContain("gov.uk");
     expect(foreign).not.toContain(data.rulesOf.href);
     expect(foreign).not.toContain("/rules");
-    expect(sheet({ ...gb.facts.deposit_limit!, foreign: undefined })).not.toContain("/rules");
+    expect(sheet({ ...defined(gb.facts.deposit_limit, "gb.facts.deposit_limit is there"), foreign: undefined })).not.toContain("/rules");
   });
 
   it("writes a figure the law prints with decimals as it prints them, and an amount in its own currency", () => {

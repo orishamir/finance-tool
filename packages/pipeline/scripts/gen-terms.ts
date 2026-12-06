@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord, parseUrl } from "@finance-tool/schema";
+import { dimensionId, ideaGuideIds, termWhere, wrapperId, productIds, termRecord, dimensionRecord, parseUrl, defined } from "@finance-tool/schema";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TODAY = "2026-10-23";
@@ -47,9 +47,9 @@ interface Research {
   readonly variants_he?: readonly string[];
   readonly search_he?: readonly string[];
   readonly explain_he?: string | null;
-  readonly rule_ids?: string[];
+  readonly rule_ids?: readonly string[];
   readonly source?: { readonly title?: string; readonly url?: string; readonly checked?: string; readonly strength?: string; readonly publisher?: string } | null;
-  readonly where?: string[];
+  readonly where?: readonly string[];
 }
 type Strength = "primary" | "institution" | "secondary";
 interface Merged {
@@ -77,7 +77,7 @@ for (const f of readdirSync(termsDir).filter((x) => x.endsWith(".json")).toSorte
     const he = r.term_he.trim();
     const s = r.source;
     const src = s?.url !== undefined && s.url !== "" && s.title !== undefined && s.title !== "" && s.checked !== undefined && s.checked !== "" ? { url: s.url, title: s.title, strength: (s.strength ?? "secondary") as Strength, checked: s.checked, ...(s.publisher !== undefined && s.publisher !== "" ? { publisher: s.publisher } : {}) } : null;
-    const row: Merged = { ...(r.id !== undefined && r.id !== "" ? { id: r.id } : {}), ...(r.seen_by !== undefined && r.seen_by !== "" ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v && v !== he), search: (r.search_he ?? []).filter((v) => v && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
+    const row: Merged = { ...(r.id !== undefined && r.id !== "" ? { id: r.id } : {}), ...(r.seen_by !== undefined && r.seen_by !== "" ? { seenBy: r.seen_by } : {}), topic, he, meaning: r.explain_he.trim(), variants: (r.variants_he ?? []).filter((v) => v !== "" && v !== he), search: (r.search_he ?? []).filter((v) => v !== "" && v !== he), ruleIds: r.rule_ids ?? [], source: src, where: r.where ?? [] };
     const key = `${topic}|${he}`;
     const prev = merged.get(key);
     if (!prev) {
@@ -144,7 +144,7 @@ for (const id of idOf.values()) {
 }
 
 // ------------------------------------------------------------------ publisher
-const hostPublisher: [RegExp, string][] = [
+const hostPublisher: readonly [RegExp, string][] = [
   [/(^|\.)boi\.org\.il$/, "Bank of Israel"],
   [/(^|\.)isa\.gov\.il$/, "Israel Securities Authority"],
   [/(^|\.)tase\.co\.il$/, "Tel Aviv Stock Exchange"],
@@ -233,7 +233,7 @@ for (const r of rows) {
   }
   count(publisherCounts, publisher);
   const rec = {
-    id: idOf.get(r)!,
+    id: defined(idOf.get(r), "idOf.get(r) is there"),
     he: r.he,
     en: null,
     meaning: r.meaning,
@@ -256,7 +256,7 @@ for (const r of rows) {
 // ------------------------------------------------------------------ dimensions
 const doc = readFileSync(join(outRoot, "docs/glossary.md"), "utf8");
 const section = doc.slice(doc.indexOf("## 2. The checklist"), doc.indexOf("## 3. Not covered yet"));
-const dimRows = [...section.matchAll(/^\| `([a-z-]+)` \| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((m) => ({ id: m[1]!, he: m[2]!, one: m[3]!.trim() }));
+const dimRows = [...section.matchAll(/^\| `([a-z-]+)` \| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((m) => ({ id: defined(m[1], "the pattern has a group 1 that takes part in every match"), he: defined(m[2], "the pattern has a group 2 that takes part in every match"), one: defined(m[3], "the pattern has a group 3 that takes part in every match").trim() }));
 const rulesDir = join(root, "data/rules");
 const rules = existsSync(rulesDir)
   ? readdirSync(rulesDir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(rulesDir, f), "utf8")) as { readonly id: string; readonly dimensions?: readonly string[] })

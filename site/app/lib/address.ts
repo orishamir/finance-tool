@@ -19,9 +19,9 @@ function subscribe(on: () => void): () => void {
   };
 }
 
-const hashNow = () => hashId(window.location.hash);
-const searchNow = () => window.location.search;
-const none = () => "";
+const hashNow = (): string => hashId(window.location.hash);
+const searchNow = (): string => window.location.search;
+const none = (): string => "";
 
 /** The element id the address's fragment names (`#KH-09` → "KH-09", decoded; `hashId`), "" where it names none or before hydration. */
 export function useHash(): string {

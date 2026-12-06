@@ -401,7 +401,16 @@ type Path = {
 };
 /** What an expression is made of: the names it reads (each chain with its prefixes), its constants, the global functions it calls, and
  * the parts it can't look into (`opaque`: a call, a member of a computed value, an operator outside the lists below). */
-type Scan = { readonly paths: readonly Path[]; readonly constants: readonly Literal[]; readonly globals: readonly Node[]; readonly opaque: readonly Node[] };
+type Scan = {
+  readonly paths: readonly Path[];
+  readonly constants: readonly Literal[];
+  readonly globals: readonly Node[];
+  readonly opaque: readonly Node[];
+  /** Each pair of free values an equality compares with each other (`a === b`), which the run makes equal only where both are primitives. */
+  readonly compared: readonly (readonly [Node, Node])[];
+  /** The fixed text of each template, which a cleanup never changes. */
+  readonly quasis: readonly string[];
+};
 
 const CONSTANTS = new Set(["undefined", "NaN", "Infinity"]);
 const PURE_CALLS = new Set(["String", "Number", "Boolean", "Number.isNaN", "Number.isFinite", "Array.isArray", "Object.is"]);
@@ -481,15 +490,72 @@ const merge = (scans: readonly Scan[]): Scan => ({
   constants: scans.flatMap((x) => x.constants),
   globals: scans.flatMap((x) => x.globals),
   opaque: scans.flatMap((x) => x.opaque),
+  compared: scans.flatMap((x) => x.compared),
+  quasis: scans.flatMap((x) => x.quasis),
 });
-const EMPTY: Scan = { paths: [], constants: [], globals: [], opaque: [] };
+const EMPTY: Scan = { paths: [], constants: [], globals: [], opaque: [], compared: [], quasis: [] };
+
+/** A constant written in the code (`undefined`, `NaN` and `Infinity` among them), or a template with no slot. */
+const isConstant = (x: Node): boolean =>
+  constantOf(x) !== undefined || (is(x, "Identifier") && CONSTANTS.has(nameOf(x) ?? "")) || (is(x, "TemplateLiteral") && nodes(x, "expressions").length === 0);
+
+/**
+ * What a test may take as an operand, so that the classes of values reach both of its outcomes: a constant; a free value (a name, a
+ * member chain, or an opaque part), whose classes hold every constant the expressions write and each side of each; a choice between
+ * operands (`a ?? ""`, `a || b`, `c ? a : "x"`), whose values are theirs; or `typeof` of one, whose few results the classes all reach.
+ * Anything built from several parts (`${a}.json`, `a + ".json"`, `a - 3`, `-a`) is not one: no class of values is built to equal a
+ * constant or another free value, so a test on it may never come out the other way. `nodes` holds the free values an operand may be.
+ */
+type Operand = { readonly role: "constant" | "typeof" } | { readonly role: "free"; readonly nodes: readonly Node[] } | null;
+
+function operandOf(x: Node | null): Operand {
+  if (x === null) return null;
+  if (isConstant(x)) return { role: "constant" };
+  if (chainOf(x) !== null) return { role: "free", nodes: [x] };
+  const choice = (parts: readonly (Node | null)[]): Operand => {
+    const operands = parts.map(operandOf);
+    if (operands.some((o) => o === null || roleOf(o) === "typeof")) return null;
+    const frees = operands.flatMap((o) => freeNodes(o));
+    return frees.length === 0 ? { role: "constant" } : { role: "free", nodes: frees };
+  };
+  if (is(x, "LogicalExpression") && LOGICAL.has(text(x, "operator") ?? "")) return choice([kid(x, "left"), kid(x, "right")]);
+  if (is(x, "ConditionalExpression")) return choice([kid(x, "consequent"), kid(x, "alternate")]);
+  if (is(x, "UnaryExpression") && text(x, "operator") === "typeof") {
+    const arg = operandOf(kid(x, "argument"));
+    return arg === null ? null : { role: "typeof" };
+  }
+  const inner = scan(x);
+  return inner.paths.length === 0 && inner.opaque.length === 1 && inner.opaque[0] === x ? { role: "free", nodes: [x] } : null;
+}
+
+/** The free values an operand may be. */
+function freeNodes(o: Operand): readonly Node[] {
+  if (o === null) return [];
+  switch (o.role) {
+    case "free":
+      return o.nodes;
+    case "constant":
+    case "typeof":
+      return [];
+    default:
+      return [];
+  }
+}
+
+/** The free values two operands compare with each other: each free value one may be against each the other may be. */
+const freePair = (a: Operand, b: Operand): readonly (readonly [Node, Node])[] => freeNodes(a).flatMap((x) => freeNodes(b).map((y) => [x, y] as const));
+
+const roleOf = (o: Operand): string => (o === null ? "built" : o.role);
 
 /** What an expression is made of: names, member chains, constants, the operators in UNARY, EQUALITY, ORDER_OR_SUM and LOGICAL, `?:`, a
- * template, and the calls in PURE_CALLS; anything else is an opaque part, a value the tool does not look into. An order or a sum (`<`,
- * `+`) has a constant on one side, so the classes of values cover both sides of every boundary it draws; one between two names is opaque. */
+ * template, and the calls in PURE_CALLS; anything else is an opaque part, a value the tool does not look into. Every test inside the
+ * expression has operands the classes of values can make come out both ways (`Operand`): an equality compares constants and free
+ * values, an order or a sum (`<`, `+`) a free value with a constant, a sign (`-a`) and a conversion (`Number(a)`) a free value; any
+ * other is an opaque part as a whole, which then must be the very same on both sides. */
 function scan(n: Node): Scan {
   const all = (xs: readonly (Node | null)[]): Scan => merge(xs.map((x) => (x === null ? EMPTY : scan(x))));
   const opaque: Scan = { ...EMPTY, opaque: [n] };
+  const simple = (o: Operand): boolean => roleOf(o) === "free" || roleOf(o) === "constant";
   switch (n.type) {
     case "Identifier":
     case "MemberExpression":
@@ -507,22 +573,34 @@ function scan(n: Node): Scan {
       const written = callee === null ? null : (chainOf(callee)?.at(-1)?.text ?? null);
       const args = list(n, "arguments");
       if (flag(n, "optional") || callee === null || written === null || !PURE_CALLS.has(written) || args.some((a) => is(a, "SpreadElement"))) return opaque;
+      const operands = args.map(operandOf);
+      const compares = written === "Object.is";
+      if (compares ? args.length !== 2 || operands.some((o) => o === null) : !operands.every(simple)) return opaque;
       const inner = all(args);
       const root = is(callee, "Identifier") ? callee : kid(callee, "object");
-      return { ...inner, globals: root === null ? inner.globals : [...inner.globals, root] };
+      const pair = compares ? freePair(operands[0] ?? null, operands[1] ?? null) : [];
+      return { ...inner, globals: root === null ? inner.globals : [...inner.globals, root], compared: [...inner.compared, ...pair] };
     }
     case "UnaryExpression": {
-      if (!UNARY.has(text(n, "operator") ?? "")) return opaque;
+      const op = text(n, "operator") ?? "";
+      if (!UNARY.has(op)) return opaque;
       const c = constantOf(n);
-      return c !== undefined && c !== null ? { ...EMPTY, constants: [c] } : all([kid(n, "argument")]);
+      if (c !== undefined && c !== null) return { ...EMPTY, constants: [c] };
+      return (op === "-" || op === "+") && roleOf(operandOf(kid(n, "argument"))) !== "free" ? opaque : all([kid(n, "argument")]);
     }
     case "BinaryExpression": {
       const op = text(n, "operator") ?? "";
       const left = kid(n, "left");
       const right = kid(n, "right");
-      const constant = (x: Node | null): boolean => x !== null && (constantOf(x) !== undefined || (is(x, "TemplateLiteral") && nodes(x, "expressions").length === 0));
-      if (EQUALITY.has(op) || (ORDER_OR_SUM.has(op) && (constant(left) || constant(right)))) return all([left, right]);
-      return opaque;
+      const a = operandOf(left);
+      const b = operandOf(right);
+      if (EQUALITY.has(op)) {
+        if (a === null || b === null) return opaque;
+        const inner = all([left, right]);
+        return { ...inner, compared: [...inner.compared, ...freePair(a, b)] };
+      }
+      const oneEach = (roleOf(a) === "constant" && simple(b)) || (simple(a) && roleOf(b) === "constant");
+      return ORDER_OR_SUM.has(op) && oneEach ? all([left, right]) : opaque;
     }
     case "LogicalExpression":
       return LOGICAL.has(text(n, "operator") ?? "") ? all([kid(n, "left"), kid(n, "right")]) : opaque;
@@ -531,7 +609,7 @@ function scan(n: Node): Scan {
     case "TemplateLiteral": {
       const quasis = nodes(n, "quasis").map((q) => text(q, "cooked") ?? "");
       const inner = all(list(n, "expressions"));
-      return { ...inner, constants: [...inner.constants, ...quasis] };
+      return { ...inner, constants: [...inner.constants, ...quasis], quasis: [...inner.quasis, ...nodes(n, "quasis").map((q) => text(q, "raw") ?? "")] };
     }
     default:
       return opaque;
@@ -687,6 +765,7 @@ function placeOf(n: Node, t: Tree, isArray: (x: Node) => boolean): Place {
       return last === n ? read(inherited()) : read({ reads: "none" });
     }
     case "TemplateLiteral":
+      if (key !== "expressions") return { place: "lift" };
       return is(t.up(p)?.parent ?? null, "TaggedTemplateExpression") ? READ_SAME : read({ reads: "text" });
     case "JSXExpressionContainer": {
       const holder = t.up(p);
@@ -789,7 +868,9 @@ function poolsOf(constants: readonly Literal[]): Pools {
   const strings = constants.filter((c): c is string => typeof c === "string");
   const numbers = constants.filter((c): c is number => typeof c === "number");
   const fromStrings = strings.map((s) => (s.trim() === "" ? Number.NaN : Number(s))).filter((x) => Number.isFinite(x));
-  const marks = [...new Set([0, 1, -1, ...numbers.filter((x) => Number.isFinite(x)), ...fromStrings])].toSorted((a, b) => a - b);
+  // a constant and its negative: `a + 3` is 0 at -3, `a - 3` at 3
+  const finite = [...numbers, ...fromStrings].filter((x) => Number.isFinite(x));
+  const marks = [...new Set([0, 1, -1, ...finite, ...finite.map((x) => -x)])].toSorted((a, b) => a - b);
   const between = marks.slice(1).map((x, i) => ((marks[i] ?? x) + x) / 2);
   const near = marks.flatMap((x) => [x - 1, x, x + 1]);
   const numberPool = [...new Set([0, 1, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, ...near, ...between])];
@@ -1298,6 +1379,22 @@ function prove(x: Lifted, f: FileCtx): string | null {
     if (!runsFirst(partOld, scanOld, before, f.before) || !runsFirst(partNew, scanNew, after, f.after))
       return `holds ${excerpt(f.after, partNew)}, which this tool does not look into, where it may not run first, once and always on both sides`;
   }
+  const fixedOld = scanOld.quasis.toSorted();
+  const fixedNew = scanNew.quasis.toSorted();
+  if (fixedOld.length !== fixedNew.length || fixedOld.some((q, i) => q !== fixedNew[i])) {
+    const changed = [...fixedOld.filter((q) => !fixedNew.includes(q)), ...fixedNew.filter((q) => !fixedOld.includes(q))];
+    return `changes the fixed text of a template (${changed.map((q) => JSON.stringify(q)).join(", ")}): a cleanup keeps it as it is`;
+  }
+  const mayBeObject = (oracle: Oracle, x: Node): boolean => {
+    const d = oracle.domainAt(f.abs, x.start, x.end);
+    return d.all || d.classes.has("object") || d.classes.has("array");
+  };
+  const objects = [
+    ...scanOld.compared.filter(([a, b]) => mayBeObject(f.oracleBefore, a) || mayBeObject(f.oracleBefore, b)).map(([a, b]) => `${excerpt(f.before, a)} and ${excerpt(f.before, b)}`),
+    ...scanNew.compared.filter(([a, b]) => mayBeObject(f.oracle, a) || mayBeObject(f.oracle, b)).map(([a, b]) => `${excerpt(f.after, a)} and ${excerpt(f.after, b)}`),
+  ];
+  const firstObjects = objects.at(0);
+  if (firstObjects !== undefined) return `compares ${firstObjects}, which may be objects (or anything): the values tried never make two objects the same one`;
   const namesOld = new Set(scanOld.paths.map((p) => p.text));
   const namesNew = new Set(scanNew.paths.map((p) => p.text));
   if (namesOld.size !== namesNew.size || [...namesOld].some((n) => !namesNew.has(n))) {

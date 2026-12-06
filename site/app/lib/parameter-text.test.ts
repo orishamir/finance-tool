@@ -11,6 +11,7 @@ import { ValueSheet } from "../components/provenance-sheets";
 import { loadParameters } from "./data.server";
 import { p05Value } from "./engine";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const dir = new URL("../../../data/parameters/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
@@ -87,7 +88,7 @@ describe("the sheet of the yearly inflation", () => {
     renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProvenanceProvider, { data, children: createElement(ValueSheet, { value, exact: false, data, headId: "h", descId: "d" }) })));
   const general = p05.rationale_he as string;
   const a02 = p05Value(p05, "A-02");
-  const own = (raw("illustrative-scenario.json").inputs as Record<string, { rationale_he: string }>)["A-02"]!.rationale_he;
+  const own = defined((raw("illustrative-scenario.json").inputs as Record<string, { rationale_he: string }>)["A-02"], "(raw(\"illustrative-scenario.json\").inputs as Record<string,  is there").rationale_he;
 
   it("says it is a round starting value the site chose, not a measured average or a forecast", () => {
     expect(a02.rationale_he).toBe(own);
@@ -122,7 +123,7 @@ describe("the sheet of the yearly inflation", () => {
     for (const key of ["amount_now", "monthly_deposit", "horizon_years", "A-01", "A-02", "cash_rate", "annual_income"] as const) {
       const v = p05Value(p05, key);
       expect(v.rationale_he, key).toBeTruthy();
-      lines.add(v.rationale_he!);
+      lines.add(defined(v.rationale_he, "v.rationale_he is there"));
     }
     expect(lines.size).toBe(7);
   });

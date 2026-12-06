@@ -12,13 +12,14 @@ import { parametersPage } from "../copy";
 import { parameterPageRoutes, parameterPages } from "./parameter-pages";
 import { loader } from "../routes/parameters";
 import { loadParameters } from "./data.server";
+import { defined } from "@finance-tool/schema";
 
 const app = resolve(__dirname, "..");
 const routesSrc = readFileSync(join(app, "routes.ts"), "utf8");
 /** Every route in routes.ts: its pattern ("" for the index) and its module. */
 const routes: readonly { readonly pattern: string; readonly file: string }[] = [
-  ...[...routesSrc.matchAll(/\bindex\("([^"]+)"\)/g)].map((m) => ({ pattern: "", file: m[1]! })),
-  ...[...routesSrc.matchAll(/\broute\("([^"]+)",\s*"([^"]+)"\)/g)].map((m) => ({ pattern: m[1]!, file: m[2]! })),
+  ...[...routesSrc.matchAll(/\bindex\("([^"]+)"\)/g)].map((m) => ({ pattern: "", file: defined(m[1], "m[1] is there") })),
+  ...[...routesSrc.matchAll(/\broute\("([^"]+)",\s*"([^"]+)"\)/g)].map((m) => ({ pattern: defined(m[1], "m[1] is there"), file: defined(m[2], "m[2] is there") })),
 ];
 
 /** The route a link's address opens: a pattern's `:x?` segment may be left out, a `:x` segment takes any one segment. */
@@ -63,17 +64,17 @@ function closure(entry: string): ReadonlyMap<string, string> {
   const seen = new Map<string, string>();
   const todo = [entry];
   while (todo.length) {
-    const f = todo.pop()!;
+    const f = defined(todo.pop(), "todo.pop() is there");
     if (seen.has(f)) continue;
     const src = code(read(f));
     seen.set(f, src);
     for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["'](\.{1,2}\/[^"']+)["']/g)) {
-      const r = resolveModule(f, m[1]!);
+      const r = resolveModule(f, defined(m[1], "m[1] is there"));
       if (r) todo.push(r);
     }
     if (f === entry)
       for (const m of src.matchAll(/["'`/}]([\w-]+\.json)["'`]/g)) {
-        const r = jsonRoutes.get(m[1]!);
+        const r = jsonRoutes.get(defined(m[1], "m[1] is there"));
         if (r) todo.push(r);
       }
   }
@@ -113,7 +114,7 @@ describe("the parameters page shows only what a live page reads", () => {
       if (!routes.some((r) => r.pattern === page.route)) bad.push(`${key}: the reading route "${page.route}" is not in routes.ts`);
     }
     for (const id of shown)
-      for (const key of parameterPages[id]!) {
+      for (const key of defined(parameterPages[id], "parameterPages[id] is there")) {
         const r = routes.find((x) => x.pattern === parameterPageRoutes[key].route);
         if (!r) continue;
         const found = [...closure(join(app, r.file)).values()].some((src) => readerOf(id).test(src));
