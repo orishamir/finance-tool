@@ -492,6 +492,18 @@
     gap: 6px;
     cursor: pointer;
   }
+  /* A quiet chip (ChoiceChips `quiet`, a form of many questions): a thin edge and no fill, so a page of answers reads light; under a
+     computer's pointer 36 px high, on touch the 44 px of every chip. The chosen one takes `sec-chip-on`, after it here. */
+  .sec-chip-quiet {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  @media (pointer: fine) {
+    .sec-chip-quiet {
+      min-height: 36px;
+      padding: 0 12px;
+    }
+  }
   .sec-chip-add {
     cursor: pointer;
   }
@@ -1647,6 +1659,39 @@
    attribute or a class of this stylesheet, never by an escaped Tailwind class name; the short-screen rule names the one utility it
    undoes, `sticky`. */
 @layer overrides {
+  /* A form whose questions stand beside their answers where its box gives the room (the typed-fund panel's `fundq` box): a question's
+     words in a column of their own (`data-q-row`, a label `.q-label` over its answers), and a field's label likewise (`data-q-field`),
+     the box narrow for a rate (`data-q-field="rate"`). Here, so it wins over the stacked layout the utilities give below that width. */
+  @container fundq (min-width: 40rem) {
+    [data-q-row],
+    [data-q-field] > .field {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+      column-gap: 24px;
+      row-gap: 8px;
+      align-items: start;
+    }
+    [data-q-row] > .q-label {
+      grid-row: 1 / span 3;
+      padding-top: 8px;
+    }
+    [data-q-row] > :not(.q-label) {
+      grid-column: 2;
+    }
+    [data-q-field] > .field > .field-label {
+      padding-top: 12px;
+    }
+    [data-q-field] > .field > .field-body {
+      max-width: 28rem;
+    }
+    [data-q-field="rate"] > .field > .field-body {
+      max-width: 14rem;
+    }
+    /* what follows a field's box in its wrapper (the buttons that open the fund's page) stands under the box, not under its label */
+    [data-q-field] > :not(.field) {
+      margin-inline-start: calc(15rem + 24px);
+    }
+  }
   /* A sheet open over a window (Sheet.tsx, `kind="window"`: the deal editor) dims that window behind it, so the window reads as waiting under
      the sheet. Here, so it wins over a card's own clear backdrop on a computer (the rule and term cards'), which a utility sets. */
   .sheet[data-over-window]::backdrop {
