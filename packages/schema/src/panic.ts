@@ -15,6 +15,15 @@ export function invariant(cond: boolean, why: string): asserts cond {
 }
 
 /**
+ * A value the code promises is there, as Rust's `expect` is: returns `x` where it is neither null nor undefined, and otherwise throws with
+ * `why`, the promise that broke. It stands where `x!` would tell the compiler the same thing and check nothing.
+ */
+export function defined<T>(x: T | null | undefined, why: string): T {
+  if (x === null || x === undefined) throw new Error(`${why}: ${String(x)}`);
+  return x;
+}
+
+/**
  * The end of a `switch` over a union's kind (guidelines/code.md, "Types"): `default: return assertNever(x)` compiles only while every
  * member has its own case, so a new kind fails to compile wherever it isn't handled. It is `unreachable`, with the one reason a switch's
  * end has.
