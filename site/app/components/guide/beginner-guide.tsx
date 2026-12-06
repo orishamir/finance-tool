@@ -30,7 +30,7 @@ export interface BeginnerGuideData {
   /** What members paid on average, by track (F-64), where the regulator's file has it. */
   readonly reportedFee: { readonly low: SiteValue; readonly high: SiteValue } | null;
   /** The address of each deeper page the product has. */
-  readonly deeper: Partial<Record<DeeperPage, string>>;
+  readonly deeper: Partial<Readonly<Record<DeeperPage, string>>>;
   readonly related: readonly { readonly href: string; readonly label: string }[];
   /** The exposure pages the explanation links (the content's `exposureIds`), each with its address. */
   readonly exposures: readonly { readonly id: string; readonly href: string }[];
@@ -71,7 +71,7 @@ export function BeginnerGuideBody({ content, data, figures }: { readonly content
     return e.href;
   };
   const cp = { figure, exposure };
-  const cards: LinkCardItem[] = content.deeper.flatMap((c) => {
+  const cards: readonly LinkCardItem[] = content.deeper.flatMap((c) => {
     const to = data.deeper[c.to];
     return to ? [{ id: c.to, to, title: c.title, line: c.line }] : [];
   });

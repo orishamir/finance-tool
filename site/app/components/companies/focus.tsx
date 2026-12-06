@@ -46,7 +46,7 @@ export function CompanyList({
   readonly state: FocusState;
   readonly onFocus: (id: string, el: HTMLElement) => void;
 }) {
-  const filtered = state.type !== "all" || !!state.q.trim();
+  const filtered = state.type !== "all" || Boolean(state.q.trim());
   return (
     <div className="grid gap-6 lg:gap-3 lg:grid-cols-3">
       {companyGroups.map((g) => {

@@ -67,7 +67,7 @@ const ClockGlyph = () => (
  * glyph in `caution` on `caution-subtle`; an assumption and a date in the muted ink on the `secondary` grey, which stands off a card and a
  * sheet alike.
  */
-const catchMarks: Record<MarkKind, { readonly glyph: () => ReactNode; readonly tone: "caution" | undefined; readonly fill: string }> = {
+const catchMarks: Readonly<Record<MarkKind, { readonly glyph: () => ReactNode; readonly tone: "caution" | undefined; readonly fill: string }>> = {
   uncertain: { glyph: UncertainGlyph, tone: "caution", fill: "bg-caution-subtle" },
   assumption: { glyph: AssumptionGlyph, tone: undefined, fill: "bg-secondary" },
   date: { glyph: ClockGlyph, tone: undefined, fill: "bg-secondary" },

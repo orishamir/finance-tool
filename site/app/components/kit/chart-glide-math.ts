@@ -38,7 +38,7 @@ const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && y
  */
 export function alignLine(from: readonly GlidePoint[] | undefined, to: readonly GlidePoint[]): { readonly years: readonly number[]; readonly now: readonly number[]; readonly goal: readonly number[] } {
   if (!from || from.length === 0) return { years: to.map((p) => p.year), now: to.map((p) => p.v), goal: to.map((p) => p.v) };
-  const years = [...new Set([...from.map((p) => p.year), ...to.map((p) => p.year)])].sort((a, b) => a - b);
+  const years = [...new Set([...from.map((p) => p.year), ...to.map((p) => p.year)])].toSorted((a, b) => a - b);
   const old = (y: number) => valueOn(from, y);
   const next = (y: number) => valueOn(to, y);
   return {

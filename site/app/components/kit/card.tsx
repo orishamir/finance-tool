@@ -5,7 +5,7 @@ import { cx } from "./cx";
 /** Padding of a card: `default` for a card on its own, `snug` for a row inside a list, `roomy` for the headline card of a page, `aside` for a side panel, `tight` for a small card, `strip` for a card of one or two lines of a strip (`StepStrip`: 14 px above and below, 18 px beside), `none` when the body brings its own. */
 export type CardPad = "default" | "snug" | "roomy" | "aside" | "tight" | "strip" | "none";
 /** The padding classes of each `CardPad`, shared with the other raised pieces that take Card's choices (`PickCard`). */
-export const CARD_PAD: Record<CardPad, string> = { default: "p-4 md:p-6", snug: "p-4 md:p-5", roomy: "p-5 lg:p-6", aside: "p-5", tight: "p-4", strip: "px-4.5 py-3.5", none: "" };
+export const CARD_PAD: Readonly<Record<CardPad, string>> = { default: "p-4 md:p-6", snug: "p-4 md:p-5", roomy: "p-5 lg:p-6", aside: "p-5", tight: "p-4", strip: "px-4.5 py-3.5", none: "" };
 
 type CardProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   readonly children: ReactNode;
@@ -32,14 +32,14 @@ export function Card({ children, className, as = "div", pad = "default", edge, .
  * the action colour over a column of a tool, whose parts carry their own headings under it (the fee page's toolbox).
  */
 export type SectionLevel = "page" | "card" | "form" | "kick";
-const HEADING: Record<SectionLevel, string> = { page: "text-xl lg:text-2xl font-semibold", card: "text-lg font-semibold", form: "text-xl font-semibold", kick: "text-sm font-medium text-primary" };
+const HEADING: Readonly<Record<SectionLevel, string>> = { page: "text-xl lg:text-2xl font-semibold", card: "text-lg font-semibold", form: "text-xl font-semibold", kick: "text-sm font-medium text-primary" };
 
 /**
  * The room between a section's parts (its heading, its lead and each part of its body): `default` 16 px, `snug` 12 px, `tight` 8 px,
  * `close` 4 px (a small name over the card's first heading, as `PanelHead` sets a kicker over its title, so cards side by side align).
  */
 export type SectionGap = "default" | "snug" | "tight" | "close";
-const GAP: Record<SectionGap, string> = { default: "gap-4", snug: "gap-3", tight: "gap-2", close: "gap-1" };
+const GAP: Readonly<Record<SectionGap, string>> = { default: "gap-4", snug: "gap-3", tight: "gap-2", close: "gap-1" };
 
 /**
  * A heading with an optional lead and an optional action at the end of its row, then the body. Give `id` to make it a target of the

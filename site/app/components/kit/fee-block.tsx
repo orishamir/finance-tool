@@ -55,7 +55,7 @@ function NameTools({ open, children }: { readonly open: boolean; readonly childr
 }
 
 /** Whether the head has something at the end of the name's line: the host's words or the fee's switch. */
-const hasEnd = (head: FeeHeadSlot | undefined): boolean => !!(head?.end || head?.counted);
+const hasEnd = (head: FeeHeadSlot | undefined): boolean => Boolean(head?.end || head?.counted);
 
 /** The fee is switched off: its card is dimmed (its switch says so in a word). */
 const dimmed = (head: FeeHeadSlot | undefined): boolean => !!head?.counted && !head.counted.on;
@@ -95,7 +95,7 @@ export function FeeBlock({ dot, mark, name, open, tools, head: given, children }
     <div data-open-fee={open ? "" : undefined} data-fee-card="" className={cx("@container relative flex flex-col gap-2 rounded-lg border border-border bg-card px-4 pt-1 pb-4", dimmed(head) && "opacity-60")}>
       <span data-fee-head="" data-lift-head="" className={cx(HEAD_BAND, dot, "flex items-center gap-2", hasEnd(head) ? "flex-nowrap" : "flex-wrap")}>
         <FeeName dot={dot} mark={mark} name={name} end={hasEnd(head)} />
-        {tools && <NameTools open={!!open}>{tools}</NameTools>}
+        {tools && <NameTools open={Boolean(open)}>{tools}</NameTools>}
         {head && hasEnd(head) && <HeadEnd head={head} />}
       </span>
       {head?.under && <div className="text-sm text-muted-foreground">{head.under}</div>}

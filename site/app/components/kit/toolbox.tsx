@@ -73,8 +73,8 @@ const HELD = "bg-primary-subtle outline outline-1 -outline-offset-1 outline-prim
  * the card is held, drawn so, and a tap lets it go.
  */
 function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: ToolKind; readonly part: ToolPart; readonly held: boolean; readonly onAdd: () => void; readonly onRemove?: (() => void) | undefined }) {
-  const removes = !!(p.used && p.removeLabel && onRemove);
-  const inert = !!p.used && !removes;
+  const removes = Boolean(p.used && p.removeLabel && onRemove);
+  const inert = Boolean(p.used) && !removes;
   const drag = useDragSource(p.used || p.off ? null : p.id);
   return (
     <button

@@ -63,7 +63,7 @@ export function useOpenedDeal(address: AddressDeal | null, saved: readonly FeeDe
   const opened = useRef<{ readonly deal: FeeDeal; readonly fromAddress: boolean; readonly given: boolean } | null>(null);
   if (!opened.current) {
     const twin = address?.given ? savedTwin(address.deal, saved) : undefined;
-    opened.current = { deal: twin ?? address?.deal ?? reopened(saved, lastOpenId()) ?? newDeal(null), fromAddress: address !== null, given: !!address?.given && !twin };
+    opened.current = { deal: twin ?? address?.deal ?? reopened(saved, lastOpenId()) ?? newDeal(null), fromAddress: address !== null, given: Boolean(address?.given) && !twin };
   }
   useEffect(() => {
     if (!opened.current?.fromAddress) return;

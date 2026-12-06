@@ -26,7 +26,7 @@ export function OwnValueForm({ value, nameLabel, place, add, onChange, onAdd, ta
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => root.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true }), []);
   const name = value.name.trim();
-  const refused = !!name && !!taken?.(name);
+  const refused = Boolean(name) && Boolean(taken?.(name));
   return (
     <div
       ref={root}

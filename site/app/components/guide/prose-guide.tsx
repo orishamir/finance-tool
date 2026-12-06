@@ -11,7 +11,7 @@ export function ProseGuide<Id extends string>({ copy, data, body, children }: {
   readonly copy: { readonly title: string; readonly lede: string; readonly sections: readonly (SectionDef & { readonly id: Id })[] };
   readonly data: ProseGuideData;
   /** Each section's block, given the page's rule figures. */
-  readonly body: (figure: RuleFigure) => Record<Id, ReactNode>;
+  readonly body: (figure: RuleFigure) => Readonly<Record<Id, ReactNode>>;
   /** What follows the last section. */
   readonly children?: ReactNode;
 }) {

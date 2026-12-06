@@ -76,7 +76,7 @@ export function DollarSection({ view, bundle, plan, d }: { view: InvestView; bun
   const hedgedFunds = reporting.filter((f) => kindOf(f.rec) === "hedged" && f.rec.tracking_record!.years.some((y) => rec.years.some((r) => r.year === y.year)));
   // the sentence beside the gap range counts only the reports the range rests on (`kindGapCounted`), and names their years
   const gapFunds = hedgedFunds.filter((f) => kindGapCounted(f.rec.tracking_record));
-  const gapYears = [...new Set(gapFunds.flatMap((f) => f.rec.tracking_record!.years.map((y) => y.year)).filter((y) => rec.years.some((r) => r.year === y)))].sort((a, b) => a - b);
+  const gapYears = [...new Set(gapFunds.flatMap((f) => f.rec.tracking_record!.years.map((y) => y.year)).filter((y) => rec.years.some((r) => r.year === y)))].toSorted((a, b) => a - b);
   const single = gapFunds.length === 1 ? gapFunds[0]! : null;
   const first = gapYears[0] ?? rec.years[0]!.year, last = gapYears[gapYears.length - 1] ?? rec.years[rec.years.length - 1]!.year;
   const lo = Math.min(...years.map((y) => y.pct)), hi = Math.max(...years.map((y) => y.pct));

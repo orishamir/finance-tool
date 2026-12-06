@@ -70,7 +70,7 @@ function useCellKeys() {
     const all = cells();
     const here = pos(cell);
     // a cell down over several rows stands in each of them
-    const inRow = (row: number) => all.filter((c) => pos(c).row <= row && row < pos(c).row + pos(c).rows).sort((a, b) => pos(a).from - pos(b).from);
+    const inRow = (row: number) => all.filter((c) => pos(c).row <= row && row < pos(c).row + pos(c).rows).toSorted((a, b) => pos(a).from - pos(b).from);
     const at = (row: number, col: number) => inRow(row).find((c) => pos(c).from <= col && col < pos(c).from + pos(c).span);
     const step = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0;
     const vstep = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
@@ -83,7 +83,7 @@ function useCellKeys() {
     else if (e.key === "Home") moved = go(inRow(here.row)[0]);
     else if (e.key === "End") moved = go(inRow(here.row).at(-1));
     else if (e.key === "Tab") {
-      const order = [...all].sort((a, b) => pos(a).row - pos(b).row || pos(a).from - pos(b).from);
+      const order = [...all].toSorted((a, b) => pos(a).row - pos(b).row || pos(a).from - pos(b).from);
       moved = go(order[order.indexOf(cell) + (e.shiftKey ? -1 : 1)]);
     } else if (e.key === "Enter" || e.key === "F2") {
       const figures = cell.querySelectorAll<HTMLElement>("[data-edit-in-place='']");
@@ -123,7 +123,7 @@ function cellEvents(el: HTMLElement | null, hands: { readonly onOpen?: () => voi
   const open = () => hands.onOpen?.();
   const remove = () => hands.onRemove?.();
   const stretch = (e: Event) => {
-    const d = (e as CustomEvent<{ axis: "x" | "y"; by: 1 | -1 }>).detail;
+    const d = (e as CustomEvent<{ readonly axis: "x" | "y"; readonly by: 1 | -1 }>).detail;
     (d.axis === "x" ? hands.onStretch : hands.onStretchDown)?.(d.by);
   };
   el.addEventListener("cell-open", open);

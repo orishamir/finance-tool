@@ -546,8 +546,8 @@ export function FeeCases({
   const applyTo = (heads: readonly (readonly [string, readonly string[], number] | null)[]): readonly HeadApply[] => {
     const seen = new Set<string>();
     return heads.flatMap((h) => {
-      if (!h || h[1].length < 2 || seen.has([...h[1]].sort().join())) return [];
-      seen.add([...h[1]].sort().join());
+      if (!h || h[1].length < 2 || seen.has([...h[1]].toSorted().join())) return [];
+      seen.add([...h[1]].toSorted().join());
       return [{ label: h[0], on: headCases(h[1], h[2]) }];
     });
   };
@@ -736,7 +736,7 @@ export function FeeCases({
       `open:${r.case}`,
       <OpenCase
         slots={ov.slots.map((sl) => (
-          <CaseSlot key={sl.thing} range={!!sl.words.figure} open={open.menu === sl.thing} onOpen={(at) => onSlot(sl.thing, at)}>
+          <CaseSlot key={sl.thing} range={Boolean(sl.words.figure)} open={open.menu === sl.thing} onOpen={(at) => onSlot(sl.thing, at)}>
             <WhenText words={sl.words} />
           </CaseSlot>
         ))}

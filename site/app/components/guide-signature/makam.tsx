@@ -33,7 +33,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const house = bundle.feeValues.tradeRate?.own;
   // a house that may charge custody on makam (not a bank, BRK-52) and whose tariff does: the fees line says how much of it is custody and
   // why the banks' ban does not reach it (read the fees as trading only and the ban as broken)
-  const custodyHouse = bundle.terms.memberKind === "non-bank" && !!bundle.terms.tariff?.custody;
+  const custodyHouse = bundle.terms.memberKind === "non-bank" && Boolean(bundle.terms.tariff?.custody);
   // custody falls at the end of each charging period (F-14), so the line says how often: 6.07 at six months and 9.14 at twelve read as unexplained
   const custodyEvery = bundle.terms.tariff?.custody?.everyMonths ?? 1;
   const [month, setMonth] = useState<number | null>(null);
@@ -57,11 +57,11 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const amountIn = inputSite(bundle, "amount_now", inputs.amount, inputs.source.amount, today, copy.common.inputNames.amount);
   const sale = typed(m, "months", today, copy.makam.marker);
   // the series' term sets the price curve (F-24, GOV-23): the face value lists it beside the yield and the amount it is bought with
-  const priceIn: Record<string, SiteValue> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
+  const priceIn: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
   // the run's own inputs: the amount, the yield, the sale month and every line of the tariff it ran on (termInputs); the tax rate only on the tax and what is left
-  const runInputs: Record<string, SiteValue> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, [copy.makam.marker]: sale, ...termInputs(bundle) };
+  const runInputs: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, [copy.makam.marker]: sale, ...termInputs(bundle) };
   const taxRate = model?.atRedemption ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
-  const taxInputs: Record<string, SiteValue> = { ...runInputs, ...taxRate };
+  const taxInputs: Readonly<Record<string, SiteValue>> = { ...runInputs, ...taxRate };
   // each figure lists the rules that changed its part of the run (method §13): the gain before tax and fees none; the fees the fee lines;
   // the tax and its base the tax during the run and at the exit; the fees deducted from the gain only the rule that deducts them, where
   // it did (TXS-06); what is left the whole run

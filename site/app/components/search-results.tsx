@@ -27,7 +27,7 @@ export function findHits(index: SearchEntry[] | null, texts: SearchTexts | null,
   const q = normalize(text);
   const analysis = analyze(text);
   const hits = index && q.length >= 2 ? searchEntries(index, q, texts) : [];
-  const nothing = !!index && q.length >= 2 && hits.length === 0;
+  const nothing = Boolean(index) && q.length >= 2 && hits.length === 0;
   const maybe = !nothing || !index ? [] : analysis.type === "number" ? nearHits(index, analysis) : analysis.type === "question" ? relaxedHits(index, texts, analysis) : [];
   return { q, hits, nothing, analysis, texts, maybe };
 }

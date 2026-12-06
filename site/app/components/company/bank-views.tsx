@@ -100,11 +100,11 @@ const SAYS_READ_BEFORE_DATE: boolean = false;
  */
 export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<string>): { readonly body: ReactNode; readonly marks: readonly FoldMark[]; readonly label: string } | null {
   const p = row.lines[0]!;
-  const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => !!x))];
+  const doubts = [...new Set(row.lines.map((x) => x.doubt).filter((x): x is string => Boolean(x)))];
   const late = SAYS_READ_BEFORE_DATE && row.lines.some((x) => x.asOfAfterRead);
-  const note = !!p.conditions && !p.currentAccount && !shared.conditions;
+  const note = Boolean(p.conditions) && !p.currentAccount && !shared.conditions;
   // a break in words carries its rules; the tax is a figure, which opens its own (D116)
-  const extras: { key: string; label: string; value: ReactNode }[] = [
+  const extras: readonly { readonly key: string; readonly label: string; readonly value: ReactNode }[] = [
     ...(!shared.breakTerms ? [{ key: "break", label: copy.labels.breakTerms, value: statedKnown(breakText(p.breakTerms.penalty, p.exitPoints.exists), p.breakTerms.rules, known) }] : []),
     ...(!shared.autoRenew ? [{ key: "renew", label: copy.labels.autoRenew, value: renewText(p.autoRenew.value, p.autoRenew.maxRenewals) }] : []),
     ...(!shared.tax && !shared.taxByLinkage ? [{ key: "tax", label: copy.labels.tax, value: <Num value={p.taxBucket} display={taxWord(p.taxBucket.value)} /> }] : []),
@@ -112,7 +112,7 @@ export function rowDetail(row: TableRow, shared: Shared, known: ReadonlySet<stri
   const quotes = !shared.breakQuotes ? p.breakTerms.quotes : [];
   if (!note && p.alsoCalled.length === 0 && extras.length === 0 && quotes.length === 0 && doubts.length === 0 && !late && !p.stale) return null;
   const caution = [...(doubts.length ? [w.deposits.marks.doubt] : []), ...(late ? [copy.asOfAfterRead] : []), ...(p.stale ? [w.deposits.marks.stale] : [])];
-  const marks: FoldMark[] = [
+  const marks: readonly FoldMark[] = [
     ...(note ? [{ key: "note", icon: <IconFile size={16} />, label: w.deposits.marks.note }] : []),
     ...(caution.length ? [{ key: "caution", icon: <IconAlert size={16} className="text-caution" />, label: caution.join(", ") }] : []),
   ];
@@ -192,7 +192,7 @@ function SharedBox({ products, shared, known, deposits, one }: { readonly produc
   const term = !deposits && shared.term ? <>{say.term} <PlanTerm p={p} />.</> : null;
   const firstParts = [term, shared.rateType ? say.rateType[p.rateType === "variable" ? "variable" : "fixed"] : null, shared.linkage && p.linkage === "none" ? say.unlinked[one ? (deposits ? "deposit" : "plan") : deposits ? "deposits" : "plans"] : null, shared.breakTerms && shared.autoRenew ? <>{brkWords}{say.and.mid}{renew}{say.and.end}</> : shared.breakTerms ? <>{brkWords}.</> : shared.autoRenew ? `${renew}.` : null, shared.exits ? say.exits(exitsOf(p)) : null].filter((x) => x !== null);
   const first = firstParts.length > 0 ? <>{firstParts.map((x, i) => <Fragment key={i}>{i > 0 && " "}{x}</Fragment>)}</> : null;
-  const items: { key: string; text: ReactNode; className?: string }[] = [
+  const items: readonly { readonly key: string; readonly text: ReactNode; readonly className?: string }[] = [
     { key: "rate", text: say.rate, className: "md:hidden" },
     ...(first ? [{ key: "first", text: first }] : []),
     ...(shared.tax && taxWord(p.taxBucket.value) ? [{ key: "tax", text: <>{copy.labels.tax}: <Num value={p.taxBucket} display={taxWord(p.taxBucket.value)} /></> }] : []),
@@ -255,7 +255,7 @@ function PhoneRow({ row, shared, known, bands, amount, fromOnly, deposits }: { r
   const detail = rowDetail(row, shared, known);
   const id = useId();
   // what the computer's columns say of this row and the shared box does not, in the columns' order
-  const facts: ReactNode[] = [
+  const facts: readonly ReactNode[] = [
     ...(!deposits && !shared.term ? [<PlanTerm key="term" p={p} />] : []),
     ...(!shared.rateType ? [p.rateType === "variable" ? w.deposits.variable : w.deposits.fixed] : []),
     ...(!shared.exits ? [`${copy.labels.exits}: ${rowExits(p, shared)}`] : []),
@@ -307,10 +307,10 @@ export function BankTable({ kind, products, known, asOf }: { readonly kind: "dep
   // one amount for every row: no amount column, and no choice of amount
   const oneAmount = !bands || bands.length === 1;
   const amountColumn = !bands && new Set(products.map(rangeKey)).size > 1;
-  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].sort((a, b) => (numberOf(a.lines[0]!.term) ?? 0) - (numberOf(b.lines[0]!.term) ?? 0)) }];
+  const groups = deposits ? kindGroups(rows) : [{ kind: "", rows: [...rows].toSorted((a, b) => (numberOf(a.lines[0]!.term) ?? 0) - (numberOf(b.lines[0]!.term) ?? 0)) }];
   // ranges that follow one another with no gap and run on with no top are said by where each starts
   const fromOnly = !!bands && saidByStart(bands);
-  const columns: ProductColumn[] = [
+  const columns: readonly ProductColumn[] = [
     { id: "name", head: deposits ? w.deposits.cols.deposit : w.deposits.cols.plan },
     ...(!deposits && !shared.term ? [{ id: "term", head: copy.labels.term, width: 7 }] : []),
     ...(!shared.rateType ? [{ id: "rateType", head: copy.labels.rateType, width: 6.5 }] : []),

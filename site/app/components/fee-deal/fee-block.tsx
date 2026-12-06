@@ -247,7 +247,7 @@ export function FeeBlockView({
         }}
         accepts={(it) => {
           const l = liftedOf(it);
-          if (l) return !!first(l);
+          if (l) return Boolean(first(l));
           return toolTakes(it);
         }}
         onDrop={(it, how) => {

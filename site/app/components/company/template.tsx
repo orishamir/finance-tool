@@ -101,7 +101,7 @@ export function CompanyTemplate({ pageId, name, line, header, parts, groups, lis
     overview.body
   );
 
-  const navGroups: SideNavGroup[] = [
+  const navGroups: readonly SideNavGroup[] = [
     { key: "", items: [{ id: "", label: w.overview, to: path }, ...parts.filter((p) => !p.group).map((p) => item(p))] },
     ...(groups ?? []).flatMap((g) => {
       const items = parts.filter((p) => p.group === g.key).map((p) => item(p));

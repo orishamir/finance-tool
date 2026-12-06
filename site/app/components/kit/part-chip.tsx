@@ -24,10 +24,10 @@ type ChipKind = Exclude<PartKind, "when">;
 /** The icon before a part's first word: a minimum's, a maximum's, a link's. A price and a note have none. */
 export type PartMark = "min" | "max" | "link";
 
-const ICONS: Record<PartMark, LucideIcon> = { min: ArrowDownToLine, max: ArrowUpToLine, link: Link2 };
+const ICONS: Readonly<Record<PartMark, LucideIcon>> = { min: ArrowDownToLine, max: ArrowUpToLine, link: Link2 };
 
 /** A part's fill and edge at rest by its kind: one neutral look for what is charged, what comes off and a bound; a rule's dashed edge with no fill. */
-const PART_LOOK: Record<ChipKind, string> = {
+const PART_LOOK: Readonly<Record<ChipKind, string>> = {
   charge: "bg-secondary border-input",
   off: "bg-secondary border-input",
   bound: "bg-secondary border-input",
@@ -96,7 +96,7 @@ export interface PartLift {
  */
 export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.removePart, asking, lift, landing, children }: { /** Its element's id, where the page gives the focus into it. */ readonly id?: string; readonly kind: PartKind; readonly mark?: PartMark; readonly lead?: ReactNode; readonly onRemove?: () => void; /** The bin's spoken name: what it removes. */ readonly removeLabel?: string; /** A part still asking its amount, in a box that gives it when left: a press on its bin leaves the focus in the box (`RemoveButton`'s `keepsFocus`). */ readonly asking?: boolean; /** What it is carried as, where it can be. */ readonly lift?: PartLift; /** Drawn as the landing copy of the part a toolbox card would put here. */ readonly landing?: Landing; readonly children?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  useLiftFrom(() => root.current, lift?.item ?? "", lift?.name, !lift || !!landing);
+  useLiftFrom(() => root.current, lift?.item ?? "", lift?.name, !lift || Boolean(landing));
   const still = useReadOnly();
   const words = id && !landing ? `${id}-words` : undefined;
   const bin = onRemove && <RemoveButton label={removeLabel} onRemove={onRemove} {...(asking ? { keepsFocus: true } : {})} className={cx("mt-0.5", landing && "invisible")} />;

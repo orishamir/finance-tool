@@ -306,7 +306,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   // while a card is held, the open case's prices keep their height at rest, as while one is carried (`holdFloors`), held before its
   // landing copies are drawn and let go once the hold has ended
   const floors = useRef<(() => void) | null>(null);
-  const holding = !!held;
+  const holding = Boolean(held);
   useLayoutEffect(() => {
     if (!holding) return;
     return () => {
@@ -325,7 +325,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
     if (f) requestAnimationFrame(() => document.querySelector<HTMLElement>(f.on === "plus" ? "button[data-add-here]" : `[data-part="${CSS.escape(f.card)}"]`)?.focus({ preventScroll: true }));
   };
   const letGo = (refocus = true) => holdStep(letGoStep(held, refocus));
-  useLetGo(!!held && holdLine !== null, letGo);
+  useLetGo(Boolean(held) && holdLine !== null, letGo);
   const onTap = (item: string) => {
     if (!chosenFee) return;
     if (several) return onCasesCard(several, item);
@@ -362,7 +362,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
       onCasesCard(target, item);
     },
     accepts: (feeId, at, item) => {
-      if (cardThing(item)) return !!toolsFor(feeId, at)?.groups.some((g) => g.parts.some((x) => x.id === item && !x.used && !x.off));
+      if (cardThing(item)) return Boolean(toolsFor(feeId, at)?.groups.some((g) => g.parts.some((x) => x.id === item && !x.used && !x.off)));
       return dropTakes(placesOf(feeId, at, item), !several && (at === null || at === caseId));
     },
     onDrop: (feeId, at, item) => {
@@ -416,7 +416,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   const slot = menu && menu.fee === chosen && menu.case === caseId ? slotEdit(read, menu.fee, menu.case, menu.t) : null;
   const thingView = thingOpen ? thingMenu(read, thingOpen.fee, thingOpen.t) : null;
   // a product that saves charges its fees from what has built up: a share of what is held reads so
-  const saves = !!kind?.bases.includes("balance");
+  const saves = Boolean(kind?.bases.includes("balance"));
   const priceLists = useMemo(() => (chosenFee && chosenFee.kind !== "own" ? feePriceLists(deal, chosenFee.kind, data) : []), [chosenFee, deal, data]);
   const { shown, words } = doc.undo;
   const lines = doc.undo.lines;
@@ -554,10 +554,10 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
     /** The slot's and the band thing's menus, beside their chip on a computer, a sheet on a phone. */
     menus: (
       <>
-        <ValueMenuSheet open={!!slot} onClose={oc.menus.closeSlot} anchor={slot ? menu!.at : null} label={slot?.title ?? ""}>
+        <ValueMenuSheet open={Boolean(slot)} onClose={oc.menus.closeSlot} anchor={slot ? menu!.at : null} label={slot?.title ?? ""}>
           {slot && menu && chosenFee && <SlotMenu key={`${menu.fee}:${menu.case}:${menu.t}`} edit={slot} fee={chosenFee} caseId={menu.case} t={menu.t} top={panel?.open.slots[menu.t]?.words.figure ?? null} onFee={onFee} />}
         </ValueMenuSheet>
-        <ValueMenuSheet open={!!thingView} onClose={oc.menus.closeThing} anchor={thingView ? thingOpen!.at : null} label={thingView?.name ?? ""}>
+        <ValueMenuSheet open={Boolean(thingView)} onClose={oc.menus.closeThing} anchor={thingView ? thingOpen!.at : null} label={thingView?.name ?? ""}>
           {thingView && thingOpen && <ThingMenu title={thingView.title} values={thingView.values.map((w) => ({ text: <WhenText words={w} />, any: w.any }))} stop={thingView.stop} onStop={() => onRemoveBy(thingOpen.fee, thingOpen.t)} after={thingView.after} />}
         </ValueMenuSheet>
       </>

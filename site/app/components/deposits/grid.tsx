@@ -24,7 +24,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell:
   const a = rate !== null ? strength(rate, top) : 0;
   const dark = a >= DARK_TEXT_FROM;
   // the picked offer's record doubts its rate: the cell carries the caution mark, as the rate does in the list it scrolls to
-  const doubt = rate !== null && !!cell.pick?.rate_offered.doubt;
+  const doubt = rate !== null && Boolean(cell.pick?.rate_offered.doubt);
   const body = (
     <>
       {rate !== null && <span data-mark aria-hidden="true" className="absolute inset-0 rounded-md bg-chart-value" style={{ opacity: a }} />}
@@ -56,7 +56,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell:
   );
 }
 
-function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { readonly terms: readonly TermId[]; readonly rows: readonly { readonly bank: string; readonly name: string; readonly cells: readonly DbCell[] }[]; readonly kind: RateKind; readonly top: number; readonly best: Record<string, string | null>; readonly onCell: (bank: string, t: TermId) => void; readonly hasRows: (bank: string, t: TermId) => boolean; readonly className?: string }) {
+function Block({ terms, rows, kind, top, best, onCell, hasRows, className }: { readonly terms: readonly TermId[]; readonly rows: readonly { readonly bank: string; readonly name: string; readonly cells: readonly DbCell[] }[]; readonly kind: RateKind; readonly top: number; readonly best: Readonly<Record<string, string | null>>; readonly onCell: (bank: string, t: TermId) => void; readonly hasRows: (bank: string, t: TermId) => boolean; readonly className?: string }) {
   // the bank's column has a fixed width: one that may grow (minmax) takes its most before the terms get any, and at 320 px left a term 40 px
   // (chart-check); on a phone's half it is as wide as the longest short name, a two-word one wrapping
   const cols = { gridTemplateColumns: `${terms.length > 4 ? "7rem" : "4.25rem"} repeat(${terms.length}, minmax(0, 1fr))` };

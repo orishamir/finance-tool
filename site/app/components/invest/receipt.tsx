@@ -448,7 +448,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const house = providerName(view, pick.house);
   const fund = allFunds(view).find((f) => f.rec.id === pick.fund);
   // the person's own account and fund in the entered ink, as in the lists
-  const mine = !!house?.custom;
+  const mine = Boolean(house?.custom);
   const fundName = <MixedName className={fund && isCustomFund(fund.rec) ? "text-entered" : undefined}>{fund?.name ?? pick.fund}</MixedName>;
   const short = house?.short ?? pick.house;
   // the figures each line shows are whole shekels that add up; each opens the figure it stands for, with that figure's sources
@@ -458,7 +458,7 @@ export function PairReceipt({ view, bundle, plan, pick, chosen, layout = "paper"
   const ticket = layout === "ticket";
   const shown = receiptFigures(pc, v.taxName, today, fundLeftOutOf(view, bundle, pick));
   const said = receiptSays(shown, placeAt(false));
-  const waits = !!pc.waiting && r.waiting !== 0;
+  const waits = Boolean(pc.waiting) && r.waiting !== 0;
   // a catch two or more of the lines that add up to the total carry, beyond what the account's and the fund's parts say, is said once,
   // after the receipt's title, with the lines it holds for by their names
   const line = (value: SiteValue | null | false, name: string) => value && { value, name };

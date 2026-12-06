@@ -328,7 +328,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
       window.removeEventListener("resize", place);
     };
   }, [noteOpen]);
-  const read = (t: string, left: boolean) => readTyped(t, { sign, ...(kind ? { kind } : {}), validate, clearable: !!onClear, left });
+  const read = (t: string, left: boolean) => readTyped(t, { sign, ...(kind ? { kind } : {}), validate, clearable: Boolean(onClear), left });
   // what is wrong with the typed text, shown once the hand rests (`useErrorRest`)
   const typed = own ? read(text, !editing) : null;
   const error = typed?.kind === "error" ? typed.message : null;
@@ -353,7 +353,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
     given.current = null;
     const r = read(t, false);
     errorRest.typed(r.kind !== "error");
-    const does = onTyping(r, { asks: !!asks, changed: changed.current, settles: !!settles });
+    const does = onTyping(r, { asks: Boolean(asks), changed: changed.current, settles: Boolean(settles) });
     if (does === "commit" && r.kind === "commit") commit(r.n);
     else if (does === "clear") onClear?.();
     else if (does === "revert") revert();
@@ -424,7 +424,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
     >
       <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <span
-          className={boxLook(state, !!shownError, tight)}
+          className={boxLook(state, Boolean(shownError), tight)}
           data-box=""
           data-lift=""
           onMouseDown={(e) => {
@@ -468,7 +468,7 @@ function LiveFigure({ value, label, from, unit, sign, kind, words, inside, tight
               }}
               style={{ width: widthOf(text, placeholder, tight, wide ? 6 : 0) }}
               // an empty box beside its unit keeps room to be typed in, so it never reads as the unit alone
-              className={cx("bg-transparent outline-none text-end font-medium placeholder:text-muted-foreground placeholder:font-normal", tight && FIT, tight && !text && !!unit && "min-w-[2.5ch]", state === "sourced" && "underline decoration-sourced decoration-1 underline-offset-4")}
+              className={cx("bg-transparent outline-none text-end font-medium placeholder:text-muted-foreground placeholder:font-normal", tight && FIT, tight && !text && Boolean(unit) && "min-w-[2.5ch]", state === "sourced" && "underline decoration-sourced decoration-1 underline-offset-4")}
             />
             {unit && (
               <span dir="auto" className="text-sm opacity-80">
@@ -583,10 +583,10 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
   const [focused, setFocused] = useState(false);
   const own = draft !== null && (focused || draft.base === shown);
   const text = own ? draft.text : shown;
-  const error = own && !!draft.wrong;
+  const error = own && Boolean(draft.wrong);
   // a month typed outside the months the page takes, refused: why, said under the box, which shows its month again
   const [refused, setRefused] = useState<string | null>(null);
-  const [open, setOpen] = useState(!!autoFocus);
+  const [open, setOpen] = useState(Boolean(autoFocus));
   // on a touch screen the month is chosen in the picker, which every press on the box opens: the on-screen keyboard stays down, so it
   // never covers the picker (a keyboard that is plugged in still types)
   const touch = useMedia("(pointer: coarse)");
@@ -630,7 +630,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
     if (text.trim() === "") {
       setDraft({ text: "", base: shown, wrong: !onClear && !waits });
       if (onClear && value !== null) onClear();
-      return !!onClear || !!waits;
+      return Boolean(onClear) || Boolean(waits);
     }
     const m = parseMonth(text);
     if (m === null) {
@@ -673,7 +673,7 @@ export function MonthField({ value, label, lead, tight, earliest, latest, taken,
         onMouseDown={(e) => {
           if (e.button !== 0) return;
           // the calendar mark opens and closes the picker, and keeps the focus in the box; a press anywhere else in the box opens it
-          const mark = !!(e.target as HTMLElement).closest("[data-month-mark]");
+          const mark = Boolean((e.target as HTMLElement).closest("[data-month-mark]"));
           if (mark && document.activeElement === input.current) e.preventDefault();
           focusInBox(e);
           setOpen((o) => !(o && mark));

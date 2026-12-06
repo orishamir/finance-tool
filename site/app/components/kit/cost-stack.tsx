@@ -42,7 +42,7 @@ export interface CostPart {
 export { wholeParts };
 
 /** Which parts write their amount: in or under the bar (`inside: true`), or in the box (a name). */
-const writesOf = (parts: readonly CostPart[]) => parts.map((p) => p.value > 0 && (p.inside === true || !!p.name));
+const writesOf = (parts: readonly CostPart[]) => parts.map((p) => p.value > 0 && (p.inside === true || Boolean(p.name)));
 
 /**
  * The whole shekels of each part: a group with a figure of its own written elsewhere (`groups`, "the account charges 1,043 ₪") first gets
@@ -177,7 +177,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
       >
         {list.map((p, i) => {
           const w = widths[i]!;
-          const named = !!p.name && p.value > 0;
+          const named = Boolean(p.name) && p.value > 0;
           const text = size === "md" && fits[i] ? inner[i] : null;
           return (
             <span

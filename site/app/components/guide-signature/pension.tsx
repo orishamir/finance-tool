@@ -85,16 +85,16 @@ function Inner({ data, today, question, bundle }: VisualProps & { readonly bundl
   const earlyAge = fact(data, "earlyAge");
   // each part of the deposit is its own legal rate on min(salary, average wage) (F-67, PEN-03, PEN-04): its sheet names that rate, not the other two
   // the average wage takes part only where the salary is above it (PEN-04)
-  const wageIn: Record<string, SiteValue> = { [copy.pension.salary]: salaryIn, ...(avgWage && salary > Number(avgWage.value) ? { [copy.pension.inputNames.avgWage]: avgWage } : {}) };
-  const youIn: Record<string, SiteValue> = { ...wageIn, ...(employeePct ? { [copy.pension.inputNames.employee]: employeePct } : {}) };
-  const employerIn: Record<string, SiteValue> = { ...wageIn, ...(employerPct ? { [copy.pension.inputNames.employer]: employerPct } : {}) };
-  const severanceIn: Record<string, SiteValue> = { ...wageIn, ...(severancePct ? { [copy.pension.inputNames.severance]: severancePct } : {}) };
-  const base: Record<string, SiteValue> = { ...youIn, ...employerIn, ...severanceIn };
+  const wageIn: Readonly<Record<string, SiteValue>> = { [copy.pension.salary]: salaryIn, ...(avgWage && salary > Number(avgWage.value) ? { [copy.pension.inputNames.avgWage]: avgWage } : {}) };
+  const youIn: Readonly<Record<string, SiteValue>> = { ...wageIn, ...(employeePct ? { [copy.pension.inputNames.employee]: employeePct } : {}) };
+  const employerIn: Readonly<Record<string, SiteValue>> = { ...wageIn, ...(employerPct ? { [copy.pension.inputNames.employer]: employerPct } : {}) };
+  const severanceIn: Readonly<Record<string, SiteValue>> = { ...wageIn, ...(severancePct ? { [copy.pension.inputNames.severance]: severancePct } : {}) };
+  const base: Readonly<Record<string, SiteValue>> = { ...youIn, ...employerIn, ...severanceIn };
   // the relief is F-31's credit or F-32, and which one is the threshold's to say (TXP-03): both read it
-  const reliefIn: Record<string, SiteValue> = { ...base, ...(creditPct ? { [copy.pension.inputNames.credit]: creditPct } : {}), ...(threshold ? { [copy.pension.inputNames.threshold]: threshold } : {}) };
+  const reliefIn: Readonly<Record<string, SiteValue>> = { ...base, ...(creditPct ? { [copy.pension.inputNames.credit]: creditPct } : {}), ...(threshold ? { [copy.pension.inputNames.threshold]: threshold } : {}) };
   // the balance is the pension ledger's run on the bundle's fees (both the balance and the deposit fee, termInputs), the years, the return
   // and inflation; the insurance is the run's only for a pension fund (a provident fund for annuity has none, A-17)
-  const balanceIn: Record<string, SiteValue> = {
+  const balanceIn: Readonly<Record<string, SiteValue>> = {
     ...base,
     ...(hasInsurance ? { [copy.pension.insuranceAbout]: insuranceIn ?? typed(0, "pct", today) } : {}),
     [copy.common.inputNames.years]: yearsIn,
@@ -107,7 +107,7 @@ function Inner({ data, today, question, bundle }: VisualProps & { readonly bundl
   // but the salary's tax on the employer's money above its limit, which the salary pays and the balance is before
   const depositRules = rulesOfRun(model.used, ["deposit"]);
   const reliefRules = rulesOfRun(model.used, ["relief"]);
-  const m = (value: number, about: string, inputs: Record<string, SiteValue>) => figure(value, "nis", "F-67", inputs, today, about, depositRules);
+  const m = (value: number, about: string, inputs: Readonly<Record<string, SiteValue>>) => figure(value, "nis", "F-67", inputs, today, about, depositRules);
   // the relief carries its open readings: the credit capped at the year's tax (TXP OQ20)
   const reliefFigure = (value: number, about: string) => computed(value, "nis", model.relief.formula, reliefIn, { today, about, rules: reliefRules, flags: model.relief.flags, labels: model.relief.labels });
   const you = m(model.you, copy.pension.about.you, youIn);

@@ -11,7 +11,7 @@ import { Num, Ruled, Term } from "../provenance";
 import { ChartLegend, CompareTable, NoteList, Sentence, StepTag, Swatch, Tag, TextLink, ValueBar } from "../kit";
 import { CommonRateLine, SigView, type VisualProps } from "./kit";
 
-const icons: Record<Speed, React.ReactNode> = { "any-time": <Zap aria-hidden="true" />, "trading-day": <CalendarCheck aria-hidden="true" />, "fixed-dates": <CalendarDays aria-hidden="true" />, "at-maturity": <Lock aria-hidden="true" /> };
+const icons: Readonly<Record<Speed, React.ReactNode>> = { "any-time": <Zap aria-hidden="true" />, "trading-day": <CalendarCheck aria-hidden="true" />, "fixed-dates": <CalendarDays aria-hidden="true" />, "at-maturity": <Lock aria-hidden="true" /> };
 
 export function MoneyMarketDailyVisual({ data, question }: VisualProps) {
   const rows = ladderRows(data);

@@ -21,7 +21,7 @@ export interface SharePart {
 export function ShareBar({ parts, label, bare }: { readonly parts: readonly SharePart[]; /** The bar's spoken summary. */ readonly label: string; /** No key: the rows beside the bar name its parts (a reading's list, largest first as the bar runs), the parts run left to right from the largest, and the largest part's `words` are written inside it, 24 px tall. */ readonly bare?: boolean }) {
   const live = parts.filter((p) => p.share > 0);
   if (bare) {
-    const sorted = [...live].sort((a, b) => b.share - a.share);
+    const sorted = [...live].toSorted((a, b) => b.share - a.share);
     const largest = sorted[0] ?? null;
     return (
       <div role="img" aria-label={label} dir="ltr" className="flex h-6 w-full min-w-0 gap-0.5" data-chart="share-bar" data-zero="">

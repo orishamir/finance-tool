@@ -25,7 +25,7 @@ export interface NeedItem {
   readonly go?: () => void;
 }
 
-const MARK: Record<NeedState, { readonly icon: ReactNode; readonly tone: string }> = {
+const MARK: Readonly<Record<NeedState, { readonly icon: ReactNode; readonly tone: string }>> = {
   done: { icon: <IconCheck size={14} />, tone: "text-primary" },
   range: { icon: <IconCheck size={14} />, tone: "text-caution-foreground" },
   missing: { icon: <IconAlert size={14} />, tone: "text-destructive" },

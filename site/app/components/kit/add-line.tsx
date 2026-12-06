@@ -35,7 +35,7 @@ export function AddLine({ lead, items, onAdd, className }: { readonly lead: Reac
     const at = added.current;
     added.current = null;
     const chips = line.current?.querySelectorAll("button");
-    const k = chipAfterAdd(at, chips?.length ?? 0, !!document.activeElement && document.activeElement !== document.body);
+    const k = chipAfterAdd(at, chips?.length ?? 0, Boolean(document.activeElement) && document.activeElement !== document.body);
     if (k !== null) chips![k]!.focus({ preventScroll: true });
   }, [items]);
   if (items.length === 0) return null;

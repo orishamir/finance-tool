@@ -107,7 +107,7 @@ export function CompanyTracks({ data, product, defaults, caps, foot }: { readonl
         <TrackList view={view} groups={groups} by="company" sort={sort} sortable={sortable} onSort={pressHead} feeYear={feeYear} period={data.reportPeriod} limit={limit} fixed defaults={defaults} compact={oneDeposit ? "no-deposit" : "with-deposit"} caps={caps} childAge={view.id === CHILD_SAVINGS ? caps?.from : null} />
         {/* on a phone, whose rows have no heads, under the list: the fee's caps; from md they are the captions over the fee heads */}
         <div className="md:hidden flex flex-col gap-3">
-          {foot(!!capAbove)}
+          {foot(Boolean(capAbove))}
         </div>
       </div>
       {!view.noPage && (

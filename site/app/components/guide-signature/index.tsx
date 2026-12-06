@@ -20,7 +20,7 @@ import { SavingsPlanVisual } from "./savings-plan";
 import { ToolBoundary } from "../tool-boundary";
 import { useInputs } from "../../lib/inputs";
 
-export const signatureRegistry: Record<string, ComponentType<VisualProps>> = {
+export const signatureRegistry: Readonly<Record<string, ComponentType<VisualProps>>> = {
   "current-account": CurrentAccountVisual,
   "savings-plan": SavingsPlanVisual,
   "money-market-fund-daily": MoneyMarketDailyVisual,
@@ -31,7 +31,7 @@ export const signatureRegistry: Record<string, ComponentType<VisualProps>> = {
   "provident-for-annuity": PensionVisual,
 };
 
-export const hasSignatureVisual = (id: string, data: SignatureData | null): data is SignatureData => !!data && id in signatureRegistry && id in copy.pages;
+export const hasSignatureVisual = (id: string, data: SignatureData | null): data is SignatureData => Boolean(data) && id in signatureRegistry && id in copy.pages;
 
 /** Title of the section, "מה מייחד …". */
 export const signatureTitle = (id: string) => `${copy.titleBefore} ${copy.pages[id]!.name}`;

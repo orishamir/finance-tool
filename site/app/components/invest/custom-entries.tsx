@@ -129,7 +129,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
           />
         )}
       </Sheet>
-      <Sheet open={indexOpen && !!custom} onClose={() => setIndexOpen(false)} kind="window" pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
+      <Sheet open={indexOpen && Boolean(custom)} onClose={() => setIndexOpen(false)} kind="window" pc="center" height={100} labelledBy={indexHead} focusAfter={() => document.getElementById(indexEdit)} className={indexOpen && custom ? "sheet-fund" : undefined}>
         {indexOpen && custom && (
           <IndexPanel
             headId={indexHead}
@@ -519,7 +519,7 @@ type PreviewRow = { readonly name: string; readonly typed: boolean } & (
 const placed = (d: FundDraft, index: IndexRef, today: string): boolean => draftFund(d, index, today) !== null && !(asksHedge(index) && d.hedged === null);
 
 /** The row of a draft the page will draw no row for, with the page's words for why where it says them. */
-const noRow = (d: FundDraft, why: string | null): PreviewRow => ({ kind: "none", name: d.name.trim() || c.fields.fundName, typed: !!d.name.trim(), why });
+const noRow = (d: FundDraft, why: string | null): PreviewRow => ({ kind: "none", name: d.name.trim() || c.fields.fundName, typed: Boolean(d.name.trim()), why });
 
 /**
  * The row while the draft can't be priced against the page: the page shows no view yet, or still another index's; a plan that puts in
@@ -550,7 +550,7 @@ function answeredRow({ draft: d, world, ask }: PreviewAsked, answer: WayAnswer |
   const funds = allFunds(view);
   if (!funds.includes(way)) return noRow(d, null);
   const typed = d.name.trim();
-  const named = { name: typed ? listName(view, typed) : c.fields.fundName, typed: !!typed };
+  const named = { name: typed ? listName(view, typed) : c.fields.fundName, typed: Boolean(typed) };
   const pair = pairAfter(ask.address, view, way, ask.editing);
   // no fund has a price: the list of an index with no fund, where it says why (no-fund.tsx)
   if (!pair) return { kind: "no-price", ...named, sub: "", why: <FundWhyWord f={way} /> };
@@ -778,7 +778,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
   // a fund already on the index holds the save as a block does, said in the findings with the way to it
   const held = block !== null || gateHolds(gate);
   const words = statusWords(gateHolds(gate) ? "blocked" : status, without, needs);
-  const actions = (saveIn: "here" | "bar") => <Actions entry={!!fund} name={fund?.name ?? ""} writable={writable} saveIn={saveIn} held={held} onSave={() => save(false, false)} again={{ label: c.saveAnother, onClick: () => save(true, false) }} onCancel={onCancel} onRemove={() => fund && onRemove(fund.id)} />;
+  const actions = (saveIn: "here" | "bar") => <Actions entry={Boolean(fund)} name={fund?.name ?? ""} writable={writable} saveIn={saveIn} held={held} onSave={() => save(false, false)} again={{ label: c.saveAnother, onClick: () => save(true, false) }} onCancel={onCancel} onRemove={() => fund && onRemove(fund.id)} />;
   const pasteStep = pasteAsked ? (
     <PasteStep
       n={pasteFirst ? 1 : 2}
