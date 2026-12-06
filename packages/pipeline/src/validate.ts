@@ -507,7 +507,7 @@ export function checkTitleBrackets(title: string): readonly string[] {
 }
 
 /** Every `title` and `title_he` in a record, with where it is. */
-function titlesOf(o: unknown, at = ""): [string, string][] {
+function titlesOf(o: unknown, at = ""): readonly [string, string][] {
   if (Array.isArray(o)) return o.flatMap((x, i) => titlesOf(x, `${at}[${i}]`));
   if (o === null || typeof o !== "object") return [];
   return Object.entries(o).flatMap(([k, v]) => ((k === "title" || k === "title_he") && typeof v === "string" ? [[`${at}.${k}`, v] as [string, string]] : titlesOf(v, `${at}.${k}`)));
@@ -583,7 +583,7 @@ interface PremiseSnapshot {
   readonly price_for_he?: string;
   readonly gain_tax?: { readonly computed_by: string };
   readonly left_out?: readonly unknown[];
-  readonly lines: FlatLineLike[];
+  readonly lines: readonly FlatLineLike[];
   readonly availability?: readonly {
     readonly applies_to: readonly string[];
     readonly available: boolean | "unknown";
@@ -807,7 +807,7 @@ export function checkGroupValues(snap: PremiseSnapshot): readonly string[] {
       if (!v) continue;
       const at = `groups: ${e.name_he} ${String(x.fee)}`;
       const pool = [...numbersOf(x.price_he), ...numbersOf(x.source?.quote ?? "")];
-      const stated: [string, number | undefined][] = [["rate_pct", v.rate_pct], ["flat", v.flat], ["flat_up_to", v.flat_up_to], ["per_share_cents", v.per_share_cents], ["discount_pct", v.discount_pct], ["not_below_pct", v.not_below_pct], ["min", v.min], ["max", v.max]];
+      const stated: readonly [string, number | undefined][] = [["rate_pct", v.rate_pct], ["flat", v.flat], ["flat_up_to", v.flat_up_to], ["per_share_cents", v.per_share_cents], ["discount_pct", v.discount_pct], ["not_below_pct", v.not_below_pct], ["min", v.min], ["max", v.max]];
       for (const [k, n] of stated) if (n !== undefined && !pool.some((p) => Math.abs(p - n) < 1e-9)) out.push(`${at}: value.${k} ${n} is in neither the price's words nor its quote`);
       if (v.exempt === true && !/פטור|0 עמלה/.test(`${x.price_he} ${x.source?.quote ?? ""}`)) out.push(`${at}: value.exempt, and the words do not say פטור`);
       const trade = x.fee?.startsWith("trade");
@@ -1630,7 +1630,7 @@ export function checkSeries(record: SeriesRecord): readonly string[] {
  */
 export function checkFundList(file: FundListFile, fileName: string): readonly string[] {
   const out: string[] = [];
-  if (fileName !== `${file.list}@${file.snapshot}.json`) out.push(`file name must be ${file.list}@${file.snapshot}.json (list and snapshot)`);
+  if (fileName !== `${file.list}@${file.snapshot}.jreadonly son`) out.push(`file name must be ${file.list}@${file.snapshot}.json (list and snapshot)`);
   const seen = new Set<string>();
   file.funds.forEach((f, i) => {
     if (seen.has(f.fund_number)) out.push(`funds[${i}]: fund_number ${f.fund_number} appears twice`);

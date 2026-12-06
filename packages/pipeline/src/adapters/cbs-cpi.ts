@@ -51,7 +51,7 @@ const lastDayOfMonth = (ym: string): string => {
 };
 
 /** Parse the API response into the months printed in the expected base, oldest first. */
-export function parseResponse(jsonText: string): { readonly rows: readonly CpiRow[]; readonly name: string | null; readonly problems: string[] } {
+export function parseResponse(jsonText: string): { readonly rows: readonly CpiRow[]; readonly name: string | null; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const parsed = parseJson(jsonText);
   if (!parsed.ok) return { rows: [], name: null, problems: [`response is not JSON: ${parsed.error.message}`] };
@@ -109,7 +109,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { readonly file: SeriesRecord | null; readonly problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: readonly string[] } {
   const parsed = parseResponse(new TextDecoder("utf-8").decode(dl.bytes));
   if (parsed.problems.length > 0 || parsed.rows.length === 0) return { file: null, problems: parsed.problems };
   const observations = mergeObservations(previous?.observations ?? [], parsed.rows.map((r) => observation(r, ctx.runDate)));
@@ -143,7 +143,7 @@ export function normalise(
 export const archiveKey = (runDate: string): string => `cbs-cpi/${runDate}.json.gz`;
 
 /** Reasons the new file must not be written ("sanity failed"); empty when it is fine. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   const obs = next.observations;
   for (const o of obs) {

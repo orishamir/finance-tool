@@ -59,7 +59,7 @@ const figureValues = (figure: unknown): readonly { readonly source: SourceLike; 
 /** The document a source's link opens: its address without the place in it. */
 const documentOf = (source: SourceLike): string => (typeof source.url === "string" ? (source.url.split("#")[0] ?? "") : "");
 
-function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence> {
+function titleOffences(cards: ReadonlyMap<string, RuleCard>): ReadonlyMap<string, Offence> {
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {
     const cited = new Set(sourcesOf(card).map(documentOf));
@@ -76,7 +76,7 @@ function titleOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offenc
   return found;
 }
 
-function billOffences(cards: ReadonlyMap<string, RuleCard>): Map<string, Offence> {
+function billOffences(cards: ReadonlyMap<string, RuleCard>): ReadonlyMap<string, Offence> {
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {
     const unpassed = sourcesOf(card).some((s) => s.standing === "bill" || s.standing === "draft");
@@ -95,7 +95,7 @@ function portalNames(data: CheckData): ReadonlyMap<string, ReadonlySet<string>> 
   );
 }
 
-function portalOffences(cards: ReadonlyMap<string, RuleCard>, data: CheckData): Map<string, Offence> {
+function portalOffences(cards: ReadonlyMap<string, RuleCard>, data: CheckData): ReadonlyMap<string, Offence> {
   const names = portalNames(data);
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {

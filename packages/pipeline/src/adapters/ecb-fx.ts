@@ -117,7 +117,7 @@ export interface MonthRate {
 }
 
 /** Reads the Data Portal's CSV: a header row naming CURRENCY, TIME_PERIOD and OBS_VALUE, one row per month and currency. */
-export function parseMonthCsv(csv: string): MonthRate[] {
+export function parseMonthCsv(csv: string): readonly MonthRate[] {
   const [head, ...rows] = csv.trim().split(/\r?\n/);
   const cols = defined(head, "head is there").split(",");
   const iC = cols.indexOf("CURRENCY"), iT = cols.indexOf("TIME_PERIOD"), iV = cols.indexOf("OBS_VALUE");
@@ -179,7 +179,7 @@ export function keepStored(next: SeriesRecord, previous: SeriesRecord | null): S
 }
 
 /** Reasons the new file must not be written; empty when it is fine. `previous` may hold an earlier reference day. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   const prevLast = previous && lastDate(previous);
   const nextLast = lastDate(next);
@@ -215,7 +215,7 @@ const fetchEcb = (name: string, url: string) => async (): Promise<Downloaded> =>
 const decode = (dl: Downloaded): string => new TextDecoder("utf-8").decode(dl.bytes);
 const validated = (file: SeriesRecord, previous: SeriesRecord | null): { readonly file: SeriesRecord; readonly problems: readonly string[] } => ({ file: keepStored(seriesRecord.parse(file), previous), problems: [] });
 
-const archive = (id: string) => ({
+const archive = (id: string): { readonly tag: (runDate: string) => string; readonly title: string; readonly notes: string } => ({
   tag: (runDate: string) => `raw-${id}-${runDate.slice(0, 7)}`,
   title: `Raw ECB downloads (${id})`,
   notes: `Raw gzipped response from the European Central Bank (docs/architecture.md section 3.3). Evidence for data/series/${id}.json.`,

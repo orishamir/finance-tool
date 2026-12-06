@@ -177,7 +177,7 @@ export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers
       if (!target) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a rule with no record under data/rules/` });
       else if (!Object.hasOwn(target.figures ?? {}, figure)) out.push({ id: rule.id, message: `text_he: the slot {${id}:${figure}} names a figure ${id} does not have (${Object.keys(target.figures ?? {}).join(",") || "none"})` });
     }
-    for (const [flaw, what] of Object.entries(textFlaws(rule, leftovers)) as [TextFlaw, string][])
+    for (const [flaw, what] of Object.entries(textFlaws(rule, leftovers)) as readonly [TextFlaw, string][])
       if (!leftovers.leftovers[flaw].includes(rule.id)) out.push({ id: rule.id, message: `text_he (${flaw}): ${what}; ${FIX[flaw]} (data-schema §3.1)` });
   }
   return out;

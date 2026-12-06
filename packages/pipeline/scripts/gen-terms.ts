@@ -47,9 +47,9 @@ interface Research {
   readonly variants_he?: readonly string[];
   readonly search_he?: readonly string[];
   readonly explain_he?: string | null;
-  readonly rule_ids?: string[];
+  readonly rule_ids?: readonly string[];
   readonly source?: { readonly title?: string; readonly url?: string; readonly checked?: string; readonly strength?: string; readonly publisher?: string } | null;
-  readonly where?: string[];
+  readonly where?: readonly string[];
 }
 type Strength = "primary" | "institution" | "secondary";
 interface Merged {
@@ -144,7 +144,7 @@ for (const id of idOf.values()) {
 }
 
 // ------------------------------------------------------------------ publisher
-const hostPublisher: [RegExp, string][] = [
+const hostPublisher: readonly [RegExp, string][] = [
   [/(^|\.)boi\.org\.il$/, "Bank of Israel"],
   [/(^|\.)isa\.gov\.il$/, "Israel Securities Authority"],
   [/(^|\.)tase\.co\.il$/, "Tel Aviv Stock Exchange"],

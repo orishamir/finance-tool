@@ -89,7 +89,7 @@ export interface Parsed {
   /** key -> [date, value] points, oldest first, inside the window. */
   readonly series: ReadonlyMap<string, readonly { readonly date: string; readonly value: number }[]>;
   readonly rowsRead: number;
-  readonly problems: string[];
+  readonly problems: readonly string[];
 }
 
 export function parseRates(csvText: string, runDate: string): Parsed {
@@ -175,7 +175,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { readonly file: SeriesRecord | null; readonly problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: readonly string[] } {
   const parsed = parseRates(decodeWindows1255(dl.bytes), ctx.runDate);
   if (parsed.series.size === 0) return { file: null, problems: parsed.problems };
   // An observation unchanged from the stored file keeps its stored `checked` (keepChecked), so a refresh does not rewrite every line.
@@ -229,7 +229,7 @@ export function currentState(file: SeriesRecord): ReadonlyMap<string, { readonly
 }
 
 /** Reasons the new file must not be written ("sanity failed"); empty when it is fine. */
-export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): string[] {
+export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): readonly string[] {
   const reasons: string[] = [];
   for (const o of next.observations) {
     if (typeof o.value !== "number" || o.value < SANITY.minRate || o.value > SANITY.maxRate) {

@@ -448,7 +448,7 @@ export function decodeWindows1255(bytes: Uint8Array): string {
 }
 
 /** RFC 4180 CSV: quoted fields, "" escapes, CRLF or LF. Returns rows of cells. */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): readonly string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -936,7 +936,7 @@ export function sanityCheck(next: CmaPeriodFile, previous: CmaPeriodFile | null)
 // ---------- pure: diff ----------
 
 /** Fields compared for a fund that exists in both files: [path, getter]. */
-const FIELDS: [string, (f: CmaFund) => unknown][] = [
+const FIELDS: readonly [string, (f: CmaFund) => unknown][] = [
   ["names.cma", (f) => f.names.cma],
   ["managing_corporation.name", (f) => f.managing_corporation.name],
   ["managing_corporation.legal_id", (f) => f.managing_corporation.legal_id],
