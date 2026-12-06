@@ -41,7 +41,7 @@ export async function loader() {
   const skip = new Set(["id", "method_id", "rationale", "rationale_he", "shown_as", "chosen_by"]);
   const parameters = loadParameters()
     .filter((p) => Object.hasOwn(parameterPages, p.method_id))
-    .sort((a, b) => a.method_id.localeCompare(b.method_id))
+    .toSorted((a, b) => a.method_id.localeCompare(b.method_id))
     .map((p) => {
       // the file's own Hebrew line, else its English line where that is mostly Hebrew
       const general = p.rationale_he ?? (mostlyHebrew(p.rationale) ? p.rationale : provCopy.parameter.noRationale);

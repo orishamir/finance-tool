@@ -80,7 +80,7 @@ export async function loader() {
         sources: src.count,
       };
     })
-    .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+    .toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 
   const has = new Set(light.flatMap((r) => r.products));
   const productNames = [

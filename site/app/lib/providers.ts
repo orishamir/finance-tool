@@ -41,7 +41,7 @@ const isHouseSnapshot = (s: Pick<FeesSnapshot, "provider">): boolean => HOUSE_CL
 export const startsDeal = (s: Pick<FeesSnapshot, "provider" | "missing">): boolean => isHouseSnapshot(s) && !s.missing;
 
 /** The houses among `snapshots` (`isHouseSnapshot`), by name. */
-export const houseSnapshots = (snapshots: readonly FeesSnapshot[]): readonly FeesSnapshot[] => snapshots.filter(isHouseSnapshot).sort((a, b) => a.provider.name_he.localeCompare(b.provider.name_he, "he"));
+export const houseSnapshots = (snapshots: readonly FeesSnapshot[]): readonly FeesSnapshot[] => snapshots.filter(isHouseSnapshot).toSorted((a, b) => a.provider.name_he.localeCompare(b.provider.name_he, "he"));
 /**
  * A bank's or broker's lines for ranking: a kind of holding keeps its price only where the record's
  * `availability` quotes the document saying a person can do it. Pages that show a tariff as printed read the record itself.
@@ -96,7 +96,7 @@ export function fundByFundOf(s: Pick<FeesSnapshot, "distribution_agreements">, s
   const inForce = agreedFunds(s);
   return {
     applies_to: [...da.applies_to],
-    named: [...siteFunds].filter((n) => inForce.has(n)).sort(),
+    named: [...siteFunds].filter((n) => inForce.has(n)).toSorted(),
     search: { url: da.searched.url, title: searchTitle(da.distributor_he), checked: da.searched.checked },
     unnamed: { reason_he: da.unnamed.reason_he, rule_ids: [...da.unnamed.rule_ids], open_questions: [...da.unnamed.open_questions] },
   };

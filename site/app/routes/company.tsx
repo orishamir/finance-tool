@@ -113,7 +113,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const rank = (id: string): number => classificationOrder.indexOf(tracks.find((x) => x.selfDirected === id || (x.wrapperId === id && !x.selfDirected) || (!x.wrapperId && x.classification === id))?.classification ?? "") + 1 || 99;
   const tb = company ? buildTrackBrowser(company.id) : null;
   // a brand with no managing company (funds and an account only) has no tracks: its list holds those alone
-  const browser: TbData = tb ? { ...tb, products: [...tb.products].sort((a, b) => rank(a.id) - rank(b.id)) } : { today: t, reportPeriod: String(cma.periodValue.value), feeYear: null, period: cma.periodValue, companies: [], products: [] };
+  const browser: TbData = tb ? { ...tb, products: [...tb.products].toSorted((a, b) => rank(a.id) - rank(b.id)) } : { today: t, reportPeriod: String(cma.periodValue.value), feeYear: null, period: cma.periodValue, companies: [], products: [] };
   // the product's legal caps (its wrapper record's fee_caps, sourced to the regulations), for the line under its list
   // and, where they bind only from an age, that age as its rule's figure (CAPS_FROM_AGE)
   const capsRules = loadRules();
@@ -262,11 +262,11 @@ function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement 
     : [];
   const extraParts = [...fundParts, ...brokeragePart]
     .map((e, i) => ({ e, i, rank: extraOrder.indexOf(e.id) === -1 ? extraOrder.length : extraOrder.indexOf(e.id) }))
-    .sort((a, c) => a.rank - c.rank || a.i - c.i)
+    .toSorted((a, c) => a.rank - c.rank || a.i - c.i)
     .map((x) => x.e);
   // grouped, the list stands in its groups' order, and the overview in the list's
   const groupRank = (p: CompanyPart): number => ["savings", "funds", "trade"].indexOf(p.group ?? "savings");
-  const parts = [...views.map(tracksPart), ...extraParts].map((p, i) => ({ p, i })).sort((a, c) => groupRank(a.p) - groupRank(c.p) || a.i - c.i).map((x) => x.p);
+  const parts = [...views.map(tracksPart), ...extraParts].map((p, i) => ({ p, i })).toSorted((a, c) => groupRank(a.p) - groupRank(c.p) || a.i - c.i).map((x) => x.p);
 
   // the overview's table: a provident product's tracks, managed money and its fee range; a group of funds' count; the securities account's
   // price list; under the list's groups when it has them
