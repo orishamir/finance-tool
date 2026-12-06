@@ -20,14 +20,14 @@ const listsFile = z.partialRecord(z.enum(NOTE_FLAWS), z.array(z.string()));
 
 /** One shown note: its key, the file it is in and its text, with the titles of the rules its value names. */
 interface ShownNote {
-  key: string;
-  file: string;
-  text: string;
-  chipTitles: string[];
+  readonly key: string;
+  readonly file: string;
+  readonly text: string;
+  readonly chipTitles: readonly string[];
 }
 
 /** The shown notes of one record: each value note written in Hebrew, and its doubt_he. */
-function shownNotes(key: string, file: string, record: unknown, titleOf: (id: string) => string | undefined): ShownNote[] {
+function shownNotes(key: string, file: string, record: unknown, titleOf: (id: string) => string | undefined): readonly ShownNote[] {
   return objectsIn(record).flatMap(({ pointer, node }) => {
     const out: ShownNote[] = [];
     if (isValueObject(node) && typeof node.notes === "string" && mostlyHebrew(node.notes)) {
@@ -39,7 +39,7 @@ function shownNotes(key: string, file: string, record: unknown, titleOf: (id: st
   });
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const talk = readPhrases().research_talk;
   const cards = ruleCards(data);
   const titleOf = (id: string) => cards.get(id)?.title_he;
@@ -49,7 +49,7 @@ export function check(data: CheckData): CheckProblem[] {
     {
       notes: [...cards.values()].flatMap((card) => shownNotes(card.id, card.file, card, titleOf)),
       records: new Set(cards.keys()),
-      lists: Object.fromEntries(NOTE_FLAWS.map((flaw) => [flaw, readRuleList(`notes/${flaw}`)])) as Partial<Record<NoteFlaw, string[]>>,
+      lists: Object.fromEntries(NOTE_FLAWS.map((flaw) => [flaw, readRuleList(`notes/${flaw}`)])) as Partial<Readonly<Record<NoteFlaw, readonly string[]>>>,
       list: (flaw: NoteFlaw) => `notes/${flaw}`,
       where: (entry: string, flaw: NoteFlaw) => ({ file: ruleListFile(entry), list: `notes/${flaw}` }),
     },

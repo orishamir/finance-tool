@@ -12,7 +12,7 @@ export const name = "rule-reading";
 /** The net-deduction rules the exposures name (`net_deduction_rule`), which a swap fund on that index may be counted on as a reading. */
 function netDeductionRules(data: CheckData): readonly string[] {
   return latestRecords(data, "instruments").flatMap(({ key, record }) => {
-    const rule = key.startsWith("instruments/exposures/") ? (record as { net_deduction_rule?: unknown } | undefined)?.net_deduction_rule : undefined;
+    const rule = key.startsWith("instruments/exposures/") ? (record as { readonly net_deduction_rule?: unknown } | undefined)?.net_deduction_rule : undefined;
     return typeof rule === "string" ? [rule] : [];
   });
 }

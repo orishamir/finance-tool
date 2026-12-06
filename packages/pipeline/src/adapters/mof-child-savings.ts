@@ -52,11 +52,11 @@ export const METRICS = [
 ] as const;
 
 export interface NormaliseCtx {
-  runDate: string;
-  sha256: string;
+  readonly runDate: string;
+  readonly sha256: string;
 }
 
-const byDateThenKey = (a: { date: string; key?: string | undefined }, b: { date: string; key?: string | undefined }): number =>
+const byDateThenKey = (a: { readonly date: string; readonly key?: string | undefined }, b: { readonly date: string; readonly key?: string | undefined }): number =>
   a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.key ?? "") < (b.key ?? "") ? -1 : (a.key ?? "") > (b.key ?? "") ? 1 : 0;
 
 /** "22/10/2026" -> "2026-10-22"; null when it is not a real date. */
@@ -81,15 +81,15 @@ export function monthsBefore(iso: string, months: number): string {
  * Keep, for one key, the first point, every point whose value differs from the one before, and the last point.
  * A value holds until the next kept point of its key; the last point shows the key was still quoted that day.
  */
-export function thin<T extends { value: number }>(points: T[]): T[] {
+export function thin<T extends { readonly value: number }>(points: readonly T[]): readonly T[] {
   return points.filter((p, i) => i === 0 || i === points.length - 1 || p.value !== points[i - 1]!.value);
 }
 
 export interface Parsed {
   /** key -> [date, value] points, oldest first, inside the window. */
-  series: Map<string, { date: string; value: number }[]>;
-  rowsRead: number;
-  problems: string[];
+  readonly series: ReadonlyMap<string, readonly { readonly date: string; readonly value: number }[]>;
+  readonly rowsRead: number;
+  readonly problems: string[];
 }
 
 export function parseRates(csvText: string, runDate: string): Parsed {
@@ -102,8 +102,8 @@ export function parseRates(csvText: string, runDate: string): Parsed {
     problems.push(`required column(s) missing: ${missing.join(", ")}`);
     return empty;
   }
-  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Record<string, number>;
-  const get = (r: string[], name: string): string => (r[col[name]!] ?? "").trim();
+  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
+  const get = (r: readonly string[], name: string): string => (r[col[name]!] ?? "").trim();
   const body = table.slice(1).filter((r) => r.length === header.length);
   if (table.length - 1 - body.length > 0) problems.push(`${table.length - 1 - body.length} row(s) with the wrong number of columns`);
 
@@ -148,7 +148,7 @@ export function parseRates(csvText: string, runDate: string): Parsed {
   if (future > 0) problems.push(`${future} row(s) dated after the run date ${runDate}`);
   if (unreadableValue > 0) problems.push(`${unreadableValue} rate cell(s) empty or not a number`);
   if (dupes.size > 0) problems.push(`${dupes.size} (date, key) pair(s) appear more than once, e.g. ${[...dupes][0]}`);
-  const series = new Map<string, { date: string; value: number }[]>();
+  const series = new Map<string, readonly { readonly date: string; readonly value: number }[]>();
   for (const [key, byDate] of raw) {
     series.set(key, [...byDate].map(([date, value]) => ({ date, value })).sort((a, b) => (a.date < b.date ? -1 : 1)));
   }
@@ -175,7 +175,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { file: SeriesRecord | null; problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: string[] } {
   const parsed = parseRates(decodeWindows1255(dl.bytes), ctx.runDate);
   if (parsed.series.size === 0) return { file: null, problems: parsed.problems };
   // An observation unchanged from the stored file keeps its stored `checked` (keepChecked), so a refresh does not rewrite every line.
@@ -218,8 +218,8 @@ export function normalise(
 }
 
 /** The latest observation of each key: key -> { date, value }. */
-export function currentState(file: SeriesRecord): Map<string, { date: string; value: number }> {
-  const out = new Map<string, { date: string; value: number }>();
+export function currentState(file: SeriesRecord): ReadonlyMap<string, { readonly date: string; readonly value: number }> {
+  const out = new Map<string, { readonly date: string; readonly value: number }>();
   for (const o of file.observations) {
     if (o.key === undefined || typeof o.value !== "number") continue;
     const cur = out.get(o.key);
@@ -255,14 +255,14 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
 }
 
 export interface RatesDiff {
-  added: string[];
-  removed: string[];
-  changed: { key: string; old: number; new: number }[];
-  latestDateChanged: boolean;
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly { readonly key: string; readonly old: number; readonly new: number }[];
+  readonly latestDateChanged: boolean;
 }
 
 export function diffRates(previous: SeriesRecord | null, next: SeriesRecord): RatesDiff {
-  const p = previous ? currentState(previous) : new Map<string, { date: string; value: number }>();
+  const p = previous ? currentState(previous) : new Map<string, { readonly date: string; readonly value: number }>();
   const n = currentState(next);
   const added = [...n.keys()].filter((k) => !p.has(k));
   const removed = [...p.keys()].filter((k) => !n.has(k));

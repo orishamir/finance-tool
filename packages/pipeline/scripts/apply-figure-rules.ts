@@ -21,23 +21,23 @@ if (restoreAt >= 0 && (!restoreFrom || restoreFrom.startsWith("--"))) throw new 
 const named = args.filter((a, i) => a !== "--dry" && (restoreAt < 0 || (i !== restoreAt && i !== restoreAt + 1)));
 const unknownCollection = named.find((c) => !(COLLECTIONS as readonly string[]).includes(c));
 if (unknownCollection) throw new Error(`apply-figure-rules: "${unknownCollection}" is not a collection the table covers (${COLLECTIONS.join(", ")})`);
-const collections = (named.length ? named : ["terms/deposits"]) as FigureCollection[];
+const collections = (named.length ? named : ["terms/deposits"]) as readonly FigureCollection[];
 
 const data = { dataDir: OWN_DATA, files: listFiles(OWN_DATA), whole: true };
 const cards = readCards(data);
 
 /** The file's JSON with each number kept as written ("3.0", "1.50"), so a file written back changes only where its ids change. */
 function parseKeepingNumbers(text: string): unknown {
-  const reviver = (_key: string, value: unknown, context?: { source?: string }) =>
-    typeof value === "number" && context?.source !== undefined && context.source !== String(value) ? (JSON as unknown as { rawJSON: (s: string) => unknown }).rawJSON(context.source) : value;
+  const reviver = (_key: string, value: unknown, context?: { readonly source?: string }) =>
+    typeof value === "number" && context?.source !== undefined && context.source !== String(value) ? (JSON as unknown as { readonly rawJSON: (s: string) => unknown }).rawJSON(context.source) : value;
   return JSON.parse(text, reviver);
 }
 
 /** The object at a JSON pointer inside `node`; undefined where there is none. */
 function at(node: unknown, pointer: string): Record<string, unknown> | undefined {
   let here = node;
-  for (const k of pointerKeys(pointer)) here = here && typeof here === "object" ? (here as Record<string, unknown>)[k] : undefined;
-  return here && typeof here === "object" ? (here as Record<string, unknown>) : undefined;
+  for (const k of pointerKeys(pointer)) here = here && typeof here === "object" ? (here as Readonly<Record<string, unknown>>)[k] : undefined;
+  return here && typeof here === "object" ? (here as Readonly<Record<string, unknown>>) : undefined;
 }
 
 const repo = dirname(OWN_DATA);
@@ -51,7 +51,7 @@ function recordAt(rev: string, file: string): unknown {
 }
 
 /** Every id under a "rule_ids" key anywhere in `node`: the rules a record cites, as the dimension check reads them. */
-const namedIds = (node: unknown): string[] =>
+const namedIds = (node: unknown): readonly string[] =>
   Array.isArray(node)
     ? node.flatMap(namedIds)
     : node && typeof node === "object"
@@ -59,7 +59,7 @@ const namedIds = (node: unknown): string[] =>
       : [];
 
 /** The ids `before` named, in their order, each still named or given back, then the ids named now that `before` did not name. */
-const merged = (before: readonly string[], now: readonly string[], back: ReadonlySet<string>): string[] => [
+const merged = (before: readonly string[], now: readonly string[], back: ReadonlySet<string>): readonly string[] => [
   ...before.filter((id) => now.includes(id) || back.has(id)),
   ...now.filter((id) => !before.includes(id)),
 ];
@@ -80,8 +80,8 @@ for (const collection of collections) {
     let changed = false;
     const moved: string[] = [];
     for (const { pointer, value, ids } of ruleHolders(collection, record)) {
-      const judge = (id: string) => judgeId(collection, record as Record<string, unknown>, pointer, value, id, cards);
-      const { kept, dropped } = trimIds(collection, record as Record<string, unknown>, pointer, value, ids, cards);
+      const judge = (id: string) => judgeId(collection, record as Readonly<Record<string, unknown>>, pointer, value, id, cards);
+      const { kept, dropped } = trimIds(collection, record as Readonly<Record<string, unknown>>, pointer, value, ids, cards);
       for (const id of ids) if (!dropped.includes(id) && judge(id) === "unknown") unknown.push(`${key}#${pointer} ${id}`);
       for (const id of dropped) count(removed, `${collection} ${pathOf(pointer)} ${id}`);
       moved.push(...dropped);

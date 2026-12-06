@@ -14,14 +14,14 @@ export type CmaDataset = CmaPeriodFile["dataset"];
 export type CmaFund = CmaPeriodFile["funds"][number];
 
 export interface DatasetConfig {
-  dataset: CmaDataset;
+  readonly dataset: CmaDataset;
   /** Hebrew title prefix used in source.title, as the hand-made snapshots wrote it. */
-  heTitle: string;
-  datasetUuid: string;
-  resourceId: string;
+  readonly heTitle: string;
+  readonly datasetUuid: string;
+  readonly resourceId: string;
 }
 
-export const DATASETS: DatasetConfig[] = [
+export const DATASETS: readonly DatasetConfig[] = [
   {
     dataset: "gemelnet",
     heTitle: "גמל נט",
@@ -94,22 +94,22 @@ export const SANITY = { minRowRatio: 0.8, maxDisappearedFundRatio: 0.2 } as cons
  *   it out (D51).
  */
 export type TrackReading =
-  | { name: string; reading: "closed"; rules: readonly string[] }
-  | { name: string; reading: "outside"; fund: FundOutsideCircular; rules: readonly string[] }
-  | { name: string; reading: "unsettled"; mayBe: FundOutsideCircular; openQuestion: string }
-  | { name: string; reading: "company-closed"; rules: readonly string[] };
+  | { readonly name: string; readonly reading: "closed"; readonly rules: readonly string[] }
+  | { readonly name: string; readonly reading: "outside"; readonly fund: FundOutsideCircular; readonly rules: readonly string[] }
+  | { readonly name: string; readonly reading: "unsettled"; readonly mayBe: FundOutsideCircular; readonly openQuestion: string }
+  | { readonly name: string; readonly reading: "company-closed"; readonly rules: readonly string[] };
 
 /** What a refresh knows of a regulator row to say which family it is in: its columns, and the fund it belongs to. */
 export interface TrackRow {
-  fundId: number;
-  name: string;
-  classification: string;
-  specialization: string;
+  readonly fundId: number;
+  readonly name: string;
+  readonly classification: string;
+  readonly specialization: string;
   /**
    * The track's parent fund as Gemel-Net's monthly XML gives it (`MISPAR_KUPA_AV`, `fetchParentFunds`): null for a track that is its own
    * fund (the XML's 0), and where the refresh read no parents.
    */
-  parentFund: number | null;
+  readonly parentFund: number | null;
 }
 
 /** The fund a track belongs to: its parent fund, or the track itself where it is its own fund. */
@@ -121,19 +121,19 @@ export const fundOf = (row: TrackRow): number => row.parentFund ?? row.fundId;
  * guaranteed ones, CAT-55, and a general one may be outside the circular with its fund, CAT-53) are the two.
  */
 export interface TrackFamily {
-  id: "general" | "guaranteed-yield";
+  readonly id: "general" | "guaranteed-yield";
   /** Whether the family holds `row`, every row of the file beside it. */
-  holds: (row: TrackRow, rows: readonly TrackRow[]) => boolean;
+  readonly holds: (row: TrackRow, rows: readonly TrackRow[]) => boolean;
   /** What the refresh asks of a member with no reading. */
-  ask: string;
+  readonly ask: string;
   /** The family is known by parent fund, so a refresh reads each track's parent (`fetchParentFunds`) before it checks the family. */
-  byParentFund?: boolean;
+  readonly byParentFund?: boolean;
 }
 
 /** A dataset's track readings: the families whose every track needs a reading, and the reading of each track read, by fund id. */
 export interface TrackReadings {
-  families: readonly TrackFamily[];
-  readings: ReadonlyMap<number, TrackReading>;
+  readonly families: readonly TrackFamily[];
+  readonly readings: ReadonlyMap<number, TrackReading>;
 }
 
 /** What a refresh reports of a track of a family that has no reading, or null where it has one or is in no such family. */
@@ -144,7 +144,7 @@ export function unreadTrack(readings: TrackReadings, row: TrackRow, rows: readon
 }
 
 /** What a refresh reports of every track of the file that a family holds and no reading covers (`unreadTrack`). */
-export const unreadTracks = (readings: TrackReadings, rows: readonly TrackRow[]): string[] =>
+export const unreadTracks = (readings: TrackReadings, rows: readonly TrackRow[]): readonly string[] =>
   rows.flatMap((row) => {
     const said = unreadTrack(readings, row, rows);
     return said ? [said] : [];
@@ -158,7 +158,7 @@ export const parentFundsUrl = (period: string, ids: readonly number[]): string =
   `https://gemelnet.cma.gov.il/tsuot/ui/tsuotHodXML.aspx?miTkfDivuach=${period}&adTkfDivuach=${period}&kupot=${ids.join(",")}&Dochot=1&sug=1`;
 
 /** Each track's parent fund in a Gemel-Net monthly XML (`<ID>`, `<MISPAR_KUPA_AV>`): null for a track that is its own fund (0). */
-export function parseParentFunds(xml: string): Map<number, number | null> {
+export function parseParentFunds(xml: string): ReadonlyMap<number, number | null> {
   const parents = new Map<number, number | null>();
   for (const [, row] of xml.matchAll(/<Row>([\s\S]*?)<\/Row>/g)) {
     const id = /<ID>\s*(\d+)\s*<\/ID>/.exec(row!)?.[1];
@@ -173,7 +173,7 @@ export function parseParentFunds(xml: string): Map<number, number | null> {
 const PARENT_FUNDS_CHUNK = 60;
 
 /** Reads the parent fund of each of the tracks `ids` in `period` from Gemel-Net's monthly XML; a track the XML does not return is absent. */
-export async function fetchParentFunds(period: string, ids: readonly number[]): Promise<Map<number, number | null>> {
+export async function fetchParentFunds(period: string, ids: readonly number[]): Promise<ReadonlyMap<number, number | null>> {
   const parents = new Map<number, number | null>();
   for (let i = 0; i < ids.length; i += PARENT_FUNDS_CHUNK) {
     const res = await fetch(parentFundsUrl(period, ids.slice(i, i + PARENT_FUNDS_CHUNK)), { headers: { "User-Agent": USER_AGENT, Accept: "text/xml,*/*" }, redirect: "follow" });
@@ -490,23 +490,23 @@ export const gzipRaw = (bytes: Uint8Array): Buffer => gzipSync(bytes, { level: 9
 // ---------- pure: normalise ----------
 
 export interface NormaliseContext {
-  config: DatasetConfig;
-  runDate: string; // YYYY-MM-DD
-  sha256: string;
+  readonly config: DatasetConfig;
+  readonly runDate: string; // YYYY-MM-DD
+  readonly sha256: string;
   /** Value of the HTTP Last-Modified header as ISO 8601, when the server sent one. */
-  lastModified?: string | null;
+  readonly lastModified?: string | null;
   /** Each track's parent fund (`fetchParentFunds`), for a family known by parent fund; absent, every track is its own fund. */
-  parents?: ReadonlyMap<number, number | null>;
+  readonly parents?: ReadonlyMap<number, number | null>;
 }
 
 export interface NormaliseResult {
   /** The latest REPORT_PERIOD in the CSV as YYYYMM, or null when it could not be read. */
-  period: string | null;
+  readonly period: string | null;
   /** Number of CSV rows of that period. */
-  rowCount: number;
-  file: CmaPeriodFile | null;
+  readonly rowCount: number;
+  readonly file: CmaPeriodFile | null;
   /** Failures that make the run a "sanity failed". */
-  problems: string[];
+  readonly problems: readonly string[];
 }
 
 const FEE_FIELDS = [
@@ -783,7 +783,7 @@ export function inceptionDate(raw: string): string | null | undefined {
 }
 
 /** The latest REPORT_PERIOD of a regulator CSV (YYYYMM) and the FUND_IDs of its rows, for what a refresh reads beside it; null where unreadable. */
-export function latestFundIds(csvText: string): { period: string; ids: number[] } | null {
+export function latestFundIds(csvText: string): { readonly period: string; readonly ids: readonly number[] } | null {
   const [header = [], ...body] = parseCsv(csvText);
   const at = (name: string) => header.indexOf(name);
   const [period, id] = [at("REPORT_PERIOD"), at("FUND_ID")];
@@ -806,8 +806,8 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
     problems.push(`required column(s) missing: ${missing.join(", ")}`);
     return { period: null, rowCount: 0, file: null, problems };
   }
-  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Record<string, number>;
-  const get = (r: string[], name: string): string => (name in col ? (r[col[name]!] ?? "") : "");
+  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
+  const get = (r: readonly string[], name: string): string => (name in col ? (r[col[name]!] ?? "") : "");
 
   const body = table.slice(1).filter((r) => r.length === header.length);
   const ragged = table.length - 1 - body.length;
@@ -910,7 +910,7 @@ export function normalise(csvText: string, ctx: NormaliseContext): NormaliseResu
 // ---------- pure: sanity ----------
 
 /** Reasons the new file must not be written ("sanity failed"); empty when it is fine. */
-export function sanityCheck(next: CmaPeriodFile, previous: CmaPeriodFile | null): string[] {
+export function sanityCheck(next: CmaPeriodFile, previous: CmaPeriodFile | null): readonly string[] {
   const reasons: string[] = [];
   if (!previous) return reasons;
   if (next.report_period < previous.report_period) {
@@ -957,12 +957,12 @@ const FIELDS: [string, (f: CmaFund) => unknown][] = [
 ];
 
 export interface CmaDiff {
-  added: number[];
-  removed: number[];
-  changed: { fund_id: number; fields: string[] }[];
-  periodChanged: boolean;
+  readonly added: readonly number[];
+  readonly removed: readonly number[];
+  readonly changed: { readonly fund_id: number; readonly fields: readonly string[] }[];
+  readonly periodChanged: boolean;
   /** Anything differs in the data part (funds, period); metadata (checked, raw, source) is ignored. */
-  isEmpty: boolean;
+  readonly isEmpty: boolean;
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -993,7 +993,7 @@ export function diffFiles(previous: CmaPeriodFile | null, next: CmaPeriodFile): 
 
 const FILE_RE = /^(gemelnet|pensia-net)@(\d{4}-\d{2})\.json$/;
 
-export function listPeriods(cmaDir: string, dataset: CmaDataset): string[] {
+export function listPeriods(cmaDir: string, dataset: CmaDataset): readonly string[] {
   if (!existsSync(cmaDir)) return [];
   return readdirSync(cmaDir)
     .map((n) => FILE_RE.exec(n))
@@ -1020,8 +1020,8 @@ export const serialise = (file: CmaPeriodFile): string => JSON.stringify(file, n
 // ---------- I/O: fetch, archive, write ----------
 
 export interface Downloaded {
-  bytes: Uint8Array;
-  lastModified: string | null;
+  readonly bytes: Uint8Array;
+  readonly lastModified: string | null;
 }
 
 export async function fetchRaw(config: DatasetConfig): Promise<Downloaded> {
@@ -1040,7 +1040,7 @@ export async function fetchRaw(config: DatasetConfig): Promise<Downloaded> {
 export const assetName = (key: string): string => key.replaceAll("/", "--");
 export const releaseTag = (periodDashedValue: string): string => `raw-cma-${periodDashedValue}`;
 
-export type Archive = (args: { tag: string; assetName: string; gz: Buffer }) => string;
+export type Archive = (args: { readonly tag: string; readonly assetName: string; readonly gz: Buffer }) => string;
 
 /** Uploads through the gh CLI (GITHUB_TOKEN in CI, the user's login locally). Returns a note. */
 export const ghArchive: Archive = ({ tag, assetName: name, gz }) => {
@@ -1085,25 +1085,25 @@ export const ghArchive: Archive = ({ tag, assetName: name, gz }) => {
 };
 
 export interface RefreshOptions {
-  dataDir: string;
-  runDate: string;
-  dryRun: boolean;
+  readonly dataDir: string;
+  readonly runDate: string;
+  readonly dryRun: boolean;
   /** Skip the upload; the archive key and sha256 are still recorded. */
-  archive: boolean;
+  readonly archive: boolean;
   /** Write even when the sanity check failed (used to prepare the pull request for review). Schema must still pass. */
-  force: boolean;
-  datasets?: DatasetConfig[];
-  fetchRaw?: (c: DatasetConfig) => Promise<Downloaded>;
+  readonly force: boolean;
+  readonly datasets?: readonly DatasetConfig[];
+  readonly fetchRaw?: (c: DatasetConfig) => Promise<Downloaded>;
   /** Reads each track's parent fund for a dataset whose families need it (`readsParentFunds`); default `fetchParentFunds`. */
-  fetchParents?: (period: string, ids: readonly number[]) => Promise<ReadonlyMap<number, number | null>>;
-  archiveRaw?: Archive;
-  log?: (line: string) => void;
+  readonly fetchParents?: (period: string, ids: readonly number[]) => Promise<ReadonlyMap<number, number | null>>;
+  readonly archiveRaw?: Archive;
+  readonly log?: (line: string) => void;
 }
 
 export type DatasetStatus = "new-period" | "updated" | "unchanged" | "sanity-failed" | "error";
 
 export interface DatasetReport {
-  dataset: CmaDataset;
+  readonly dataset: CmaDataset;
   status: DatasetStatus;
   period: string | null;
   reasons: string[];
@@ -1112,7 +1112,7 @@ export interface DatasetReport {
   note?: string;
 }
 
-export async function refreshCma(opts: RefreshOptions): Promise<DatasetReport[]> {
+export async function refreshCma(opts: RefreshOptions): Promise<readonly DatasetReport[]> {
   const log = opts.log ?? ((l: string) => console.log(l));
   const cmaDir = join(opts.dataDir, "cma");
   const reports: DatasetReport[] = [];

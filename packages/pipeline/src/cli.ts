@@ -22,7 +22,7 @@ const SOURCES = ["cma", "cbs-cpi", "mof-child-savings", "ecb-fx", "ecb-fx-month-
 const USAGE = `usage: cli.ts refresh <${SOURCES.join("|")}>... [--dry-run] [--no-archive] [--force]`;
 
 /** Exit codes of `refresh`: 0 ok (written or nothing changed), 1 error, 3 sanity failed, 2 usage. */
-async function refresh(args: string[]): Promise<number> {
+async function refresh(args: readonly string[]): Promise<number> {
   const sources = args.filter((a) => !a.startsWith("--"));
   const flags = args.filter((a) => a.startsWith("--"));
   const known = ["--dry-run", "--no-archive", "--force"];
@@ -65,7 +65,7 @@ async function refresh(args: string[]): Promise<number> {
 }
 
 /** Every file under `dir` whose name matches, test files left out (their fixtures name questions that need not exist). */
-function filesUnder(dir: string, name: RegExp): string[] {
+function filesUnder(dir: string, name: RegExp): readonly string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && name.test(e.name) && !/\.test\.[jt]sx?$/.test(e.name))
     .map((e) => join(e.parentPath, e.name));

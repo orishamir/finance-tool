@@ -7,9 +7,9 @@ import { companyTermRule, generalSourceKinds, listedAt, notRuleAllowedIn, notRul
 import type { RuleBaseIds } from "./references.ts";
 
 export interface ScopeFields {
-  scope: RuleScope;
-  scope_institutions?: ScopeInstitution[];
-  scope_settle?: string;
+  readonly scope: RuleScope;
+  readonly scope_institutions?: readonly ScopeInstitution[];
+  readonly scope_settle?: string;
 }
 
 /** The text after `- Scope:` in a block, or undefined when the block has none. */
@@ -41,9 +41,9 @@ export function resolveInstitution(name: string, ruleId: string, registry: reado
  * Reads one Scope line (the three forms of settle-brief.md): `general`; `institution: <names>`; `unsettled: <what would settle it>`
  * with an optional `; seen at: <names>` (also written `unsettled; seen at: ...`). Returns the fields, or the problems that stop it.
  */
-export function scopeFromLine(line: string, ruleId: string, registry: readonly InstitutionRegistryRow[]): { fields?: ScopeFields; problems: string[] } {
+export function scopeFromLine(line: string, ruleId: string, registry: readonly InstitutionRegistryRow[]): { readonly fields?: ScopeFields; readonly problems: readonly string[] } {
   const problems: string[] = [];
-  const resolve = (names: string[]): ScopeInstitution[] => {
+  const resolve = (names: readonly string[]): readonly ScopeInstitution[] => {
     const out: ScopeInstitution[] = [];
     for (const n of names) {
       const row = resolveInstitution(n, ruleId, registry);
@@ -72,27 +72,27 @@ export function scopeFromLine(line: string, ruleId: string, registry: readonly I
 }
 
 /** data/sources/institutions.json, or an empty list when it is absent (hand-built test folders). */
-export function readRegistry(dataDir: string): InstitutionRegistryRow[] {
+export function readRegistry(dataDir: string): readonly InstitutionRegistryRow[] {
   const path = join(dataDir, "sources/institutions.json");
-  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as InstitutionRegistryRow[]) : [];
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as readonly InstitutionRegistryRow[]) : [];
 }
 
 // ---------------------------------------------------------------- the validator's checks
 
 interface ScopedRule {
-  id: string;
-  scope?: string;
-  scope_institutions?: { id: string; name_he: string }[];
-  scope_settle?: string;
-  dimensions?: string[];
-  sources?: { url: string; title: string; title_he?: string; kind: string; strength: string }[];
-  derived_from?: string[];
-  examples?: string[];
+  readonly id: string;
+  readonly scope?: string;
+  readonly scope_institutions?: readonly { readonly id: string; readonly name_he: string }[];
+  readonly scope_settle?: string;
+  readonly dimensions?: readonly string[];
+  readonly sources?: readonly { readonly url: string; readonly title: string; readonly title_he?: string; readonly kind: string; readonly strength: string }[];
+  readonly derived_from?: readonly string[];
+  readonly examples?: readonly string[];
 }
 
 type Report = (file: string, message: string) => void;
 
-function listJson(dir: string): string[] {
+function listJson(dir: string): readonly string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listJson(join(dir, e.name)) : e.name.endsWith(".json") ? [join(dir, e.name)] : []));
 }
@@ -106,7 +106,7 @@ function readJson(path: string): unknown {
 }
 
 /** Every rule id under a `rule_ids` key, with the JSON path where it sits. */
-function ruleIdsWithPaths(node: unknown, path = ""): { id: string; path: string }[] {
+function ruleIdsWithPaths(node: unknown, path = ""): readonly { readonly id: string; readonly path: string }[] {
   if (Array.isArray(node)) return node.flatMap((n, i) => ruleIdsWithPaths(n, `${path}[${i}]`));
   if (node === null || typeof node !== "object") return [];
   return Object.entries(node).flatMap(([k, v]) => {
@@ -117,11 +117,11 @@ function ruleIdsWithPaths(node: unknown, path = ""): { id: string; path: string 
 }
 
 /** Every value object (an object with `source` and `unit`), with its JSON path. */
-function valueObjects(node: unknown, path = ""): { path: string; value: { source?: { strength?: string; title?: string } } }[] {
+function valueObjects(node: unknown, path = ""): readonly { readonly path: string; readonly value: { readonly source?: { readonly strength?: string; readonly title?: string } } }[] {
   if (Array.isArray(node)) return node.flatMap((n, i) => valueObjects(n, `${path}[${i}]`));
   if (node === null || typeof node !== "object") return [];
-  const o = node as Record<string, unknown>;
-  const here = "source" in o && "unit" in o ? [{ path: path || "(root)", value: o as { source?: { strength?: string; title?: string } } }] : [];
+  const o = node as Readonly<Record<string, unknown>>;
+  const here = "source" in o && "unit" in o ? [{ path: path || "(root)", value: o as { readonly source?: { readonly strength?: string; readonly title?: string } } }] : [];
   return [...here, ...Object.entries(o).flatMap(([k, v]) => valueObjects(v, path ? `${path}.${k}` : k))];
 }
 
@@ -156,7 +156,7 @@ export interface ScopeCounts {
  * list only shrinks; the site test checks the site files the same way). Warns: a general rule with no source to check; a glossary
  * term that cites a rule that is not general (the term card shows only the general ones).
  */
-export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rules: Map<string, ScopedRule>, report: Report, warn: (category: string, id: string) => void): ScopeCounts {
+export function checkScope(ctx: { readonly dataDir: string; readonly ruleBase: RuleBaseIds }, rules: ReadonlyMap<string, ScopedRule>, report: Report, warn: (category: string, id: string) => void): ScopeCounts {
   const dataDir = ctx.dataDir;
   const registryPath = join(dataDir, "sources/institutions.json");
   const registry = readRegistry(dataDir);
@@ -169,13 +169,13 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
       if (seen.has(r.id)) report(registryPath, `institutions: id ${r.id} appears twice`);
       seen.add(r.id);
     }
-    const defaults = new Map<string, string[]>();
+    const defaults = new Map<string, readonly string[]>();
     for (const r of registry) for (const n of r.scope_names) if (!n.only_records) defaults.set(n.name, [...(defaults.get(n.name) ?? []), r.id]);
     for (const [name, ids] of defaults) if (ids.length > 1) report(registryPath, `institutions: the name "${name}" is the default of ${ids.join(" and ")}; give all but one only_records`);
     const cma = new Set<string>();
-    for (const f of listJson(join(dataDir, "cma"))) for (const fund of ((readJson(f) as { funds?: { managing_corporation?: { legal_id?: string } }[] } | undefined)?.funds ?? [])) if (fund.managing_corporation?.legal_id) cma.add(fund.managing_corporation.legal_id);
-    const fees = new Set(listJson(join(dataDir, "fees")).map((f) => (readJson(f) as { id?: string } | undefined)?.id).filter((x): x is string => !!x));
-    const banks = new Set(listJson(join(dataDir, "terms/deposits")).map((f) => (readJson(f) as { bank?: string } | undefined)?.bank).filter((x): x is string => !!x));
+    for (const f of listJson(join(dataDir, "cma"))) for (const fund of ((readJson(f) as { readonly funds?: readonly { readonly managing_corporation?: { readonly legal_id?: string } }[] } | undefined)?.funds ?? [])) if (fund.managing_corporation?.legal_id) cma.add(fund.managing_corporation.legal_id);
+    const fees = new Set(listJson(join(dataDir, "fees")).map((f) => (readJson(f) as { readonly id?: string } | undefined)?.id).filter((x): x is string => !!x));
+    const banks = new Set(listJson(join(dataDir, "terms/deposits")).map((f) => (readJson(f) as { readonly bank?: string } | undefined)?.bank).filter((x): x is string => !!x));
     for (const r of registry) {
       if (r.cma_legal_id && cma.size > 0 && !cma.has(r.cma_legal_id)) report(registryPath, `institutions: ${r.id}: cma_legal_id ${r.cma_legal_id} is not a managing company in data/cma/`);
       if (r.fees_id && !fees.has(r.fees_id)) report(registryPath, `institutions: ${r.id}: fees_id ${r.fees_id} has no snapshot under data/fees/`);
@@ -186,9 +186,9 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
 
   // ---- the brands (D33): each names registry companies, each company in one brand at most, and fund managers the fund records write
   const brandsPath = join(dataDir, "sources/brands.json");
-  const brands = (readJson(brandsPath) as { id?: string; members?: string[]; fund_managers?: string[] }[] | undefined) ?? [];
+  const brands = (readJson(brandsPath) as readonly { readonly id?: string; readonly members?: readonly string[]; readonly fund_managers?: readonly string[] }[] | undefined) ?? [];
   if (brands.length > 0) {
-    const managers = new Set(listJson(join(dataDir, "funds")).map((f) => (readJson(f) as { manager?: string } | undefined)?.manager).filter((x): x is string => !!x));
+    const managers = new Set(listJson(join(dataDir, "funds")).map((f) => (readJson(f) as { readonly manager?: string } | undefined)?.manager).filter((x): x is string => !!x));
     const brandIds = new Set<string>();
     const memberOf = new Map<string, string>();
     for (const b of brands) {
@@ -255,7 +255,7 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
 
   // ---- P-09: the questions page and "שווה לדעת"
   const pinnedPath = join(dataDir, "parameters/pinned-rules.json");
-  const pinned = existsSync(pinnedPath) ? (readJson(pinnedPath) as { rows?: { ids?: string[] }[]; guide_blocks?: Record<string, string[]> } | undefined) : undefined;
+  const pinned = existsSync(pinnedPath) ? (readJson(pinnedPath) as { readonly rows?: readonly { readonly ids?: readonly string[] }[]; readonly guide_blocks?: Readonly<Record<string, readonly string[]>> } | undefined) : undefined;
   for (const row of pinned?.rows ?? []) for (const id of row.ids ?? []) if (rules.has(id) && !isGeneral(id)) report(pinnedPath, `pinned-rules: the questions page holds general rules only; ${id} is ${scopeWord(id)}`);
   for (const [w, ids] of Object.entries(pinned?.guide_blocks ?? {})) for (const id of ids) if (rules.has(id) && !isGeneral(id)) report(pinnedPath, `pinned-rules: "שווה לדעת" of ${w} holds general rules only; ${id} is ${scopeWord(id)}`);
 
@@ -263,7 +263,7 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
   for (const file of [...listJson(join(dataDir, "instruments/wrappers")), ...listJson(join(dataDir, "instruments/securities"))]) {
     const rec = readJson(file);
     // where a property is each company's own, the record names the companies' records: those must be company terms that carry it
-    for (const [dim, refs] of Object.entries((rec as { company_terms?: Record<string, CompanyTermRef[]> } | undefined)?.company_terms ?? {})) {
+    for (const [dim, refs] of Object.entries((rec as { readonly company_terms?: Readonly<Record<string, readonly CompanyTermRef[]>> } | undefined)?.company_terms ?? {})) {
       for (const ref of refs) {
         const id = companyTermRule(ref);
         const r = rules.get(id);
@@ -287,7 +287,7 @@ export function checkScope(ctx: { dataDir: string; ruleBase: RuleBaseIds }, rule
 
   // ---- exposures: the index page may cite its own index provider (D31)
   for (const file of listJson(join(dataDir, "instruments/exposures"))) {
-    const rec = readJson(file) as { id?: string } | undefined;
+    const rec = readJson(file) as { readonly id?: string } | undefined;
     const own = new Set(ownContextExposures[rec?.id ?? ""] ?? []);
     for (const { id, path } of ruleIdsWithPaths(rec)) {
       const r = rules.get(id);

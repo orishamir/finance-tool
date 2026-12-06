@@ -40,39 +40,39 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TODAY = "2026-10-23";
 
 interface Research {
-  id?: string;
-  kind?: string;
-  seen_by?: string;
-  term_he: string;
-  variants_he?: string[];
-  search_he?: string[];
-  explain_he?: string | null;
-  rule_ids?: string[];
-  source?: { title?: string; url?: string; checked?: string; strength?: string; publisher?: string } | null;
-  where?: string[];
+  readonly id?: string;
+  readonly kind?: string;
+  readonly seen_by?: string;
+  readonly term_he: string;
+  readonly variants_he?: readonly string[];
+  readonly search_he?: readonly string[];
+  readonly explain_he?: string | null;
+  readonly rule_ids?: string[];
+  readonly source?: { readonly title?: string; readonly url?: string; readonly checked?: string; readonly strength?: string; readonly publisher?: string } | null;
+  readonly where?: string[];
 }
 type Strength = "primary" | "institution" | "secondary";
 interface Merged {
   id?: string;
-  seenBy?: string;
-  topic: string;
-  he: string;
-  meaning: string;
-  variants: string[];
-  search: string[];
-  ruleIds: string[];
-  source: { url: string; title: string; strength: Strength; checked: string; publisher?: string } | null;
-  where: string[];
+  readonly seenBy?: string;
+  readonly topic: string;
+  readonly he: string;
+  readonly meaning: string;
+  variants: readonly string[];
+  search: readonly string[];
+  ruleIds: readonly string[];
+  readonly source: { readonly url: string; readonly title: string; readonly strength: Strength; readonly checked: string; readonly publisher?: string } | null;
+  where: readonly string[];
 }
-const rank: Record<string, number> = { primary: 0, institution: 1, secondary: 2 };
-const rankOf = (m: { source: { strength: string } | null }) => rank[m.source?.strength ?? "secondary"] ?? 4;
+const rank: Readonly<Record<string, number>> = { primary: 0, institution: 1, secondary: 2 };
+const rankOf = (m: { readonly source: { readonly strength: string } | null }) => rank[m.source?.strength ?? "secondary"] ?? 4;
 
 // ------------------------------------------------------------------ terms: merge as loadTerms() did
 const termsDir = join(root, "research/glossary/terms");
 const merged = new Map<string, Merged>();
 for (const f of readdirSync(termsDir).filter((x) => x.endsWith(".json")).sort()) {
   const topic = f.replace(/\.json$/, "");
-  for (const r of JSON.parse(readFileSync(join(termsDir, f), "utf8")) as Research[]) {
+  for (const r of JSON.parse(readFileSync(join(termsDir, f), "utf8")) as readonly Research[]) {
     if (r.kind === "dimension" || !r.explain_he) continue;
     const he = r.term_he.trim();
     const s = r.source;
@@ -96,7 +96,7 @@ for (const f of readdirSync(termsDir).filter((x) => x.endsWith(".json")).sort())
 }
 
 // ------------------------------------------------------------------ ids
-const letters: Record<string, string> = {
+const letters: Readonly<Record<string, string>> = {
   א: "a", ב: "b", ג: "g", ד: "d", ה: "h", ו: "v", ז: "z", ח: "ch", ט: "t", י: "y", כ: "k", ך: "k", ל: "l", מ: "m", ם: "m",
   נ: "n", ן: "n", ס: "s", ע: "a", פ: "p", ף: "p", צ: "tz", ץ: "tz", ק: "k", ר: "r", ש: "sh", ת: "t",
 };
@@ -113,7 +113,7 @@ function slug(he: string): string {
 const hash4 = (topic: string, he: string) => createHash("sha256").update(`${topic}|${he}`).digest("hex").slice(0, 4);
 
 const rows = [...merged.values()];
-const bySlug = new Map<string, Merged[]>();
+const bySlug = new Map<string, readonly Merged[]>();
 for (const r of rows) bySlug.set(slug(r.he), [...(bySlug.get(slug(r.he)) ?? []), r]);
 const idOf = new Map<Merged, string>();
 let topicSuffixed = 0;
@@ -166,7 +166,7 @@ for (const f of readdirSync(termsOut)) if (f.endsWith(".json")) rmSync(join(term
 rmSync(dimsOut, { recursive: true, force: true });
 mkdirSync(dimsOut, { recursive: true });
 
-const PAGE_WRAPPERS: Record<string, string[]> = {
+const PAGE_WRAPPERS: Readonly<Record<string, readonly string[]>> = {
   "bank-current-account-deposits": ["current-account", "bank-deposit", "savings-plan"],
   "money-market-fund": ["money-market-fund-daily", "money-market-fund-renewable"],
   "mutual-fund": ["brokerage-account"],
@@ -178,12 +178,12 @@ const PAGE_WRAPPERS: Record<string, string[]> = {
 };
 /** The guides with no product record behind them that a term may belong to (the idea guides, by their ids in the schema). */
 const OWN_GUIDES: ReadonlySet<string> = new Set(ideaGuideIds);
-const PAGE_EXPOSURES: Record<string, string[]> = {
+const PAGE_EXPOSURES: Readonly<Record<string, readonly string[]>> = {
   "index-sp500": ["index-sp500"],
   "index-ta125": ["index-ta125"],
   "government-bonds-and-makam": ["makam", "government-bond-unlinked", "government-bond-cpi"],
 };
-const WHERE_MAP: Record<string, string> = {
+const WHERE_MAP: Readonly<Record<string, string>> = {
   "form-106": "tax-form", "form-867": "tax-form", "tax-return": "tax-form", "tax-form": "tax-form",
   bank: "provider-site", "manager-site": "provider-site", "nii-site": "provider-site", "institution-table": "provider-site", "bank-rate-table": "provider-site",
   "pension-net": "pensia-net",
@@ -258,7 +258,7 @@ const section = doc.slice(doc.indexOf("## 2. The checklist"), doc.indexOf("## 3.
 const dimRows = [...section.matchAll(/^\| `([a-z-]+)` \| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((m) => ({ id: m[1]!, he: m[2]!, one: m[3]!.trim() }));
 const rulesDir = join(root, "data/rules");
 const rules = existsSync(rulesDir)
-  ? readdirSync(rulesDir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(rulesDir, f), "utf8")) as { id: string; dimensions?: string[] })
+  ? readdirSync(rulesDir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(rulesDir, f), "utf8")) as { readonly id: string; readonly dimensions?: readonly string[] })
   : [];
 for (const d of dimRows) {
   const rec = {
@@ -274,7 +274,7 @@ for (const d of dimRows) {
 const missingDims = dimensionId.options.filter((o) => !dimRows.some((d) => d.id === o));
 
 // ------------------------------------------------------------------ summary
-const fmt = (m: Map<string, number>) => [...m].sort().map(([k, v]) => `${k} x${v}`).join(", ") || "none";
+const fmt = (m: ReadonlyMap<string, number>) => [...m].sort().map(([k, v]) => `${k} x${v}`).join(", ") || "none";
 console.log(`merged rows: ${rows.length}; terms written: ${rows.length - noSource}; skipped (no source): ${noSource}`);
 console.log(`dimensions written: ${dimRows.length} (schema enum ids missing from glossary: ${missingDims.join(", ") || "none"})`);
 console.log(`ids: ${topicSuffixed} with topic suffix, ${hashed} with hash suffix`);

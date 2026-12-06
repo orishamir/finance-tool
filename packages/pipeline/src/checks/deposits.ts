@@ -23,19 +23,19 @@ const SITE_REMARK = /האתר|לא ברור|לא כתוב אם/;
 
 /** The record as these checks read it. */
 interface Deposit {
-  wrapper_id?: string;
-  doubt_he?: string;
-  doubt_on?: string;
-  conditions_he?: string;
-  term_months?: { value?: unknown };
-  term_days?: unknown;
-  exit_points?: { exists?: boolean };
-  auto_renew?: { value?: boolean };
-  break?: { penalty?: string };
+  readonly wrapper_id?: string;
+  readonly doubt_he?: string;
+  readonly doubt_on?: string;
+  readonly conditions_he?: string;
+  readonly term_months?: { readonly value?: unknown };
+  readonly term_days?: unknown;
+  readonly exit_points?: { readonly exists?: boolean };
+  readonly auto_renew?: { readonly value?: boolean };
+  readonly break?: { readonly penalty?: string };
 }
 
 /** The deposit fields a current account holds, each with what is wrong. */
-function depositFields(d: Deposit): string[] {
+function depositFields(d: Deposit): readonly string[] {
   return [
     ...(d.term_months?.value !== null && d.term_months?.value !== undefined ? ["a term"] : []),
     ...(d.term_days !== undefined ? ["a term in days"] : []),
@@ -45,7 +45,7 @@ function depositFields(d: Deposit): string[] {
   ];
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const listed = leftoversFile.parse(readLeftovers(LEFTOVERS) ?? {});
   const out: CheckProblem[] = [];
   const found = new Map<List, Set<string>>(LISTS.map((l) => [l, new Set<string>()]));

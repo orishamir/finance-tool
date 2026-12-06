@@ -53,7 +53,7 @@ const RULE_GROUPS = {
   pension: ["PEN", "PF", "SW"],
   savings: ["KH", "KGL", "IRA", "CS", "MGD", "INS"],
   tax: [],
-} as const satisfies Record<string, readonly string[]>;
+} as const satisfies Readonly<Record<string, readonly string[]>>;
 type RuleGroup = keyof typeof RULE_GROUPS;
 const GROUP_NAMES = Object.keys(RULE_GROUPS) as readonly RuleGroup[];
 
@@ -74,12 +74,12 @@ const ruleListNames = new Set<string>();
 export function readRuleList(name: string): readonly string[] {
   ruleListNames.add(name);
   return GROUP_NAMES.flatMap((group) => {
-    const file = readLeftovers(`rules/${group}.json`) as Record<string, unknown> | null;
+    const file = readLeftovers(`rules/${group}.json`) as Readonly<Record<string, unknown>> | null;
     const list = file?.[name] ?? [];
     if (!Array.isArray(list) || list.some((e) => typeof e !== "string")) throw new Error(`leftovers/rules/${group}.json: "${name}" is a list of strings`);
-    for (const entry of list as string[])
+    for (const entry of list as readonly string[])
       if (ruleGroup(entry) !== group) throw new Error(`leftovers/rules/${group}.json lists ${entry} under "${name}": it belongs in leftovers/rules/${ruleGroup(entry) ?? "(no group)"}.json`);
-    return list as string[];
+    return list as readonly string[];
   });
 }
 
@@ -89,7 +89,7 @@ const SITE_RULE_LISTS = ["page-copy"];
 /** Lists in the group files that no loaded check reads: a misspelt name, or a check gone with its list left behind. */
 export function unreadRuleLists(): readonly string[] {
   return GROUP_NAMES.flatMap((group) =>
-    Object.keys((readLeftovers(`rules/${group}.json`) as Record<string, unknown> | null) ?? {})
+    Object.keys((readLeftovers(`rules/${group}.json`) as Readonly<Record<string, unknown>> | null) ?? {})
       .filter((name) => !ruleListNames.has(name) && !SITE_RULE_LISTS.includes(name))
       .map((name) => `leftovers/rules/${group}.json: no check reads the list "${name}"`),
   );
@@ -197,8 +197,8 @@ export function latestRecords(data: CheckData, collection: string): readonly Lat
     .flatMap(([id, file]) => {
       const record = readData(file);
       if (collection !== "cma") return [{ key: `${collection}/${id}`, file, record }];
-      const funds = (record as { funds?: unknown } | undefined)?.funds;
-      return Array.isArray(funds) ? funds.map((fund) => ({ key: `cma/${id}/${String((fund as { fund_id?: unknown }).fund_id)}`, file, record: fund as unknown })) : [];
+      const funds = (record as { readonly funds?: unknown } | undefined)?.funds;
+      return Array.isArray(funds) ? funds.map((fund) => ({ key: `cma/${id}/${String((fund as { readonly fund_id?: unknown }).fund_id)}`, file, record: fund as unknown })) : [];
     });
 }
 
@@ -215,10 +215,10 @@ export function isValueObject(node: unknown): node is { readonly value: unknown;
 }
 
 /** Each object inside `node`, with its JSON pointer from `node` ("/fees/management"), in document order. */
-export function objectsIn(node: unknown, pointer = ""): readonly { readonly pointer: string; readonly node: Record<string, unknown> }[] {
+export function objectsIn(node: unknown, pointer = ""): readonly { readonly pointer: string; readonly node: Readonly<Record<string, unknown>> }[] {
   if (Array.isArray(node)) return node.flatMap((n, i) => objectsIn(n, `${pointer}/${i}`));
   if (!node || typeof node !== "object") return [];
-  return [{ pointer, node: node as Record<string, unknown> }, ...Object.entries(node).flatMap(([k, v]) => objectsIn(v, `${pointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`))];
+  return [{ pointer, node: node as Readonly<Record<string, unknown>> }, ...Object.entries(node).flatMap(([k, v]) => objectsIn(v, `${pointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`))];
 }
 
 /** A rule record as the checks read it: the fields they look at, each checked before use. */
@@ -229,8 +229,8 @@ export interface RuleCard {
   readonly text_he?: string;
   readonly reading_he?: string;
   readonly scope?: string;
-  readonly figures?: Record<string, unknown>;
-  readonly figure_names_he?: Record<string, unknown>;
+  readonly figures?: Readonly<Record<string, unknown>>;
+  readonly figure_names_he?: Readonly<Record<string, unknown>>;
 }
 
 /** The rule records under data/rules/, by id. */

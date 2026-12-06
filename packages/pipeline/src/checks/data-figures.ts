@@ -19,8 +19,8 @@ function telltaleForms(value: number, unit: string): readonly string[] {
 }
 
 /** The figures of every card by printed form, each form with its pattern compiled once: "25%" → TXS-09's rate, …. */
-function figureForms(cards: ReturnType<typeof ruleCards>): Map<string, { pattern: RegExp; owners: { id: string; key: string }[] }> {
-  const out = new Map<string, { pattern: RegExp; owners: { id: string; key: string }[] }>();
+function figureForms(cards: ReturnType<typeof ruleCards>): ReadonlyMap<string, { readonly pattern: RegExp; readonly owners: readonly { readonly id: string; readonly key: string }[] }> {
+  const out = new Map<string, { readonly pattern: RegExp; readonly owners: { readonly id: string; readonly key: string }[] }>();
   for (const card of cards.values())
     for (const [key, figure] of Object.entries(card.figures ?? {}))
       for (const { node } of objectsIn(figure))
@@ -41,7 +41,7 @@ function nearness(id: string, other: string): number {
 }
 
 /** The other rules' figures a form names, nearest to `id` first, as "<count> rules: A:x, B:y, C:z, …". */
-function ownersLine(id: string, owners: readonly { id: string; key: string }[]): string {
+function ownersLine(id: string, owners: readonly { readonly id: string; readonly key: string }[]): string {
   const named = [...new Set(owners.filter((o) => o.id !== id).map((o) => `${o.id}:${o.key}`))].sort((a, b) => nearness(id, a.split(":")[0] ?? "") - nearness(id, b.split(":")[0] ?? ""));
   const rules = new Set(named.map((n) => n.split(":")[0])).size;
   return `${rules} ${rules === 1 ? "rule" : "rules"}: ${named.slice(0, 3).join(", ")}${named.length > 3 ? ", …" : ""}`;

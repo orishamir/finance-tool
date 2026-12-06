@@ -721,13 +721,13 @@ export const cardsWithSources = (sources: CardSources): Cards => ({ sources, fig
 /** What the table reads of each rule card under the data folder. */
 export function readCards(data: CheckData): Cards {
   const sources = new Map<string, readonly string[]>();
-  const figures = new Map<string, Record<string, unknown>>();
+  const figures = new Map<string, Readonly<Record<string, unknown>>>();
   const institutions = new Map<string, readonly string[]>();
   for (const c of ruleCards(data).values()) {
-    const card = c as { sources?: unknown; scope_institutions?: unknown };
-    sources.set(c.id, Array.isArray(card.sources) ? card.sources.flatMap((s) => (s && typeof (s as { url?: unknown }).url === "string" ? [(s as { url: string }).url] : [])) : []);
+    const card = c as { readonly sources?: unknown; readonly scope_institutions?: unknown };
+    sources.set(c.id, Array.isArray(card.sources) ? card.sources.flatMap((s) => (s && typeof (s as { readonly url?: unknown }).url === "string" ? [(s as { readonly url: string }).url] : [])) : []);
     if (c.figures) figures.set(c.id, c.figures);
-    if (Array.isArray(card.scope_institutions)) institutions.set(c.id, card.scope_institutions.flatMap((i) => (i && typeof (i as { id?: unknown }).id === "string" ? [(i as { id: string }).id] : [])));
+    if (Array.isArray(card.scope_institutions)) institutions.set(c.id, card.scope_institutions.flatMap((i) => (i && typeof (i as { readonly id?: unknown }).id === "string" ? [(i as { readonly id: string }).id] : [])));
   }
   return { sources, figures, institutions };
 }

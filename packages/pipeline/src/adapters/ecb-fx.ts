@@ -46,14 +46,14 @@ export const monthEndSource = (): SeriesObservation["source"] => ({
 export const SANITY = { maxChangePct: 10 } as const;
 
 export interface BuildCtx {
-  runDate: string;
-  sha256: string;
+  readonly runDate: string;
+  readonly sha256: string;
 }
 
 export interface EcbDay {
-  date: string;
+  readonly date: string;
   /** Units of the currency per one euro, by ISO code. */
-  rates: Record<string, number>;
+  readonly rates: Readonly<Record<string, number>>;
 }
 
 /** Reads the ECB's eurofxref XML: one `<Cube time='YYYY-MM-DD'>` holding `<Cube currency='USD' rate='1.1193'/>` rows. */
@@ -109,11 +109,11 @@ export function buildSeries(day: EcbDay, ctx: BuildCtx): SeriesRecord {
 }
 
 export interface MonthRate {
-  code: string;
+  readonly code: string;
   /** YYYY-MM */
-  month: string;
+  readonly month: string;
   /** Units of the currency per one euro on the month's last reference day. */
-  rate: number;
+  readonly rate: number;
 }
 
 /** Reads the Data Portal's CSV: a header row naming CURRENCY, TIME_PERIOD and OBS_VALUE, one row per month and currency. */
@@ -140,7 +140,7 @@ const lastDay = (month: string) => {
 };
 
 /** The series file, checked (read) on `ctx.runDate`: months both currencies have, oldest first. */
-export function buildMonthSeries(rates: MonthRate[], ctx: BuildCtx): SeriesRecord {
+export function buildMonthSeries(rates: readonly MonthRate[], ctx: BuildCtx): SeriesRecord {
   const source = monthEndSource();
   const months = [...new Set(rates.map((r) => r.month))].filter((m) => CODES.every((c) => rates.some((r) => r.code === c && r.month === m))).sort();
   return {

@@ -60,8 +60,8 @@ export function spelledNumbers(text: string): readonly string[] {
 /** A figure's value objects: itself, or one per tax year. A table of brackets has no single value to type. */
 function figureValues(figure: unknown): readonly { readonly value?: unknown; readonly unit?: unknown }[] {
   if (!figure || typeof figure !== "object" || Array.isArray(figure)) return [];
-  const byYear = (figure as { by_tax_year?: unknown }).by_tax_year;
-  return byYear && typeof byYear === "object" ? (Object.values(byYear) as { value?: unknown; unit?: unknown }[]) : [figure];
+  const byYear = (figure as { readonly by_tax_year?: unknown }).by_tax_year;
+  return byYear && typeof byYear === "object" ? (Object.values(byYear) as readonly { readonly value?: unknown; readonly unit?: unknown }[]) : [figure];
 }
 
 const grouped = new Intl.NumberFormat("he-IL", { maximumFractionDigits: 6 });
@@ -89,7 +89,7 @@ export function typedForm(form: string): RegExp {
 }
 
 /** The figures of a rule whose value its text types in digits, outside a slot, each form standing alone (typedForm). */
-export function typedFigures(rule: { readonly text_he?: string; readonly figures?: Record<string, unknown> }): readonly string[] {
+export function typedFigures(rule: { readonly text_he?: string; readonly figures?: Readonly<Record<string, unknown>> }): readonly string[] {
   const text = withoutSlots(rule.text_he ?? "");
   return Object.entries(rule.figures ?? {})
     .filter(([, figure]) =>
@@ -107,7 +107,7 @@ export interface RuleText {
   readonly title_he?: string;
   readonly text_he?: string;
   readonly scope?: string;
-  readonly figures?: Record<string, unknown>;
+  readonly figures?: Readonly<Record<string, unknown>>;
 }
 
 /** A kind of flaw in a rule card's text, each with its own ratchet. */
@@ -125,7 +125,7 @@ const termsFile = z.strictObject({ "term-copy": z.array(z.string()) });
 
 /** The phrase lists, and by flaw the ids of the rule records still allowed to carry it, with the glossary copies still allowed. */
 export interface TextLeftovers extends z.infer<typeof phrasesFile> {
-  readonly leftovers: Record<TextFlaw | "term-copy", readonly string[]>;
+  readonly leftovers: Readonly<Record<TextFlaw | "term-copy", readonly string[]>>;
 }
 
 /** The phrase lists of leftovers/phrases.json, which the note checks read too. */
@@ -135,12 +135,12 @@ export function readPhrases(): z.infer<typeof phrasesFile> {
 
 /** The text leftovers: leftovers/phrases.json, each flaw's list from the group files, and leftovers/terms.json. */
 export function readTextLeftovers(): TextLeftovers {
-  const flaws = Object.fromEntries(TEXT_FLAWS.map((flaw) => [flaw, readRuleList(flaw)])) as Record<TextFlaw, string[]>;
+  const flaws = Object.fromEntries(TEXT_FLAWS.map((flaw) => [flaw, readRuleList(flaw)])) as Readonly<Record<TextFlaw, readonly string[]>>;
   return { ...readPhrases(), leftovers: { ...flaws, "term-copy": termsFile.parse(readLeftovers("terms.json"))["term-copy"] } };
 }
 
 /** The flaws a rule card's text carries, each with what was found. A record with neither text has none. */
-export function textFlaws(rule: RuleText, words: Pick<TextLeftovers, "research_talk" | "fixed_line">): Partial<Record<TextFlaw, string>> {
+export function textFlaws(rule: RuleText, words: Pick<TextLeftovers, "research_talk" | "fixed_line">): Partial<Readonly<Record<TextFlaw, string>>> {
   const text = rule.text_he ?? "";
   const out: Partial<Record<TextFlaw, string>> = {};
   const n = sentenceCount(text);
@@ -156,7 +156,7 @@ export function textFlaws(rule: RuleText, words: Pick<TextLeftovers, "research_t
   return out;
 }
 
-const FIX: Record<TextFlaw, string> = {
+const FIX: Readonly<Record<TextFlaw, string>> = {
   long: "text_he states the rule in 2 to 4 sentences",
   "research-talk": "text_he states the rule, not how the site read it",
   "fixed-line": "the card of a company's term already says that other companies may differ",
@@ -170,7 +170,7 @@ const FIX: Record<TextFlaw, string> = {
  * over the whole of data/, since a folder of a few records stands in for no listed one.
  */
 export function ruleTextProblems(rules: ReadonlyMap<string, RuleText>, leftovers: TextLeftovers): readonly { readonly id: string; readonly message: string }[] {
-  const out: { id: string; message: string }[] = [];
+  const out: { readonly id: string; readonly message: string }[] = [];
   for (const rule of rules.values()) {
     for (const { id, figure } of figureSlots(rule.text_he ?? "")) {
       const target = rules.get(id);

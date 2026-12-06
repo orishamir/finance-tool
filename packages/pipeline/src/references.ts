@@ -8,7 +8,7 @@ export interface RuleBlock {
   readonly file: string;
   readonly body: string;
   /** Reference-style link definitions of the file, lower-cased name to URL. */
-  readonly defs: Record<string, string>;
+  readonly defs: Readonly<Record<string, string>>;
 }
 
 export interface RuleBaseIds {
@@ -85,7 +85,7 @@ export function questionWordsIn(text: string, ownPrefix: string, prefixOf: Reado
 /** `questionWordsIn`, each code with where its words start in the text. */
 export function questionWordsAt(text: string, ownPrefix: string, prefixOf: ReadonlyMap<string, string>): readonly { readonly at: number; readonly id: string }[] {
   const prefixes = new Set(prefixOf.values());
-  const out: { at: number; id: string }[] = [];
+  const out: { readonly at: number; readonly id: string }[] = [];
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
   for (const m of text.matchAll(re)) {
     const named = m[5] ?? m[1];
@@ -125,7 +125,7 @@ export function readFormulaIds(methodPath: string): ReadonlySet<string> {
 }
 
 /** `[ref]: url` lines of a markdown file (the switching file uses them), keyed by lower-cased name. */
-export function readLinkDefinitions(text: string): Record<string, string> {
+export function readLinkDefinitions(text: string): Readonly<Record<string, string>> {
   const defs: Record<string, string> = {};
   for (const m of text.matchAll(/^\[([A-Za-z0-9_-]+)\]:\s*<?(\S+?)>?\s*$/gm)) defs[m[1]!.toLowerCase()] = m[2]!;
   return defs;
@@ -156,7 +156,7 @@ export function readFilePages(indexPath: string): ReadonlyMap<string, number> {
   if (!existsSync(indexPath)) return pages;
   for (const line of readFileSync(indexPath, "utf8").split("\n")) {
     if (!line.trim()) continue;
-    const d = JSON.parse(line) as { url?: string; ext?: string; pages?: number; superseded_by?: string };
+    const d = JSON.parse(line) as { readonly url?: string; readonly ext?: string; readonly pages?: number; readonly superseded_by?: string };
     if (!d.url || d.ext !== ".pdf" || !d.pages) continue;
     const key = d.url.replace(/#.*$/, "");
     if (!d.superseded_by || !pages.has(key)) pages.set(key, d.pages);
