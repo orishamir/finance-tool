@@ -4882,6 +4882,8 @@ export const invest = {
       what: "הצבע של כל נקודה הוא החשבון שמשאיר לכם הכי הרבה בסכום ובהפקדה שלה.",
       /** The legend's name for the blended colours: two accounts within the tie threshold of each other (θ of P-01). */
       sameLegend: (theta: string) => `הפרש קטן מ־${theta}`,
+      /** The same words before the threshold, written as its figure. */
+      sameLegendLead: "הפרש קטן מ־",
       xTitle: "סכום היום (₪)",
       yTitle: "הפקדה חודשית (₪)",
       plan: "התוכנית שלכם",
@@ -4889,10 +4891,7 @@ export const invest = {
       /** The reading at a point: its head, the account that leaves the most and what it leaves, the next and how much less it leaves. */
       pointHead: (amount: string, monthly: string) => `${amount} היום, ${monthly} בחודש`,
       planHead: "התוכנית שלכם:",
-      leaves: "נשארים",
       less: "פחות",
-      /** Where the two are within the tie threshold: neither is set apart. */
-      sameNote: "בערך אותו דבר: ההפרש קטן מ־",
       none: "אין כסף בחשבון: כל החשבונות משאירים 0 ₪.",
       /** A point where no account is ranked with the fund (no account priced there). */
       unrankedHere: "כאן אף חשבון לא מדורג עם הקרן הזו",

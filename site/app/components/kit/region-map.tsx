@@ -459,8 +459,9 @@ interface RegionMapProps {
   /** The bottom edge's words, by the area over its longest clear stretch (null: about the same all along); with none, the edge carries no
    *  words, its colours alone saying which area leads along it. */
   readonly edgeLabel?: (id: string | null) => RegionWords;
-  /** The band's words in the legend, the pair's for its hint, and a "?" after the last such item (none where no band's item shows). */
-  readonly bandLabel: { readonly text: string; readonly pair: (a: string, b: string) => string; readonly help?: ReactNode };
+  /** The band's words in the legend (`text`, written as `node` where given: a figure in them that opens its source), the pair's for its hint,
+   *  and a "?" after the last such item (none where no band's item shows). */
+  readonly bandLabel: { readonly text: string; readonly node?: ReactNode; readonly pair: (a: string, b: string) => string; readonly help?: ReactNode };
   /** The reader's own point, and its words under it; neither is drawn where the point is out of view. */
   readonly mark: { readonly at: RegionPoint; readonly label: RegionWords };
   readonly guides?: readonly RegionGuide[];
@@ -707,7 +708,7 @@ function Plot({
 
   // the legend's items for the band, one for each pair whose band shows, most first, in the pair's colours as the map draws them; the title
   // naming the pair is a hint under a computer's pointer
-  const { text: sameText, pair: samePair, help: bandHelp } = bandLabel;
+  const { text: sameText, node: sameNode, pair: samePair, help: bandHelp } = bandLabel;
   // the areas the eye finds on the map, then the band's items; the band's "?" only where a band's item shows, as it explains the band
   const legend = useMemo(() => {
     const pairs = stripedPairs(field);
@@ -716,10 +717,10 @@ function Plot({
     const striped = pairs.flatMap(([p, q]) => {
       const [one, two] = [areas[p], areas[q]];
       if (!one || !two) return [];
-      return [{ id: `${STRIPED_ID}:${one.id}:${two.id}`, swatch: <BandSwatch p={one.tone} q={two.tone} />, label: <span title={samePair(one.name, two.name)}>{sameText}</span>, still: true }];
+      return [{ id: `${STRIPED_ID}:${one.id}:${two.id}`, swatch: <BandSwatch p={one.tone} q={two.tone} />, label: <span title={samePair(one.name, two.name)}>{sameNode ?? sameText}</span>, still: true }];
     });
     return striped.length ? withHelp([...named, ...striped], bandHelp) : named;
-  }, [field, edge, areas, sameText, samePair, bandHelp]);
+  }, [field, edge, areas, sameText, sameNode, samePair, bandHelp]);
   // the words over the map and where they stand, in the field's own frame: worked out again only when the field or the plot's size changes,
   // the names' and the band's places being a search over the plot
   const layout = useMemo(() => {
@@ -1242,7 +1243,8 @@ function BandSwatch({ p, q }: { readonly p: RegionTone; readonly q: RegionTone }
   return <span className="h-3 w-6 shrink-0 rounded-sm" style={{ background }} data-mark="band-swatch" />;
 }
 
-/** A point's reading in its box: the head in bold, then each row's swatch, name and figure, the row set apart washed in its colour. */
+/** A point's reading in its box: the head in bold, then each row's swatch, name and figure, the row set apart washed in its colour. The name
+ *  and the figure are one line of text, so a long name wraps before the figure, which never breaks, and never into a column of its own. */
 function ReadingRows({ head, rows }: RegionReading): ReactElement {
   return (
     <span className="flex flex-col gap-0.5">
@@ -1250,8 +1252,15 @@ function ReadingRows({ head, rows }: RegionReading): ReactElement {
       {rows.map((row) => (
         <span key={row.id} className={row.wash !== undefined && row.wash !== "" ? cx("flex items-center gap-1.5 rounded-sm px-1 font-semibold", row.wash) : "flex items-center gap-1.5 px-1"}>
           {row.swatch}
-          <span>{row.label}</span>
-          {row.value && <span>· {row.value}</span>}
+          <span>
+            {row.label}
+            {row.value && (
+              <>
+                {" · "}
+                <span className="whitespace-nowrap">{row.value}</span>
+              </>
+            )}
+          </span>
         </span>
       ))}
     </span>
