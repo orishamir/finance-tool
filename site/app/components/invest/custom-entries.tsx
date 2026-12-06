@@ -12,7 +12,7 @@ import { Pencil } from "lucide-react";
 import { IconCheck } from "../icons";
 import { invest as root } from "../../copy";
 import { assertNever, type FundRecord } from "@finance-tool/schema";
-import { addedIndexCurrency, missingOf, waitingFunds, yearsLack, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
+import { addedIndexCurrency, missingOf, waitingFunds, yearsLack, type FundWait, asksCountry, blockOf, feesTyped, boughtInAt, BUY_ABROAD, BUY_IN_ISRAEL, customFundGaps, draftKind, draftPriceUnit, lastGapYear, fundDraftOf, fundOfAnswers, EMPTY_GAP_ROW, gapFormOf, gapProblemOf, gapFormsFor, GAP_MAX, GAP_ROW_FIRST_YEAR, GAP_ROWS_MAX, gapRowsDistinct, INDEX_VERSIONS, NAME_MAX, PERIOD_YEARS_MAX, PERIOD_YEARS_MIN, parseFund, registeredOf, taxesInFeeAt, tradedOnExchange, newFundId, PAYOUTS, PER_YEAR, recordOfFund, TRACKINGS, unitPriceWhere, withCustomEntries, type BuyAt, type CustomFund, type EntryError, type FundBlock, type FundContext, type MeasureOn, type SavedFund, type CountryAnswer, type FundDraft, type FundPayout, type DraftGapRow, type FundTracking, type GapForm, type IndexVersion } from "../../lib/custom-entries";
 import { DIVIDEND_TAX_COUNTS, dividendTaxChip, dividendTaxLabel, fundLabels, netReadingWhy, type ScopedRules, versionReadDearer, type DividendTaxLabelId, type DividendTaxSaid, type Label, type RuleLabelId } from "../../lib/labels";
 import type { RateOf } from "@finance-tool/engine";
 import { FUND_YEARS_CURRENCIES, PERIOD_RETURN_MAX, RETURN_MIN, type FundYearsCurrency, type IndexYears } from "../../lib/index-years";
@@ -30,9 +30,9 @@ import { IndexPanel, type IndexFormData } from "./index-form";
 import { chosenWord, crossCell, fundSubOf, FundRowName, FundWhyWord, gapCell, gapToPick, listName, noPriceCell, NoPriceWord } from "./fund-row";
 import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
-import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
+import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, DocLink, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
 import { boxText, buyChoices, collectedOf, countryChoices, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
-import { justEtfUrl, readFundNumber, taseUrl } from "../../lib/fund-id";
+import { justEtfUrl, readFundNumber, taseUrl, whereUrl, type FundNumber, type Where } from "../../lib/fund-id";
 import { readPastedPage } from "../../lib/justetf-paste";
 import { confirmKeyOf, NO_PASTE, pasteFindings, pasteOnto, replaceWithRefused, saveGateOf, yearGapCutoffOf, yearsFromPage, type PasteContext, type PasteFinding, type PasteState, type SaveGate } from "../../lib/paste-findings";
 import { keysReach } from "../sheet-stack";
@@ -365,10 +365,10 @@ function gapNeed(rec: FundRecord | null, gaps: readonly string[], dearer: boolea
  * A foreign fund's yearly fee's "?": where the figure is printed, and, for a country that charges the fund itself a tax that figure already
  * holds, a sentence saying so, with the tax's rule among the mark's rules (F-20, `taxesInFeeAt`).
  */
-function feeWhere(country: CountryAnswer | null): { readonly where: { readonly about: string; readonly text: string }; readonly rules: readonly string[] } {
+function feeWhere(country: CountryAnswer | null): { readonly where: Where; readonly rules: readonly string[] } {
   const taxes = country ? taxesInFeeAt(country) : [];
   const said = taxes.map((t) => { const w = c.feeHolds[t.tax]; return `${w.before} ${w.stated}${w.after}`; });
-  return { where: { about: c.where.yearly.about, text: [c.where.yearly.text, ...said].join(" ") }, rules: taxes.map((t) => t.rule) };
+  return { where: { ...c.where.yearly, text: [c.where.yearly.text, ...said].join(" ") }, rules: taxes.map((t) => t.rule) };
 }
 
 /** The checklist with each note that states a rule opening that rule and its source (`Ruled`), as the fund's label for it does. */
@@ -1079,8 +1079,23 @@ function NumberLines({ draft, asksCountry: asks, onSwitch, site }: { readonly dr
 type SetDraft = <K extends keyof FundDraft>(k: K, v: FundDraft[K]) => void;
 
 /** A question's "?": what the answer changes and where to find it (`copy.where`), kept on one line with the question's last word. */
-const whereMark = (where: { readonly about: string; readonly text: string }, rules?: readonly string[]): ReactElement => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
-const asked = (words: string, where: { readonly about: string; readonly text: string }, rules?: readonly string[]): ReactElement => <HeldMark words={words} mark={whereMark(where, rules)} />;
+const whereMark = (where: Where, rules?: readonly string[]): ReactElement => <HelpMark about={where.about} text={where.text} {...(rules ? { rules } : {})} />;
+const asked = (words: string, where: Where, rules?: readonly string[]): ReactElement => <HeldMark words={words} mark={whereMark(where, rules)} />;
+
+/**
+ * Under a question whose "?" names a page: this fund's page there, when its number gives that page (`whereUrl`), else nothing. A line of
+ * text, not a button: it is a help beside the question, one under each, and the number's box keeps the buttons that open the fund's pages.
+ * One-off: a kit `DocLink`, with this form's words.
+ */
+function WhereLink({ where, read }: { readonly where: Where; readonly read: FundNumber }): ReactElement | null {
+  const href = whereUrl(where.page, read);
+  if (href === null || where.page === null) return null;
+  return (
+    <DocLink href={href} className="self-start text-sm">
+      {c.whereLink[where.page]}
+    </DocLink>
+  );
+}
 
 function Question({ id, text, aside, children, after }: { readonly id: string; readonly text: ReactNode; readonly aside?: ReactNode; readonly children: ReactNode; readonly after?: ReactNode }): ReactElement {
   return (
@@ -1195,9 +1210,15 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           <TextField label={w.fundName} value={draft.name} onChange={(v) => set("name", v)} maxLength={NAME_MAX} dir="auto" error={errors.includes("name-empty") ? c.errors["name-empty"] : errors.includes("name-taken") ? c.errors["name-taken"] : null} />
           <div id={`${ids}-fee`} className="contents">
             {registered === "abroad" ? (
-              percent("fixed", w.yearly, whereMark(fee.where, fee.rules))
+              <div className="flex flex-col gap-2">
+                {percent("fixed", w.yearly, whereMark(fee.where, fee.rules))}
+                <WhereLink where={fee.where} read={read} />
+              </div>
             ) : registered === "not-known" ? (
-              percent("fixed", w.fee, whereMark(fee.where, fee.rules))
+              <div className="flex flex-col gap-2">
+                {percent("fixed", w.fee, whereMark(fee.where, fee.rules))}
+                <WhereLink where={fee.where} read={read} />
+              </div>
             ) : (
               <>
                 {percent("fixed", w.fixed, whereMark(c.where.israeliFees, ["ETF-14"]))}
@@ -1207,7 +1228,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             )}
           </div>
           {asksHedge(index) && (
-            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" pasted={false} /></>}>
+            <Question id={`${ids}-hedge`} text={asked(c.ask.hedged, c.where.hedged, ["ETF-10", "ETF-12", "ETF-109"])} after={<>{held("hedged-none", `${ids}-hedge`)}<BlockLine block={block} kind="hedged" pasted={false} /><WhereLink where={c.where.hedged} read={read} /></>}>
               <ChoiceChips ids={HEDGE} labels={c.hedgedNames} value={draft.hedged === null ? null : draft.hedged ? "yes" : "no"} onChange={(v) => set("hedged", v === "yes")} ariaLabel={c.ask.hedged} wrap />
             </Question>
           )}
@@ -1227,6 +1248,8 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
                     </div>
                   </div>
                 )}
+                {/* one link for the block: the payout's, the yield's and the payments' "?"s all name the fund's justETF page */}
+                <WhereLink where={c.where.payout} read={read} />
               </>
             }
           >
@@ -1245,13 +1268,14 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
                   {filled(draft.fromNumber.country, c.numberFilled.country)}
                   {held("country-none", `${ids}-country`)}
                   <BlockLine block={block} kind="other-payout" pasted={false} />
+                  <WhereLink where={c.where.country} read={read} />
                 </>
               }
             >
               <ChoiceChips ids={countryIds} labels={c.countryNames} value={draft.country} onChange={chooseCountry} ariaLabel={c.ask.country} wrap />
             </Question>
           )}
-          <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={held("place-none", `${ids}-buy`)}>
+          <Question id={`${ids}-buy`} text={asked(c.ask.buyAt, c.where.buyAt, ["MF-11", "ETF-130"])} after={<>{held("place-none", `${ids}-buy`)}<WhereLink where={c.where.buyAt} read={read} /></>}>
             <div className="@container">
               <div className="grid gap-x-4 gap-y-2 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center">
                 {israelBuy.length > 0 && (
@@ -1270,20 +1294,21 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
             </div>
           </Question>
           {priceUnit && (
-            <div id={`${ids}-unit-price`} className="contents">
-              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
+            <div id={`${ids}-unit-price`} className="flex flex-col gap-2">
+              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(unitPriceWhere(priceUnit), ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
+              <WhereLink where={unitPriceWhere(priceUnit)} read={read} />
             </div>
           )}
           {on.kind === "answers" ? (
             <>
-              <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])} after={held("tracking-none", `${ids}-tracking`)}>
+              <Question id={`${ids}-tracking`} text={asked(c.ask.tracking, c.where.tracking, ["ETF-11", "ETF-53", "TXF-53"])} after={<>{held("tracking-none", `${ids}-tracking`)}<WhereLink where={c.where.tracking} read={read} /></>}>
                 <ChoiceChips ids={TRACKINGS} labels={c.trackingNames} value={draft.tracking} onChange={(v: FundTracking) => set("tracking", v)} ariaLabel={c.ask.tracking} wrap />
               </Question>
               <IndexVersionQuestion id={`${ids}-index-version`} draft={draft} set={set} />
               <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
             </>
           ) : (
-            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} pasted={paste.yearsFromPage} />
+            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} read={read} index={on.index} block={block} errors={errors} pasted={paste.yearsFromPage} />
           )}
         </div>
       </Step>
@@ -1299,15 +1324,15 @@ const PER_YEAR_IDS = PER_YEAR.map(String);
  * prints them; a return may be below zero. Under them, where the years work out to no gap (`years-beyond`), and, once a save was held for
  * them, that each is needed. One-off: only this question types a fund's years against an index's, in kit number fields.
  */
-function YearsQuestion({ id, draft, set, index, block, errors, pasted }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; readonly index: IndexYears | null; readonly block: FundBlock | null; readonly errors: readonly EntryError[]; /** A justETF page filled the form. */ readonly pasted: boolean }): ReactElement {
+function YearsQuestion({ id, draft, set, read, index, block, errors, pasted }: { readonly id: string; readonly draft: FundDraft; readonly set: SetDraft; /** The fund's number, read, which opens its page under the question. */ readonly read: FundNumber; readonly index: IndexYears | null; readonly block: FundBlock | null; readonly errors: readonly EntryError[]; /** A justETF page filled the form. */ readonly pasted: boolean }): ReactElement {
   const w = c.fields;
   const valueIn = (year: number): number | null => draft.years.find((y) => y.year === year)?.fund ?? null;
   const setYear = (row: { readonly year: FundDraft["years"][number]["year"] }, fund: number | null): void => set("years", draft.years.some((y) => y.year === row.year) ? draft.years.map((y) => (y.year === row.year ? { ...y, fund } : y)) : [...draft.years, { year: row.year, fund }]);
   return (
-    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /></>}>
+    <Question id={id} text={asked(c.ask.years, c.where.years, ["ETF-08"])} after={<>{errors.includes("years-none") && <MissingLine text={c.errors["years-none"]} question={`${id}-grid`} />}<BlockLine block={block} kind="currency-differs" pasted={pasted} /><BlockLine block={block} kind="years-beyond" pasted={false} /><WhereLink where={c.where.years} read={read} /></>}>
       {index && (
         <div className="flex flex-col gap-1.5">
-          <TextField label={<HeldMark words={c.launched} mark={<HelpMark about={c.launchedWhere.about} text={c.launchedWhere.text} />} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
+          <TextField label={<HeldMark words={c.launched} mark={whereMark(c.launchedWhere)} />} value={draft.launched} onChange={(v) => set("launched", v)} maxLength={4} error={errors.includes("launched-none") ? c.errors["launched-none"] : null} />
           <BlockLine block={block} kind="young" pasted={false} />
         </div>
       )}

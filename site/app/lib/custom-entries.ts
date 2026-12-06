@@ -18,7 +18,7 @@ import { calendarYear, enteredReturn, FUND_YEARS_CURRENCIES, isAddedIndexId, par
 import type { BrokerBase, GroupCopy } from "./own-account";
 import type { IndicesBundle } from "./providers";
 import { computed, entered, numberOf, type SiteValue } from "./value";
-import { isFundNumber, readFundNumber } from "./fund-id";
+import { isFundNumber, readFundNumber, type Where } from "./fund-id";
 import { newId } from "./ids";
 
 const c = copy.customEntries;
@@ -886,6 +886,9 @@ export const draftKind = (d: Pick<FundDraft, "buyAt" | "country">): OptionId | n
 
 /** The unit a draft's unit price is typed in (`unitPriceUnit`); null before where it is bought is answered, or where it is bought by amount. */
 export const draftPriceUnit = (d: Pick<FundDraft, "buyAt">): UnitPriceUnit | null => (d.buyAt ? unitPriceUnit(d.buyAt) : null);
+
+/** Where a unit price is printed, by the unit it is typed in: a price in agorot is Tel Aviv's (ETF-92), any other a price abroad. */
+export const unitPriceWhere = (unit: UnitPriceUnit): Where => (unit === "agorot" ? c.where.unitPriceTase : c.where.unitPrice);
 
 function draftPriceOf(v: CustomFund["unitPrice"]): DraftUnitPrice | null {
   const value = v ? numberOf(v) : null;
