@@ -635,7 +635,11 @@ describe("open questions (data-schema 3.15, 2026-10-26; an answered one is delet
     // the check digit, not read (ETF OQ67; ETF-133, ETF-134)
     // 2026-12-05 one more from the 2027 validity of the rule figures: whether the National Insurance temporary provision of TXG-35 is
     // extended for 2027 (TXG OQ19; TXG-35)
-    expect(items.length).toBe(500);
+    // 2026-12-06 six more from the research on company size, risk within the market and TASE's yearly record: the published versions
+    // of four papers (ETF OQ68; MKT-24, MKT-26), whether TASE's yearly total-return table is total return throughout and its 2025
+    // edition (ETF OQ69; MKT-27), Israel's own evidence (ETF OQ70), a review of the low-risk findings (ETF OQ71; MKT-26), the terms of
+    // Kenneth French's data library (ETF OQ72; MKT-25), and whether TASE adopts its draft to widen its indices (ETF OQ73; ETF-142)
+    expect(items.length).toBe(506);
     expect(items.filter((q) => q.struck)).toEqual([]);
     expect(items.find((q) => q.id === "PEN OQ7")).toMatchObject({ file: "pension-and-gemel-lekitzba.md", struck: false });
     expect(items.some((q) => q.id === "TXP OQ3")).toBe(false);

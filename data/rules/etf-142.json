@@ -1,0 +1,128 @@
+{
+  "id": "ETF-142",
+  "title": "TASE's draft for public comment of 24.11.2026: widen TA-35 to TA-50 and TA-90 to TA-100 at the May 2027 update, so TA-125 becomes TA-150 (a proposal, not in force)",
+  "title_he": "הצעת הבורסה: ת״א-35 יהפוך לת״א-50 ות״א-90 לת״א-100 במאי 2027",
+  "text_he": "בנובמבר 2026 פרסמה הבורסה טיוטה להערות הציבור: להוסיף 15 מניות למדד ת״א-35 ולקרוא לו ת״א-50, ולהוסיף 10 מניות לת״א-90 ולקרוא לו ת״א-100, כך שת״א-125 יהפוך לת״א-150. זו הצעה, לא כלל בתוקף. היא צריכה אישור של דירקטוריון הבורסה ושל רשות ניירות ערך, ואם תאושר תיכנס לתוקף בעדכון המדדים של מאי 2027.",
+  "strength": "institution",
+  "dimensions": [
+    "eligibility"
+  ],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-01-15",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-06",
+  "scope": "institution",
+  "scope_institutions": [
+    {
+      "id": "tase",
+      "name_he": "הבורסה לניירות ערך בתל אביב"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=2",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.2, s.1ב",
+      "locator_he": "עמוד 2, סעיף 1ב",
+      "page": 2,
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=3",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.3",
+      "locator_he": "עמוד 3",
+      "page": 3,
+      "quote": "את תקרת המשקל במדדים המורחבים",
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=19",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.19",
+      "locator_he": "עמוד 19",
+      "page": 19,
+      "quote": "בכפוף לאישור דירקטוריון הבורסה ורשות ניירות ערך",
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=1",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.1",
+      "locator_he": "עמוד 1",
+      "page": 1,
+      "quote": "הערות ניתן להעביר עד ליום",
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=23",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.23, annex 4 ss.2ב, 3, 4ב",
+      "locator_he": "עמוד 23, נספח 4 סעיפים 2ב, 3, 4ב",
+      "page": 23,
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    },
+    {
+      "url": "https://mayafiles.tase.co.il/reports/1783001-1784000/E1783346.pdf#page=24",
+      "title": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "title_he": "הרחבת מדדי הבורסה, הוספת נוסחת מדד מחיר סוף יום וביטול עדכון מיוחד של הממ\"מ (טיוטה להערות הציבור, 476069, 24 בנובמבר 2026)",
+      "publisher": "Maya (TASE filings)",
+      "publisher_he": "מאיה (מערכת ההודעות של הבורסה)",
+      "kind": "institution_doc",
+      "strength": "institution",
+      "locator": "p.24, annex 4 ss.5ב, 9, note 1",
+      "locator_he": "עמוד 24, נספח 4 סעיפים 5ב, 9, הערה 1",
+      "page": 24,
+      "checked": "2026-12-06",
+      "standing": "draft",
+      "note": "(the exchange's own draft for public comment, not in force; TASE's own filing on its Maya disclosure host, the only copy found; fetched with curl; library copy bed6e6b1ba9f7ec1)"
+    }
+  ],
+  "derived_from": [
+    "ETF-41",
+    "ETF-44",
+    "ETF-45",
+    "MKT-27"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ73"
+    }
+  ]
+}

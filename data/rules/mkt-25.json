@@ -1,0 +1,43 @@
+{
+  "id": "MKT-25",
+  "title": "US shares by company size, July 1926 to September 2026: by the site's compounding of Kenneth French's value-weighted size portfolios, the middle and the smallest groups grew faster than the largest over the whole record, and no faster since 1982 (research: a long record of one market, raw returns before any allowance for risk; a past record, never a forecast)",
+  "title_he": "בארה״ב מ־1926, מניות של חברות בינוניות וקטנות צמחו מהר יותר מאלה של הגדולות, אבל לא מ־1982",
+  "text_he": "לפי חישוב של האתר על נתוני הספרייה של Kenneth French, בין יולי 1926 לספטמבר 2026 צמחו מניות החברות הבינוניות בארה״ב ב־11.56% בשנה, והגדולות ב־10.27%. מינואר 1982 הבינוניות צמחו ב־12.11% בשנה והגדולות ב־12.38%. אלה תשואות לפני כל התאמה לסיכון ולפני עמלות ומס, ומניות של חברות קטנות יותר נושאות יותר סיכון שוק. זה תיעוד של העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-06-30",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-06",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Portfolios_Formed_on_ME_CSV.zip",
+      "title": "Kenneth R. French, Data Library: Portfolios Formed on Size (Portfolios_Formed_on_ME_CSV.zip; created from the 202609 CRSP database)",
+      "publisher": "mba.tuck.dartmouth.edu",
+      "kind": "study",
+      "strength": "research",
+      "checked": "2026-12-06",
+      "qualifier": "(a long record of one market: a researcher's data library; library copy 05a799e6fcea1c6f)"
+    },
+    {
+      "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/det_port_form_sz.html",
+      "title": "Kenneth R. French, Data Library: Description of Portfolios Formed on Size (ME)",
+      "publisher": "mba.tuck.dartmouth.edu",
+      "kind": "study",
+      "strength": "research",
+      "quote": "The portfolios are constructed at the end of each June using the June market equity and NYSE breakpoints",
+      "checked": "2026-12-06",
+      "qualifier": "(a long record of one market: the data library's own description of its portfolios; library copy 05701b95c56ed749)"
+    }
+  ],
+  "derived_from": [
+    "MKT-24"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ72"
+    }
+  ]
+}

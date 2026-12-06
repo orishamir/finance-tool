@@ -1,0 +1,85 @@
+{
+  "id": "MKT-27",
+  "title": "TASE's own yearly record for TA-35, TA-125 and TA-90, 2004 to 2025: the nominal total return of each calendar year, in shekels (the exchange's published statistics; a past record, never a forecast)",
+  "title_he": "התשואה השנתית של ת״א-35, ת״א-125 ות״א-90 לפי הבורסה, 2004 עד 2025",
+  "text_he": "הבורסה מפרסמת לכל שנה את התשואה הכוללת של מדדי הדגל, בשקלים ולפני אינפלציה. עד פברואר 2017 שמם היה ת״א-25, ת״א-100 ות״א-75, והם כללו פחות מניות. המספרים לפני דמי ניהול ומס. זה תיעוד של העבר, לא תחזית.",
+  "strength": "primary",
+  "dimensions": [],
+  "likely_to_change": "yes",
+  "recheck_date": "2027-02-28",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-06",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://content.tase.co.il/media/s3mdlhrz/stat_211_l07_2024.pdf#page=1",
+      "title": "לוח 7-1 ולוח 7-2: מדדים לתשואה כוללת במניות והמירים, 2004 עד 2024 (נכון ל-31.12.2024)",
+      "title_he": "לוח 7-1 ולוח 7-2: מדדים לתשואה כוללת במניות והמירים, 2004 עד 2024 (נכון ל-31.12.2024)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.1, table 7-2",
+      "locator_he": "עמוד 1, טבלה 7-2",
+      "page": 1,
+      "quote": "מדדים לתשואה כוללת במניות והמירים",
+      "checked": "2026-12-06",
+      "qualifier": "(TASE's own statistics; fetched with curl and browser headers; library copy 5881b0808c5afe98)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/qcljqnlw/stat_211_l07_2024.xlsx",
+      "title": "לוח 7: מדדים לתשואה כוללת במניות והמירים, 2004 עד 2024 (XLSX, נכון ל-31.12.2024)",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "table 7-2, rows 2004 to 1-12/2024; note 3",
+      "locator_he": "טבלה 7-2, שורות 2004 עד 1-12/2024; הערה 3",
+      "quote": "שינוי בשמות מדדים החל מ-9.2.2017",
+      "checked": "2026-12-06",
+      "qualifier": "(TASE's own statistics in XLSX, the same figures with more decimals; library copy f93b1c547a8adfe4)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/fzcgh2rm/tase_2025annualreview_acc_eng_.pdf#page=12",
+      "title": "TASE 2025 Annual Review",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.12, Table 1",
+      "locator_he": "עמוד 12, טבלה 1",
+      "page": 12,
+      "checked": "2026-12-06",
+      "qualifier": "(TASE's own annual review, in English; library copy df2d6f3d73ca9aee)"
+    },
+    {
+      "url": "https://content.tase.co.il/media/fzcgh2rm/tase_2025annualreview_acc_eng_.pdf#page=9",
+      "title": "TASE 2025 Annual Review",
+      "publisher": "Tel Aviv Stock Exchange",
+      "publisher_he": "הבורסה לניירות ערך בתל אביב",
+      "kind": "exchange_rules",
+      "strength": "primary",
+      "locator": "p.9",
+      "locator_he": "עמוד 9",
+      "page": 9,
+      "quote": "The indices presented are Total Return indices",
+      "checked": "2026-12-06",
+      "qualifier": "(TASE's own annual review, in English; library copy df2d6f3d73ca9aee)"
+    }
+  ],
+  "derived_from": [
+    "ETF-41",
+    "ETF-42",
+    "ETF-44",
+    "ETF-45"
+  ],
+  "examples": [
+    "CAT-43"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ69"
+    }
+  ]
+}

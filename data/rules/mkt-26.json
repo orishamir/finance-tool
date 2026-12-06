@@ -1,0 +1,139 @@
+{
+  "id": "MKT-26",
+  "title": "Within the stock market, shares that swung more did not earn more: high-beta US shares earned about the same as low-beta ones, and shares with large swings of their own earned no more and in some measurements less (research: single studies on the US and developed markets, one a replication of 447 anomalies; a past record, never a forecast)",
+  "title_he": "בתוך שוק המניות, מניות שזזו יותר לא הרוויחו יותר",
+  "text_he": "המחקר מוצא שבתוך שוק המניות, לקחת יותר סיכון לא הביא כשלעצמו יותר תשואה. בארה״ב בין 1926 ל־2012 מניות שזזו חזק יחד עם השוק הרוויחו בערך כמו מניות שזזו מעט, וב־23 שווקים מפותחים בין 1980 ל־2003 מניות עם תנודות גדולות משלהן הרוויחו פחות, אם כי בחלק מהמדידות הפער לא מובהק. זו השוואה בין מניות, ולא בין מניות לבין איגרות חוב או פיקדונות. זה תיעוד של העבר, לא תחזית.",
+  "strength": "research",
+  "dimensions": [],
+  "likely_to_change": "no",
+  "il_finance_file": "etfs-and-index-funds.md",
+  "checked": "2026-12-06",
+  "scope": "general",
+  "sources": [
+    {
+      "url": "https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf#page=11",
+      "title": "Frazzini & Pedersen, Betting against beta, Journal of Financial Economics 111(1), 2014 (final published version)",
+      "publisher": "research-api.cbs.dk",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.11",
+      "locator_he": "עמוד הקובץ 11",
+      "page": 11,
+      "quote": "The average returns of the different beta portfolios are similar, which is the well-known relatively flat security market line",
+      "checked": "2026-12-06",
+      "note": "(single study on one market's long record and 19 others; Copenhagen Business School's research portal; library copy 94f81b2c408b61d3)"
+    },
+    {
+      "url": "https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf#page=14",
+      "title": "Frazzini & Pedersen, Betting against beta, Journal of Financial Economics 111(1), 2014 (final published version)",
+      "publisher": "research-api.cbs.dk",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.14, Table 3",
+      "locator_he": "עמוד הקובץ 14, טבלה 3",
+      "page": 14,
+      "checked": "2026-12-06",
+      "note": "(single study on one market's long record and 19 others; Copenhagen Business School's research portal; library copy 94f81b2c408b61d3)"
+    },
+    {
+      "url": "https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf#page=14",
+      "title": "Frazzini & Pedersen, Betting against beta, Journal of Financial Economics 111(1), 2014 (final published version)",
+      "publisher": "research-api.cbs.dk",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.14",
+      "locator_he": "עמוד הקובץ 14",
+      "page": 14,
+      "quote": "All stocks are equally weighted within a given portfolio",
+      "checked": "2026-12-06",
+      "note": "(single study on one market's long record and 19 others; Copenhagen Business School's research portal; library copy 94f81b2c408b61d3)"
+    },
+    {
+      "url": "https://research-api.cbs.dk/ws/portalfiles/portal/60082899/lasse_heje_pedersen_et_al_betting_against_beta_publishersversion.pdf#page=2",
+      "title": "Frazzini & Pedersen, Betting against beta, Journal of Financial Economics 111(1), 2014 (final published version)",
+      "publisher": "research-api.cbs.dk",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.2",
+      "locator_he": "עמוד הקובץ 2",
+      "page": 2,
+      "quote": "high beta is associated with low alpha",
+      "checked": "2026-12-06",
+      "note": "(single study on one market's long record and 19 others; Copenhagen Business School's research portal; library copy 94f81b2c408b61d3)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w23394/w23394.pdf#page=20",
+      "title": "Hou, Xue & Zhang, Replicating Anomalies, NBER Working Paper 23394, May 2017 (published Review of Financial Studies 33(5), 2020)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.20",
+      "locator_he": "עמוד הקובץ 20",
+      "page": 20,
+      "quote": "high beta stocks do not earn significantly higher average returns than low beta stocks",
+      "checked": "2026-12-06",
+      "note": "(single study: a replication of 447 anomalies on one market's record; the authors' working paper; library copy 8d00169a4cf6b489)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w13739/w13739.pdf#page=2",
+      "title": "Ang, Hodrick, Xing & Zhang, High Idiosyncratic Volatility and Low Returns: International and Further U.S. Evidence, NBER Working Paper 13739, January 2008 (published Journal of Financial Economics 91(1), 2009)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.2",
+      "locator_he": "עמוד הקובץ 2",
+      "page": 2,
+      "quote": "the difference in average returns between the extreme quintile portfolios sorted on idiosyncratic volatility is -1.31% per month, after controlling for world market, size, and value factors",
+      "checked": "2026-12-06",
+      "qualifier": "(single study on 23 developed markets; the authors' working paper; library copy 425b1ad2077b3f1c)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w13739/w13739.pdf#page=8",
+      "title": "Ang, Hodrick, Xing & Zhang, High Idiosyncratic Volatility and Low Returns: International and Further U.S. Evidence, NBER Working Paper 13739, January 2008 (published Journal of Financial Economics 91(1), 2009)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.8",
+      "locator_he": "עמוד הקובץ 8",
+      "page": 8,
+      "quote": "the sample period is January 1980 to December 2003",
+      "checked": "2026-12-06",
+      "qualifier": "(single study on 23 developed markets; the authors' working paper; library copy 425b1ad2077b3f1c)"
+    },
+    {
+      "url": "https://www.nber.org/system/files/working_papers/w13739/w13739.pdf#page=32",
+      "title": "Ang, Hodrick, Xing & Zhang, High Idiosyncratic Volatility and Low Returns: International and Further U.S. Evidence, NBER Working Paper 13739, January 2008 (published Journal of Financial Economics 91(1), 2009)",
+      "publisher": "NBER",
+      "publisher_he": "הלשכה הלאומית למחקר כלכלי של ארצות הברית (NBER)",
+      "kind": "study",
+      "strength": "research",
+      "locator": "file p.32",
+      "locator_he": "עמוד הקובץ 32",
+      "page": 32,
+      "quote": "We conclude that the puzzle of why high idiosyncratic volatility stocks have low returns is a global phenomenon",
+      "checked": "2026-12-06",
+      "qualifier": "(single study on 23 developed markets; the authors' working paper; library copy 425b1ad2077b3f1c)"
+    }
+  ],
+  "derived_from": [
+    "MKT-02",
+    "MKT-24"
+  ],
+  "see_also": [
+    {
+      "kind": "question",
+      "id": "ETF OQ71"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ68"
+    },
+    {
+      "kind": "question",
+      "id": "ETF OQ70"
+    }
+  ]
+}
