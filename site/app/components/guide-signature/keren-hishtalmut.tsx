@@ -108,7 +108,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const incomeIn: SiteValue = incomePick !== null ? typed(income, "nis", today, copy.hishtalmut.incomeAbout) : asField(figure(income, "nis", "F-67", { [copy.hishtalmut.incomeAnnual]: p05Value(base.p05, "annual_income") }, today, copy.hishtalmut.incomeAbout));
   const pctIn = (pick: number | null, shared: SiteValue | undefined, value: number, about: string): SiteValue => (pick === null && shared ? shared : typed(value, "pct", today, about));
   const monthlyIn = inputSite(base, "monthly_deposit", inputs.monthly, inputs.source.monthly, today, copy.common.inputNames.monthly);
-  const incomeEntry = { [defined(copy.hishtalmut.income[employment], "employment is inside copy.hishtalmut.income")]: incomeIn };
+  const incomeEntry = { [copy.hishtalmut.income[employment]!]: incomeIn };
   const ownShareEntry = { [story.fields.own]: pctIn(ownPick, ownPct, ownShare, story.fields.own) };
   const employerShareEntry = { [story.fields.employer]: pctIn(employerPick, employerPct, employerShare, story.fields.employer) };
   const monthlyEntry = { [copy.common.inputNames.monthly]: monthlyIn };
