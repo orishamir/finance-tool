@@ -12,7 +12,7 @@ export function snapshotFromSeries(rec: { readonly observations: readonly { read
   const perEur: Record<string, number> = {};
   let checked = "";
   for (const o of rec.observations) {
-    if (o.date !== newest || !o.key || typeof o.value !== "number") continue;
+    if (o.date !== newest || (o.key === undefined || o.key === "") || typeof o.value !== "number") continue;
     perEur[o.key] = o.value;
     if (o.checked > checked) checked = o.checked;
   }
@@ -48,11 +48,11 @@ export function loadFxHistory(): FxHistory | null {
   const by = new Map<string, Record<string, number>>();
   let checked = "";
   for (const o of rec.observations) {
-    if (!o.key || typeof o.value !== "number") continue;
+    if ((o.key === undefined || o.key === "") || typeof o.value !== "number") continue;
     by.set(o.date, { ...by.get(o.date), [o.key]: o.value });
     if (o.checked > checked) checked = o.checked;
   }
-  const points = [...by.entries()].filter(([, r]) => r.ILS && r.USD).toSorted(([a], [b]) => a.localeCompare(b)).map(([date, r]) => ({ date, rate: r.ILS! / r.USD!, ils: r.ILS!, usd: r.USD! }));
+  const points = [...by.entries()].filter(([, r]) => r.ILS !== undefined && r.ILS !== 0 && !Number.isNaN(r.ILS) && r.USD).toSorted(([a], [b]) => a.localeCompare(b)).map(([date, r]) => ({ date, rate: r.ILS! / r.USD!, ils: r.ILS!, usd: r.USD! }));
   const first = rec.observations[0]?.source;
   cachedHistory = { points, checked, attribution: rec.terms_of_use.attribution ?? "", sourceUrl: first?.url ?? "", source: first ?? { url: "", title: "", publisher: "", strength: "primary" } };
   return cachedHistory;

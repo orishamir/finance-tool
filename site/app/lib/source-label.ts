@@ -59,6 +59,6 @@ export function hebrewCitation(title: string): string {
 export function sourceLabel(source: { readonly title: string; readonly url: string }, localLabel: string): SourceLabel {
   if (isHebrewTitle(source.title)) return { text: hebrewCitation(source.title), host: false, english: null };
   const host = hostOf(source.url);
-  if (host) return { text: host, host: true, english: source.title };
+  if (host !== null && host !== "") return { text: host, host: true, english: source.title };
   return { text: localLabel, host: false, english: source.title };
 }

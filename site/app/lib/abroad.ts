@@ -36,7 +36,7 @@ export interface AbroadView {
 export function abroadFactValue(f: AbroadFact): SiteValue {
   const { notes: _notes, source, ...rest } = f;
   const word = copy.currency[f.unit];
-  return { ...rest, ...shownSource(source), foreign: true, ...(word ? { unitText: word } : {}) };
+  return { ...rest, ...shownSource(source), foreign: true, ...(word !== undefined && word !== "" ? { unitText: word } : {}) };
 }
 
 /** A source as the page ships it: its words go to the value's `quote`; the English place and a coming replacement stay in the record. */

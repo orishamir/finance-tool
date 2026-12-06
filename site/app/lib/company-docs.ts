@@ -45,7 +45,7 @@ export const pageHref = (url: string, page: number) => sourceHref({ url: isPdfUr
 
 /** An edition for the table: "2026-03-15" as 15.03.2026, "2026-03" as 03.2026, anything else as it stands. */
 export function editionText(version: string | null): string | null {
-  if (!version) return null;
+  if ((version === null || version === "")) return null;
   const p = version.split("-");
   if (p.length === 3) return `${String(p[2])}.${String(p[1])}.${String(p[0])}`;
   if (p.length === 2 && /^\d{4}$/.test(p[0]!)) return `${String(p[1])}.${String(p[0])}`;

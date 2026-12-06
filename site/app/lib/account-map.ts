@@ -288,7 +288,7 @@ function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: r
  */
 function switchAlong(line: Line | null, order: readonly string[], theta: number, tied: readonly string[], floor: number): MapSwitch | null {
   const to = line ? clearOf(line.all.at(-1)?.left ?? new Map(), order, tied, theta) : null;
-  if (!line || !to) return null;
+  if (!line || (to === null || to === "")) return null;
   const samples = line.samples().filter((s) => s.v >= floor);
   const holds = (left: ReadonlyMap<string, number>) => clearOf(left, order, tied, theta) === to;
   const k = samples.findLastIndex((s) => !holds(s.left));
@@ -332,7 +332,7 @@ function stretchAlong(line: Line | null, order: readonly string[], theta: number
   const k = holds.findIndex((h) => h !== null);
   const to = holds[k];
   const first = samples[k];
-  if (!to || !first) return null;
+  if ((to === null || to === undefined || to === "") || !first) return null;
   let e = k;
   while (holds[e + 1] === to) e++;
   const test = (v: number) => clearOf(line.price(v), order, tied, theta) === to;
@@ -458,7 +458,7 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { readonly lef
     // where the gap jumps across zero rather than passing through it, the two never leave the same amount
     // and where the change is under the floor already, the point where they are equal is under it too: not named
     const through = !!c && !c.cut && (c.lead?.ahead ?? 1) < EVEN_JUMP && (c.before?.ahead ?? 1) < EVEN_JUMP;
-    return line && c && to && through ? { at: c.at, dir: line.dir, to } : null;
+    return line && c && to !== undefined && to !== "" && through ? { at: c.at, dir: line.dir, to } : null;
   };
   const evenUp = { amount: evenOn(lines.amount.up, floor.amount), monthly: evenOn(lines.monthly.up, floor.monthly) };
   const changesUp = (line: Line | null, at: number, even: MapSwitch | null): LineChanges => ({
@@ -482,7 +482,7 @@ export function accountMap({ leftAt, order, theta, plan, reach }: { readonly lef
   const baseUp = (axis: 0 | 1, near: number) => {
     const base: MapPoint = axis === 0 ? [plan.amount, floor.monthly] : [floor.amount, plan.monthly];
     const first = leadOf(leftAt(...base, null), order, theta)?.first;
-    if (!first) return null;
+    if ((first === undefined || first === "")) return null;
     const line = lineOf(leftAt, order, theta, [first], base, axis, "up", near, axis === 0 ? reachA : reachM);
     return firstChange(line, order, theta, axis === 0 ? floor.amount : floor.monthly, (l) => !!l && l.first !== first)?.at ?? null;
   };
@@ -544,7 +544,7 @@ function planLeadOf(leftAt: LeftAt, order: readonly string[], theta: number, pla
   if (!top) return null;
   const tiedIds = atPlan.filter((x) => isTie(top.v, x.v, theta)).map((x) => x.id);
   const [t0, t1, ...rest] = tiedIds;
-  const lead: PlanLead = empty ? { kind: "empty" } : t0 && t1 ? { kind: "near", tied: [t0, t1, ...rest] } : { kind: "clear", first: top.id };
+  const lead: PlanLead = empty ? { kind: "empty" } : t0 !== undefined && t0 !== "" && t1 !== undefined && t1 !== "" ? { kind: "near", tied: [t0, t1, ...rest] } : { kind: "clear", first: top.id };
   return { lead, tied: lead.kind === "empty" ? [] : tiedIds, first: lead.kind === "clear" ? lead.first : lead.kind === "near" ? lead.tied[0] : null };
 }
 
@@ -714,7 +714,7 @@ function areasIn({ leftAt, order, theta, tied, planFirst, reach, window }: { rea
     if (!l) continue;
     area.set(l.first, (area.get(l.first) ?? 0) + 1);
     shows.add(l.first);
-    if (l.second && l.ahead < 1) shows.add(l.second);
+    if (l.second !== null && l.second !== "" && l.ahead < 1) shows.add(l.second);
   }
   const size = (id: string) => area.get(id) ?? 0;
   const accounts = [...shows].toSorted((a, b) => Number(b === planFirst) - Number(a === planFirst) || size(b) - size(a) || order.indexOf(a) - order.indexOf(b));

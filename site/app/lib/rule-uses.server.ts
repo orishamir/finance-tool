@@ -156,8 +156,8 @@ function build(): Scan {
     } else if (rel[0] === "lib") {
       key = libPrefixes.find(([p]) => base.startsWith(p))?.[1];
     }
-    if (key) page = table[key] ?? null;
-    if (!page && !key) continue;
+    if (key !== undefined && key !== "") page = table[key] ?? null;
+    if (!page && (key === undefined || key === "")) continue;
     const found = idsIn(readTextCached(file), quoted, known);
     for (const id of found) {
       if (page) addPage(id, page);

@@ -18,7 +18,7 @@ function openTagEnd(s: string, i: number): number {
   let q: string | null = null;
   for (let j = i; j < s.length; j++) {
     const c = s[j]!;
-    if (q) {
+    if (q !== null && q !== "") {
       if (c === "\\") j++;
       else if (c === q) q = null;
     } else if (c === '"' || c === "'" || c === "`") q = c;
@@ -94,7 +94,7 @@ function numAtTop(body: string): boolean {
   while ((m = re.exec(body))) {
     const closing = m[1] === "/";
     const name = m[2];
-    if (!name) continue; // a fragment: transparent
+    if ((name === undefined || name === "")) continue; // a fragment: transparent
     const end = openTagEnd(body, m.index);
     if (end < 0) return false;
     if (closing) {
@@ -134,7 +134,7 @@ export function directChildren(inner: string): DirectChildren {
       let j = i;
       for (; j < n; j++) {
         const d = inner[j]!;
-        if (q) {
+        if (q !== null && q !== "") {
           if (d === "\\") j++;
           else if (d === q) q = null;
         } else if (d === '"' || d === "'" || d === "`") q = d;

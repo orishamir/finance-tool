@@ -34,7 +34,7 @@ export function shortCompanyName(id: string, legalName: string): string {
 export function feeTemplate(list: readonly ValueObject[], today: string, about: (year: string) => string): SiteValue {
   const v = cmaFeeValue(list.find((b) => b.value !== null) ?? list[0]!, today);
   const year = feeYear(v);
-  return year ? { ...v, about: about(year) } : v;
+  return year !== null && year !== "" ? { ...v, about: about(year) } : v;
 }
 
 /** `companyId`: one company's tracks only (its page); the figures' templates are then built over its tracks, and its
@@ -48,13 +48,13 @@ export function buildTrackBrowser(companyId?: string): TbData {
   const wrappers = loadWrappers();
 
   const companyIds: string[] = [];
-  const own = (x: (typeof cma.tracks)[number]) => !companyId || x.companyId === companyId;
+  const own = (x: (typeof cma.tracks)[number]) => (companyId === undefined || companyId === "") || x.companyId === companyId;
   // a self-directed (IRA) fund is a product of its own, with its own guide and cap (lib/self-directed.ts), on the tracks page and on a
   // company's page alike: its regulator type's list, range and count leave it out (method F-100)
   const selfDirected = (id: string): boolean => (SELF_DIRECTED_PRODUCTS as readonly string[]).includes(id);
   const kinds = [
     ...trackProductIds.map((id) => ({ id, page: true, of: (x: (typeof cma.tracks)[number]) => (selfDirected(id) ? x.selfDirected === id : x.wrapperId === id && !x.selfDirected) })),
-    ...(companyId ? [...new Set(cma.tracks.filter((x) => own(x) && !x.wrapperId).map((x) => x.classification))].map((c) => ({ id: c, page: false, of: (x: (typeof cma.tracks)[number]) => !x.wrapperId && x.classification === c })) : []),
+    ...(companyId !== undefined && companyId !== "" ? [...new Set(cma.tracks.filter((x) => own(x) && !x.wrapperId).map((x) => x.classification))].map((c) => ({ id: c, page: false, of: (x: (typeof cma.tracks)[number]) => !x.wrapperId && x.classification === c })) : []),
   ];
   const products: TbProduct[] = kinds.flatMap(({ id, page, of }) => {
     const list = cma.tracks.filter((x) => of(x) && own(x));
@@ -92,7 +92,7 @@ export function buildTrackBrowser(companyId?: string): TbData {
         y3: y && y3 ? compactFee(y.avg_annual_yield_3y, y3) : null,
         y5: y && y5 ? compactFee(y.avg_annual_yield_5y, y5) : null,
         ...(ira ? { s: 1 as const } : {}),
-        ...(x.joiningOpen ? { jo: x.joiningOpen } : {}),
+        ...(x.joiningOpen !== null && x.joiningOpen !== "" ? { jo: x.joiningOpen } : {}),
       };
     });
     const wrapper = wrappers.find((w) => w.id === id);

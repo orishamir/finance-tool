@@ -29,7 +29,7 @@ export function shortFundName(name: string, indexNames: readonly string[]): stri
       const before = plain[at - 1];
       const after = plain[at + n.length];
       // the index's name as words of its own, not inside a longer word or number ("TA-125" in "TA-1250")
-      if ((!before || !wordChar.test(before)) && (!after || !wordChar.test(after))) {
+      if (((before === undefined || before === "") || !wordChar.test(before)) && ((after === undefined || after === "") || !wordChar.test(after))) {
         const rest = joinCut(name.slice(0, at), name.slice(at + n.length));
         // a name that is the index's name and a code in brackets keeps it all
         return /\p{L}/u.test(rest.replace(/\([^)]*\)/g, "")) ? rest : name;

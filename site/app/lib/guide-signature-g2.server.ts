@@ -172,7 +172,7 @@ function addBrokerRange(d: SignatureData, c: SignatureCtx) {
   // F-80 on the guide pages: the pick is named with how many tariffs were compared
   d.facts.brokerCount = computed(rows.length, "count", "F-80", documentInputs(rows), { today: c.t, about: signatureFacts.brokerCount });
   const ownId = c.p05.instruments?.["brokerage-account"]?.tariff;
-  const own = ownId ? latestOf(ownId) : undefined;
+  const own = ownId !== undefined && ownId !== "" ? latestOf(ownId) : undefined;
   if (own) d.facts.brokerName = ownBy(textFact(own.provider.name_he, { source: { url: own.tariff.url, title: own.tariff.title, publisher: own.provider.name_he, strength: "institution" }, checked: own.snapshot }, signatureFacts.ownHouse), own.provider.name_he);
 }
 
@@ -219,7 +219,7 @@ export function buildStudyFund(c: SignatureCtx): SignatureData {
         ),
       );
       d.bundles[c.id] = widen(bundle, c, variants);
-    } else if (gap) d.gaps.push(gap);
+    } else if (gap !== undefined && gap !== "") d.gaps.push(gap);
   }
   addFigures(d, c, [
     ["lockYears", "TXH-09", "lock_years"],

@@ -160,7 +160,7 @@ export const fmt = {
   /** Chart ticks, as running text: `200 אלף ₪`, `1.5 מיליון ₪`. A scale mark, not a figure (design-system Q4). */
   compactNis: (v: number) => {
     const p = compactNisParts(v);
-    return p.word ? `${p.num} ${p.word} ₪` : `${p.num} ₪`;
+    return p.word !== null && p.word !== "" ? `${p.num} ${p.word} ₪` : `${p.num} ₪`;
   },
   /**
    * The same mark for an SVG `<text>`, spelled in visual left-to-right order inside a left-to-right isolate:
@@ -169,12 +169,12 @@ export const fmt = {
    */
   compactNisAxis: (v: number) => {
     const p = compactNisParts(v);
-    return `\u2066₪ ${p.word ? `${p.word} ` : ""}${p.num}\u2069`;
+    return `\u2066₪ ${p.word !== null && p.word !== "" ? `${p.word} ` : ""}${p.num}\u2069`;
   },
   /** An axis's tick with its unit in the axis's name, as SVG text in visual order (as `compactNisAxis`): `אלף 200` for 200,000, `500` for 500. */
   compactAxis: (v: number) => {
     const p = compactNisParts(v);
-    return p.word ? `\u2066${p.word} ${p.num}\u2069` : p.num;
+    return p.word !== null && p.word !== "" ? `\u2066${p.word} ${p.num}\u2069` : p.num;
   },
   /**
    * A figure said roughly, after "כ־": to two significant digits (`2,400 ₪`, `350 ₪`), below 100 whole (`25 ₪`), and where that comes to
@@ -326,7 +326,7 @@ export function computedSum(v: number, unit: string): string | undefined {
 /** The two forms of a sum in a unit's currency, whole and with two decimals; none for a unit that is no sum of money. */
 function sumForms(unit: string): { readonly whole: Intl.NumberFormat; readonly cents: Intl.NumberFormat } | null {
   const cur = currencyOfUnit(unit);
-  if (!cur) return null;
+  if ((cur === null || cur === "")) return null;
   return { whole: numberFormat({ style: "currency", currency: cur, maximumFractionDigits: 0 }), cents: numberFormat({ style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 }) };
 }
 

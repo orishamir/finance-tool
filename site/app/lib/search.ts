@@ -71,7 +71,7 @@ export const kindRank: Record<SearchKind, number> = { section: 0, guide: 0, comp
  * written as the gershayim (docs/copy.md 10.4), as the pages write the data's text. Its key and its matching words stay as they are.
  */
 export function shownEntry(e: SearchEntry): SearchEntry {
-  return { ...e, name: gershayim(e.name), line: gershayim(e.line), ...(e.figs ? { figs: e.figs.map((f) => (f.f ? { ...f, f: gershayim(f.f) } : f)) } : {}) };
+  return { ...e, name: gershayim(e.name), line: gershayim(e.line), ...(e.figs ? { figs: e.figs.map((f) => (f.f !== undefined && f.f !== "" ? { ...f, f: gershayim(f.f) } : f)) } : {}) };
 }
 
 /**
@@ -93,7 +93,7 @@ export function ruleFigs(figures: unknown, names: Record<string, string> | undef
       if (seen.has(id)) return;
       seen.add(id);
       const f = names?.[key];
-      out.push({ n: o.value, u: o.unit, ...(f ? { f } : {}), k: key, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+      out.push({ n: o.value, u: o.unit, ...(f !== undefined && f !== "" ? { f } : {}), k: key, ...(from !== undefined && from !== "" ? { from } : {}), ...(to !== undefined && to !== "" ? { to } : {}) });
       return;
     }
     for (const x of Array.isArray(v) ? v : Object.values(o)) walk(x, key);
@@ -221,8 +221,8 @@ export function parseNumberQuery(q: string): NumberQuery | null {
   if (!m) return null;
   const n = parseNumber(m[2]!);
   if (!Number.isFinite(n)) return null;
-  const mark = m[1] ? "₪" : m[3]!;
-  if (m[1] && m[3]) return null;
+  const mark = m[1] !== undefined && m[1] !== "" ? "₪" : m[3]!;
+  if (m[1] !== undefined && m[1] !== "" && m[3] !== undefined && m[3] !== "") return null;
   if (!mark) return { n, unit: null };
   const unit = unitLookup.get(normalize(mark));
   return unit ? { n, unit } : null;
@@ -518,11 +518,11 @@ function scoreFull(entry: SearchEntry, a: Analysis, docs: Map<string, TextDoc> |
   for (const v of a.variants) {
     const t = nameTier(entry, own, v);
     if (t !== null) take(t + v.pen);
-    if (entry.alt) {
+    if (entry.alt !== undefined && entry.alt !== "") {
       const ta = nameTier({ norm: entry.alt }, altForms(entry), v);
       if (ta !== null) take(ta + 1 + v.pen);
     }
-    if (docs && entry.key) {
+    if (docs && entry.key !== undefined && entry.key !== "") {
       const doc = docs.get(entry.key);
       if (doc) {
         const ts = textScore(entry, doc, v);
@@ -565,7 +565,7 @@ export function searchEntries(index: SearchEntry[], q: string, texts?: SearchTex
   const scored: SearchHit[] = [];
   for (const entry of index) {
     const s = scoreFull(entry, a, docs);
-    if (s) scored.push({ entry, score: s.score, also: [], ...(s.fig ? { fig: s.fig } : {}), ...(s.viaText ? { viaText: true } : {}) });
+    if (s) scored.push({ entry, score: s.score, also: [], ...(s.fig ? { fig: s.fig } : {}), ...(s.viaText === true ? { viaText: true } : {}) });
   }
   scored.sort((x, y) => {
     const d = x.score - y.score || kindRank[x.entry.kind] - kindRank[y.entry.kind];

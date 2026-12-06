@@ -50,8 +50,8 @@ export function offerOf(d: DepositTerms, t: string, known: ReadonlySet<string>):
       ...(d.amount_range.min_edge ? { min_edge: d.amount_range.min_edge } : {}),
       ...(d.amount_range.max_edge ? { max_edge: d.amount_range.max_edge } : {}),
     },
-    ...(d.doubt_he && d.doubt_on && d.doubt_on !== "amount_range" ? { doubt: { on: d.doubt_on, text: d.doubt_he } } : {}),
-    ...(d.conditions_he ? { conditions: d.conditions_he } : {}),
+    ...(d.doubt_he !== undefined && d.doubt_he !== "" && d.doubt_on && d.doubt_on !== "amount_range" ? { doubt: { on: d.doubt_on, text: d.doubt_he } } : {}),
+    ...(d.conditions_he !== undefined && d.conditions_he !== "" ? { conditions: d.conditions_he } : {}),
     breakTerm: d.break.allowed ? d.break.penalty : "not_allowed",
     ...(d.term_days && typeof d.term_days.value === "number" ? { termDays: d.term_days.value } : {}),
     ...(d.interest_calc

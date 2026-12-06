@@ -67,7 +67,7 @@ export function fillSlot(slot: { readonly id: string; readonly figure: string },
   // a figure in force with no start date holds from now: "מ{…from}" reads "מהיום"
   if (!v) return from && ruleFigure(rule, name, source.today) ? { kind: "from-now" } : { kind: "missing" };
   const word = (copy.unit as Record<string, string>)[v.unit];
-  return { kind: "figure", value: v, unitWord: typeof v.value === "number" && word && wordUnits.has(v.unit) ? word : null };
+  return { kind: "figure", value: v, unitWord: typeof v.value === "number" && word !== undefined && word !== "" && wordUnits.has(v.unit) ? word : null };
 }
 
 /** A figure as a sentence written as plain text shows it: what its figure on the page shows, then its unit's word. */
@@ -76,7 +76,7 @@ function figureText(fill: SlotFill): string {
     case "figure": {
       const v = fill.value;
       const shown = formatValue(v.value, v.unit, v.state, isParameter(v));
-      return fill.unitWord ? `${shown} ${fill.unitWord}` : shown;
+      return fill.unitWord !== null && fill.unitWord !== "" ? `${shown} ${fill.unitWord}` : shown;
     }
     case "from-now":
       return copy.fromNoDate;
@@ -120,7 +120,7 @@ export function figureRows(rule: RuleRecord, today: string, year?: number): read
   const own = (v: { readonly rule_ids?: readonly string[] | undefined }) => !v.rule_ids?.length || v.rule_ids.includes(rule.id);
   const as = (v: SiteValue, key: string, taxYear: string | null): SiteValue => {
     const he = rule.figure_names_he?.[key];
-    return { ...v, rule_ids: v.rule_ids ?? [rule.id], stale: figureStale(rule, v.update_rule, today), ...(he ? { about: taxYear ? `${he} ${taxYear}` : he } : {}) };
+    return { ...v, rule_ids: v.rule_ids ?? [rule.id], stale: figureStale(rule, v.update_rule, today), ...(he !== undefined && he !== "" ? { about: taxYear !== null && taxYear !== "" ? `${he} ${taxYear}` : he } : {}) };
   };
   const out: FigureRow[] = [];
   for (const [key, f] of Object.entries(rule.figures ?? {})) {

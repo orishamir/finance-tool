@@ -407,7 +407,7 @@ export function versionReadLabel(rec: FundRecord, rules: ScopedRules): RuleLabel
   const cited = read.rule_ids;
   const provider = cited.length > 0 ? cited.flatMap((id) => rules.find((r) => r.id === id)?.scope_institutions?.map((x) => x.name_he) ?? []).join(", ") || null : null;
   if (cited.length > 0 && provider === null) throw new Error(`F-92 (e): ${rec.id}'s gross reading rests on ${cited.join(", ")}, whose record names no index provider (D30)`);
-  return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page ? { page: read.page } : {}) }), title: read.source.title });
+  return withDoc(versionReadWords(read.dividends, read.years, provider, cited), { href: sourceHref({ url: read.source.url, ...(read.page !== undefined && read.page !== 0 && !Number.isNaN(read.page) ? { page: read.page } : {}) }), title: read.source.title });
 }
 
 /** The words of a version read (F-92 (e)), resting on the rules given: `versionReadLabel`'s, and the kit gallery's example. */
@@ -469,13 +469,13 @@ export function fundLabels(rec: FundRecord, index: IndexRef, option: OptionId, r
   // an index priced in several currencies (ETF-48): a hedge removes only its own currency, and the unhedged fund carries them all
   const many = index.exposure?.other_currencies === true;
   // a class in a foreign currency other than its index's that neutralises the index's currency into its own moves with its own (F-65)
-  if (rec.hedged === true && indexCurrency && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(hedgedIntoLabel(rec.currency, hedgeClassRuleOf(rec)));
-  else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
-  else if (indexCurrency && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
+  if (rec.hedged === true && indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency) && !isShekel(rec.currency) && rec.currency !== indexCurrency) out.push(hedgedIntoLabel(rec.currency, hedgeClassRuleOf(rec)));
+  else if (rec.hedged === true) out.push(label(many ? "hedged-many" : "hedged", indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency) ? indexCurrency : index.custom ? c.indexCurrency : undefined));
+  else if (indexCurrency !== undefined && indexCurrency !== "" && !isShekel(indexCurrency)) out.push(label(many ? "currency-many" : "currency", indexCurrency));
   // an index the person added: the site does not know its currency. The run moves the fund with the foreign currency the person said it
   // is bought in (invest.ts `exposureOf`), on the site's reading, and the label says that is the currency it is bought in, not the index's;
   // where they said none, the label names none
-  else if (index.custom && !index.israeli) out.push(index.boughtIn ? label("currency-bought", index.boughtIn) : label("currency-foreign"));
+  else if (index.custom && !index.israeli) out.push(index.boughtIn !== undefined && index.boughtIn !== "" ? label("currency-bought", index.boughtIn) : label("currency-foreign"));
   else if (!index.exposure && !index.israeli) out.push(label("currency", rec.currency));
   // tax: an Israeli fund on a foreign index that is not a foreign-investment fund is taxed on the currency move too (TXS-09, TXS-14); one
   // whose documents name a principal currency is run on it, the site's reading of TXS OQ26, which its figures' sheets say and no chip does
@@ -585,7 +585,7 @@ export function fundCostLeftOut(rec: FundRecord, index: IndexRef, rate: RateOf):
  */
 function heldRowRules(fund: FundCountry, countries: readonly CompanyCountry[]): string[] {
   const row = INSIDE_TAX_ROWS[fund];
-  return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy ? [row.cells[x].settledBy] : [])])])];
+  return [...new Set([row.rule, ...(row.cites ?? []), ...countries.flatMap((x) => [row.cells[x].low[0], ...(row.cells[x].settledBy !== undefined && row.cells[x].settledBy !== "" ? [row.cells[x].settledBy] : [])])])];
 }
 
 /**
@@ -623,7 +623,7 @@ function benchmarkDoc(rec: FundRecord): { readonly href: string; readonly title:
   const t = rec.tracking_record;
   if (!t) throw new Error(`F-133 (a): ${rec.id} is counted on its own document's net index, and its record has no tracking record to name it`);
   const doc = t.benchmark.source ?? t.source;
-  return { href: sourceHref({ url: doc.url, ...(t.benchmark.page ? { page: t.benchmark.page } : {}) }), title: doc.title };
+  return { href: sourceHref({ url: doc.url, ...(t.benchmark.page !== undefined && t.benchmark.page !== 0 && !Number.isNaN(t.benchmark.page) ? { page: t.benchmark.page } : {}) }), title: doc.title };
 }
 
 /**

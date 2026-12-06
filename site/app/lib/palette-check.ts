@@ -15,7 +15,7 @@ export function cssVars(css: string): Record<string, string> {
 /** A role's oklch value as [L, C, h], following var() chains; null for anything else (a color-mix, a missing role). */
 export function resolveOklch(vars: Record<string, string>, name: string, depth = 0): [number, number, number] | null {
   const v = vars[name];
-  if (!v || depth > 10) return null;
+  if ((v === undefined || v === "") || depth > 10) return null;
   const ref = /^var\(--([a-z0-9-]+)\)$/.exec(v);
   if (ref) return resolveOklch(vars, ref[1]!, depth + 1);
   const o = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(v);

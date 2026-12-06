@@ -39,7 +39,7 @@ export function openPart(rule: Pick<RuleRecord, "strength" | "text_he">): boolea
 const CHIP_WORDS = 4;
 
 /** A figure's name where it fits a chip; a longer one is left to the rule's card, which the row opens and which names every figure. */
-const chipName = (name: string | undefined): string | null => (name && name.trim().split(/\s+/).length <= CHIP_WORDS ? name : null);
+const chipName = (name: string | undefined): string | null => (name !== undefined && name !== "" && name.trim().split(/\s+/).length <= CHIP_WORDS ? name : null);
 
 export interface RowPill {
   /**
@@ -64,7 +64,7 @@ export function rowPills(rule: RuleRecord, today: string): readonly RowPill[] {
     .map(({ key, value }) => {
       const name = chipName(rule.figure_names_he?.[key]);
       const span = spanWords(value.value, value.unit);
-      if (span) return { name, text: span, word: null };
+      if (span !== null && span !== "") return { name, text: span, word: null };
       return { name, text: formatValue(value.value, value.unit, "sourced"), word: wordUnits.has(value.unit) ? ((provenance.unit as Record<string, string>)[value.unit] ?? null) : null };
     });
 }

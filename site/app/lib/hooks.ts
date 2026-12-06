@@ -51,7 +51,7 @@ export function useAddressParams(): { readonly params: URLSearchParams; readonly
   const update = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(search);
     for (const [k, v] of Object.entries(changes)) {
-      if (v) next.set(k, v);
+      if (v !== null && v !== "") next.set(k, v);
       else next.delete(k);
     }
     setSearch(next, { replace: true, preventScrollReset: true });

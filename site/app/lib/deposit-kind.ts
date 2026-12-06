@@ -35,9 +35,9 @@ export function exitTiming(e: ExitPoints): string | null {
   // a first the words cannot say (a week, 0.25 of a month) leaves the timing unsaid: the interval alone would read as the whole of it
   if (e.firstMonths !== null && first === null) return null;
   const every = e.everyMonths;
-  if (first !== null && every) return first === every ? `${copy.exits.every} ${fmt.months(every)}` : copy.exits.afterThen(fmt.months(first), fmt.months(every));
+  if (first !== null && every !== null && every !== 0 && !Number.isNaN(every)) return first === every ? `${copy.exits.every} ${fmt.months(every)}` : copy.exits.afterThen(fmt.months(first), fmt.months(every));
   if (first !== null) return copy.exits.firstAfter(fmt.months(first));
-  return every ? `${copy.exits.every} ${fmt.months(every)}` : null;
+  return every !== null && every !== 0 && !Number.isNaN(every) ? `${copy.exits.every} ${fmt.months(every)}` : null;
 }
 
 /** A deposit's exit points in words: none, when they come, or some (the table prints exits with no fixed interval: daily after a week). */
@@ -54,8 +54,8 @@ export function exitNameWords(e: ExitPoints): string {
   const timing = exitTiming(e);
   if (timing === null) return copy.depositKind.exitsSome;
   const first = exitFirstOf(e);
-  if (first !== null && !e.everyMonths) return copy.depositKind.exitFirstAfter(fmt.months(first));
-  if (first !== null && e.everyMonths && first !== e.everyMonths) return copy.depositKind.exitAfterThen(fmt.months(first), fmt.months(e.everyMonths));
+  if (first !== null && (e.everyMonths === null || e.everyMonths === 0 || Number.isNaN(e.everyMonths))) return copy.depositKind.exitFirstAfter(fmt.months(first));
+  if (first !== null && e.everyMonths !== null && e.everyMonths !== 0 && !Number.isNaN(e.everyMonths) && first !== e.everyMonths) return copy.depositKind.exitAfterThen(fmt.months(first), fmt.months(e.everyMonths));
   return `${copy.depositKind.exits} ${timing}`;
 }
 
@@ -105,7 +105,7 @@ export function amountRangeText(min: number | null, max: number | null, fromOnly
   // a bound the bank's table prints as not included says so, as `AmountRange` does (F-108)
   const above = edges?.min_edge === "excluded" ? `${copy.amount.above} ` : null;
   const out = edges?.max_edge === "excluded" ? ` ${copy.amount.notIncluded}` : "";
-  if (form === "from") return above ? `${above}${fmt.nis(min!)}` : `${copy.amount.from}${fmt.nis(min!)}`;
+  if (form === "from") return above !== null && above !== "" ? `${above}${fmt.nis(min!)}` : `${copy.amount.from}${fmt.nis(min!)}`;
   if (form === "between") return `${above ?? ""}${fmt.number(min!)} ${copy.amount.to} ${fmt.nis(max!)}${out}`;
   if (form === "upTo") return `${copy.amount.to} ${fmt.nis(max!)}${out}`;
   return copy.amount.noMin;
@@ -139,7 +139,7 @@ export const doubtField = (d: Pick<DepositTerms, "doubt_on">): DoubtField => d.d
  * The record's doubt as the figure `on` carries it, to spread into that figure: `{ doubt }` when the record has a doubt about it, else
  * nothing. Every page puts a deposit's doubt on its figures by this alone, so one doubt never lands on two figures.
  */
-export const doubtFor = (d: Pick<DepositTerms, "doubt_he" | "doubt_on">, on: DoubtField): { readonly doubt?: string } => (d.doubt_he && doubtField(d) === on ? { doubt: d.doubt_he } : {});
+export const doubtFor = (d: Pick<DepositTerms, "doubt_he" | "doubt_on">, on: DoubtField): { readonly doubt?: string } => (d.doubt_he !== undefined && d.doubt_he !== "" && doubtField(d) === on ? { doubt: d.doubt_he } : {});
 
 /** The words of a note, for comparing two notes by what they say: Hebrew and Latin words and numbers, two characters or more, a maqaf a space. */
 const noteWords = (text: string): ReadonlySet<string> => new Set(text.replace(/[־-]/g, " ").split(/[^\p{L}\p{N}.%]+/u).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w.length >= 2));
@@ -150,7 +150,7 @@ const noteWords = (text: string): ReadonlySet<string> => new Set(text.replace(/[
  * שהריבית הזו היא ״לתקופה הראשונה״", "פותחים רק בסניף") shares few of the doubt's words and stays.
  */
 export function restatesDoubt(note: string | null | undefined, doubt: string | null | undefined): boolean {
-  if (!note || !doubt) return false;
+  if ((note === null || note === undefined || note === "") || (doubt === null || doubt === undefined || doubt === "")) return false;
   const said = noteWords(note);
   if (said.size === 0) return false;
   const inDoubt = noteWords(doubt);
@@ -191,7 +191,7 @@ export function depositLabels(variant: readonly DepositVariant[] | undefined, kn
  * any time…", and a break sheet "(447 table column)"). Short quoted labels ("טבלת ריבית לווים") stay with the note they belong to.
  */
 export function printedQuotes(text: string | null | undefined): string[] {
-  if (!text) return [];
+  if ((text === null || text === undefined || text === "")) return [];
   const out: string[] = [];
   for (const m of text.matchAll(/'([^']*[֐-׿][^']*)'/g)) {
     const q = m[1]!.trim();
@@ -210,7 +210,7 @@ export const printedLine = (text: string | null | undefined): string => printedQ
 export function ownName(names447: readonly string[], kind: string): string {
   for (const n of names447) {
     const rest = /^דגם:\s*[\d/]+\s*(.*)$/.exec(n)?.[1]?.trim();
-    if (rest) return rest;
+    if (rest !== undefined && rest !== "") return rest;
   }
   return names447[0] ?? kind;
 }

@@ -106,10 +106,10 @@ function closuresOf(lines: string[]): readonly GraduationClosed[] {
     for (const m of line.matchAll(/~~([^~]+)~~([^\n]*)/g)) {
       const rest = m[2]!;
       const date = /[Cc]losed[^\d]{0,12}(\d{4}-\d{2}-\d{2})/.exec(rest)?.[1];
-      if (!/closed/i.test(rest) && !date) continue;
+      if (!/closed/i.test(rest) && (date === undefined || date === "")) continue;
       // the struck text itself is the rule base's English note, never shown ("tax treatment in `tax-tier2-other.md`…"
       // reached the page); the closure is the rules that answered it
-      out.push({ ...(date ? { closedOn: date } : {}), ruleIds: ruleIdsIn(rest) });
+      out.push({ ...(date !== undefined && date !== "" ? { closedOn: date } : {}), ruleIds: ruleIdsIn(rest) });
     }
   }
   return out;
@@ -123,7 +123,7 @@ function narrowing(code: string, lines: string[]): { readonly on?: string; reado
   for (const para of text.split(/\n(?=\s*[-*]|\*\d{4})/)) {
     if (!re.test(para) || !/narrowed/i.test(para)) continue;
     const date = /(\d{4}-\d{2}-\d{2})/.exec(para)?.[1];
-    return { ...(date ? { on: date } : {}), by: ruleIdsIn(para).find((r) => /^TXA-28|^TX2-20|^[A-Z0-9]+-\d{2}$/.test(r)) };
+    return { ...(date !== undefined && date !== "" ? { on: date } : {}), by: ruleIdsIn(para).find((r) => /^TXA-28|^TX2-20|^[A-Z0-9]+-\d{2}$/.test(r)) };
   }
   return {};
 }
@@ -142,7 +142,7 @@ export function graduationStatuses(): readonly GraduationStatusView[] {
       const n = narrowing(q, lines);
       const inst = institutionAnswers.find((a) => a.instrument === t.id && a.code === q);
       const ok = inst && rules[inst.ruleId]?.strength === "institution";
-      return { code: q, ...(n.on ? { narrowedOn: n.on } : {}), ...(n.by ? { narrowedBy: n.by } : {}), ...(ok ? { institutionAnswer: { ruleId: inst.ruleId } } : {}) };
+      return { code: q, ...(n.on !== undefined && n.on !== "" ? { narrowedOn: n.on } : {}), ...(n.by !== undefined && n.by !== "" ? { narrowedBy: n.by } : {}), ...(ok === true ? { institutionAnswer: { ruleId: inst.ruleId } } : {}) };
     });
     return { id: t.id, name: t.he, status: open.length > 0 ? "blocked" : "remaining", open, closed, ...(open.length === 0 ? { remaining: ["record" as const] } : {}) };
   });

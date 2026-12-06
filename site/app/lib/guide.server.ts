@@ -229,7 +229,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const family = familyOf(record.id);
   const recordFormulas = [record.deposit_side_tax.formula, record.tax_during.formula, record.tax_at_exit.formula];
   const pendingFormulas: Record<string, string> = {};
-  for (const f of recordFormulas) if (pendingFormulaReleases[f]) pendingFormulas[f] = /^R(\d+)/.exec(pendingFormulaReleases[f])?.[1] ?? "";
+  for (const f of recordFormulas) if (pendingFormulaReleases[f] !== undefined && pendingFormulaReleases[f] !== "") pendingFormulas[f] = /^R(\d+)/.exec(pendingFormulaReleases[f])?.[1] ?? "";
   if (family === "provident") {
     // The fees of the run: the provider's list fees, or, when none covers the wrapper and P-05 names a `track`, the regulator's average
     // actually charged on that track (method §2.4). The comparison's own function, so a list fee carries its company (D31) here too.
@@ -305,7 +305,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const folds = exposureFolds();
   const exposuresHeld = loadExposures()
     .filter((e) => (e.wrapper_ids ?? []).includes(record.id))
-    .map((e) => ({ id: e.id, name: e.names.he[0] ?? e.id, href: folds[e.id] ? guidePath(folds[e.id]!) : exposurePath(e.id) }));
+    .map((e) => ({ id: e.id, name: e.names.he[0] ?? e.id, href: folds[e.id] !== undefined && folds[e.id] !== "" ? guidePath(folds[e.id]!) : exposurePath(e.id) }));
 
   const wrappers = loadProducts();
   // a related guide is a product's, named as its record, or an idea guide (no record behind it), named as the guide list names it

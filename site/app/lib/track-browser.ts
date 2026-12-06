@@ -235,7 +235,7 @@ export const HELP_TERMS = {
  */
 export function feeMarkTerms(side: "savings" | "deposit", product: string, wrappers: (term: string) => readonly string[] | undefined): string[] {
   const [average, card] = side === "savings" ? [HELP_TERMS.fee, HELP_TERMS.savingsCard] : [HELP_TERMS.depositFee, HELP_TERMS.depositCard];
-  return [average, ...(wrappers(card)?.includes(product) ? [card] : [])];
+  return [average, ...((wrappers(card)?.includes(product)) === true ? [card] : [])];
 }
 
 // ---------------------------------------------------------------- filter, sort, group

@@ -95,7 +95,7 @@ export function providentTerms(
   const pick = covering.length > 1 ? providentPick(id, snapshots, spec, allRules) : null;
   if (covering.length > 1 && !pick) return { feeValues: {}, missing: [`${id}: ${covering.length} managers' list fees cover it and none is the lowest on both bases; F-80 picks none`] };
   const who = pick?.id ?? covering[0];
-  const snap = who ? latestOf(who, snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list"))) : undefined;
+  const snap = who !== undefined && who !== "" ? latestOf(who, snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list"))) : undefined;
   const line = (base: string) => snap?.lines.find((l) => l.applies_to.includes(id) && l.level === "list" && l.base === base);
   const balance = line("balance");
   const deposit = line("deposit");

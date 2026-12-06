@@ -195,7 +195,7 @@ builders["government-bond"] = (c) => {
   else d.gaps.push("rule:GOV-11");
   if (own?.feeValues.linkage) d.facts.linkage = own.feeValues.linkage;
   const series = c.p05.instruments?.[c.id]?.series_rule;
-  if (series) {
+  if (series !== undefined && series !== "") {
     const face = figureOf(c, series, "face_value");
     const min = figureOf(c, series, "term_min_months");
     if (face) d.facts.faceValue = face;

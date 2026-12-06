@@ -95,7 +95,7 @@ const rateTableLabel: Record<string, string> = {
 function rateTableUrl(bank: string): string | null {
   const label = rateTableLabel[bank];
   const path = join(root, ".claude/skills/il-finance/references/bank-product-names.md");
-  if (!label || !existsSync(path)) return null;
+  if ((label === undefined || label === "") || !existsSync(path)) return null;
   const doc = readTextCached(path);
   const start = doc.indexOf("## Directive-447 publication: machine-readability per bank");
   if (start < 0) return null;
@@ -113,7 +113,7 @@ function rateTableUrl(bank: string): string | null {
 // D31: everything on a company's page is that company's own figure about its own product; the deposits page shows each bank's the same way.
 // The note its sheet shows is the value's Hebrew note (`notes_he`) where it has one; the sheet shows `notes` only where they are Hebrew.
 export function site(v: ValueObject, t: string, snapshot: string, owner: string): SiteValue {
-  return ownBy({ ...v, ...(v.notes_he ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null }, owner);
+  return ownBy({ ...v, ...(v.notes_he !== undefined && v.notes_he !== "" ? { notes: v.notes_he } : {}), stale: isStale(snapshot, t) ? { since: snapshot, cadence: "quarterly" } : null }, owner);
 }
 
 function dateValue(date: string, from: Pick<ValueObject, "source">, checked: string, t: string, snapshot: string, owner: string): SiteValue {
@@ -179,7 +179,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
     anchor: d.anchor ?? null,
     spread: d.spread ? mark(d.spread, l.rateType) : null,
     rate: mark(shownRate(d), l.rate, "rate"),
-    asOf: { ...(asOfDate ? asOf : { ...asOf, effective_from: null }), about: l.asOf },
+    asOf: { ...(asOfDate !== null && asOfDate !== "" ? asOf : { ...asOf, effective_from: null }), about: l.asOf },
     asOfAfterRead: !!asOfDate && asOfDate > d.rate_offered.checked,
     linkage: d.linkage,
     linkageValue: { ...textValue(d.linkage, { source: d.source, checked: d.snapshot }, `linkage "${d.linkage}" as the record holds it`, owner), about: l.linkage, ...doubtFor(d, "linkage") },
@@ -196,7 +196,7 @@ function productRow(d: DepositTerms, t: string): ProductRowData {
     conditions: d.conditions_he ?? null,
     noInterest: Boolean(d.no_interest),
     doubt: d.doubt_he ?? null,
-    ...(d.doubt_he ? { doubtOn: on } : {}),
+    ...(d.doubt_he !== undefined && d.doubt_he !== "" ? { doubtOn: on } : {}),
     table: { url: d.rate_offered.source.url, title: d.rate_offered.source.title },
     stale,
     snapshot: d.snapshot,
@@ -222,7 +222,7 @@ function lineRow(l: FeeLine, t: string, snapshot: string, owner: string, tariffU
   const docOf = (u: string) => u.replace(/#.*$/, "");
   /** Where a figure of the line stands: its document, the page of a PDF, the words of a web page; `tariff` when it is the record's own price list. */
   const placeOf = (src: { readonly url?: string; readonly title?: string; readonly page?: number; readonly fragment?: TextFragment }): TariffLineRow["where"] =>
-    src.url && src.title ? { url: src.url, title: src.title, ...(src.page ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
+    src.url !== undefined && src.url !== "" && src.title !== undefined && src.title !== "" ? { url: src.url, title: src.title, ...(src.page !== undefined && src.page !== 0 && !Number.isNaN(src.page) ? { page: src.page } : {}), ...(src.fragment ? { fragment: src.fragment } : {}), tariff: docOf(src.url) === docOf(tariffUrl) } : null;
   const whereOf = (v: ValueObject): TariffLineRow["where"] => placeOf(v.source);
   // a spread the documents do not limit is said so, never shown as zero (D56)
   const spread = l.base !== "fx" || l.spread === undefined ? null : l.spread === null || l.spread.value === null ? ("not_limited" as const) : site(l.spread, t, snapshot, owner);
@@ -283,7 +283,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
     url: s.tariff.url,
     format: s.tariff.format,
     dated,
-    published: day ? dateValue(day, from, s.snapshot, t, s.snapshot, s.provider.name_he) : null,
+    published: day !== null && day !== "" ? dateValue(day, from, s.snapshot, t, s.snapshot, s.provider.name_he) : null,
     snapshot: dateValue(s.snapshot, from, s.snapshot, t, s.snapshot, s.provider.name_he),
     stale,
     lines,
@@ -367,7 +367,7 @@ export function buildInstitution(id: string): InstitutionPageData | null {
     hasDeposits: deposits.length > 0,
     rateTable: (() => {
       const url = rateTableUrl(id);
-      return url ? { href: sourceHref({ url }) } : null;
+      return url !== null && url !== "" ? { href: sourceHref({ url }) } : null;
     })(),
     catalogue,
     rules,
@@ -432,11 +432,11 @@ export function companyLinks(): Record<string, CompanyLink> {
   const out: Record<string, CompanyLink> = {};
   for (const r of loadInstitutionRegistry()) {
     const brand = brandOfMember(r.id);
-    const page = brand ? brand.page : r.cma_legal_id && cmaIds.has(r.cma_legal_id) ? r.cma_legal_id : r.fees_id && pages.has(r.fees_id) ? r.fees_id : r.deposit_bank_id && pages.has(r.deposit_bank_id) ? r.deposit_bank_id : null;
+    const page = brand ? brand.page : r.cma_legal_id !== null && r.cma_legal_id !== "" && cmaIds.has(r.cma_legal_id) ? r.cma_legal_id : r.fees_id !== null && r.fees_id !== "" && pages.has(r.fees_id) ? r.fees_id : r.deposit_bank_id !== null && r.deposit_bank_id !== "" && pages.has(r.deposit_bank_id) ? r.deposit_bank_id : null;
     // where its own documents live travels too: a rule card drops "לפי החברה" only on a source there (D31)
     const docs = { own_hosts: r.own_hosts, ...(r.filing_names ? { filing_names: r.filing_names } : {}) };
     const manages = r.kind === "fund-manager" || r.kind === "provident-manager" ? { managesFunds: true } : {};
-    out[r.id] = page ? { name: r.name_he, href: companyPath(page), hasPage: true, docs, ...manages } : { name: r.name_he, href: documentsPath({ hash: noPageAnchor(r.id) }), hasPage: false, docs, ...manages };
+    out[r.id] = page !== null && page !== "" ? { name: r.name_he, href: companyPath(page), hasPage: true, docs, ...manages } : { name: r.name_he, href: documentsPath({ hash: noPageAnchor(r.id) }), hasPage: false, docs, ...manages };
   }
   return out;
 }
@@ -541,7 +541,7 @@ export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: O
     .filter((r) => r.scope !== "general")
     .map((r) => ({ id: r.id, at: listedCompanies(r, ownDocs).map((c) => c.id) }));
   const companies = loadInstitutionRegistry()
-    .filter((r) => !links[r.id]?.hasPage)
+    .filter((r) => links[r.id]?.hasPage !== true)
     .map((r) => ({ id: r.id, name: r.name_he, ids: listed.filter((x) => x.at.includes(r.id)).map((x) => x.id).toSorted(byId) }))
     .filter((c) => c.ids.length > 0)
     .toSorted((a, b) => heCollator.compare(a.name, b.name));

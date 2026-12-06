@@ -70,7 +70,7 @@ export function exposureFolds(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const e of loadExposures()) {
     const into = exposureFoldedInto(e.wrapper_ids ?? [], securities);
-    if (into) out[e.id] = into;
+    if (into !== null && into !== "") out[e.id] = into;
   }
   return out;
 }
@@ -78,7 +78,7 @@ export function exposureFolds(): Record<string, string> {
 /** Where a link to an exposure goes: its own page, or the page of the security it is. */
 export function exposureHref(id: string): string {
   const into = exposureFolds()[id];
-  return into ? guidePath(into) : exposurePath(id);
+  return into !== undefined && into !== "" ? guidePath(into) : exposurePath(id);
 }
 
 /** data/catalog/: the institution-facing names (data-schema 3.10). */
@@ -163,8 +163,8 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
   const terms: Draft<InstrumentTerms> = {};
 
   if (family === "deposit") {
-    const rec = spec.deposit_terms ? src.deposits.find((d) => d.id === spec.deposit_terms) : undefined;
-    if (!spec.deposit_terms) missing.push(`${wrapperId}: P-05 instruments names no deposit_terms`);
+    const rec = spec.deposit_terms !== undefined && spec.deposit_terms !== "" ? src.deposits.find((d) => d.id === spec.deposit_terms) : undefined;
+    if ((spec.deposit_terms === undefined || spec.deposit_terms === "")) missing.push(`${wrapperId}: P-05 instruments names no deposit_terms`);
     else if (!rec) missing.push(`${wrapperId}: data/terms/deposits/ has no record "${spec.deposit_terms}"`);
     else {
       if (rec.wrapper_id !== wrapperId) missing.push(`${wrapperId}: deposit terms "${rec.id}" are for ${rec.wrapper_id}`);
@@ -203,7 +203,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
         // F-22: a plan whose terms pay every instalment out at its end matures each piece there (`planEnd`); any other, per instalment (G-42)
         if (wrapperId === "savings-plan" && paysAtPlanEnd(rec.id)) deposit.planEnd = true;
         if (!noTerm) feeValues.term = { ...rec.term_months };
-        feeValues.linkage = textValue(linkage, "text", { source: rec.source, checked: rec.snapshot }, `from the record's linkage "${rec.linkage}"${rec.anchor ? ` and anchor "${rec.anchor}"` : ""}`);
+        feeValues.linkage = textValue(linkage, "text", { source: rec.source, checked: rec.snapshot }, `from the record's linkage "${rec.linkage}"${rec.anchor !== null && rec.anchor !== undefined && rec.anchor !== "" ? ` and anchor "${rec.anchor}"` : ""}`);
       }
     }
   } else if (family === "securities") {
@@ -232,7 +232,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
     const gainTax = gainTaxAt(src, spec.tariff);
     if (tariff && gainTax) terms.gainTax = gainTax;
     // The series term is optional (GOV-23): read from the rule P-05 names, else the ledger's default.
-    if (spec.series_rule) {
+    if (spec.series_rule !== undefined && spec.series_rule !== "") {
       const term = figure(src, spec.series_rule, "term_months");
       if (isNum(term) && term.unit === "months") {
         terms.makam = { termMonths: term.value as number };
@@ -244,7 +244,7 @@ export function buildInstrumentTerms(wrapperId: string, family: Family, spec: In
     if (tariff) terms.tariff = tariff;
     const gainTax = gainTaxAt(src, spec.tariff);
     if (tariff && gainTax) terms.gainTax = gainTax;
-    if (!spec.series_rule) missing.push(`${wrapperId}: P-05 instruments names no series_rule (GOV rule for linkage and coupon dates)`);
+    if ((spec.series_rule === undefined || spec.series_rule === "")) missing.push(`${wrapperId}: P-05 instruments names no series_rule (GOV rule for linkage and coupon dates)`);
     else if (!src.rules[spec.series_rule]) missing.push(`${wrapperId}: data/rules/ has no record "${spec.series_rule}"`);
     else {
       const linkage = figure(src, spec.series_rule, "linkage");
@@ -294,13 +294,13 @@ export function buildHishtalmutTerms(wrapperId: string, spec: InstrumentSpec | u
 
 /** F-14: the member kind of the provider whose latest snapshot P-05's tariff entry names (`memberKindOf` its class). */
 function memberOf(src: InstrumentSources, provider: string | undefined): InstrumentTerms["memberKind"] | undefined {
-  const snap = provider ? latestOf(provider, src.fees) : undefined;
+  const snap = provider !== undefined && provider !== "" ? latestOf(provider, src.fees) : undefined;
   return snap ? memberKindOf(snap.provider.class) : undefined;
 }
 
 /** F-09, G-20: who computes the tax on a sale at the tariff's house, as its record says. */
 function gainTaxAt(src: InstrumentSources, provider: string | undefined): InstrumentTerms["gainTax"] | undefined {
-  const snap = provider ? latestOf(provider, src.fees) : undefined;
+  const snap = provider !== undefined && provider !== "" ? latestOf(provider, src.fees) : undefined;
   return snap ? gainTaxOfRecord(snap) : undefined;
 }
 
@@ -310,7 +310,7 @@ function figure(src: InstrumentSources, ruleId: string, name: string): SiteValue
 }
 
 function snapshotOf(src: InstrumentSources, provider: string | undefined, what: string, wrapperId: string, missing: string[]): FeesSnapshot | null {
-  if (!provider) {
+  if ((provider === undefined || provider === "")) {
     missing.push(`${wrapperId}: P-05 instruments names no ${what}`);
     return null;
   }
@@ -346,7 +346,7 @@ function listLines(snap: FeesSnapshot, wrapperId: string, base: FeeLine["base"])
 }
 
 function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSources, missing: string[], feeValues: Record<string, SiteValue>, feeLabels: Record<string, string>) {
-  if (!spec.fund) {
+  if ((spec.fund === undefined || spec.fund === "")) {
     missing.push(`${wrapperId}: P-05 instruments names no fund`);
     return null;
   }
@@ -365,7 +365,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
   else if (israeli) {
     if (track === "exempt") kind = "israeli-fund";
     else missing.push(`${wrapperId}: fund "${rec.id}" is an Israeli fund with tax track ${track}; only exempt funds are modelled outside money-market funds`);
-  } else if (rec.trading_currency_on_tase) {
+  } else if (rec.trading_currency_on_tase !== null && rec.trading_currency_on_tase !== "") {
     kind = "tase-foreign-fund";
   } else kind = "foreign-fund";
   if (!kind) return null;
@@ -390,7 +390,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     const built = fundOf(rec, kind, { exposureKind: exposure?.kind, foreignCurrency: exposure && !isShekel(exposure.currency) ? exposure.currency : undefined }).fund;
     if (built.indexCurrency) missing.push(`${wrapperId}: fund "${rec.id}" is bought in ${rec.currency} on an index in ${built.indexCurrency.code} (F-65); the guides run no fund in another currency than its index's`);
     if (built.statedIndex) fund.statedIndex = built.statedIndex;
-    if (built.recordCurrency) fund.recordCurrency = built.recordCurrency;
+    if (built.recordCurrency !== undefined && built.recordCurrency !== "") fund.recordCurrency = built.recordCurrency;
     if (built.domicile) fund.domicile = built.domicile;
     else if (kind === "foreign-fund" || fund.distribution) missing.push(`${wrapperId}: fund "${rec.id}" is domiciled in ${rec.domicile}, whose withholding on a distribution F-20 does not read`);
     if (built.legalStructure) fund.legalStructure = built.legalStructure;
@@ -468,7 +468,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     // F-92 (b): the variable fee counted forward as the invest page's engine counts it (fundOf), the mean charged in the years at
     // today's rate where the reports give A-07, so the comparison prices a fund's way at the value the invest page gives it
     const exposure = (rec as { readonly exposure_id?: string }).exposure_id;
-    if (kind === "israeli-fund" && exposure && rec.tracking_record) {
+    if (kind === "israeli-fund" && exposure !== undefined && exposure !== "" && rec.tracking_record) {
       const forward = fundOf(rec, kind).fund.drag?.variable;
       const listed = rec.fees.variable_management;
       if (forward !== undefined && forward !== drag.variable && listed) {
@@ -478,7 +478,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
         // only the years the mean is taken over (F-92 (b); the sheet listed every year of the record), each written as the index
         // page writes it (pricedVariable): a percent of that year from the report's table at its page, the fund manager's own figure
         const years = (variableForwardYears(t.years, t.variable_rate_since) ?? []).filter((y) => y.fees_charged);
-        const source = { ...t.source, ...(t.fees_page ? { page: t.fees_page, locator_he: investCopy.kinds.gapPage(t.fees_page) } : {}) };
+        const source = { ...t.source, ...(t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) ? { page: t.fees_page, locator_he: investCopy.kinds.gapPage(t.fees_page) } : {}) };
         for (const y of years) inputs[investCopy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...(listed as SiteValue), value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
         feeValues.fundVariable = computed(forward * 100, "pct_per_year", "F-92", inputs, { today: src.today, about: investCopy.kinds.variablePricedAbout(years.map((y) => y.year)) });
       }
@@ -581,7 +581,7 @@ function buildTariff(
       const fundRec = src.funds.find((f) => f.id === spec.fund);
       const exposure = fundRec ? loadExposures().find((e) => e.id === fundRec.exposure_id) : undefined;
       const cls = fundRec ? instrumentClassOf(fundRec, exposure) : null;
-      const standing = cls ? snap.lines.find((l) => l.level === "list" && l.base === "trade" && l.band === STANDING_ORDER_BAND && l.not_ranked === undefined && l.applies_to.includes(cls) && (l.channel === null || l.channel === line.channel)) : undefined;
+      const standing = cls !== null && cls !== "" ? snap.lines.find((l) => l.level === "list" && l.base === "trade" && l.band === STANDING_ORDER_BAND && l.not_ranked === undefined && l.applies_to.includes(cls) && (l.channel === null || l.channel === line.channel)) : undefined;
       if (standing && isNum(standing.rate) && standing.rate.unit === "pct_of_trade") {
         tariff.buyStanding = commission(standing);
         feeValues.standingRate = { ...standing.rate };
@@ -708,10 +708,10 @@ export function regulatorAverageFees(
   const missing: string[] = [];
   const balance = cmaFeeValue(rec.balance, today);
   const deposit = cmaFeeValue(rec.deposit, today);
-  if (!have.balance && (!isNum(balance) || (balance.value as number) < 0)) missing.push(`${wrapperId}: track ${spec.track} reports no usable average management fee (tariff fees)`);
-  const feeValues: Record<string, SiteValue> = have.balance ? {} : { balance, regBalance: balance };
+  if (have.balance !== true && (!isNum(balance) || (balance.value as number) < 0)) missing.push(`${wrapperId}: track ${spec.track} reports no usable average management fee (tariff fees)`);
+  const feeValues: Record<string, SiteValue> = have.balance === true ? {} : { balance, regBalance: balance };
   let depositFraction = 0;
-  if (have.deposit) {
+  if (have.deposit === true) {
     // a list line gives the deposit fee
   } else if (isNum(deposit) && (deposit.value as number) >= 0) {
     depositFraction = pct(deposit);
@@ -736,5 +736,5 @@ export function regulatorAverageFees(
       };
   } else missing.push(`${wrapperId}: track ${spec.track} reports no average deposit fee (tariff fees)`);
   if (missing.length > 0) return { missing };
-  return { fees: { balance: have.balance ? 0 : pct(balance), deposit: depositFraction, direct: 0 }, feeValues };
+  return { fees: { balance: have.balance === true ? 0 : pct(balance), deposit: depositFraction, direct: 0 }, feeValues };
 }

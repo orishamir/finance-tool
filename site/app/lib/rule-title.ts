@@ -17,7 +17,7 @@ export function firstSentence(text: string): string {
 }
 
 export function ruleTitle(rule: Pick<RuleRecord, "title" | "title_he" | "text_he">, slots: SlotSource): ShownTitle {
-  if (rule.title_he) return { text: rule.title_he, english: false };
-  if (rule.text_he) return { text: firstSentence(slotsAsText(rule.text_he, slots)), english: false };
+  if (rule.title_he !== undefined && rule.title_he !== "") return { text: rule.title_he, english: false };
+  if (rule.text_he !== undefined && rule.text_he !== "") return { text: firstSentence(slotsAsText(rule.text_he, slots)), english: false };
   return { text: rule.title, english: true };
 }

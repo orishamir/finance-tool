@@ -156,7 +156,7 @@ function factsOf(o: DbOffer) {
   return {
     ...(o.termDays !== undefined ? { termDays: o.termDays } : {}),
     ...(calc ? { calc } : {}),
-    ...(o.paidOut ? { paidOut: true } : {}),
+    ...(o.paidOut === true ? { paidOut: true } : {}),
   };
 }
 
@@ -174,8 +174,8 @@ export function interestOn(o: DbOffer, amount: number, amountValue: SiteValue, t
   const v = depositInterest(amount, r / 100, months, months, factsOf(o));
   if (v === null) return null;
   const inputs: Record<string, SiteValue> = { [t.interest.inputs.rate]: o.rate_offered, [t.interest.inputs.amount]: amountValue };
-  if (!o.paidOut && o.calc?.effectiveAnnual) inputs[t.interest.inputs.effective] = o.calc.effectiveAnnual;
-  else if (!o.paidOut && o.calc?.periodsPerYear) inputs[t.interest.inputs.periods] = o.calc.periodsPerYear;
+  if (o.paidOut !== true && o.calc?.effectiveAnnual) inputs[t.interest.inputs.effective] = o.calc.effectiveAnnual;
+  else if (o.paidOut !== true && o.calc?.periodsPerYear) inputs[t.interest.inputs.periods] = o.calc.periodsPerYear;
   return computed(v, "nis", "F-21", inputs, { today, about: `${t.interest.about}${t.termIn[o.term]}`, caveat: o.kind === "variable" ? { id: "F-21", ...t.interest.variableNote } : undefined });
 }
 
@@ -198,9 +198,9 @@ export type Access = { readonly kind: "exits"; readonly words: string } | { read
 /** An offer's exit points in the access column: "יציאה כל 3 חודשים", "יציאה אחרי 6 חודשים, ואז כל 3 חודשים", "יציאה ראשונה אחרי 6 חודשים". */
 function exitAccessWords(e: ExitPoints): string {
   const first = exitFirstOf(e);
-  if (first !== null && !e.everyMonths) return `${t.access.firstAfter}${fmt.months(first)}`;
+  if (first !== null && (e.everyMonths === null || e.everyMonths === 0 || Number.isNaN(e.everyMonths))) return `${t.access.firstAfter}${fmt.months(first)}`;
   const timing = exitTiming(e);
-  return timing ? `${t.access.exit}${timing}` : t.access.some;
+  return timing !== null && timing !== "" ? `${t.access.exit}${timing}` : t.access.some;
 }
 
 /** The access column's answer for an offer: its exit points first, then a break, else locked to the end. Both when it has both. */

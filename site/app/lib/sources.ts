@@ -123,7 +123,7 @@ const fragmentTerm = (s: string) => encodeURIComponent(s).replace(/-/g, "%2D");
 
 /** `text=[prefix-,]start[,end][,-suffix]`. */
 export function textDirective(f: TextFragment): string {
-  const parts = [...(f.prefix ? [`${fragmentTerm(f.prefix)}-`] : []), fragmentTerm(f.start), ...(f.end ? [fragmentTerm(f.end)] : []), ...(f.suffix ? [`-${fragmentTerm(f.suffix)}`] : [])];
+  const parts = [...(f.prefix !== undefined && f.prefix !== "" ? [`${fragmentTerm(f.prefix)}-`] : []), fragmentTerm(f.start), ...(f.end !== undefined && f.end !== "" ? [fragmentTerm(f.end)] : []), ...(f.suffix !== undefined && f.suffix !== "" ? [`-${fragmentTerm(f.suffix)}`] : [])];
   return `text=${parts.join(",")}`;
 }
 
@@ -138,15 +138,15 @@ export function sourceHref(source: CitedPlace): string {
   const words = source.fragment && !pdf ? `:~:${textDirective(source.fragment)}` : "";
   // an address that carries a directive already gains the words as a second one (`&text=`)
   if (url.includes("#")) return words ? `${url}${url.includes(":~:") ? words.replace(":~:", "&") : words}` : url;
-  if (pdf) return source.page ? `${url}#page=${source.page}` : url;
-  if (source.anchor) return `${url}#${source.anchor}${words}`;
+  if (pdf) return source.page !== null && source.page !== undefined && source.page !== 0 && !Number.isNaN(source.page) ? `${url}#page=${source.page}` : url;
+  if (source.anchor !== undefined && source.anchor !== "") return `${url}#${source.anchor}${words}`;
   return words ? `${url}#${words}` : url;
 }
 
 /** The page a PDF address opens at (`…pdf#page=12`), or undefined where it names none. */
 export function pageOfUrl(url: string): number | undefined {
   const n = /#page=(\d+)(?:&|$)/.exec(url)?.[1];
-  return n ? Number(n) : undefined;
+  return n !== undefined && n !== "" ? Number(n) : undefined;
 }
 
 /**
@@ -189,8 +189,8 @@ export const withoutCodes = (title: string): string => title.replace(/\s*\((?:(?
  * ("מסמך של החברה", "עמוד של הרשות"); the link's host. The English working title is never shown (F1 and F4). */
 export function shownTitle(title: string, url: string, kind?: string): { readonly text: string; readonly host: boolean } {
   if (isHebrewTitle(title)) return { text: hebrewCitation(withoutCodes(title)), host: false };
-  const word = kind ? documentsCopy.kinds[kind] : undefined;
-  if (word) return { text: word, host: false };
+  const word = kind !== undefined && kind !== "" ? documentsCopy.kinds[kind] : undefined;
+  if (word !== undefined && word !== "") return { text: word, host: false };
   return { text: hostOf(url) ?? title, host: Boolean(hostOf(url)) };
 }
 
@@ -211,7 +211,7 @@ export const onSharedPortal = (url: string): boolean => SHARED_PORTAL_HOSTS.incl
  */
 function isPortalName(name: string, url: string, publishersHe?: Readonly<Record<string, string>>): boolean {
   const host = hostOf(url);
-  if (!host || !onSharedPortal(url)) return false;
+  if ((host === null || host === "") || !onSharedPortal(url)) return false;
   return name === host || name === `www.${host}` || name === publishersHe?.[host];
 }
 
@@ -222,7 +222,7 @@ function isPortalName(name: string, url: string, publishersHe?: Readonly<Record<
  */
 export function publisherName(source: Pick<RuleSource, "url" | "publisher" | "publisher_he">, publishersHe?: Readonly<Record<string, string>>): string {
   const host = hostOf(source.url);
-  const byHost = host && !onSharedPortal(source.url) ? publishersHe?.[host] : undefined;
+  const byHost = host !== null && host !== "" && !onSharedPortal(source.url) ? publishersHe?.[host] : undefined;
   return [source.publisher_he, byHost, source.publisher].find((n): n is string => !!n && !isPortalName(n, source.url, publishersHe)) ?? "";
 }
 
@@ -270,7 +270,7 @@ function documentNames(group: readonly [RuleSource, ...RuleSource[]], publishers
   // the head's own publisher first: a Hebrew name written beside the Hebrew title
   const publisher = [head, ...group].map((s) => publisherName(s, publishersHe)).find((p) => Boolean(p)) ?? null;
   const hebrew = !shownTitleLtr(title);
-  if (!publisher) return { publisher: null, title, hebrew };
+  if ((publisher === null || publisher === "")) return { publisher: null, title, hebrew };
   if (title.host && publisher.includes(title.text)) return { publisher, title: null, hebrew: false };
   return { publisher: title.text.includes(publisher) ? null : publisher, title, hebrew };
 }
@@ -306,7 +306,7 @@ export function sourceView(sources: readonly RuleSource[], publishersHe?: Readon
       // only a title of its own in Hebrew: a kind's word or a host stands in for a missing title, and names nothing more than the head
       const raw = s.title_he ?? s.title;
       const own = isHebrewTitle(raw) ? shownTitle(raw, s.url, s.kind).text : null;
-      return { source: s, href: sourceHref(s), locator: sourceLabel2(s).locator, quote: s.quote ?? null, checked: s.checked, title: own && names.title && !sameTitle(own, names.title.text) ? own : null };
+      return { source: s, href: sourceHref(s), locator: sourceLabel2(s).locator, quote: s.quote ?? null, checked: s.checked, title: own !== null && own !== "" && names.title && !sameTitle(own, names.title.text) ? own : null };
     };
     const [first, ...rest] = group;
     return { key, href: key, ...names, pdf: isPdfUrl(first.url), places: [placeOf(first), ...rest.map(placeOf)], checked: [...new Set(group.map((s) => s.checked))] };
@@ -320,7 +320,7 @@ export function sourceView(sources: readonly RuleSource[], publishersHe?: Readon
  */
 export function citationFor(rule: Pick<SourcedRule, "title" | "title_he" | "text_he">, view: SourceView, slots: SlotSource, place: SourcePlace = view.places[0]): string {
   const parts = [view.publisher, view.title?.text, place.title].filter((x): x is string => Boolean(x));
-  if (place.locator) parts.push(place.locator);
+  if (place.locator !== null && place.locator !== "") parts.push(place.locator);
   const claim = ruleTitle(rule, slots).text;
   return `${claim} — ${parts.join(", ")}. ${place.href} (${sourceBlock.citation.checked} ${fmt.date(place.checked)})`;
 }
@@ -341,7 +341,7 @@ export function sourceChange(rules: readonly Pick<SourcedRule, "recheck_date">[]
     .map((r) => r.recheck_date)
     .filter((d): d is string => Boolean(d))
     .toSorted()[0];
-  return soonest && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
+  return soonest !== undefined && soonest !== "" && recheckStale({ recheck_date: soonest }, today) && source.checked < soonest ? "may-have-changed" : "current";
 }
 
 /** "עוד מקור אחד" / "עוד שני מקורות" / "עוד {n} מקורות" for `n` further sources. */

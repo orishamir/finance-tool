@@ -58,7 +58,7 @@ export function leftOutOf(snap: Record_ | undefined | null): LeftOutView | null 
   const doc = ({ source, page }: Entry): LeftOutDoc => {
     const { url, title } = source ?? tariff;
     const name = withoutCodes(title);
-    return { href: sourceHref({ url, page: page ?? null }), title: page && isPdfUrl(url) ? c.page(name, page) : name };
+    return { href: sourceHref({ url, page: page ?? null }), title: page !== undefined && page !== 0 && !Number.isNaN(page) && isPdfUrl(url) ? c.page(name, page) : name };
   };
   return {
     changes: shown.map((e) => ({ head: nameOf(e), lines: [{ text: gershayim(e.why_he!), doc: doc(e) }] })),

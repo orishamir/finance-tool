@@ -114,7 +114,7 @@ const hasType = (kinds: readonly FocusProductKind[], c: FocusCompany, type: Prod
 
 /** The company offers what the type and product ask for. */
 export function offers(kinds: readonly FocusProductKind[], c: FocusCompany, s: Pick<FocusState, "type" | "product">): boolean {
-  if (s.product) return has(c, s.product);
+  if (s.product !== null && s.product !== "") return has(c, s.product);
   if (s.type === "all") return true;
   return hasType(kinds, c, s.type);
 }
@@ -165,7 +165,7 @@ export function stateToSearch(s: FocusState, first: string): string {
   const p = new URLSearchParams();
   if (s.focus && s.focus !== first) p.set("company", s.focus);
   if (s.type !== "all") p.set("type", s.type);
-  if (s.product) p.set("product", s.product);
+  if (s.product !== null && s.product !== "") p.set("product", s.product);
   if (s.q.trim()) p.set("q", s.q);
   const out = p.toString();
   return out ? `?${out}` : "";
@@ -176,17 +176,17 @@ export function searchToState(search: string, data: FocusData): Partial<FocusSta
   const p = new URLSearchParams(search);
   const out: Partial<FocusState> = {};
   const company = p.get("company");
-  if (company && data.companies.some((c) => c.id === company)) out.focus = company;
+  if (company !== null && company !== "" && data.companies.some((c) => c.id === company)) out.focus = company;
   const product = p.get("product");
-  const kind = product ? data.kinds.find((k) => k.id === product) : undefined;
+  const kind = product !== null && product !== "" ? data.kinds.find((k) => k.id === product) : undefined;
   if (kind) {
     out.type = kind.type;
     out.product = kind.id;
   } else {
     const type = p.get("type");
-    if (type && (productTypes as readonly string[]).includes(type)) Object.assign(out, chooseType(data.kinds, type as ProductType));
+    if (type !== null && type !== "" && (productTypes as readonly string[]).includes(type)) Object.assign(out, chooseType(data.kinds, type as ProductType));
   }
   const q = p.get("q");
-  if (q) out.q = q;
+  if (q !== null && q !== "") out.q = q;
   return out;
 }

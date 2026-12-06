@@ -175,7 +175,7 @@ function sectionOf(kind: string, strength: Strength, host: string, publisherKind
 export function groupDocuments(rules: Record<string, RuleRecord>, table: readonly TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): readonly DocumentCard[] {
   const groups = new Map<string, { readonly doc: TableDoc | null; readonly entries: Entry[] }>();
   const all = entriesOf(rules);
-  const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
+  const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he !== undefined && r.publisher_he !== "" ? [[host, r.publisher_he]] : [])));
   // the same address is the same document whatever a link called it ("[1](url)"): the table match found by any entry of an address serves them all
   const docByUrl = new Map<string, TableDoc>();
   for (const e of all) {
@@ -198,10 +198,10 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     const url0 = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
     const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x)));
     // never an English working title: the kind's word stands in
-    const title = titleHe ?? (kind0 ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
+    const title = titleHe ?? (kind0 !== undefined && kind0 !== "" ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
     // the record's own Hebrew name before the host table's, and never a shared portal's name or host (`publisherName`): there the
     // title names who published the document
-    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => Boolean(x))) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
+    const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he !== undefined && e.publisher_he !== "" ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => Boolean(x))) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
     const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x))) ?? pub(entries[0]!)?.kind ?? "other";
     // an official url is the card's link; without one the most common url
     const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
@@ -212,7 +212,7 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
     const featured = Boolean(doc) || ids.length >= 3;
     const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(entries[0]!)?.kind);
-    cards.push({ key, title, titleEnglish: !titleHe && !(kind0 && documentsCopy.kinds[kind0]), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
+    cards.push({ key, title, titleEnglish: (titleHe === undefined || titleHe === "") && !(kind0 !== undefined && kind0 !== "" && documentsCopy.kinds[kind0] !== undefined && documentsCopy.kinds[kind0] !== ""), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
   }
   return cards.sort((a, b) => b.rules.length - a.rules.length || a.title.localeCompare(b.title, "he"));
 }
@@ -226,7 +226,7 @@ export function loadDocuments(): readonly DocumentCard[] {
   const links = companyLinks();
   const ownDocs = ownDocuments(rules);
   const hrefOf = (id: string) => (rules[id] && rules[id].scope !== "general" ? companyTermsHref(rules[id], links, ownDocs) : rulesPath({ hash: id }));
-  return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => !d.doc_kind), publishers, hrefOf);
+  return groupDocuments(rules, (Array.isArray(table) ? table : []).filter((d) => (d.doc_kind === undefined || d.doc_kind === "")), publishers, hrefOf);
 }
 
 /** A kind of document on the documents page, as its first HTML carries it: the count on its head, and the anchors of its documents, so a link
@@ -293,7 +293,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
       missing: s.missing,
       lines: s.lines.length,
       // banks and brokers have their own page; a manager has its company page when the regulator's data names it; else no link
-      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] ? companyPath(providerCompany[s.id]!) : null,
+      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] !== undefined && providerCompany[s.id] !== "" ? companyPath(providerCompany[s.id]!) : null,
     }))
     .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const funds = loadFunds()
@@ -309,12 +309,12 @@ export async function loadDocumentData(): Promise<DocumentData> {
     if (!existsSync(p)) continue;
     const rec = readJsonCached(p) as { readonly observations?: readonly (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
     const newest = [...(rec.observations ?? [])].toSorted((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
-    const single = newest && !newest.key;
+    const single = newest && (newest.key === undefined || newest.key === "");
     series.push({
       key: id,
       title: rec.names?.he?.[0] ?? id,
       href: null,
-      value: single ? newest : undefined,
+      value: single === true ? newest : undefined,
       valueDate: newest?.date,
       attribution: rec.terms_of_use?.attribution,
     });

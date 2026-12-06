@@ -63,7 +63,7 @@ export function deviceStore<T>(key: string, empty: T, parse: (raw: unknown) => R
   const read = (): DeviceSnapshot<T> => {
     const raw = andThen(storeOf("local"), (s) => s.get(key));
     if (!raw.ok) return { value: empty, ready: true, writable: false };
-    const value = raw.value ? parse(jsonOr(raw.value)) : parsesMissing ? parse(null) : ok(empty);
+    const value = raw.value !== null && raw.value !== "" ? parse(jsonOr(raw.value)) : parsesMissing ? parse(null) : ok(empty);
     return { value: value.ok ? value.value : empty, ready: true, writable: true };
   };
   // another tab wrote the value, or the Back button brought the page back from the browser's page cache after another tab may have:

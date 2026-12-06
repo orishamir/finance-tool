@@ -57,7 +57,7 @@ export interface AccountParts {
   readonly fees: boolean;
   readonly canBuy: boolean;
 }
-const partsOf = (t: TariffCardData | null | undefined, house: string | null): AccountParts | null => (t && !t.missing && house ? { house, fees: t.lines.length > 0, canBuy: t.availability.length > 0 } : null);
+const partsOf = (t: TariffCardData | null | undefined, house: string | null): AccountParts | null => (t && !t.missing && house !== null && house !== "" ? { house, fees: t.lines.length > 0, canBuy: t.availability.length > 0 } : null);
 
 let cache: { readonly data: FocusData; readonly figures: FocusFigures; readonly accounts: Record<string, AccountParts> } | null = null;
 
@@ -87,10 +87,10 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
   const brands = loadBrands();
   const inBrand = new Set(brands.flatMap((b) => b.pageIds));
   const brandEntry = (b: Brand): Omit<FocusCompany, "short"> => {
-    const company = b.cmaId ? cma.companies.find((c) => c.id === b.cmaId) : undefined;
+    const company = b.cmaId !== null && b.cmaId !== "" ? cma.companies.find((c) => c.id === b.cmaId) : undefined;
     const tb = company ? buildTrackBrowser(company.id) : null;
     const funds = brandFunds(b);
-    const brokerage = b.brokerId ? brokeragePart(b.brokerId) : null;
+    const brokerage = b.brokerId !== null && b.brokerId !== "" ? brokeragePart(b.brokerId) : null;
     const fundProducts: readonly Built[] = fundOrder.flatMap((k) => {
       const g = funds.find((x) => x.kind === k);
       return g ? [{ kind: { id: `funds-${k}`, name: brandsCopy.funds.groups[k], type: "funds" as const, unit: "funds" as const }, product: { id: `funds-${k}`, count: g.funds.length, href: companyPath(b.page, { product: `funds-${k}` }) } }] : [];
@@ -108,7 +108,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
   };
   for (const b of brands) {
     companies.push(brandEntry(b));
-    account(b.page, b.brokerId ? brokeragePart(b.brokerId)?.tariff : null, b.brokerId);
+    account(b.page, b.brokerId !== null && b.brokerId !== "" ? brokeragePart(b.brokerId)?.tariff : null, b.brokerId);
   }
   for (const c of cma.companies.filter((x) => !inBrand.has(x.id))) {
     companies.push({ id: c.id, name: shortCompanyName(c.id, c.name), group: "managers", match: c.name, line: null, products: take(c.id, savingsProducts(buildTrackBrowser(c.id), c.id)), sections: [], terms: termsOf(c.id) });

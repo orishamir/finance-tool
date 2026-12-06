@@ -272,7 +272,7 @@ export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05
   for (const latest of latestSnapshots()) {
     const id = latest.id;
     // a house that is part of another (PEPPER of Leumi) is not a house of its own, as in providersOf
-    if (latest.missing || latest.provider.part_of) continue;
+    if (latest.missing || latest.provider.part_of !== undefined && latest.provider.part_of !== "") continue;
     if (record.id !== "brokerage-account" && latest.provider.class === "foreign_broker") continue;
     // a house that sells the class fund by fund under its distribution agreements (BRK-38) sells the example's fund where an agreement in
     // force names it, as the indices page reads the house

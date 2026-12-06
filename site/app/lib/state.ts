@@ -242,7 +242,7 @@ export function checkState(s: unknown): string | null {
   if (!isObj(s.inputs)) return "inputs";
   for (const [k, v] of Object.entries(s.inputs)) {
     const bad = voAt(v, `inputs.${k}`);
-    if (bad) return bad;
+    if (bad !== null && bad !== "") return bad;
   }
   if (!Array.isArray(s.holdings)) return "holdings";
   for (const [i, h] of s.holdings.entries()) {
@@ -256,7 +256,7 @@ export function checkState(s: unknown): string | null {
       if (h[f] === undefined && (f === "balance" || f === "statementDate")) return `${at}.${f}`;
       if (h[f] === undefined) continue;
       const bad = voAt(h[f], `${at}.${f}`);
-      if (bad) return bad;
+      if (bad !== null && bad !== "") return bad;
     }
     if (typeof (h.balance as ValueObject).value !== "number") return `${at}.balance.value`;
     if (h.track !== undefined && !(isObj(h.track) && typeof h.track.fundId === "number" && typeof h.track.name === "string")) return `${at}.track`;
@@ -348,7 +348,7 @@ export function readState(raw: unknown, version: number): { readonly ok: true; r
     return { ok: true, state: migrated, migrated: true };
   }
   const bad = checkState({ ...(raw as Record<string, unknown>), version });
-  if (bad) return { ok: false, refusal: { kind: "invalid", field: bad } };
+  if (bad !== null && bad !== "") return { ok: false, refusal: { kind: "invalid", field: bad } };
   return { ok: true, state: normalizeState(raw as Record<string, unknown>), migrated: version < STATE_VERSION };
 }
 
@@ -603,7 +603,7 @@ export function saveHolding(h: Holding): void {
 
 /** A name from a statement the site could not match (flow 6, 22), kept once. */
 export function rememberName(name: string, context?: string): void {
-  updateState((s) => (s.uncatalogued.some((u) => u.name === name) ? s : { ...s, uncatalogued: [...s.uncatalogued, { name, seen: isoToday(), ...(context ? { context } : {}) }] }));
+  updateState((s) => (s.uncatalogued.some((u) => u.name === name) ? s : { ...s, uncatalogued: [...s.uncatalogued, { name, seen: isoToday(), ...(context !== undefined && context !== "" ? { context } : {}) }] }));
 }
 
 // ---------------------------------------------------------------- the index page's own state (D28)
@@ -662,7 +662,7 @@ export function setCurrentBroker(id: string | null): void {
   updateState((s) => {
     const { broker: _drop, ...rest } = s;
     void _drop;
-    return id ? { ...rest, broker: id } : rest;
+    return id !== null && id !== "" ? { ...rest, broker: id } : rest;
   });
 }
 
@@ -708,12 +708,12 @@ export function withoutImported(s: StateV3): StateV3 {
   return {
     ...rest,
     inputs: Object.fromEntries(Object.entries(s.inputs).filter(([k]) => !b.inputs.includes(k))),
-    holdings: s.holdings.filter((h) => !h.importedAt),
-    uncatalogued: s.uncatalogued.filter((u) => !u.importedAt),
+    holdings: s.holdings.filter((h) => (h.importedAt === undefined || h.importedAt === "")),
+    uncatalogued: s.uncatalogued.filter((u) => (u.importedAt === undefined || u.importedAt === "")),
     ...(indices.length ? { customIndices: indices } : {}),
     ...(funds.length ? { customFunds: funds } : {}),
     ...(accounts.length ? { customBrokers: accounts } : {}),
-    ...(broker ? { broker } : {}),
+    ...(broker !== null && broker !== "" ? { broker } : {}),
     imports: [],
   };
 }
@@ -784,7 +784,7 @@ export function nextExportName(date = isoToday(), remember = true): string {
   if (!s) return exportFileName(date, 1);
   // the counter is a convenience: a store that can't be read or written counts from 1
   const raw = s.get(EXPORTS_KEY);
-  const json = raw.ok && raw.value ? parseJson(raw.value) : null;
+  const json = raw.ok && raw.value !== null && raw.value !== "" ? parseJson(raw.value) : null;
   const rec = json?.ok === true ? exportCount.safeParse(json.value) : null;
   const n = rec?.success === true && rec.data.date === date ? rec.data.n + 1 : 1;
   if (remember) s.set(EXPORTS_KEY, JSON.stringify({ date, n }));
@@ -939,7 +939,7 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
     ...(indices.all.length ? { customIndices: indices.all } : {}),
     ...(accounts.all.length ? { customBrokers: accounts.all } : {}),
     ...(funds.all.length ? { customFunds: funds.all } : {}),
-    ...(broker ? { broker } : {}),
+    ...(broker !== undefined && broker !== "" ? { broker } : {}),
     imports: any ? [...current.imports, { at: today, mode, holdings: added.holdings, names: added.names, skipped, brought: b }] : current.imports,
   };
   return { state, added: all, skipped };

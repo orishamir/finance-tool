@@ -97,7 +97,7 @@ export type FigurePart = "rate" | "discount" | "floor" | "flat" | "flat_up_to" |
 /** One number of a group price as a sourced value: the group's own document is its source, a company's figure (institution strength)
  * shown only beside that house, so its own (D31: plain sourced, no caution). */
 /** A cited place's page and the words its web page opens at, when the record has them (`sourceHref` reads both). */
-const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
+const placeOf = (s: { readonly page?: number | undefined; readonly fragment?: unknown }) => ({ ...(s.page !== undefined && s.page !== 0 && !Number.isNaN(s.page) ? { page: s.page } : {}), ...(s.fragment ? { fragment: s.fragment } : {}) });
 
 export function groupFigure(g: GroupCopy, houseName: string, price: GroupPrice, part: FigurePart): SiteValue | null {
   const v = price.value;
@@ -142,7 +142,7 @@ export function groupInputs(b: Pick<CustomBroker, "base">): Record<string, SiteV
   const g = b.base?.group;
   if (!b.base || !g) return {};
   const out: Record<string, SiteValue> = {};
-  for (const { price } of Object.values(groupValues(g))) for (const part of price.names_fund || g.adopted?.includes(price.fee) ? PARTS : []) {
+  for (const { price } of Object.values(groupValues(g))) for (const part of price.names_fund || g.adopted?.includes(price.fee) === true ? PARTS : []) {
     const fig = groupFigure(g, b.base.houseName, price, part);
     if (fig) out[`${g.name}: ${price.fee} ${part}`] = fig;
   }
@@ -208,7 +208,7 @@ export function groupTrade(list: Commission | undefined, v: GroupPriceValue, run
     return c?.min !== undefined ? withSumsIn(flat, cur, "flatUpTo") : withSumsIn({ ...flat, min: amount }, cur, "flatUpTo", "min");
   }
   if (v.per_share_cents !== undefined) {
-    if (!run.sharePrice) throw new Unusable({ unusable: "needs-share-price", detail: "a group price per share: the fund record has no share_price" });
+    if ((run.sharePrice === undefined || run.sharePrice === 0 || Number.isNaN(run.sharePrice))) throw new Unusable({ unusable: "needs-share-price", detail: "a group price per share: the fund record has no share_price" });
     return withSumsIn({ ...without(c ?? { rate: 0 }, ...RATE_SHAPE), rate: 0, perShare: sum(unitsOfCents(v.per_share_cents)), ...bounds() }, cur, "perShare", ...stated);
   }
   const base = without(c ?? { rate: 0 }, ...RATE_SHAPE);
@@ -369,8 +369,8 @@ function enteredOf(t: SecuritiesTariff): Omit<EnteredTariff, "until"> {
     ...(t.fxSale !== undefined ? { fxSale: t.fxSale } : {}),
     ...(t.monthlyFee !== undefined ? { monthlyFee: t.monthlyFee } : {}),
     ...(t.currentAccount !== undefined ? { currentAccount: t.currentAccount } : {}),
-    ...(t.cheaperOfStandingTrade ? { cheaperOfStandingTrade: true } : {}),
-    ...(t.cheaperOfStandingFx ? { cheaperOfStandingFx: true } : {}),
+    ...(t.cheaperOfStandingTrade === true ? { cheaperOfStandingTrade: true } : {}),
+    ...(t.cheaperOfStandingFx === true ? { cheaperOfStandingFx: true } : {}),
   };
 }
 

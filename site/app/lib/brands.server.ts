@@ -144,7 +144,7 @@ function fundRow(rec: FundRecord, exposure: ExposureRecord | null, rate: RateOf,
   };
   const kind = fundKindOf(rec);
   const number = rec.identifiers.tase_number;
-  const mayaHref = rec.domicile === "IL" && number ? mayaFundHref(number) : null;
+  const mayaHref = rec.domicile === "IL" && number !== null && number !== "" ? mayaFundHref(number) : null;
   const index = exposure && exposure.id.startsWith("index-") ? exposure : null;
   // the column's head carries the word "index", so the cell holds the index's name without it
   const follows: BrandFundRow["follows"] = index

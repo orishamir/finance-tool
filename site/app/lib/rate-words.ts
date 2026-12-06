@@ -151,7 +151,7 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   const out: RateWords[] = [];
   for (const l of [...standing, ...regular]) {
     // a price for a first stretch that reverts to another (an offer): one rate in words would leave out the other and when it changes
-    if (l.discount_months || l.reverts_to || l.offer_he) return null;
+    if (l.discount_months || l.reverts_to || l.offer_he !== undefined && l.offer_he !== "") return null;
     const parts = PARTS[base]!(l);
     if (!parts) return null;
     out.push({ standing: isStanding(l), parts });

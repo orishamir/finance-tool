@@ -159,7 +159,7 @@ export function namedShipment({ named, figured }: { readonly named: Iterable<str
     if (!r || figures[id]) continue;
     head(id);
     if (!r.figures || Object.keys(r.figures).length === 0) continue;
-    figures[id] = { id: r.id, checked: r.checked, figures: r.figures, ...(r.recheck_date ? { recheck_date: r.recheck_date } : {}), ...(r.figure_names_he ? { figure_names_he: r.figure_names_he } : {}) };
+    figures[id] = { id: r.id, checked: r.checked, figures: r.figures, ...(r.recheck_date !== null && r.recheck_date !== undefined && r.recheck_date !== "" ? { recheck_date: r.recheck_date } : {}), ...(r.figure_names_he ? { figure_names_he: r.figure_names_he } : {}) };
     // a figure's sheet names the rules it rests on (its `rule_ids`), each a chip
     for (const other of valueRuleIds(r.figures)) head(other);
   }
@@ -457,7 +457,7 @@ export function loadFormulaTex(): Record<string, string[]> {
     const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
     if (tex.length) out[m[1]!] = tex;
   }
-  for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id && math) (out[id] ??= []).push(math);
+  for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id !== undefined && id !== "" && math !== undefined && math !== "") (out[id] ??= []).push(math);
   return out;
 }
 
@@ -467,7 +467,7 @@ export const WORKING_MARK = /<!-- working: (F-\d{2,3}) -->\s*\$`([^`]+)`\$/g;
 /** The Hebrew name of each source host (`data/sources/publishers.json`): a data file names its company in English ("Bank Leumi le-Israel B.M."), and the sheet's source line shows the Hebrew one. */
 export function loadPublishersHe(): Record<string, string> {
   const rows = readJsonCached(join(root, "data/sources/publishers.json")) as Record<string, { readonly publisher_he?: string }>;
-  return Object.fromEntries(Object.entries(rows).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
+  return Object.fromEntries(Object.entries(rows).flatMap(([host, r]) => (r.publisher_he !== undefined && r.publisher_he !== "" ? [[host, r.publisher_he]] : [])));
 }
 
 /** What a question sheet knows about an open question, by its code (`TX2 OQ6`): its status and its Hebrew lines. */
@@ -481,7 +481,7 @@ export type OpenQuestionView = { readonly status: "open" | "narrowed"; readonly 
 export function loadOpenQuestions(): Record<string, OpenQuestionView> {
   const out: Record<string, OpenQuestionView> = {};
   for (const q of readParsedCached(join(root, "data/open-questions.json"), openQuestionsFile)) {
-    out[q.id] = { status: q.status, ...(q.title_he ? { title_he: q.title_he } : {}), ...(q.blocks_he ? { blocks_he: q.blocks_he } : {}), ...(q.meanwhile_he ? { meanwhile_he: q.meanwhile_he } : {}) };
+    out[q.id] = { status: q.status, ...(q.title_he !== undefined && q.title_he !== "" ? { title_he: q.title_he } : {}), ...(q.blocks_he !== undefined && q.blocks_he !== "" ? { blocks_he: q.blocks_he } : {}), ...(q.meanwhile_he !== undefined && q.meanwhile_he !== "" ? { meanwhile_he: q.meanwhile_he } : {}) };
   }
   return out;
 }

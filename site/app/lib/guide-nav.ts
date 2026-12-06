@@ -95,5 +95,5 @@ export function rulesAnchor(rules: readonly { readonly id: string; readonly il_f
     if (best === null) best = file;
     else if (rank(file) < rank(best) || (rank(file) === rank(best) && n > count.get(best)!)) best = file;
   }
-  return best ? best.replace(/\.md$/, "") : rules[0]?.id ?? "";
+  return best !== null && best !== "" ? best.replace(/\.md$/, "") : rules[0]?.id ?? "";
 }

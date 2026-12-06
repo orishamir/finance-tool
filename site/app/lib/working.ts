@@ -19,7 +19,7 @@ export type FormulaWorking = Extract<Working, { readonly kind: "formula" }>;
 export function headText(value: SiteValue, exact: boolean, display?: string): string {
   const param = isParameter(value);
   const state = exact ? undefined : value.state;
-  if (value.signed && typeof value.value === "number" && value.value !== 0) return `${value.value > 0 ? "+" : "−"}${formatValue(Math.abs(value.value), value.unit, state, param)}`;
+  if (value.signed === true && typeof value.value === "number" && value.value !== 0) return `${value.value > 0 ? "+" : "−"}${formatValue(Math.abs(value.value), value.unit, state, param)}`;
   return (typeof value.value !== "number" ? display : undefined) ?? value.written ?? (isOpenValue(value) ? strengthCopy.open.label : formatValue(value.value, value.unit, state, param));
 }
 
@@ -52,7 +52,7 @@ export function symbolsIn(tex: string, symbols: readonly string[]): readonly { r
   for (let i = 0; i < tex.length; ) {
     const before = tex[i - 1];
     const found = isLetter(before) || (before !== undefined && "\\_^".includes(before)) ? undefined : longest.find((s) => tex.startsWith(s, i) && !isLetter(tex[i + s.length]) && !"_^".includes(tex[i + s.length] ?? " "));
-    if (found) {
+    if (found !== undefined && found !== "") {
       out.push({ at: i, symbol: found });
       i += found.length;
     } else i++;

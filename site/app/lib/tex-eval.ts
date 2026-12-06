@@ -85,7 +85,7 @@ export function evalTex(line: string): number {
   const group = (): number => {
     const t = peek();
     const close = t?.kind === "op" ? CLOSE[t.value] : undefined;
-    if (!close) throw new Error(`tex-eval: expected a bracket at token ${i} of ${line}`);
+    if ((close === undefined || close === "")) throw new Error(`tex-eval: expected a bracket at token ${i} of ${line}`);
     i++;
     const v = expr();
     take(close);
@@ -103,7 +103,7 @@ export function evalTex(line: string): number {
       if (t.value === "frac") return group() / group();
       const open = peek();
       const close = open?.kind === "op" ? CLOSE[open.value] : undefined;
-      if (!close) throw new Error(`tex-eval: \\${t.value} without its brackets`);
+      if ((close === undefined || close === "")) throw new Error(`tex-eval: \\${t.value} without its brackets`);
       i++;
       const args = [expr()];
       while (isOp(",")) {

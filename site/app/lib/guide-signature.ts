@@ -195,7 +195,7 @@ export function currentAccountModel(d: SignatureData, c: { readonly balance: num
   const account = d.bundles["current-account"];
   const fund = d.bundles["money-market-fund-daily"];
   if (!account || !fund) return null;
-  const bank = c.bankId ? ((d.banks ?? []).find((b) => b.id === c.bankId) ?? null) : null;
+  const bank = c.bankId !== null && c.bankId !== undefined && c.bankId !== "" ? ((d.banks ?? []).find((b) => b.id === c.bankId) ?? null) : null;
   const bundle = bank ? bundleAtBank(account, bank) : account;
   const entered = { amount_now: c.balance, monthly_deposit: 0, horizon_years: c.years };
   const a = runTimeline(bundle, { entered, age: null });

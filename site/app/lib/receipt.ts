@@ -108,7 +108,7 @@ export function jointLines(pc: PairCosts, today: string): readonly SiteValue[] |
   const fees = accountSum(pc, copy.pair.joint.fees, today);
   // each line under its own name, two of one name told apart by their order
   const named: Record<string, SiteValue> = {};
-  for (const [i, v] of own.entries()) named[v.about && !(v.about in named) ? v.about : `${v.about ?? ""} (${i + 1})`] = v;
+  for (const [i, v] of own.entries()) named[v.about !== undefined && v.about !== "" && !(v.about in named) ? v.about : `${v.about ?? ""} (${i + 1})`] = v;
   const lines = sumOf(named, "F-91", { today, about: copy.pair.joint.lines });
   return own.map((v, i) => withCatchesOf(computed(shares[i] ?? 0, "nis", "F-91", { [copy.pair.joint.line]: v, [copy.pair.joint.fees]: fees, [copy.pair.joint.lines]: lines }, { today, about: v.about, working: JOINT_WORKING }), v));
 }

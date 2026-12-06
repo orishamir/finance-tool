@@ -48,13 +48,13 @@ export interface PageMeta extends MetaPlace {
 
 /** The head tags of a page: its title, its description, and the card a chat app shows for a link to it. */
 export function pageMeta({ title, description, location }: PageMeta): readonly MetaDescriptor[] {
-  const name = title ? oneLine(title) : site.name;
+  const name = title !== null && title !== "" ? oneLine(title) : site.name;
   const line = oneLine(description);
   const url = pageUrl(location.pathname);
   const picture = SITE_URL + PREVIEW_PICTURE.file;
   const alt = `${site.name}: ${site.tagline}`;
   return [
-    { title: title ? `${name} · ${site.name}` : site.name },
+    { title: title !== null && title !== "" ? `${name} · ${site.name}` : site.name },
     { name: "description", content: line },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: site.name },

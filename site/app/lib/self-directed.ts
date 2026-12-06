@@ -19,6 +19,6 @@ const IRA_PRODUCT_OF: Readonly<Record<string, SelfDirectedProduct>> = {
 
 /** The site's product of a self-directed fund (`wrapperId`: the product its regulator's type maps to); null for any other fund. */
 export function selfDirectedProduct(wrapperId: string | null, name: string): SelfDirectedProduct | null {
-  if (!wrapperId || !isSelfDirectedName(name)) return null;
+  if ((wrapperId === null || wrapperId === "") || !isSelfDirectedName(name)) return null;
   return IRA_PRODUCT_OF[wrapperId] ?? null;
 }
