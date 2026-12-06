@@ -11,7 +11,7 @@
 // The export file (`StateFile`) is this document with a header; the import checks it before anything changes.
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { mapResult, parseJson, valueObject, type Result, type Thrown, type ValueObject, type WrapperId } from "@finance-tool/schema";
+import { defined, mapResult, parseJson, valueObject, type Result, type Thrown, type ValueObject, type WrapperId } from "@finance-tool/schema";
 import { storeOf, storeOver, type Store } from "./edge";
 import type { CustomIndex } from "./invest";
 import { parseIndexYears } from "./index-years";
@@ -229,7 +229,7 @@ const holdingValueFields = ["balance", "embeddedGain", "feeBalance", "feeDeposit
 function voAt(v: unknown, path: string): string | null {
   const r = valueObject.safeParse(v);
   if (r.success) return null;
-  const issue = r.error.issues[0]!;
+  const issue = defined(r.error.issues[0], "r.error.issues[0] is there");
   return [path, ...issue.path.map(String)].join(".");
 }
 

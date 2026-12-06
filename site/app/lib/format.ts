@@ -4,6 +4,7 @@ import { numbers, values as valuesCopy } from "../copy";
 import { countPhrase } from "./count";
 import { numberFormat, plainNumber, withMinus } from "./number-format";
 import { agorotOfShekels } from "./agorot";
+import { defined } from "@finance-tool/schema";
 
 export { countPhrase, type CountWords } from "./count";
 export { withMinus } from "./number-format";
@@ -434,23 +435,23 @@ export function parseNumber(text: string, kind: NumberKind = "amount"): number {
     intPart = intPart.split(other).join("");
   } else if (lastComma >= 0) {
     const parts = t.split(",");
-    const last = parts[parts.length - 1]!;
+    const last = defined(parts[parts.length - 1], "parts[parts.length - 1] is there");
     // the groups before the first comma and after each are a thousands separator's: one to three digits with no leading zero, then threes
-    const grouped = /^[1-9]\d{0,2}$/.test(parts[0]!) && parts.slice(1).every((p) => p.length === 3);
+    const grouped = /^[1-9]\d{0,2}$/.test(defined(parts[0], "parts[0] is there")) && parts.slice(1).every((p) => p.length === 3);
     // thousands separators in the wrong places: each comma with three digits or more after it, the first group's digits not led by a zero
     const misplaced = /^[1-9]\d*$/.test(parts[0] ?? "") && parts.slice(1).every((p) => p.length >= 3);
-    const decimal = parts.length === 2 && last.length >= 1 && (kind === "rate" || last.length <= 2 || (last.length === 3 && /^0?$/.test(parts[0]!)));
+    const decimal = parts.length === 2 && last.length >= 1 && (kind === "rate" || last.length <= 2 || (last.length === 3 && /^0?$/.test(defined(parts[0], "parts[0] is there"))));
     if (decimal && !(kind === "amount" && grouped)) {
-      intPart = parts[0]!;
+      intPart = defined(parts[0], "parts[0] is there");
       frac = last;
     } else if (grouped || misplaced) intPart = parts.join("");
     else return Number.NaN;
   } else if (lastDot >= 0) {
     const parts = t.split(".");
     if (parts.length === 2) {
-      intPart = parts[0]!;
-      frac = parts[1]!;
-    } else if (parts.slice(1).every((p) => p.length === 3) && parts[0]!.length >= 1) intPart = parts.join("");
+      intPart = defined(parts[0], "parts[0] is there");
+      frac = defined(parts[1], "parts[1] is there");
+    } else if (parts.slice(1).every((p) => p.length === 3) && defined(parts[0], "parts[0] is there").length >= 1) intPart = parts.join("");
     else return Number.NaN;
   }
   if (!/^\d*$/.test(intPart) || !/^\d*$/.test(frac) || (intPart === "" && frac === "")) return Number.NaN;

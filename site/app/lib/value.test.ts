@@ -7,6 +7,7 @@ import { fmt } from "./format";
 import { figureRows } from "./figure-slots";
 import { loadRules } from "./data.server";
 import { asParameter, compactFee, computed, houseOrigin, onlyFrom, figurePeriod, figureStale, figureYear, depositFeeNoneByRule, differenceOf, entered, sumOf, expandFee, isParameter, isWeak, ownBy, ownEach, recheckStale, ruleFigure, sheetFlags, sheetReading, sheetRules, staleCma, staleCmaFee, strengthOf, templateRow, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const fig = (strength: SiteValue["source"]["strength"], extra: Partial<SiteValue> = {}): SiteValue => ({
   value: 0.24,
@@ -46,8 +47,8 @@ describe("ownBy", () => {
   });
   it("ownEach marks the keys picked", () => {
     const out = ownEach({ a: fig("institution"), b: fig("institution") }, "הראל", (k) => k === "a");
-    expect(out.a!.own).toBe("הראל");
-    expect(out.b!.own).toBeUndefined();
+    expect(defined(out.a, "out.a is there").own).toBe("הראל");
+    expect(defined(out.b, "out.b is there").own).toBeUndefined();
   });
 });
 
@@ -208,10 +209,10 @@ describe("differenceOf and sumOf", () => {
   it("work the value out from the figures they list, and list only those", () => {
     const d = differenceOf(["א", a], ["ב", b], "F-91", { today });
     expect(d.value).toBe(300);
-    expect(Object.keys(d.computed_from!.inputs)).toEqual(["א", "ב"]);
+    expect(Object.keys(defined(d.computed_from, "d.computed_from is there").inputs)).toEqual(["א", "ב"]);
     const s = sumOf({ א: a, ב: b }, "F-91", { today });
     expect(s.value).toBe(700);
-    expect(Object.keys(s.computed_from!.inputs)).toEqual(["א", "ב"]);
+    expect(Object.keys(defined(s.computed_from, "s.computed_from is there").inputs)).toEqual(["א", "ב"]);
   });
   it("take a difference of the figures as the page writes them, so it matches them", () => {
     // the current account's cost: 10,768 ₪ in the fund less 8,203 ₪ in the account is 2,565 ₪, though the unrounded gap is 2,564.8

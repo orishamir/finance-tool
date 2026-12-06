@@ -9,6 +9,7 @@ import { countPhrase, fmt } from "./format";
 import type { Label } from "./labels";
 import type { ListSort } from "./list-sort";
 import { computed, numberOf, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** Each term's length in years, for the interest it pays (F-21): a day and a week on a 365-day year (Schedule A, BANK-50), the rest in months. */
 export const TERM_YEARS: Record<string, number> = { day: 1 / 365, week: 7 / 365, m1: 1 / 12, m3: 3 / 12, m6: 6 / 12, y1: 1, y2: 2, y3: 3 };
@@ -170,7 +171,7 @@ function factsOf(o: DbOffer) {
 export function interestOn(o: DbOffer, amount: number, amountValue: SiteValue, today: string): SiteValue | null {
   const r = numberOf(o.rate_offered);
   if (r === null) return null;
-  const months = TERM_YEARS[o.term]! * 12;
+  const months = defined(TERM_YEARS[o.term], "TERM_YEARS[o.term] is there") * 12;
   const v = depositInterest(amount, r / 100, months, months, factsOf(o));
   if (v === null) return null;
   const inputs: Record<string, SiteValue> = { [t.interest.inputs.rate]: o.rate_offered, [t.interest.inputs.amount]: amountValue };
@@ -184,7 +185,7 @@ export function interestOn(o: DbOffer, amount: number, amountValue: SiteValue, t
  * interest, or its printed pair leaves the rate open, over any term (BANK OQ21).
  */
 export function interestUnknown(o: DbOffer): boolean {
-  const months = TERM_YEARS[o.term]! * 12;
+  const months = defined(TERM_YEARS[o.term], "TERM_YEARS[o.term] is there") * 12;
   const r = numberOf(o.rate_offered);
   return r !== null && depositInterest(1, r / 100, months, months, factsOf(o)) === null;
 }
@@ -214,7 +215,7 @@ export function accessOf(o: DbOffer): readonly Access[] {
 /** The line that names an offer under its row's first one: "אותו פיקדון, עם תחנות יציאה", or what else sets it apart (a break, the amounts). */
 export function variantWords(row: DbRow, o: DbOffer): string {
   const split = rowSplit(row);
-  const first = row.offers[0]!;
+  const first = defined(row.offers[0], "row.offers[0] is there");
   if (split.exits) return o.exits.exists ? t.variant.withExits : t.variant.noExits;
   if (split.break) return `${t.variant.same}${o.breakTerm === "not_allowed" ? t.access.locked : breakText(o.breakTerm, o.exits.exists)}`;
   const min = numberOf(o.amount_range.min);
@@ -294,7 +295,7 @@ export function scaleTop(data: DbData, kind: RateKind): { readonly top: number }
 /** The bank whose cell is the highest of each term's column (the grid marks it), at the amount and kind: none for a column with no rate. */
 export function columnBest(cells: readonly DbCell[]): DbCell | null {
   let best: DbCell | null = null;
-  for (const c of cells) if (c.rate && (!best || Number(c.rate.value) > Number(best.rate!.value))) best = c;
+  for (const c of cells) if (c.rate && (!best || Number(c.rate.value) > Number(defined(best.rate, "best.rate is there").value))) best = c;
   return best;
 }
 
@@ -356,7 +357,7 @@ export function rowsOf(offers: readonly DbOffer[]): readonly DbRow[] {
   for (const o of offers) by.set(rowKey(o), [...(by.get(rowKey(o)) ?? []), o]);
   return [...by].map(([key, list]) => {
     const sorted = [...list].toSorted((a, b) => rateOf(b) - rateOf(a) || minOf(a) - minOf(b) || byId(a, b));
-    const o = sorted[0]!;
+    const o = defined(sorted[0], "sorted[0] is there");
     return { key, bank: o.bank, term: o.term, name: o.name, linkage: o.linkage, labels: o.labels, offers: sorted };
   });
 }
@@ -378,15 +379,15 @@ export function rowSplit(row: DbRow): RowSplit {
  */
 export function sortRows(rows: readonly DbRow[], s: SortState): readonly DbRow[] {
   const key = (r: DbRow): number | null => {
-    const o = r.offers[0]!;
+    const o = defined(r.offers[0], "r.offers[0] is there");
     if (s.id === "rate") return numberOf(o.rate_offered);
     const mins = r.offers.map((x) => numberOf(x.amount_range.min)).filter((n): n is number => n !== null);
     return mins.length ? Math.min(...mins) : null;
   };
   const sign = s.dir * NATURAL[s.id];
   return [...rows].toSorted((a, b) => {
-    const la = isLinked(a.offers[0]!) ? 1 : 0;
-    const lb = isLinked(b.offers[0]!) ? 1 : 0;
+    const la = isLinked(defined(a.offers[0], "a.offers[0] is there")) ? 1 : 0;
+    const lb = isLinked(defined(b.offers[0], "b.offers[0] is there")) ? 1 : 0;
     if (la !== lb) return la - lb;
     const ka = key(a);
     const kb = key(b);
@@ -396,10 +397,10 @@ export function sortRows(rows: readonly DbRow[], s: SortState): readonly DbRow[]
       const c = ka - kb;
       if (c !== 0) return sign * c;
     }
-    const ra = rateOf(a.offers[0]!);
-    const rb = rateOf(b.offers[0]!);
+    const ra = rateOf(defined(a.offers[0], "a.offers[0] is there"));
+    const rb = rateOf(defined(b.offers[0], "b.offers[0] is there"));
     if (ra !== rb) return rb - ra;
-    return a.name.localeCompare(b.name, "he") || byId(a.offers[0]!, b.offers[0]!);
+    return a.name.localeCompare(b.name, "he") || byId(defined(a.offers[0], "a.offers[0] is there"), defined(b.offers[0], "b.offers[0] is there"));
   });
 }
 

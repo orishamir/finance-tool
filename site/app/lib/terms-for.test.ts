@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { HELP_TERMS, KIND_TERMS } from "./deposit-browser";
 import { termsFor } from "./data.server";
+import { defined } from "@finance-tool/schema";
 
 describe("termsFor", () => {
   it("takes each word's sense in the product asked for", () => {
@@ -17,6 +18,6 @@ describe("termsFor", () => {
     const words = [...Object.values(HELP_TERMS), ...KIND_TERMS];
     const terms = termsFor(words, "bank-deposit");
     for (const w of words) expect(terms[w], w).toBeDefined();
-    for (const w of words) expect(terms[w]!.wrapperIds, w).toContain("bank-deposit");
+    for (const w of words) expect(defined(terms[w], "terms[w] is there").wrapperIds, w).toContain("bank-deposit");
   });
 });

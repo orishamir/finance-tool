@@ -2,7 +2,7 @@
 // generated from data/ at build). Server-only: the `.server` suffix keeps node:fs out of the browser bundle.
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
+import { defined,
   abroadRecord,
   type AbroadRecord,
   cmaPeriodFile,
@@ -91,7 +91,7 @@ export function loadRules(): Record<string, RuleRecord> {
 export function flagSlotRecords(all: Record<string, RuleRecord> = loadRules()): Record<string, RuleRecord> {
   // a flag's slots, and the rule whose figure's start a dated flag's chip says
   const ids = new Set(Object.values(flagCopy).flatMap((w) => [...parseAnswer(w.text).flatMap((p) => (p.kind === "slot" ? [p.id] : [])), ...(w.kind === "date" ? [w.on.rule] : [])]));
-  return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, all[id]!]));
+  return Object.fromEntries([...ids].filter((id) => all[id]).map((id) => [id, defined(all[id], "all[id] is there")]));
 }
 
 /** What a page ships of the rules its cards point at beyond its own (`pointedShipment`): `ProvenanceData.pointed` and `.heads`. */
@@ -289,7 +289,7 @@ export const latestCmaFile = (dataset: CmaPeriodFile["dataset"]): CmaPeriodFile 
 export function cmaTracksOf(f: CmaPeriodFile): Track[] {
   return f.funds.map((fund) => {
     // the names as the site writes them: "S&P" where the file writes "S1;P" or "s&p" (lib/track-names.ts)
-    const name = siteTrackName(fund.names.cma[0]!.trim());
+    const name = siteTrackName(defined(fund.names.cma[0], "fund.names.cma[0] is there").trim());
     const wrapperId = classificationToWrapper[fund.fund_classification.trim()] ?? null;
     return {
       fundId: fund.fund_id,
@@ -429,16 +429,16 @@ export function loadNotCovered(): NotCoveredRow[] {
   const doc = readTextCached(join(root, "docs/glossary.md"));
   const section = doc.slice(doc.indexOf("## 3. Not covered yet"), doc.indexOf("## 4. Missing from the rule base"));
   return [...section.matchAll(/^\| \*\*(.+?)\*\* \| (.*?) \| (.*?) \| (.*) \|$/gm)].map((m) => {
-    const cell = m[4]!;
+    const cell = defined(m[4], "m[4] is there");
     const link = parseMdLink(cell);
-    const ids = cell.split(" · ")[0]!.match(/^[A-Z0-9-]+(?:, [A-Z0-9-]+)*$/) ? cell.split(" · ")[0]!.split(", ") : [];
+    const ids = defined(cell.split(" · ")[0], "cell.split(\" · \")[0] is there").match(/^[A-Z0-9-]+(?:, [A-Z0-9-]+)*$/) ? defined(cell.split(" · ")[0], "cell.split(\" · \")[0] is there").split(", ") : [];
     const checked = cell.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
     const strengthHe = cell.split(" · ").at(-1) ?? "";
     const strength = strengthHe.includes("ראשי") ? "primary" : strengthHe.includes("מוסדי") ? "institution" : "secondary";
     return {
-      he: m[1]!,
-      explanation: m[2]!.trim(),
-      variants: m[3]!.trim() ? m[3]!.split(" · ").map((v) => v.trim()) : [],
+      he: defined(m[1], "m[1] is there"),
+      explanation: defined(m[2], "m[2] is there").trim(),
+      variants: defined(m[3], "m[3] is there").trim() ? defined(m[3], "m[3] is there").split(" · ").map((v) => v.trim()) : [],
       ruleIds: ids,
       source: link ? { title: link.text, url: link.url, checked, strength } : null,
     };
@@ -454,8 +454,8 @@ export function loadFormulaTex(): Record<string, string[]> {
   const doc = readTextCached(join(root, "docs/method.md"));
   const out: Record<string, string[]> = {};
   for (const m of doc.matchAll(/^\*\*(F-\d{2,3}) .*$/gm)) {
-    const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => x[1]!);
-    if (tex.length) out[m[1]!] = tex;
+    const tex = [...m[0].matchAll(/\$`([^`]+)`\$/g)].map((x) => defined(x[1], "x[1] is there"));
+    if (tex.length) out[defined(m[1], "m[1] is there")] = tex;
   }
   for (const [, id, math] of doc.matchAll(WORKING_MARK)) if (id !== undefined && id !== "" && math !== undefined && math !== "") (out[id] ??= []).push(math);
   return out;
@@ -521,8 +521,8 @@ export interface PinnedRules {
 /** data/parameters/home-guide-door.json (P-10): the guide pages the first page's guide door names, as id and name, in order. */
 export function loadHomeGuideDoor(): { readonly id: string; readonly name: string }[] {
   const ids = (readJsonCached(join(root, "data/parameters/home-guide-door.json")) as { readonly wrappers: string[] }).wrappers;
-  const names = new Map<string, string>(loadProducts().map((w) => [w.id, w.names.he[0]!]));
-  return ids.filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
+  const names = new Map<string, string>(loadProducts().map((w) => [w.id, defined(w.names.he[0], "w.names.he[0] is there")]));
+  return ids.filter((id) => names.has(id)).map((id) => ({ id, name: defined(names.get(id), "names.get(id) is there") }));
 }
 
 /** data/abroad/<id>.json (D114): how a product like the guide's works in other countries, or null where the guide has no such note. */
@@ -553,7 +553,7 @@ export function refLink(file: string, heading: string, match: RegExp): RefLink |
   if (start < 0) return null;
   const end = doc.indexOf("\n### ", start + 5);
   const section = doc.slice(start, end < 0 ? undefined : end);
-  for (const m of section.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) if (match.test(m[1]!) || match.test(m[2]!)) return { href: sourceHref({ url: m[2]! }), title: m[1]!, ruleId: heading.split(" ")[0]! };
+  for (const m of section.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) if (match.test(defined(m[1], "m[1] is there")) || match.test(defined(m[2], "m[2] is there"))) return { href: sourceHref({ url: defined(m[2], "m[2] is there") }), title: defined(m[1], "m[1] is there"), ruleId: defined(heading.split(" ")[0], "heading.split(\" \")[0] is there") };
   return null;
 }
 

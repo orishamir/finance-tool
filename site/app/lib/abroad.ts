@@ -4,6 +4,7 @@
 import type { AbroadCountry, AbroadFact, AbroadFound, AbroadRecord, AbroadSource } from "@finance-tool/schema";
 import { abroad as copy } from "../copy";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 export type AbroadPlaceView =
   | {
@@ -61,7 +62,7 @@ export function abroadView(r: AbroadRecord): AbroadView {
         found: true,
         product: c.product,
         publishers: [...new Set(c.pages.map((p) => p.publisher_he))],
-        href: c.pages[0]!.url,
+        href: defined(c.pages[0], "c.pages[0] is there").url,
         checked: c.pages.map((p) => p.checked).toSorted().at(-1)!,
         facts: { ...Object.fromEntries(Object.entries(c.facts).map(([k, f]) => [k, abroadFactValue(f)])), ...(c.who ? { who: abroadWhoValue(c.who) } : {}) },
       };

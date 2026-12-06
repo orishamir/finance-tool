@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { cellOf, sheetNames, type DbData, type DbOffer } from "./deposit-browser";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const v = (value: number): SiteValue => ({ value, unit: "pct_per_year", state: "sourced", source: { url: "https://example.org", title: "t", publisher: "p", strength: "institution" }, checked: "2026-11-09", effective_from: "2026-11-09", effective_to: null }) as unknown as SiteValue;
 function offer(id: string, rate: number, exits: DbOffer["exits"], min = 250): DbOffer {
@@ -27,7 +28,7 @@ describe("sheetNames", () => {
 
   it("lists in a cell's sheet every offer the amount opens", () => {
     const names = sheetNames(data);
-    const cell = cellOf(data, "discount", "y1", "fixed", 10000, (o) => names.get(o.id)!);
+    const cell = cellOf(data, "discount", "y1", "fixed", 10000, (o) => defined(names.get(o.id), "names.get(o.id) is there"));
     expect(Object.keys(cell.rate?.computed_from?.inputs ?? {})).toHaveLength(4);
     expect(cell.rate?.value).toBe(2.25);
   });

@@ -7,7 +7,7 @@ import { computedInputs, invest as investCopy } from "../copy";
 import { exposurePath, guidePath } from "./site-paths";
 import { dividendsOf, fundOf, gainTaxOfRecord, interestCalcOf, variableForwardYears, memberKindOf, recordDistribution, saleOnlyRulingOf, REDEMPTION_BAND, STANDING_ORDER_BAND, withIndexVersionsRead, type InstrumentTerms } from "@finance-tool/engine";
 import { feeAbsent, instrumentClassOf } from "./providers";
-import {
+import { defined,
   catalogEntry,
   depositTerms,
   exposureRecord,
@@ -376,7 +376,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
     const held = recordDistribution(rec);
     if (held) {
       fund.distribution = held;
-      feeValues.distributionYield = { ...rec.distribution!.yield };
+      feeValues.distributionYield = { ...defined(rec.distribution, "rec.distribution is there").yield };
     } else missing.push(`${wrapperId}: fund "${rec.id}" distributes, and its distribution yield (A-10) is not on the record`);
   }
   if (!isShekel(rec.currency)) missing.push(`${wrapperId}: fund "${rec.id}" is in ${rec.currency}; the exchange-rate change (A-03) and the start rate are not in P-05`);
@@ -479,7 +479,7 @@ function buildFund(wrapperId: string, spec: InstrumentSpec, src: InstrumentSourc
         // page writes it (pricedVariable): a percent of that year from the report's table at its page, the fund manager's own figure
         const years = (variableForwardYears(t.years, t.variable_rate_since) ?? []).filter((y) => y.fees_charged);
         const source = { ...t.source, ...(t.fees_page !== undefined && t.fees_page !== 0 && !Number.isNaN(t.fees_page) ? { page: t.fees_page, locator_he: investCopy.kinds.gapPage(t.fees_page) } : {}) };
-        for (const y of years) inputs[investCopy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...(listed as SiteValue), value: y.fees_charged!.variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
+        for (const y of years) inputs[investCopy.pair.fundInputs.chargedVariable(y.year)] = ownBy({ ...(listed as SiteValue), value: defined(y.fees_charged, "y.fees_charged is there").variable, unit: "pct", source, checked: t.checked, notes: undefined, state: "sourced" }, rec.manager);
         feeValues.fundVariable = computed(forward * 100, "pct_per_year", "F-92", inputs, { today: src.today, about: investCopy.kinds.variablePricedAbout(years.map((y) => y.year)) });
       }
     }
@@ -555,7 +555,7 @@ function buildTariff(
 
   const trade = wants.includes("trade") ? listLines(snap, wrapperId, "trade") : [];
   if (trade.length > 0) {
-    const line = trade[0]!;
+    const line = defined(trade[0], "trade[0] is there");
     if (trade.length > 1) console.log(`[guide] ${wrapperId}: ${snap.id} has ${trade.length} list trade lines; the first (${line.id}) is used`);
     if (isNum(line.rate) && line.rate.unit === "pct_of_trade") {
       const commission = (l: FeeLine) => {
@@ -606,7 +606,7 @@ function buildTariff(
 
   const custody = wants.includes("custody") ? listLines(snap, wrapperId, "custody") : [];
   if (custody.length > 0) {
-    const line = custody[0]!;
+    const line = defined(custody[0], "custody[0] is there");
     // The ledger takes a rate per charging period and the months in a period: a quarterly line stays quarterly, no annual conversion.
     // a zero rate prints no period (One Zero's "0 אחוז"): it charges nothing whatever the period is, as the engine's own path reads it
     const every = line.period ? monthsOf[line.period] : line.rate.unit === "pct_per_year" ? 12 : line.rate.value === 0 ? 12 : undefined;
@@ -628,7 +628,7 @@ function buildTariff(
 
   const fx = wants.includes("fx") ? listLines(snap, wrapperId, "fx") : [];
   if (fx.length > 0) {
-    const line = fx[0]!;
+    const line = defined(fx[0], "fx[0] is there");
     if (isNum(line.rate) && line.rate.unit === "pct_of_trade") {
       tariff.fx = pct(line.rate);
       feeValues.fxRate = { ...line.rate };
@@ -639,7 +639,7 @@ function buildTariff(
 
   const fixed = wants.includes("fixed_period") ? listLines(snap, wrapperId, "fixed_period") : [];
   if (fixed.length > 0) {
-    const line = fixed[0]!;
+    const line = defined(fixed[0], "fixed[0] is there");
     const every = line.period ? monthsOf[line.period] : undefined;
     if (isNum(line.rate) && line.rate.unit === "nis_per_month") {
       tariff.monthlyFee = line.rate.value as number;

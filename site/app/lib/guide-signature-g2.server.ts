@@ -14,6 +14,7 @@ import { loadCatalog, loadExposures, regulatorAverageFees } from "./instruments.
 import { cmaFeeValue, computed, ownBy, type SiteValue } from "./value";
 import { signatureFacts } from "../copy";
 import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signature-ctx.server";
+import { defined } from "@finance-tool/schema";
 
 
 /** Rule figures a visual shows by name: each one is the rule record's own value object, or a gap that names the rule. */
@@ -75,7 +76,7 @@ function sameIndexTrack(wrapperId: string, exposure: ExposureRecord, match: { re
     .filter((e) => e.maps_to.wrapper_id === wrapperId && e.maps_to.track_ids.length > 0 && namesIndex(e.names.he, keys))
     .filter((e) => (match.kupa !== undefined ? e.maps_to.cma_fund_id === match.kupa : e.institution === match.institution))
     .toSorted((a, b) => a.id.localeCompare(b.id))[0];
-  return entry ? { entry, trackId: entry.maps_to.track_ids[0]! } : null;
+  return entry ? { entry, trackId: defined(entry.maps_to.track_ids[0], "entry.maps_to.track_ids[0] is there") } : null;
 }
 
 /** What the brokerage account holds in P-05: its fund and that fund's exposure. */
@@ -102,13 +103,13 @@ function addHoldings(d: SignatureData, c: SignatureCtx, holding: { readonly fund
       d.facts.trackName = textFact(track.name, { source: from.source, checked: from.checked }, `שם המסלול ברשות שוק ההון (מסלול ${track.id}, ${track.company})`);
       d.facts.trackNumber = textFact(String(track.id), { source: from.source, checked: from.checked }, "מספר המסלול ברשות שוק ההון");
       d.facts.trackCompany = textFact(track.companyId, { source: from.source, checked: from.checked }, "מספר החברה המנהלת ברשות שוק ההון");
-      d.facts.trackFee = track.fee!;
+      d.facts.trackFee = defined(track.fee, "track.fee is there");
     }
   }
   // rule 3: what depends on the manager is a range across the managers whose tracks follow the index
   const all = indexTracks(c, wrapperId, exposure).filter((t) => t.fee !== null);
   if (all.length >= 2) {
-    const sorted = [...all].toSorted((a, b) => (a.fee!.value as number) - (b.fee!.value as number));
+    const sorted = [...all].toSorted((a, b) => (defined(a.fee, "a.fee is there").value as number) - (defined(b.fee, "b.fee is there").value as number));
     d.facts.rangeMin = sorted[0]!.fee!;
     d.facts.rangeMax = sorted[sorted.length - 1]!.fee!;
     // F-67's rule 3: the range is shown with the number of tracks it is over
@@ -135,7 +136,7 @@ function trackBundle(c: SignatureCtx, wrapperId: string, track: IndexTrack): { r
 function widen(bundle: Bundle, c: SignatureCtx, variants: ((b: Bundle) => ReturnType<typeof runWith>)[]): Bundle {
   const rules = rulesRead(bundle, c.allRules, variants);
   const known = new Set(rules.map((r) => r.id));
-  for (const r of bundle.rules) if (!known.has(r.id) && c.allRules[r.id]) rules.push(c.allRules[r.id]!);
+  for (const r of bundle.rules) if (!known.has(r.id) && c.allRules[r.id]) rules.push(defined(c.allRules[r.id], "c.allRules[r.id] is there"));
   return { ...bundle, rules };
 }
 
@@ -164,7 +165,7 @@ function addBrokerRange(d: SignatureData, c: SignatureCtx): void {
   if (!record) return;
   const rows = accountRuns(record, "securities", c.p05, c.allRules, c.t);
   if (rows.length < 3) return;
-  const [worst, best] = [rows[0]!, rows[rows.length - 1]!];
+  const [worst, best] = [defined(rows[0], "rows[0] is there"), defined(rows[rows.length - 1], "rows[rows.length - 1] is there")];
   d.bundles["brokerage-worst"] = widen(worst.bundle, c, brokerVariants);
   d.bundles["brokerage-best"] = widen(best.bundle, c, brokerVariants);
   d.facts.brokerWorstName = ownBy(textFact(worst.name, worst, signatureFacts.brokerWorst), worst.name);
@@ -212,7 +213,7 @@ export function buildStudyFund(c: SignatureCtx): SignatureData {
             [0, 500, 10_000].flatMap((monthly_deposit) =>
               [undefined, "employer" as const].filter((money) => !money || employment === "employee").map((money) => (b: Bundle) => {
                 const t = hishtalmutTerms(b, { employment, income, early });
-                return runWith(b, { amount_now: 0, monthly_deposit }, early ? 36 : 144, { terms: employment === "employee" ? { ...t, hishtalmut: { ...t.hishtalmut!, salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t, profile: { annualIncome: 12 * income } });
+                return runWith(b, { amount_now: 0, monthly_deposit }, early ? 36 : 144, { terms: employment === "employee" ? { ...t, hishtalmut: { ...defined(t.hishtalmut, "t.hishtalmut is there"), salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t, profile: { annualIncome: 12 * income } });
               }),
             ),
           ),

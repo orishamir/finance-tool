@@ -4,6 +4,7 @@ import { buildInvest, indexById } from "./invest";
 import { buildIndicesBundle } from "./providers.server";
 import { chainOf, ceilingOf, climbFrom, gridOf, laneCases, LANES, middleStart, rowsAt, unitOf, type Grid } from "./stairs";
 import { entered } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** accounts A..C, funds: t1, t2 (tracking), h1 (hedged tracking), e1 (etf). */
 const V: Record<string, number | null> = { "A|t1": 100, "B|t1": 110, "C|t1": null, "A|t2": 105, "B|t2": 120, "C|t2": 90, "A|e1": 95, "B|e1": 99, "C|e1": 98, "A|h1": 200, "B|h1": 200, "C|h1": null };
@@ -11,7 +12,7 @@ const g: Grid = {
   accounts: ["A", "B", "C"],
   funds: [{ id: "t1", kind: "tr", hedged: false }, { id: "t2", kind: "tr", hedged: false }, { id: "h1", kind: "tr", hedged: true }, { id: "e1", kind: "etf", hedged: false }],
   kinds: ["tr", "etf"],
-  cell: (a, f) => (V[`${a}|${f}`] == null ? null : { v: V[`${a}|${f}`]! }),
+  cell: (a, f) => (V[`${a}|${f}`] == null ? null : { v: defined(V[`${a}|${f}`], "V[`${a}|${f}`] is there") }),
   why: () => "n",
 };
 
@@ -21,7 +22,7 @@ describe("rowsAt", () => {
     expect(rows.map((r) => r.key)).toEqual(["account|B", "account|C", "kind|etf", "fund|t2", "fund|h1"]);
   });
   it("gives a difference only where both ends are priced, and a reason where not", () => {
-    expect(rows.find((r) => r.key === "account|B")!.d).toBe(10);
+    expect(defined(rows.find((r) => r.key === "account|B"), "rows.find((r) => r.key === \"account|B\") is there").d).toBe(10);
     expect(rows.find((r) => r.key === "account|C")).toMatchObject({ d: null, why: "n" });
   });
   it("hedged rows are shown but never rank", () => {
@@ -35,12 +36,12 @@ describe("climb and ceiling", () => {
     expect(climbFrom(g, { a: "A", f: "t1" }).map((r) => r.to)).toEqual([{ a: "B", f: "t1" }, { a: "B", f: "t2" }]);
   });
   it("a taken step that loses money stays, and the chain goes on from it", () => {
-    const c = chainOf(g, { start: { a: "A", f: "t1" }, taken: [{ lane: "kind", to: { a: "A", f: "e1" } }] })!;
+    const c = defined(chainOf(g, { start: { a: "A", f: "t1" }, taken: [{ lane: "kind", to: { a: "A", f: "e1" } }] }), "chainOf(g, { start: { a: \"A\", f: \"t1\" }, taken: [{ lane: \"ki is there");
     expect(c.chain.map((s) => s.d)).toEqual([null, -5, 10, 15]);
     expect(c.here).toBe(1);
   });
   it("a taken step the plan no longer prices ends the taken part", () => {
-    const c = chainOf(g, { start: { a: "A", f: "t1" }, taken: [{ lane: "account", to: { a: "C", f: "t1" } }] })!;
+    const c = defined(chainOf(g, { start: { a: "A", f: "t1" }, taken: [{ lane: "account", to: { a: "C", f: "t1" } }] }), "chainOf(g, { start: { a: \"A\", f: \"t1\" }, taken: [{ lane: \"ac is there");
     expect(c.taken).toEqual([]);
   });
 });
@@ -60,9 +61,9 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
   const bundle = { ...buildIndicesBundle(), fx };
   const t = bundle.today;
   const plan = { amountNow: 10000, monthly: 500, years: 10, grossReturn: 0.07, inflation: 0.02, age: null, income: null, values: { amount: entered(10000, "nis", t), monthly: entered(500, "nis_per_month", t), years: entered(10, "years", t), returnV: entered(7, "pct_per_year", t), inflation: entered(2, "pct_per_year", t) } };
-  const view = buildInvest({ bundle, index: indexById(bundle, "index-sp500")!, plan });
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById(bundle, \"index-sp500\") is there"), plan });
   const grid = gridOf(view, bundle.snapshots);
-  const steps = (a: string, f: string) => chainOf(grid, { start: { a, f }, taken: [] })!.chain.map((s) => [Math.round(s.v), s.d]);
+  const steps = (a: string, f: string) => defined(chainOf(grid, { start: { a, f }, taken: [] }), "chainOf(grid, { start: { a, f }, taken: [] }) is there").chain.map((s) => [Math.round(s.v), s.d]);
   // the top the climbs reach is the page's own pair (its headline), whichever fund the records put there
   const top = Math.round(view.headline?.valueN ?? Number.NaN);
   it("the ceiling is the page's own pair", () => expect(Math.round(ceilingOf(grid)?.v ?? Number.NaN)).toBe(top));
@@ -73,13 +74,13 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
   const invescoAtIb = () => Math.round(grid.cell("interactive-brokers", "ie00b3ycgj38")?.v ?? Number.NaN);
   it("Bank Jerusalem with the accumulating iShares: to Interactive Brokers, then Invesco's swap fund there", () => expect(steps("jerusalem", "ie00b5bmr087")).toEqual([[76811, null], [84098, 7287], [invescoAtIb(), invescoAtIb() - 84098]]));
   it("Interactive Israel with the same iShares: to Invesco's swap fund there, then to Interactive Brokers (Tiered, the automatic conversion) with it", () => {
-    const c = chainOf(grid, { start: { a: "interactive-israel", f: "ie00b5bmr087" }, taken: [] })!;
+    const c = defined(chainOf(grid, { start: { a: "interactive-israel", f: "ie00b5bmr087" }, taken: [] }), "chainOf(grid, { start: { a: \"interactive-israel\", f: \"ie00b5 is there");
     expect(c.chain.map((s) => [Math.round(s.v), s.d])).toEqual([[84067, null], [84283, 216], [invescoAtIb(), invescoAtIb() - 84283]]);
-    expect(c.chain[1]!.pos).toMatchObject({ a: "interactive-israel", f: "ie00b3ycgj38" });
-    expect(c.chain[2]!.pos).toMatchObject({ a: "interactive-brokers", f: "ie00b3ycgj38" });
+    expect(defined(c.chain[1], "c.chain[1] is there").pos).toMatchObject({ a: "interactive-israel", f: "ie00b3ycgj38" });
+    expect(defined(c.chain[2], "c.chain[2] is there").pos).toMatchObject({ a: "interactive-brokers", f: "ie00b3ycgj38" });
   });
   it("Interactive Brokers with the distributing iShares: one change improves, to Invesco's swap fund there, and the top is the page's own pair", () => {
-    const c = chainOf(grid, { start: { a: "interactive-brokers", f: "ie0031442068" }, taken: [] })!;
+    const c = defined(chainOf(grid, { start: { a: "interactive-brokers", f: "ie0031442068" }, taken: [] }), "chainOf(grid, { start: { a: \"interactive-brokers\", f: \"ie003 is there");
     expect(c.chain.map((s) => s.pos)).toEqual([{ a: "interactive-brokers", f: "ie0031442068" }, { a: "interactive-brokers", f: "ie00b3ycgj38" }]);
     expect(Math.round(c.chain[0]?.v ?? Number.NaN)).toBe(84181);
     expect(invescoAtIb()).toBeGreaterThan(84181);
@@ -103,8 +104,8 @@ describe("on the engine's numbers (S&P 500, 10,000 now + 500 a month, 10 years, 
     expect(cases.account.length).toBeLessThan(grid.funds.length + 1);
   });
   it("opens with no pick on a priced pair that ranks, of an exchange-traded fund", () => {
-    const s = middleStart(grid)!;
+    const s = defined(middleStart(grid), "middleStart(grid) is there");
     expect(grid.cell(s.a, s.f)).not.toBeNull();
-    expect(grid.funds.find((f) => f.id === s.f)!.kind).toBe("il-etf");
+    expect(defined(grid.funds.find((f) => f.id === s.f), "grid.funds.find((f) => f.id === s.f) is there").kind).toBe("il-etf");
   });
 });

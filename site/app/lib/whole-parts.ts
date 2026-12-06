@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // Whole numbers that add up to a set total (largest remainder): a sentence of parts never disagrees with its total. The cost bars
 // (kit CostStack) and the index page's receipt (lib/receipt) share it.
 /**
@@ -25,8 +26,8 @@ export function wholeParts(xs: readonly number[], target = Math.round(xs.reduce(
   const order = xs.map((x, i) => ({ i, r: x - Math.floor(x) })).filter((x) => ok(x.i)).toSorted((a, b) => b.r - a.r);
   if (order.length === 0) return out;
   let left = target - out.reduce((a, x) => a + x, 0);
-  for (let k = 0; left > 0; k++, left--) out[order[k % order.length]!.i]! += 1;
-  for (let k = order.length - 1; left < 0; k--, left++) out[order[((k % order.length) + order.length) % order.length]!.i]! -= 1;
+  for (let k = 0; left > 0; k++, left--) out[defined(order[k % order.length], "order[k % order.length] is there").i]! += 1;
+  for (let k = order.length - 1; left < 0; k--, left++) out[defined(order[((k % order.length) + order.length) % order.length], "order[((k % order.length) + order.length) % order.length] is there").i]! -= 1;
   return out;
 }
 

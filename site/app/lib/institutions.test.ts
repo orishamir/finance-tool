@@ -6,10 +6,11 @@ import { rangeLinkage, rateRange } from "./bank-table";
 import type { SiteValue } from "./value";
 import type { ProductRowData } from "../components/decoder/institutions/types";
 import { loadCatalog, loadDepositTerms, seenValue, seenWhere } from "./instruments.server";
+import { defined } from "@finance-tool/schema";
 
 describe("a bank's products and their dates", () => {
   it("each of a bank's products is dated by its own records, the oldest and the newest, not by another product's (Leumi)", () => {
-    const page = buildInstitution("leumi")!;
+    const page = defined(buildInstitution("leumi"), "buildInstitution(\"leumi\") is there");
     const records = loadDepositTerms().filter((d) => d.bank === "leumi");
     expect(page.groups.length).toBeGreaterThan(1);
     for (const g of page.groups) {
@@ -17,8 +18,8 @@ describe("a bank's products and their dates", () => {
       expect(g.asOf?.from.value).toBe(days[0]);
       expect(g.asOf?.to.value).toBe(days.at(-1));
     }
-    const current = page.groups.find((g) => g.wrapperId === "current-account")!;
-    const deposits = page.groups.find((g) => g.wrapperId === "bank-deposit")!;
+    const current = defined(page.groups.find((g) => g.wrapperId === "current-account"), "page.groups.find((g) => g.wrapperId === \"current-account\") is there");
+    const deposits = defined(page.groups.find((g) => g.wrapperId === "bank-deposit"), "page.groups.find((g) => g.wrapperId === \"bank-deposit\") is there");
     expect(current.asOf?.to.value).toBe("2026-11-15");
     expect(current.asOf?.to.value).not.toBe(deposits.asOf?.to.value);
   });
@@ -46,7 +47,7 @@ describe("where the catalogue's names were seen", () => {
       expect(where.split("; ").length, c.id).toBe(c.where_seen.split(/;\s*/).length);
       expect(seenValue(c).source.url, c.id).toMatch(/^https:\/\//);
     }
-    const klali = loadCatalog().find((c) => c.id === "meitav-gemel-lehashkaa-klali")!;
+    const klali = defined(loadCatalog().find((c) => c.id === "meitav-gemel-lehashkaa-klali"), "loadCatalog().find((c) => c.id === \"meitav-gemel-lehashkaa-k is there");
     expect(seenWhere(klali)).toBe("מיטב, רשימת מסלולי ההשקעה בקופת הגמל להשקעה של מיטב (דוחות תשואה גמל להשקעה); מיטב, פלייר תפעולי, עמוד 3: ״גמל להשקעה - מ.ה קופה 7857״; מיטב, הודעה על מיזוג מסלולי השקעה בקופת הגמל ״מיטב גמל להשקעה״ (7857), מאי 2024, עץ המסלולים לפני המיזוג ואחריו");
   });
 });

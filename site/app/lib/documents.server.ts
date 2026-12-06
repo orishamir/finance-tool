@@ -18,6 +18,7 @@ import { readJsonCached } from "./read-cache.server";
 import { tariffDated, type TariffDated } from "./tariff-date";
 import { heCollator } from "./format";
 import { depositName } from "./deposit-kind";
+import { defined } from "@finance-tool/schema";
 
 export type SectionId = "laws" | "regulators" | "exchange" | "institutions" | "research";
 export const sectionOrder: readonly SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
@@ -99,7 +100,7 @@ export function stripUrl(url: string): string {
     const isFile = /\.[a-z0-9]{2,5}$/i.test(path) && !/\.(aspx?|php|jsp|cgi|svc)$/i.test(path);
     return u.origin + path + (isFile ? "" : u.search);
   } catch {
-    return url.split(/[#?]/)[0]!;
+    return defined(url.split(/[#?]/)[0], "url.split(/[#?]/)[0] is there");
   }
 }
 
@@ -195,23 +196,23 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: readonl
     // a title written in Hebrew, a web host before it allowed: "data.gov.il, בנק ישראל: רשימת תאגידים בנקאיים" is a Hebrew title, and
     // "Tax Authority, מדריך…" an English working title that quotes one (a count of letters alone showed it)
     const titleHe = doc?.title_he ?? mostCommon(entries.filter((e) => hebrewDocTitle(e.title_he ?? e.title)).map((e) => e.title_he ?? e.title));
-    const url0 = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
+    const url0 = doc?.official_url ?? defined(mostCommon(entries.map((e) => e.url)), "mostCommon(entries.map((e) => e.url)) is there");
     const kind0 = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x)));
     // never an English working title: the kind's word stands in
     const title = titleHe ?? (kind0 !== undefined && kind0 !== "" ? documentsCopy.kinds[kind0] : undefined) ?? hostOf(url0);
     // the record's own Hebrew name before the host table's, and never a shared portal's name or host (`publisherName`): there the
     // title names who published the document
     const publisher = doc?.publisher_he ?? mostCommon(entries.map((e) => publisherName({ url: e.url, publisher: e.publisher ?? "", ...(e.publisher_he !== undefined && e.publisher_he !== "" ? { publisher_he: e.publisher_he } : {}) }, publishersHe)).filter((x) => Boolean(x))) ?? entries.filter((e) => !onSharedPortal(e.url)).map((e) => hostOf(e.url))[0] ?? "";
-    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x))) ?? pub(entries[0]!)?.kind ?? "other";
+    const kind = doc?.kind ?? mostCommon(entries.map((e) => e.kind).filter((x): x is string => Boolean(x))) ?? pub(defined(entries[0], "entries[0] is there"))?.kind ?? "other";
     // an official url is the card's link; without one the most common url
-    const url = doc?.official_url ?? mostCommon(entries.map((e) => e.url))!;
+    const url = doc?.official_url ?? defined(mostCommon(entries.map((e) => e.url)), "mostCommon(entries.map((e) => e.url)) is there");
     const strength = entries.map((e) => e.strength ?? "secondary").toSorted((a, b) => (strengthOrder[a] ?? 9) - (strengthOrder[b] ?? 9))[0]!;
     const checked = entries.map((e) => e.checked ?? "").toSorted().at(-1) ?? "";
     const ids = [...new Set(entries.map((e) => e.ruleId))].toSorted();
     const cardRules = ids.map((id) => ({ id, title: ruleTitle(rules[id]!, { rules, today: dataServer.today() }).text, href: hrefOf(id) }));
     // a card for a document the table names or that several rules rest on; the long tail of single-rule pages and articles is a row
     const featured = Boolean(doc) || ids.length >= 3;
-    const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(entries[0]!)?.kind);
+    const section = sectionOf(kind, strength, hostOf(url), doc ? undefined : pub(defined(entries[0], "entries[0] is there"))?.kind);
     cards.push({ key, title, titleEnglish: (titleHe === undefined || titleHe === "") && !(kind0 !== undefined && kind0 !== "" && documentsCopy.kinds[kind0] !== undefined && documentsCopy.kinds[kind0] !== ""), publisher, kind, url, strength, checked, rules: cardRules, section, featured });
   }
   return cards.sort((a, b) => b.rules.length - a.rules.length || a.title.localeCompare(b.title, "he"));
@@ -293,7 +294,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
       missing: s.missing,
       lines: s.lines.length,
       // banks and brokers have their own page; a manager has its company page when the regulator's data names it; else no link
-      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] !== undefined && providerCompany[s.id] !== "" ? companyPath(providerCompany[s.id]!) : null,
+      href: institutions.has(s.id) ? companyPath(s.id) : providerCompany[s.id] !== undefined && providerCompany[s.id] !== "" ? companyPath(defined(providerCompany[s.id], "providerCompany[s.id] is there")) : null,
     }))
     .toSorted((a, b) => heCollator.compare(a.title, b.title));
   const funds = loadFunds()

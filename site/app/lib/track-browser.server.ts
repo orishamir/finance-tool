@@ -12,6 +12,7 @@ import { withoutLtd } from "./company-name";
 import { cmaAbout } from "../copy";
 import { fmt } from "./format";
 import { SELF_DIRECTED_PRODUCTS } from "./self-directed";
+import { defined } from "@finance-tool/schema";
 
 // the six products and the default are in lib/track-browser.ts (the guides read them too)
 export { defaultProduct, trackProductIds };
@@ -32,7 +33,7 @@ export function shortCompanyName(id: string, legalName: string): string {
  * the track page builds its two fees with it from the track's own.
  */
 export function feeTemplate(list: readonly ValueObject[], today: string, about: (year: string) => string): SiteValue {
-  const v = cmaFeeValue(list.find((b) => b.value !== null) ?? list[0]!, today);
+  const v = cmaFeeValue(list.find((b) => b.value !== null) ?? defined(list[0], "list[0] is there"), today);
   const year = feeYear(v);
   return year !== null && year !== "" ? { ...v, about: about(year) } : v;
 }
@@ -59,9 +60,9 @@ export function buildTrackBrowser(companyId?: string): TbData {
   const products: TbProduct[] = kinds.flatMap(({ id, page, of }) => {
     const list = cma.tracks.filter((x) => of(x) && own(x));
     if (list.length === 0) return [];
-    const period = list[0]!.reportPeriod;
-    const balances = list.map((x) => feesOf.get(x.fundId)!.balance);
-    const deposits = list.map((x) => feesOf.get(x.fundId)!.deposit);
+    const period = defined(list[0], "list[0] is there").reportPeriod;
+    const balances = list.map((x) => defined(feesOf.get(x.fundId), "feesOf.get(x.fundId) is there").balance);
+    const deposits = list.map((x) => defined(feesOf.get(x.fundId), "feesOf.get(x.fundId) is there").deposit);
     const balance = feeTemplate(balances, t, cmaAbout.avg_annual_management_fee);
     const deposit = feeTemplate(deposits, t, cmaAbout.avg_deposit_fee);
     const holdings = holdingsTemplate(list.map((x) => holdingsOf.get(x.fundId)), period, t);
@@ -86,8 +87,8 @@ export function buildTrackBrowser(companyId?: string): TbData {
         sub: x.subSpecialization,
         sp: x.specialization,
         inc: x.inception,
-        b: compactFee(balances[i]!, balance),
-        d: compactFee(deposits[i]!, deposit),
+        b: compactFee(defined(balances[i], "balances[i] is there"), balance),
+        d: compactFee(defined(deposits[i], "deposits[i] is there"), deposit),
         h: compactHoldings(holdingsOf.get(x.fundId), holdings),
         y3: y && y3 ? compactFee(y.avg_annual_yield_3y, y3) : null,
         y5: y && y5 ? compactFee(y.avg_annual_yield_5y, y5) : null,
@@ -96,11 +97,11 @@ export function buildTrackBrowser(companyId?: string): TbData {
       };
     });
     const wrapper = wrappers.find((w) => w.id === id);
-    return [{ id, name: wrapper?.names.he[0] ?? list[0]!.classification, ...(page ? {} : { noPage: true as const }), dataset: list[0]!.dataset, period, templates: { balance, deposit, holdings, y3, y5 }, rows }];
+    return [{ id, name: wrapper?.names.he[0] ?? defined(list[0], "list[0] is there").classification, ...(page ? {} : { noPage: true as const }), dataset: defined(list[0], "list[0] is there").dataset, period, templates: { balance, deposit, holdings, y3, y5 }, rows }];
   });
 
   const companies = companyIds.map((id) => {
-    const c = cma.companies.find((x) => x.id === id)!;
+    const c = defined(cma.companies.find((x) => x.id === id), "cma.companies.find((x) => x.id === id) is there");
     return { id, name: shortCompanyName(id, c.name), fullName: c.name };
   });
   const firstBalance = products.find((p) => feeYear(p.templates.balance))?.templates.balance;

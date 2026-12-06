@@ -23,6 +23,7 @@ import { latestOf, latestSnapshots } from "./providers.server";
 import { onlyWhatCanBeDoneFor, shortName } from "./providers";
 import { asParameter, computed, ownBy, type SiteValue } from "./value";
 import { publisherHe } from "./publisher-he.server";
+import { defined } from "@finance-tool/schema";
 
 /** The rules a run may read, found by running the engine over the profiles that change its path. */
 export function rulesTouched(bundle: Bundle): ReadonlySet<string> {
@@ -341,7 +342,7 @@ export function depositExample(deposits: readonly DepositTerms[]): { readonly re
   const alike = oneYearDepositRecords(deposits).filter((r) => typeof r.rate_offered.value === "number" && !r.break.allowed);
   const sorted = [...alike].toSorted((a, b) => Number(a.rate_offered.value) - Number(b.rate_offered.value));
   const at = middleIndex(sorted.length);
-  return at === null ? null : { record: sorted[at]!, count: sorted.length };
+  return at === null ? null : { record: defined(sorted[at], "sorted[at] is there"), count: sorted.length };
 }
 
 /** The bank deposit's bundle on one bank's record. */

@@ -2,7 +2,7 @@
 // that fails the form's own rules is left out of the load and reported with its field, so a hand-edited file can never
 // put "NaN שנים" or a negative amount on a page, and a plan number outside its bound (lib/plan-bounds.ts, P-05's: a thousand years would hold
 // the indices page) is left out the same way. Pure; the words are in copy.ts `r3transfer.rejected`.
-import { valueObject } from "@finance-tool/schema";
+import { defined, valueObject } from "@finance-tool/schema";
 import { boundProblem, isBounded, type Bound, type PlanBounds } from "./plan-bounds";
 
 type Rec = Record<string, unknown>;
@@ -72,7 +72,7 @@ export function holdingProblem(h: unknown): { readonly field: string; readonly p
     }
   }
   if (got.balance === null) return { field: "balance", problem: "structure" };
-  if (got.embeddedGain !== null && got.embeddedGain! > got.balance!) return { field: "embeddedGain", problem: "gain-over-balance" };
+  if (got.embeddedGain !== null && defined(got.embeddedGain, "got.embeddedGain is there") > defined(got.balance, "got.balance is there")) return { field: "embeddedGain", problem: "gain-over-balance" };
   for (const f of ["statementDate", "firstDeposit"]) {
     if (h[f] === undefined) continue;
     const r = valueObject.safeParse(h[f]);

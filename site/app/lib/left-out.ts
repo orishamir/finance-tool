@@ -7,6 +7,7 @@ import type { FeesSnapshot } from "@finance-tool/schema";
 import { leftOut as c } from "../copy";
 import { gershayim } from "./format";
 import { isPdfUrl, sourceHref, withoutCodes } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 /** A document, at the page a thing is on where it has pages. */
 interface LeftOutDoc {
@@ -61,7 +62,7 @@ export function leftOutOf(snap: Record_ | undefined | null): LeftOutView | null 
     return { href: sourceHref({ url, page: page ?? null }), title: page !== undefined && page !== 0 && !Number.isNaN(page) && isPdfUrl(url) ? c.page(name, page) : name };
   };
   return {
-    changes: shown.map((e) => ({ head: nameOf(e), lines: [{ text: gershayim(e.why_he!), doc: doc(e) }] })),
+    changes: shown.map((e) => ({ head: nameOf(e), lines: [{ text: gershayim(defined(e.why_he, "e.why_he is there")), doc: doc(e) }] })),
     others: [...new Set(rest.map(nameOf))],
   };
 }

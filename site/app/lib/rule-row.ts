@@ -1,7 +1,7 @@
 // What a rule shows in one compact row of the rules page, read from its record only: the first sentence of its text, its key
 // numbers from its figures block (value and unit, never read from the prose), and its first authority with its number of sources.
 // Pure, so the loader computes it once for every rule and the tests can hold it.
-import { parseUrl, type RuleRecord } from "@finance-tool/schema";
+import { defined, parseUrl, type RuleRecord } from "@finance-tool/schema";
 import { provenance } from "../copy";
 import { fmt, formatValue } from "./format";
 import { pickSources, type SourcedRule } from "./sources";
@@ -80,7 +80,7 @@ export function firstSentence(text: string | undefined | null): string {
   const t = (text ?? "").replace(/\s+/g, " ").trim();
   if (!t) return "";
   const m = /^(.+?[.?!;:])(?=\s|$)/.exec(t);
-  const s = (m ? m[1]! : t).replace(/[;:]$/, "");
+  const s = (m ? defined(m[1], "m[1] is there") : t).replace(/[;:]$/, "");
   return s.length > LEAD_MAX ? `${s.slice(0, LEAD_MAX).replace(/\s+\S*$/, "")}…` : s;
 }
 

@@ -4,7 +4,7 @@
 // wrap the results in `computed(...)` value objects so every figure goes through `Num` with its state.
 import { paysAtPlanEnd } from "./plan-end";
 import { bondPrice, brokenBalanceCondition, calendarMonthOf, cashRateIn, currentAccountYearlyInterest, endValue, makamPrice, mergedRules, rateBasisOf, runInputs, runPlanned, type AnnualRateForm, type Flag, type Label, type P05Input, type RunResult, type UsedRule } from "@finance-tool/engine";
-import { asPercent, type Percent, type ValueObject } from "@finance-tool/schema";
+import { defined, asPercent, type Percent, type ValueObject } from "@finance-tool/schema";
 import { bundleContext, p05Value, runTimeline, withP05Inputs, type Bundle } from "./engine";
 import { p05Units, entered as enteredValue, type SiteValue } from "./value";
 import { heCollator } from "./format";
@@ -201,8 +201,8 @@ export function currentAccountModel(d: SignatureData, c: { readonly balance: num
   const a = runTimeline(bundle, { entered, age: null });
   const f = runTimeline(fund, { entered, age: null });
   if (a.kind !== "ok" || f.kind !== "ok") return null;
-  const points = [{ year: 0, account: c.balance, fund: c.balance }, ...a.years.map((p, i) => ({ year: p.year, account: p.real, fund: f.years[i]!.real }))];
-  const last = points[points.length - 1]!;
+  const points = [{ year: 0, account: c.balance, fund: c.balance }, ...a.years.map((p, i) => ({ year: p.year, account: p.real, fund: defined(f.years[i], "f.years[i] is there").real }))];
+  const last = defined(points[points.length - 1], "points[points.length - 1] is there");
   const base = (bundle.p05 as unknown as { readonly inputs: { readonly cash_rate: SiteValue } }).inputs.cash_rate;
   return {
     points,
@@ -369,8 +369,8 @@ export function ladderRows(d: SignatureData): readonly LadderRow[] {
 export function slowerPayNoMore(rows: readonly LadderRow[], id: string): boolean {
   const at = rows.findIndex((r) => r.id === id);
   if (at < 0) return false;
-  const own = Number(rows[at]!.rate.value);
-  const slower = rows.filter((r) => speedOrder.indexOf(r.speed) > speedOrder.indexOf(rows[at]!.speed));
+  const own = Number(defined(rows[at], "rows[at] is there").rate.value);
+  const slower = rows.filter((r) => speedOrder.indexOf(r.speed) > speedOrder.indexOf(defined(rows[at], "rows[at] is there").speed));
   return slower.length > 0 && slower.every((r) => Number(r.rate.value) <= own);
 }
 
@@ -477,7 +477,7 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
   };
   const taxedFees = commissions > 0 ? agorot(deducted) / 100 : printed(deducted, 0);
   const taxedCommissions = commissions > 0 ? printed(commissions, taxedFees) : 0;
-  const base: MakamBase = { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, atRedemption, rules: [...run.rules], flags: run.flags, labels: run.labels };
+  const base: MakamBase = { term, yieldPct: y * 100, prices, price: defined(prices[month], "prices[month] is there"), paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, atRedemption, rules: [...run.rules], flags: run.flags, labels: run.labels };
   const end = endValue(run);
   return end.kind === "blocked" ? { ...base, kind: "blocked", blocked: end.ruleId } : { ...base, kind: "taxed", tax, net: end.nominal };
 }

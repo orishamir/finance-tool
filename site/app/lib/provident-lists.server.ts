@@ -8,6 +8,7 @@ import { regulatorAverageFees } from "./instruments.server";
 import { latestOf, latestSnapshots } from "./providers.server";
 import { shortName } from "./providers";
 import { ownBy, ruleFigure, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 type FeeLine = FeesSnapshot["lines"][number];
 
@@ -73,7 +74,7 @@ export function providentPick(
   const noHigher = (a: (typeof priced)[number], b: (typeof priced)[number]): boolean => months.every((m) => at(a.b, m) <= at(b.b, m) && at(a.d, m) <= at(b.d, m));
   const best = priced.filter((a) => priced.every((b) => noHigher(a, b)));
   if (best.length === 0) return null;
-  return { id: best[0]!.id, count: lists.length, ...(best.length > 1 ? { tied: best.map((b) => b.id) } : {}) };
+  return { id: defined(best[0], "best[0] is there").id, count: lists.length, ...(best.length > 1 ? { tied: best.map((b) => b.id) } : {}) };
 }
 
 /**
@@ -110,16 +111,16 @@ export function providentTerms(
     // an offer runs at the rate its binding documents allow (D56); a discount at its printed rate, then the most the bylaws allow
     const shown = (l: FeeLine) => own(l.offer_he !== undefined && l.reverts_to ? l.reverts_to : l.rate);
     const feeValues: Record<string, SiteValue> = { balance: shown(balance), deposit: shown(deposit) };
-    feeValues[pb.discounted ? "discountBalance" : "listBalance"] = feeValues.balance!;
-    feeValues[pd.discounted ? "discountDeposit" : "listDeposit"] = feeValues.deposit!;
-    if (pb.discounted) feeValues.afterBalance = own(balance.reverts_to!);
-    if (pd.discounted) feeValues.afterDeposit = own(deposit.reverts_to!);
+    feeValues[pb.discounted ? "discountBalance" : "listBalance"] = defined(feeValues.balance, "feeValues.balance is there");
+    feeValues[pd.discounted ? "discountDeposit" : "listDeposit"] = defined(feeValues.deposit, "feeValues.deposit is there");
+    if (pb.discounted) feeValues.afterBalance = own(defined(balance.reverts_to, "balance.reverts_to is there"));
+    if (pd.discounted) feeValues.afterDeposit = own(defined(deposit.reverts_to, "deposit.reverts_to is there"));
     // the period the terms block shows: a printed one longer than PF-13's minimum is the company's own; otherwise the minimum, from the rule
     // one period for both lines: the data check fails a balance and a deposit discount of one wrapper that print different periods (validate.ts, checkDiscountLines)
     const longer = ([[pb, balance], [pd, deposit]] as const).find(([p, l]) => p.discounted && p.months > min && l.discount_months);
-    if (longer) feeValues.discountMonths = own(longer[1].discount_months!);
+    if (longer) feeValues.discountMonths = own(defined(longer[1].discount_months, "longer[1].discount_months is there"));
     else if (pb.discounted || pd.discounted) {
-      const years = ruleFigure(allRules["PF-13"]!, "min_discount_years", today);
+      const years = ruleFigure(defined(allRules["PF-13"], "allRules[\"PF-13\"] is there"), "min_discount_years", today);
       if (years) feeValues.discountYears = years;
     }
     if (direct) feeValues.direct = own(direct.rate);

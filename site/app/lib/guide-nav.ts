@@ -3,10 +3,11 @@
 
 import { guide as guideCopy } from "../copy";
 import type { GuideTopic } from "./search-aliases";
+import { defined } from "@finance-tool/schema";
 
 /** A section's title on a guide: its own where the usual one does not fit (copy `sectionTitles`). */
 export const sectionTitle = (wrapperId: string, sectionId: string): string =>
-  guideCopy.sectionTitles[wrapperId]?.[sectionId] ?? guideCopy.sections.find((x) => x.id === sectionId)!.title;
+  guideCopy.sectionTitles[wrapperId]?.[sectionId] ?? defined(guideCopy.sections.find((x) => x.id === sectionId), "guideCopy.sections.find((x) => x.id === sectionId) is there").title;
 
 /**
  * The product guides, everyday to advanced: the order the search opens a term that belongs to several products in. It is not the guide
@@ -93,7 +94,7 @@ export function rulesAnchor(rules: readonly { readonly id: string; readonly il_f
   let best: string | null = null;
   for (const [file, n] of count) {
     if (best === null) best = file;
-    else if (rank(file) < rank(best) || (rank(file) === rank(best) && n > count.get(best)!)) best = file;
+    else if (rank(file) < rank(best) || (rank(file) === rank(best) && n > defined(count.get(best), "count.get(best) is there"))) best = file;
   }
   return best !== null && best !== "" ? best.replace(/\.md$/, "") : rules[0]?.id ?? "";
 }

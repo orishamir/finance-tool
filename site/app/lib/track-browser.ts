@@ -13,6 +13,7 @@ import { countPhrase, fmt, heCollator } from "./format";
 import { normalize } from "./normalize";
 import type { ListSort } from "./list-sort";
 import { computed, depositFeeNoneByRule, expandFee, numberOf, type CompactFee, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** The six products with tracks of the regulator's, in the order of the chips; the first one the page opens with is `defaultProduct`. */
 export const trackProductIds: readonly string[] = ["provident-for-annuity", "ira-provident", "keren-hishtalmut", "ira-hishtalmut", "kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "child-savings-provident"];
@@ -151,7 +152,7 @@ export function buildProductView(data: TbData, productId: string): ProductView |
   const tpl = p.templates;
   const tracks: TbTrack[] = p.rows.map((r) => {
     const exposure = exposureShares(r.h, tpl.holdings, p.period, data.today);
-    const co = data.companies[r.c]!;
+    const co = defined(data.companies[r.c], "data.companies[r.c] is there");
     return {
       id: r.f,
       dataset: p.dataset,
@@ -193,18 +194,18 @@ export function buildProductView(data: TbData, productId: string): ProductView |
   for (const list of bySub.values()) for (const x of list) x.twin = list.some((y) => y !== x && y.company === x.company);
   // F-100: the kinds from the highest median stock share to the lowest, ties by the number of tracks, a kind with no share last
   const kinds: TbKind[] = [...bySub.entries()]
-    .map(([sub, list]) => ({ sub, kind: list[0]!.kind, count: list.length, median: kindStockMedian(list.map((x) => x.stock)) }))
+    .map(([sub, list]) => ({ sub, kind: defined(list[0], "list[0] is there").kind, count: list.length, median: kindStockMedian(list.map((x) => x.stock)) }))
     .toSorted((a, b) => (b.median ?? -1) - (a.median ?? -1) || b.count - a.count || heCollator.compare(a.sub, b.sub));
 
   const kindWords = kindWordSet(kinds.map((k) => k.sub));
   const byCompany = new Map<number, TbTrack[]>();
   for (const x of tracks) byCompany.set(x.company, [...(byCompany.get(x.company) ?? []), x]);
   const companies: TbCompany[] = [...byCompany.entries()].map(([index, list]) => {
-    const co = data.companies[index]!;
+    const co = defined(data.companies[index], "data.companies[index] is there");
     const short = shortTrackNames(co.name, list.map((x) => ({ key: x.id, name: x.fullName })), kindWords);
     for (const x of list) x.short = short.get(x.id) ?? x.fullName;
     const sum = companyAssets(list.map((x) => numberOf(x.assets)));
-    const inputs = Object.fromEntries(list.filter((x) => x.assets).map((x) => [`${x.fullName} (${x.id})`, x.assets!]));
+    const inputs = Object.fromEntries(list.filter((x) => x.assets).map((x) => [`${x.fullName} (${x.id})`, defined(x.assets, "x.assets is there")]));
     // `S = Σ A_i`, each track that reported its assets one of the terms; one that did not adds nothing and is listed beside them
     const working = { kind: "formula", entry: "F-99", line: 0, symbols: {}, terms: "A_i" } as const;
     return { index, id: co.id, name: co.name, fullName: co.fullName, tracks: list, assets: computed(sum, "nis_millions", "F-99", inputs, { today: data.today, about: `${t.about.assets} ${p.name}`, working }) };
@@ -313,7 +314,7 @@ export function sortableIn(view: ProductView, by: GroupBy): ReadonlySet<SortId> 
 /** The sort in force: the one chosen, or, where its column does not sort here, the first that does of fee, stock, assets, name. */
 export function sortInForce(chosen: SortState, sortable: ReadonlySet<SortId>): SortState {
   if (sortable.has(chosen.id)) return chosen;
-  const id = (["fee", "stock", "assets", "name"] as const).find((x) => sortable.has(x))!;
+  const id = defined((["fee", "stock", "assets", "name"] as const).find((x) => sortable.has(x)), "([\"fee\", \"stock\", \"assets\", \"name\"] as const).find((x) => so is there");
   return { id, dir: 1 };
 }
 
@@ -365,13 +366,13 @@ export function buildGroups(view: ProductView, sorted: readonly TbTrack[], by: G
     for (const x of sorted) bucket.set(x.company, [...(bucket.get(x.company) ?? []), x]);
     return view.companies
       .filter((c) => bucket.has(c.index))
-      .map((c) => ({ key: `c:${c.id}`, by: "company" as const, title: c.name, companyId: c.id, tracks: bucket.get(c.index)!, total: c.tracks.length, assets: c.assets, fees: feeRangeOf(bucket.get(c.index)!, today) }));
+      .map((c) => ({ key: `c:${c.id}`, by: "company" as const, title: c.name, companyId: c.id, tracks: defined(bucket.get(c.index), "bucket.get(c.index) is there"), total: c.tracks.length, assets: c.assets, fees: feeRangeOf(defined(bucket.get(c.index), "bucket.get(c.index) is there"), today) }));
   }
   const bucket = new Map<string, TbTrack[]>();
   for (const x of sorted) bucket.set(x.sub, [...(bucket.get(x.sub) ?? []), x]);
   return view.kinds
     .filter((k) => bucket.has(k.sub))
-    .map((k) => ({ key: `k:${k.sub}`, by: "kind" as const, title: k.sub, tracks: bucket.get(k.sub)!, total: k.count, assets: null, fees: feeRangeOf(bucket.get(k.sub)!, today) }));
+    .map((k) => ({ key: `k:${k.sub}`, by: "kind" as const, title: k.sub, tracks: defined(bucket.get(k.sub), "bucket.get(k.sub) is there"), total: k.count, assets: null, fees: feeRangeOf(defined(bucket.get(k.sub), "bucket.get(k.sub) is there"), today) }));
 }
 
 /** Whether a row under a company's heading shows its kind as a chip: its short name does not say it already. */

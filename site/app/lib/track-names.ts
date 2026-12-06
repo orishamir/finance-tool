@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // A track's short name in the track browser (D54). Every track of a company in
 // one product begins with the same words, the company and the product ("הראל גמל להשקעה - אשראי ואג"ח"): the group's heading says them,
 // so the row keeps only what tells it from its neighbours. The full name as the company writes it stays on the track page and in the
@@ -46,13 +47,13 @@ export function shortTrackNames<T extends { readonly key: string | number; reado
   const own = words(company);
   const isKindWord = (w: string): boolean => {
     const n = normName(w);
-    return kindWords.has(n) || (n.length > 3 && PREFIXES.includes(n[0]!) && kindWords.has(n.slice(1)));
+    return kindWords.has(n) || (n.length > 3 && PREFIXES.includes(defined(n[0], "n[0] is there")) && kindWords.has(n.slice(1)));
   };
   const commonCut = (list: string[][]): number => {
-    if (list.length === 1) return own.every((w, i) => list[0]![i] === w) ? own.length : 0;
+    if (list.length === 1) return own.every((w, i) => defined(list[0], "list[0] is there")[i] === w) ? own.length : 0;
     const min = Math.min(...list.map((w) => w.length));
     let cut = 0;
-    while (cut < min - 1 && list.every((w) => w[cut] === list[0]![cut])) cut++;
+    while (cut < min - 1 && list.every((w) => w[cut] === defined(list[0], "list[0] is there")[cut])) cut++;
     while (cut > 0 && isKindWord(list[0]![cut - 1]!)) cut--;
     return cut;
   };
@@ -63,13 +64,13 @@ export function shortTrackNames<T extends { readonly key: string | number; reado
     else {
       const named = split.flatMap((w, i) => (own.length > 0 && w[0] === own[0] ? [i] : []));
       if (named.length > 0 && named.length < split.length) {
-        const cut = commonCut(named.map((i) => split[i]!));
+        const cut = commonCut(named.map((i) => defined(split[i], "split[i] is there")));
         for (const i of named) cuts[i] = cut;
       }
     }
   }
   const out = new Map<string | number, string>();
-  tracks.forEach((t, i) => out.set(t.key, mendSP(split[i]!.slice(cuts[i]).join(" ").replace(/^[-–:]\s*/, "").replace(/^מסלול\s+/, "") || t.name)));
+  tracks.forEach((t, i) => out.set(t.key, mendSP(defined(split[i], "split[i] is there").slice(cuts[i]).join(" ").replace(/^[-–:]\s*/, "").replace(/^מסלול\s+/, "") || t.name)));
   return out;
 }
 

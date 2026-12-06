@@ -4,6 +4,7 @@
 // gives the funds of one kind (an index with both kinds: the chosen fund's), since a hedged fund is another holding (D28). Pure, for the
 // lists, the ruler and the small bars.
 import type { FundWay, WayPrice } from "./invest";
+import { defined } from "@finance-tool/schema";
 
 /** A fund's entry at a house is a price, not a reason it has none: a pair the lists rank (F-80). */
 export const priced = (x: FundWay["byHouse"][string] | undefined): x is WayPrice => !!x && "valueN" in x;
@@ -32,7 +33,7 @@ export function stretchOf(funds: readonly FundWay[], house: string): Stretch | n
   });
   if (spots.length === 0) return null;
   spots.sort((a, b) => b.value - a.value || (a.fund < b.fund ? -1 : a.fund > b.fund ? 1 : 0));
-  return { house, best: spots[0]!.value, worst: spots.at(-1)!.value, bestFund: spots[0]!.fund, spots };
+  return { house, best: defined(spots[0], "spots[0] is there").value, worst: defined(spots.at(-1), "spots.at(-1) is there").value, bestFund: defined(spots[0], "spots[0] is there").fund, spots };
 }
 
 /** Every account's stretch, in the order given; an account that ranks no fund is left out. */

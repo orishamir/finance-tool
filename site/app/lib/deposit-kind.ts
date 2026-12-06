@@ -6,6 +6,7 @@ import { feeDeal, r4catalogue as copy } from "../copy";
 import { countPhrase, fmt } from "./format";
 import type { DepositLabelId, LabelIconKey, RuleLabel } from "./labels";
 import { sourceHref } from "./sources";
+import { defined } from "@finance-tool/schema";
 
 /**
  * A deposit's exit points as its record holds them: whether there are any, the interval between them (`every_months`, as the bank prints
@@ -105,9 +106,9 @@ export function amountRangeText(min: number | null, max: number | null, fromOnly
   // a bound the bank's table prints as not included says so, as `AmountRange` does (F-108)
   const above = edges?.min_edge === "excluded" ? `${copy.amount.above} ` : null;
   const out = edges?.max_edge === "excluded" ? ` ${copy.amount.notIncluded}` : "";
-  if (form === "from") return above !== null && above !== "" ? `${above}${fmt.nis(min!)}` : `${copy.amount.from}${fmt.nis(min!)}`;
-  if (form === "between") return `${above ?? ""}${fmt.number(min!)} ${copy.amount.to} ${fmt.nis(max!)}${out}`;
-  if (form === "upTo") return `${copy.amount.to} ${fmt.nis(max!)}${out}`;
+  if (form === "from") return above !== null && above !== "" ? `${above}${fmt.nis(defined(min, "min is there"))}` : `${copy.amount.from}${fmt.nis(defined(min, "min is there"))}`;
+  if (form === "between") return `${above ?? ""}${fmt.number(defined(min, "min is there"))} ${copy.amount.to} ${fmt.nis(defined(max, "max is there"))}${out}`;
+  if (form === "upTo") return `${copy.amount.to} ${fmt.nis(defined(max, "max is there"))}${out}`;
   return copy.amount.noMin;
 }
 
@@ -194,7 +195,7 @@ export function printedQuotes(text: string | null | undefined): string[] {
   if ((text === null || text === undefined || text === "")) return [];
   const out: string[] = [];
   for (const m of text.matchAll(/'([^']*[֐-׿][^']*)'/g)) {
-    const q = m[1]!.trim();
+    const q = defined(m[1], "m[1] is there").trim();
     if (q.split(/\s+/).length >= 4 && !out.includes(q)) out.push(q);
   }
   return out;

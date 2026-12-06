@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { loadNotCovered, loadRules, root, type NotCoveredRow } from "./data.server";
 import { parseMdLink } from "./md-link";
 import { readTextCached } from "./read-cache.server";
+import { defined } from "@finance-tool/schema";
 
 /** The nine tier-2 instruments (product D2) with the glossary row that names each; the open questions are method G-24's (`checkTier2Table`). */
 export const tier2Table: readonly { readonly id: string; readonly he: string; readonly questions: string[] }[] = [
@@ -93,7 +94,7 @@ function blockLines(section: string[], lead: RegExp | null): string[] {
   if (!lead) return section;
   const start = section.findIndex((l) => lead.test(l));
   if (start < 0) return [];
-  const bullet = section[start]!.startsWith("- ");
+  const bullet = defined(section[start], "section[start] is there").startsWith("- ");
   const next = section.findIndex((l, i) => i > start && (bullet ? /^- \*\*/.test(l) : /^\*\*[^*]+\*\*\s*$/.test(l)));
   return section.slice(start, next < 0 ? undefined : next);
 }
@@ -104,7 +105,7 @@ function closuresOf(lines: string[]): readonly GraduationClosed[] {
   const out: GraduationClosed[] = [];
   for (const line of lines) {
     for (const m of line.matchAll(/~~([^~]+)~~([^\n]*)/g)) {
-      const rest = m[2]!;
+      const rest = defined(m[2], "m[2] is there");
       const date = /[Cc]losed[^\d]{0,12}(\d{4}-\d{2}-\d{2})/.exec(rest)?.[1];
       if (!/closed/i.test(rest) && (date === undefined || date === "")) continue;
       // the struck text itself is the rule base's English note, never shown ("tax treatment in `tax-tier2-other.md`…"
@@ -182,8 +183,8 @@ export function notCoveredSources(): ReadonlyMap<string, { readonly title: strin
   const section = doc.slice(doc.indexOf("## 3. Not covered yet"), doc.indexOf("## 4. Missing from the rule base"));
   const out = new Map<string, { readonly title: string; readonly url: string }>();
   for (const m of section.matchAll(/^\| \*\*(.+?)\*\* \| (.*?) \| (.*?) \| (.*) \|$/gm)) {
-    const link = parseMdLink(m[4]!);
-    if (link) out.set(m[1]!, { title: link.text, url: link.url });
+    const link = parseMdLink(defined(m[4], "m[4] is there"));
+    if (link) out.set(defined(m[1], "m[1] is there"), { title: link.text, url: link.url });
   }
   return out;
 }

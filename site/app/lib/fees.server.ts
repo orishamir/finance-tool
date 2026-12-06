@@ -4,7 +4,7 @@
 // and each track's short name under its company as the track browser shows it. Server-only.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { cmaPeriodFile, type RuleRecord } from "@finance-tool/schema";
+import { defined, cmaPeriodFile, type RuleRecord } from "@finance-tool/schema";
 import { latestTracks, type CmaTrack } from "@finance-tool/engine";
 import { feeDeal, guideBlocks } from "../copy";
 import { classificationToWrapper, loadProducts, loadRules, openTracksOf, pointedShipment, root, termsFor } from "./data.server";
@@ -82,7 +82,7 @@ export function buildFeesData(): FeesData {
   for (const x of mapped) {
     const tpl = templates[x.dataset];
     if (!tpl) throw new Error(`fees: no template for the dataset ${x.dataset}, though it has this track`);
-    const name = siteTrackName(x.names.cma[0]!.trim());
+    const name = siteTrackName(defined(x.names.cma[0], "x.names.cma[0] is there").trim());
     const regulatorProduct = classificationToWrapper[x.fund_classification.trim()] ?? null;
     const cut = shorts.get(x.fund_id);
     tracks.push({

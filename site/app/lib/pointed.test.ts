@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wrapperId, type RuleRecord } from "@finance-tool/schema";
+import { defined, wrapperId, type RuleRecord } from "@finance-tool/schema";
 import { loadCma, loadRules, loadTerms } from "./data.server";
 import { buildGuidePage } from "./guide.server";
 import { buildInstitution, institutionIds } from "./institutions.server";
@@ -99,7 +99,7 @@ const exposurePages = () =>
 
 describe("every chip on a page's rule cards opens its record", () => {
   it("the chips are read from the figures too: TXG-04's figures name TXG-02 and TXG-03", () => {
-    expect(chipsOf(all["TXG-04"]!)).toEqual(expect.arrayContaining(["TXG-02", "TXG-03"]));
+    expect(chipsOf(defined(all["TXG-04"], "all[\"TXG-04\"] is there"))).toEqual(expect.arrayContaining(["TXG-02", "TXG-03"]));
   });
 
   it("the brokerage guide holds BRK-35's head, and BRK-35's file opens BRK-51, the example its card names", async () => {

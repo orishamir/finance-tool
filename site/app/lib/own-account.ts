@@ -11,7 +11,7 @@ import { conversionWithRate, withSumsIn, type Commission, type CommissionSum, ty
 import type { FeesSnapshot, GroupEntry, GroupPrice, GroupPriceValue, ValueObject } from "@finance-tool/schema";
 import type { CustomBroker } from "./custom-entries";
 import { numberOf, percentValue, type SiteValue } from "./value";
-import { assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@finance-tool/schema";
+import { defined, assertNever, fractionOf, perYear, unitsOfCents, yearlyOver } from "@finance-tool/schema";
 
 // ---------------------------------------------------------------- what the entry keeps of a group
 
@@ -395,7 +395,7 @@ export function layeredTariff(b: Pick<CustomBroker, "base" | "untilYears" | "tra
       return source ? { ...out, currentAccountSource: source } : out;
     };
     let sequence: EnteredTariff = at(ends.length);
-    for (let k = ends.length - 1; k >= 0; k--) sequence = { ...at(k), until: { months: ends[k]!, then: sequence } };
+    for (let k = ends.length - 1; k >= 0; k--) sequence = { ...at(k), until: { months: defined(ends[k], "ends[k] is there"), then: sequence } };
     return sequence;
   } catch (e) {
     if (e instanceof Unusable) return e.out;

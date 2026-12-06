@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // How far apart two colour roles look, under normal vision and to a colour-blind reader (guidelines/charts.md; design-system section 12,
 // "Colour inside a chart"). The same method as the dataviz palette validator: Euclidean distance in OKLab ×100, colour-blind
 // vision simulated by Machado, Oliveira and Fernandes (2009) at severity 1.0 for protan and deutan, the smaller of the two kept.
@@ -8,7 +9,7 @@ type Lab = [number, number, number];
 /** Each `--name: value;` of a stylesheet, the first one of each name (the dark theme's :root block). */
 export function cssVars(css: string): Record<string, string> {
   const vars: Record<string, string> = {};
-  for (const m of css.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) if (!(m[1]! in vars)) vars[m[1]!] = m[2]!.trim();
+  for (const m of css.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) if (!(defined(m[1], "m[1] is there") in vars)) vars[defined(m[1], "m[1] is there")] = defined(m[2], "m[2] is there").trim();
   return vars;
 }
 
@@ -17,7 +18,7 @@ export function resolveOklch(vars: Record<string, string>, name: string, depth =
   const v = vars[name];
   if ((v === undefined || v === "") || depth > 10) return null;
   const ref = /^var\(--([a-z0-9-]+)\)$/.exec(v);
-  if (ref) return resolveOklch(vars, ref[1]!, depth + 1);
+  if (ref) return resolveOklch(vars, defined(ref[1], "ref[1] is there"), depth + 1);
   const o = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(v);
   return o ? [Number(o[1]), Number(o[2]), Number(o[3])] : null;
 }

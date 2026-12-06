@@ -8,6 +8,7 @@ import type { SearchEntry, SearchFig, SearchKind, SearchTexts } from "./search-f
 // ------------------------------------------------------------------------------------------------ normalisation
 
 import { HEB, normalize, normalizeMap } from "./normalize";
+import { defined } from "@finance-tool/schema";
 
 export { normalize, normalizeMap, type Normalized } from "./normalize";
 
@@ -20,8 +21,8 @@ export function highlightRanges(name: string, query: string): [number, number][]
   const find = (needle: string): [number, number] | null => {
     const i = n.text.indexOf(needle);
     if (i < 0) return null;
-    const start = n.map[i]!;
-    const end = n.map[i + needle.length - 1]! + 1;
+    const start = defined(n.map[i], "n.map[i] is there");
+    const end = defined(n.map[i + needle.length - 1], "n.map[i + needle.length - 1] is there") + 1;
     return [start, end];
   };
   const whole = find(nq);
@@ -123,7 +124,7 @@ const suffixes = N(["יות", "יים", "ות", "ים", "ית", "ה", "ת", "י"
 export function strips(word: string): string[] {
   if (word.length < 4 || !HEB.test(word)) return [];
   const out: string[] = [];
-  if (prefixLetters.includes(word[0]!) && word.length - 1 >= 3) out.push(word.slice(1));
+  if (prefixLetters.includes(defined(word[0], "word[0] is there")) && word.length - 1 >= 3) out.push(word.slice(1));
   if (word.length >= 5 && prefixPairs.has(word.slice(0, 2)) && word.length - 2 >= 3) out.push(word.slice(2));
   return out;
 }
@@ -219,9 +220,9 @@ const unitLookup = new Map<string, NumUnit>(unitMarks.flatMap(([u, ws]) => ws.ma
 export function parseNumberQuery(q: string): NumberQuery | null {
   const m = /^(₪)?\s*(\d[\d.,]*)\s*(\S*)$/u.exec(q.trim());
   if (!m) return null;
-  const n = parseNumber(m[2]!);
+  const n = parseNumber(defined(m[2], "m[2] is there"));
   if (!Number.isFinite(n)) return null;
-  const mark = m[1] !== undefined && m[1] !== "" ? "₪" : m[3]!;
+  const mark = m[1] !== undefined && m[1] !== "" ? "₪" : defined(m[3], "m[3] is there");
   if (m[1] !== undefined && m[1] !== "" && m[3] !== undefined && m[3] !== "") return null;
   if (!mark) return { n, unit: null };
   const unit = unitLookup.get(normalize(mark));
@@ -272,8 +273,8 @@ export function aliasQueries(q: string): string[] {
     for (let i = 0; i + L <= toks.length; i++) {
       let ok = true;
       for (let j = 0; j < L && ok; j++) {
-        const t = toks[i + j]!;
-        ok = t === a.from[j] || (t.length >= 4 && strips(t).includes(a.from[j]!));
+        const t = defined(toks[i + j], "toks[i + j] is there");
+        ok = t === a.from[j] || (t.length >= 4 && strips(t).includes(defined(a.from[j], "a.from[j] is there")));
       }
       if (!ok) continue;
       for (const to of a.to) {
@@ -294,7 +295,7 @@ export function isQuestion(q: string): boolean {
   const words = q.replace(/[?]/g, " ").split(/\s+/).filter(Boolean);
   if (q.endsWith("?")) return true;
   if (words.length === 0) return false;
-  if (questionStarters.has(words[0]!)) return true;
+  if (questionStarters.has(defined(words[0], "words[0] is there"))) return true;
   return words.length >= 3 && words.some((w) => stopWords.has(w));
 }
 
@@ -356,8 +357,8 @@ function phraseIn(doc: TextDoc, wf: string[][]): boolean {
   for (let i = 0; i + L <= tf.length; i++) {
     let ok = true;
     for (let j = 0; j < L && ok; j++) {
-      const w = wf[j]!;
-      ok = tf[i + j]!.some((f) => w.includes(f));
+      const w = defined(wf[j], "wf[j] is there");
+      ok = defined(tf[i + j], "tf[i + j] is there").some((f) => w.includes(f));
     }
     if (ok) return true;
   }
@@ -490,9 +491,9 @@ function scoreFull(entry: SearchEntry, a: Analysis, docs: Map<string, TextDoc> |
   // numbers: a rule answers only through its figures; every other kind keeps today's number matching (ids, names)
   if (a.type === "number" && a.num) {
     if (isRule) {
-      const hits = (entry.figs ?? []).filter((f) => figMatches(f, a.num!)).toSorted((x, y) => keyPriority(x.k) - keyPriority(y.k));
+      const hits = (entry.figs ?? []).filter((f) => figMatches(f, defined(a.num, "a.num is there"))).toSorted((x, y) => keyPriority(x.k) - keyPriority(y.k));
       if (hits.length === 0) return null;
-      return { score: a.num.unit ? -1 : 1.5, fig: hits[0]! };
+      return { score: a.num.unit ? -1 : 1.5, fig: defined(hits[0], "hits[0] is there") };
     }
     if (entry.kind === "parameter") return null;
     const s = scoreEntry(entry, a.q);
@@ -596,7 +597,7 @@ function withClaims(index: SearchEntry[], texts: SearchTexts | null | undefined,
   const claimed = claimHits(index, texts, q);
   const first = hits.findIndex((h) => isRuleKind(h.entry.kind));
   if (claimed.length === 0) return hits;
-  const score = first >= 0 ? hits[first]!.score : Infinity;
+  const score = first >= 0 ? defined(hits[first], "hits[first] is there").score : Infinity;
   const seen = new Set(claimed.map((h) => h.entry.href));
   const rest = hits.filter((h) => !isRuleKind(h.entry.kind) || !seen.has(h.entry.href));
   const at = first >= 0 ? rest.slice(0, first).length : rest.length;
@@ -660,7 +661,7 @@ function guideTable(index: SearchEntry[]): GuideTable {
   const byName = new Map<string, Set<string>>();
   const add = (norm: string, href: string): void => {
     const words = tokenize(norm);
-    if (words.length === 0 || (words.length === 1 && tooPlain.has(words[0]!))) return;
+    if (words.length === 0 || (words.length === 1 && tooPlain.has(defined(words[0], "words[0] is there")))) return;
     const k = words.join(" ");
     const set = byName.get(k) ?? new Set<string>();
     set.add(href);
@@ -697,7 +698,7 @@ export function namedGuides(index: SearchEntry[], toks: string[]): Span[] {
   const found: Span[] = [];
   for (const n of guideTable(index).names) {
     const L = n.words.length;
-    for (let i = 0; i + L <= toks.length; i++) if (n.words.every((w, j) => wordIs(toks[i + j]!, w))) found.push({ at: i, len: L, guides: n.guides });
+    for (let i = 0; i + L <= toks.length; i++) if (n.words.every((w, j) => wordIs(defined(toks[i + j], "toks[i + j] is there"), w))) found.push({ at: i, len: L, guides: n.guides });
   }
   found.sort((x, y) => y.len - x.len || x.at - y.at);
   const taken: Span[] = [];
@@ -715,7 +716,7 @@ export function askedTopics(toks: string[], free: (i: number) => boolean): Guide
   const at: { readonly topic: GuideTopic; readonly i: number }[] = [];
   for (const { topic, words } of topicMemo) {
     let best = Infinity;
-    for (const w of words) for (let i = 0; i + w.length <= toks.length && i < best; i++) if (w.every((x, j) => free(i + j) && wordIs(toks[i + j]!, x))) best = i;
+    for (const w of words) for (let i = 0; i + w.length <= toks.length && i < best; i++) if (w.every((x, j) => free(i + j) && wordIs(defined(toks[i + j], "toks[i + j] is there"), x))) best = i;
     if (best < Infinity) at.push({ topic, i: best });
   }
   return at.sort((x, y) => x.i - y.i).map((x) => x.topic);
@@ -800,8 +801,8 @@ export function relaxedHits(index: SearchEntry[], texts: SearchTexts | null | un
   for (const e of rules) {
     let s = 0;
     wf.forEach((f, i) => {
-      if (f.some((x) => entryTokens(e).forms.has(x))) s += 1.5 * idf[i]!;
-      else if (has(e, f)) s += idf[i]!;
+      if (f.some((x) => entryTokens(e).forms.has(x))) s += 1.5 * defined(idf[i], "idf[i] is there");
+      else if (has(e, f)) s += defined(idf[i], "idf[i] is there");
     });
     if (s > 0) out.push({ entry: e, score: -s, also: [] });
   }
@@ -817,7 +818,7 @@ const claimStop = new Set(
 );
 
 /** A word of a sentence with nothing to say: on the list as it stands, or after "ש" or "ו" at its start (שעדיף, ולא, שעל), or "ה" or "ב" before three letters or more (בלבד, but not בעל). */
-const isFiller = (t: string): boolean => claimStop.has(t) || stopWords.has(t) || ("שו".includes(t[0]!) && t.length > 2 && claimStop.has(t.slice(1))) || ("הב".includes(t[0]!) && t.length > 3 && claimStop.has(t.slice(1)));
+const isFiller = (t: string): boolean => claimStop.has(t) || stopWords.has(t) || ("שו".includes(defined(t[0], "t[0] is there")) && t.length > 2 && claimStop.has(t.slice(1))) || ("הב".includes(defined(t[0], "t[0] is there")) && t.length > 3 && claimStop.has(t.slice(1)));
 
 /** Each family as its members, each member as its normalised words; `aliasRows` count as families too. */
 const familyIndex: string[][][] = [...wordFamilies, ...aliasRows.map((r) => [...r.from, ...r.to])].map((row) => row.map((m) => normalize(m).split(" ")));
@@ -833,14 +834,14 @@ export function claimConcepts(q: string): { readonly concepts: Concept[]; readon
   const concepts: Concept[] = [];
   const numbers: number[] = [];
   for (let i = 0; i < toks.length; ) {
-    const t = toks[i]!;
+    const t = defined(toks[i], "toks[i] is there");
     if (/^\d+$/.test(t)) {
       numbers.push(Number(t));
       i++;
       continue;
     }
     let len = 0;
-    for (const row of familyIndex) for (const m of row) if (m.length > len && i + m.length <= toks.length && m.every((w, j) => sameWord(toks[i + j]!, w))) len = m.length;
+    for (const row of familyIndex) for (const m of row) if (m.length > len && i + m.length <= toks.length && m.every((w, j) => sameWord(defined(toks[i + j], "toks[i + j] is there"), w))) len = m.length;
     // "בדיוק כמו בפיקדון", "כמו קרן השתלמות": what a thing is compared to is not what the claim is about, whole name and all
     if (i > 0 && toks[i - 1] === normalize("כמו")) {
       i += Math.max(len, 1);
@@ -856,7 +857,7 @@ export function claimConcepts(q: string): { readonly concepts: Concept[]; readon
       continue;
     }
     const said = toks.slice(i, i + len);
-    const rows = familyIndex.filter((row) => row.some((m) => m.length === len && m.every((w, j) => sameWord(said[j]!, w))));
+    const rows = familyIndex.filter((row) => row.some((m) => m.length === len && m.every((w, j) => sameWord(defined(said[j], "said[j] is there"), w))));
     concepts.push([said, ...rows.flat()]);
     i += len;
   }
@@ -880,7 +881,7 @@ function memberForms(m: string[]): string[][] {
 
 function memberIn(tokens: string[], set: Set<string>, m: string[]): boolean {
   const wf = memberForms(m);
-  if (m.length === 1) return wf[0]!.some((f) => set.has(f));
+  if (m.length === 1) return defined(wf[0], "wf[0] is there").some((f) => set.has(f));
   if (!wf.every((f) => f.some((x) => set.has(x)))) return false;
   return phraseIn({ tokens, forms: set }, wf);
 }
@@ -896,7 +897,7 @@ function nameSpans(norm: string, tokens: string[]): [number, number][] {
   spans = [];
   for (let i = 0; i < tokens.length; ) {
     let len = 0;
-    for (const m of familyNames) if (m.length > len && i + m.length <= tokens.length && m.every((w, j) => sameWord(tokens[i + j]!, w))) len = m.length;
+    for (const m of familyNames) if (m.length > len && i + m.length <= tokens.length && m.every((w, j) => sameWord(defined(tokens[i + j], "tokens[i + j] is there"), w))) len = m.length;
     if (len > 0) spans.push([i, i + len]);
     i += Math.max(len, 1);
   }
@@ -914,7 +915,7 @@ function memberInTitle(norm: string, set: Set<string>, m: string[]): boolean {
   const spans = nameSpans(norm, tokens);
   if (spans.length === 0) return true;
   for (let i = 0; i + m.length <= tokens.length; i++) {
-    if (!m.every((w, j) => sameWord(tokens[i + j]!, w))) continue;
+    if (!m.every((w, j) => sameWord(defined(tokens[i + j], "tokens[i + j] is there"), w))) continue;
     if (!spans.some(([a, b]) => a <= i && i + m.length <= b && b - a > m.length)) return true;
   }
   return false;
@@ -939,38 +940,38 @@ export function claimHits(index: SearchEntry[], texts: SearchTexts | null | unde
   if (concepts.length === 0) return [];
   const docs = texts ? textDocs(texts) : null;
   const inTitle = (e: SearchEntry, c: Concept): boolean => c.some((m) => memberInTitle(e.norm, entryTokens(e).forms, m));
-  const inAlt = (e: SearchEntry, c: Concept): boolean => Boolean(e.alt) && c.some((m) => memberIn(wordsOf(e.alt!), altForms(e), m));
+  const inAlt = (e: SearchEntry, c: Concept): boolean => Boolean(e.alt) && c.some((m) => memberIn(wordsOf(defined(e.alt, "e.alt is there")), altForms(e), m));
   const inText = (e: SearchEntry, c: Concept): boolean => {
     const d = docs?.get(e.key ?? "");
     return !!d && c.some((m) => memberIn(d.tokens, d.forms, m));
   };
   const matrix = rules.map((e) => concepts.map((c) => (inTitle(e, c) ? 2 : inAlt(e, c) ? 1.2 : inText(e, c) ? 1 : 0)));
   const idf = concepts.map((_, i) => {
-    const df = matrix.filter((row) => row[i]! > 0).length;
+    const df = matrix.filter((row) => defined(row[i], "row[i] is there") > 0).length;
     // a name of two words or more (קרן השתלמות, דמי ניהול) says what the claim is about, more than a word said around it
     return df === 0 ? 0 : Math.log(1 + rules.length / df) * (concepts[i]![0]!.length > 1 ? 1.6 : 1);
   });
   const total = idf.reduce((x, y) => x + y, 0);
   if (total === 0) return [];
   // a share of the claim's weight, or less when no rule holds that much (a word of the claim the rules never use must not empty the list)
-  const shareOf = (row: number[]): number => row.reduce((sum, w, i) => sum + (w > 0 ? idf[i]! : 0), 0) / total;
+  const shareOf = (row: number[]): number => row.reduce((sum, w, i) => sum + (w > 0 ? defined(idf[i], "idf[i] is there") : 0), 0) / total;
   // a long sentence says more than any one rule answers, so the bar is lower the more ideas it holds
   const floor = Math.min(concepts.length >= 5 ? 0.3 : 0.5, Math.max(...matrix.map(shareOf)) * 0.8);
   const out: SearchHit[] = [];
   rules.forEach((e, r) => {
     let s = 0;
     let covered = 0;
-    matrix[r]!.forEach((w, i) => {
+    defined(matrix[r], "matrix[r] is there").forEach((w, i) => {
       if (w > 0) {
-        s += w * idf[i]!;
-        covered += idf[i]!;
+        s += w * defined(idf[i], "idf[i] is there");
+        covered += defined(idf[i], "idf[i] is there");
       }
     });
     const share = covered / total;
     if (share < floor) return;
     // a rule that lacks the name the claim is about is rarely its answer
-    const name = concepts.findIndex((c) => c[0]!.length > 1);
-    const off = name >= 0 && matrix[r]![name] === 0 ? 0.5 : 1;
+    const name = concepts.findIndex((c) => defined(c[0], "c[0] is there").length > 1);
+    const off = name >= 0 && defined(matrix[r], "matrix[r] is there")[name] === 0 ? 0.5 : 1;
     const fig = numbers.length > 0 ? (e.figs ?? []).find((f) => numbers.includes(f.n)) : undefined;
     out.push({ entry: e, score: -(s * off * (0.4 + 0.6 * share) + (fig ? 1.5 : 0)), also: [], viaText: true, ...(fig ? { fig } : {}) });
   });

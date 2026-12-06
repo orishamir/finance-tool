@@ -10,6 +10,7 @@ import { accessOf, rowSplit, rowsOf, sheetNames, type DbData, type DbOffer } fro
 import { exitPointsOf, exitsText, exitTiming, exitWords, type ExitPoints } from "./deposit-kind";
 import { depositSheetNames } from "./guide.server";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const e = (exists: boolean, everyMonths: number | null, firstMonths: number | null = null): ExitPoints => ({ exists, everyMonths, firstMonths });
 
@@ -81,10 +82,10 @@ const offer = (id: string, rate: number, exits: ExitPoints): DbOffer => ({
 
 describe("the deposits page", () => {
   it("says in the access column when the first exit point falls", () => {
-    expect(accessOf(offer("a", 1, e(true, 3)))[0]!.words).toBe("יציאה כל 3 חודשים");
-    expect(accessOf(offer("a", 1, e(true, 3, 6)))[0]!.words).toBe("יציאה אחרי 6 חודשים, ואז כל 3 חודשים");
-    expect(accessOf(offer("a", 1, e(true, null, 6)))[0]!.words).toBe("יציאה ראשונה אחרי 6 חודשים");
-    expect(accessOf(offer("a", 1, e(true, null)))[0]!.words).toBe("יש תחנות יציאה");
+    expect(defined(accessOf(offer("a", 1, e(true, 3)))[0], "accessOf(offer(\"a\", 1, e(true, 3)))[0] is there").words).toBe("יציאה כל 3 חודשים");
+    expect(defined(accessOf(offer("a", 1, e(true, 3, 6)))[0], "accessOf(offer(\"a\", 1, e(true, 3, 6)))[0] is there").words).toBe("יציאה אחרי 6 חודשים, ואז כל 3 חודשים");
+    expect(defined(accessOf(offer("a", 1, e(true, null, 6)))[0], "accessOf(offer(\"a\", 1, e(true, null, 6)))[0] is there").words).toBe("יציאה ראשונה אחרי 6 חודשים");
+    expect(defined(accessOf(offer("a", 1, e(true, null)))[0], "accessOf(offer(\"a\", 1, e(true, null)))[0] is there").words).toBe("יש תחנות יציאה");
   });
 
   it("tells apart two offers of one name whose exit points differ only in the first", () => {
@@ -92,7 +93,7 @@ describe("the deposits page", () => {
     const late = offer("b", 0.9, e(true, 3, 6));
     const rows = rowsOf([early, late]);
     expect(rows).toHaveLength(1);
-    expect(rowSplit(rows[0]!).exits).toBe(true);
+    expect(rowSplit(defined(rows[0], "rows[0] is there")).exits).toBe(true);
     const data: DbData = { today: "2026-11-12", banks: [{ id: "b1", name: "בנק" }], offers: [early, late], amounts: [], start: 10000, amountMax: 1_000_000_000 };
     const names = sheetNames(data);
     expect(names.get("a")).toContain("כל 3 חודשים");

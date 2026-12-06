@@ -7,7 +7,7 @@ import { valueRuleIds } from "./page-rules.server";
 import { depositKindRules, doubtField, doubtFor, exitPointsOf, ownName, printedQuotes, restatesDoubt, shownName, shownRate, type DoubtField } from "./deposit-kind";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { companyTermRule, institutionsTable, ownDocumentCompanies, takesNewMembers, type DepositTerms, type FeeLine, type FeesSnapshot, type InstitutionRegistryRow, type RuleRecord, type ValueObject } from "@finance-tool/schema";
+import { defined, companyTermRule, institutionsTable, ownDocumentCompanies, takesNewMembers, type DepositTerms, type FeeLine, type FeesSnapshot, type InstitutionRegistryRow, type RuleRecord, type ValueObject } from "@finance-tool/schema";
 import type {
   AvailabilityRow,
   InstitutionKind,
@@ -291,7 +291,7 @@ function tariffCard(s: FeesSnapshot, rules: Record<string, RuleRecord>, t: strin
     regulator: s.provider.regulator,
     ...(s.provider.regulator_foreign ? { foreignRegulator: s.provider.regulator_foreign.name_he } : {}),
     tase: s.provider.tase_member,
-    protection: s.provider.protection_rule_ids.filter((id) => rules[id]).map((id) => ({ id, title: rules[id]!.title_he ?? rules[id]!.title })),
+    protection: s.provider.protection_rule_ids.filter((id) => rules[id]).map((id) => ({ id, title: defined(rules[id], "rules[id] is there").title_he ?? defined(rules[id], "rules[id] is there").title })),
     notice: s.notice_rule_ids.filter((id) => rules[id]),
     providerName: s.provider.name_he,
     priceFor: s.price_for_he ?? null,
@@ -312,7 +312,7 @@ export function brokeragePart(id: string): { readonly kind: InstitutionKind; rea
   for (const r of [...snap.provider.protection_rule_ids, ...snap.notice_rule_ids, ...cardRuleIds(snap)]) cited.add(r);
   const tariff = tariffCard(snap, allRules, today());
   for (const r of valueRuleIds(tariff)) cited.add(r);
-  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, allRules[r]!]));
+  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, defined(allRules[r], "allRules[r] is there")]));
   return { kind: "broker", tariff, rules };
 }
 
@@ -349,11 +349,11 @@ export function buildInstitution(id: string): InstitutionPageData | null {
   // the glossary card behind the "?" of a deposit table's rate head (the deposits page's), with the rules it cites
   const helpTerms = deposits.length ? Object.fromEntries(loadTerms().filter((x) => x.he === DEPOSIT_TERMS.rate).map((x) => [x.he, x])) : {};
   for (const term of Object.values(helpTerms)) for (const r of term.ruleIds) cited.add(r);
-  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, allRules[r]!]));
+  const rules = Object.fromEntries([...cited].filter((r) => allRules[r]).map((r) => [r, defined(allRules[r], "allRules[r] is there")]));
   // what the site found in the company's own documents (D30): the records that name it, by topic; their cards open from the same data
   const registryIds = registryIdsOfPage(id);
   const termGroups = companyTermGroups(registryIds, allRules, topicName);
-  for (const rid of termGroups.flatMap((g) => g.ids)) rules[rid] = allRules[rid]!;
+  for (const rid of termGroups.flatMap((g) => g.ids)) rules[rid] = defined(allRules[rid], "allRules[rid] is there");
   // what those cards point at (derived_from, examples): the records their slots read, and the heads of the rest, so every chip on them opens
   const { pointed, heads } = pointedShipment(rules, allRules);
 
@@ -525,7 +525,7 @@ function groupByTopic(list: readonly RuleRecord[], topic: (file: string) => stri
       .filter((r) => r.il_finance_file === f)
       .map((r) => r.id)
       .toSorted((a, b) => a.localeCompare(b, "en", { numeric: true }));
-    return { key: f, title: topic(f), ids, about: Object.fromEntries(ids.filter((id) => named[id]).map((id) => [id, named[id]!])) };
+    return { key: f, title: topic(f), ids, about: Object.fromEntries(ids.filter((id) => named[id]).map((id) => [id, defined(named[id], "named[id] is there")])) };
   });
 }
 

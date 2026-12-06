@@ -2,7 +2,7 @@
 // the engine bundle and its first run on P-05, the terms and the companies that offer it.
 import { breakCount, listFeeRange, oneYearDeposits, pending as pendingFormulaReleases, tieThreshold, type P05Input } from "@finance-tool/engine";
 import { exposurePath, guidePath } from "./site-paths";
-import { companyTermRule, isSecurity, type DepositTerms, type ExposureRecord, type RuleRecord, type ProductRecord } from "@finance-tool/schema";
+import { defined, companyTermRule, isSecurity, type DepositTerms, type ExposureRecord, type RuleRecord, type ProductRecord } from "@finance-tool/schema";
 import { buildHishtalmutTerms, exposureFolds, loadExposures, loadFunds } from "./instruments.server";
 import { minDiscountMonths, pricedLine, providentLists, providentTerms } from "./provident-lists.server";
 import { shortName } from "./providers";
@@ -98,7 +98,7 @@ function managersFeeRange(record: ProductRecord, t: string): GuidePageData["list
     const inputs = Object.fromEntries(lists.map((l) => [shortName(l.snap.id, l.snap.provider.name_he), ownBy({ ...l[base] }, shortName(l.snap.id, l.snap.provider.name_he))]));
     const range = listFeeRange(lists.map((l) => l[base].value as number), typeof cap?.value === "number" ? cap.value : null);
     if (!range) continue;
-    const unit = lists[0]![base].unit;
+    const unit = defined(lists[0], "lists[0] is there")[base].unit;
     // the lowest rate's kind among the managers that print it: a plain rate at any of them is plain; else a discount at any is a discount
     const kinds = lists.filter((l) => l[base].value === range.lo).map((l) => pricedLine(l.lines[base], minMonths));
     const lowKind = kinds.some((k) => !k.discounted && !k.offer) ? "plain" : kinds.some((k) => k.discounted) ? "discount" : "offer";
@@ -162,7 +162,7 @@ export function depositBreakTerms(t: string): BreakTerms | null {
   // each deposit's own column, on a line of its own named by its bank, its name in the bank's table and, where that repeats, its code
   const sheet = depositSheetNames(records);
   const inputsOf = (list: typeof records, input: (r: DepositTerms, name: string) => SiteValue) =>
-    Object.fromEntries(list.map((r) => [sheet.get(r.id)!, input(r, shortName(r.bank, r.bank))]));
+    Object.fromEntries(list.map((r) => [defined(sheet.get(r.id), "sheet.get(r.id) is there"), input(r, shortName(r.bank, r.bank))]));
   const breaks = inputsOf(records, breakInput);
   const about = guideSignature.deposit.breakAbout;
   const make = (value: number, words: string, inputs = breaks): SiteValue => computed(value, "count", "F-104", inputs, { today: t, about: words });
@@ -175,7 +175,7 @@ export function depositBreakTerms(t: string): BreakTerms | null {
     lockedBanks: make(result.lockedBanks, about.lockedBanks),
     // the banks none of whose deposits can be broken (the break column) that have a deposit with exit points (the exit column): both columns,
     // each deposit's exits on a line of its own beside its break term
-    lockedBanksWithExits: make(result.lockedBanksWithExits, about.lockedBanksWithExits, { ...breaks, ...Object.fromEntries(records.map((r) => [`${sheet.get(r.id)!} · ${guideSignature.deposit.exitsInput}`, exitInput(r, shortName(r.bank, r.bank))])) }),
+    lockedBanksWithExits: make(result.lockedBanksWithExits, about.lockedBanksWithExits, { ...breaks, ...Object.fromEntries(records.map((r) => [`${defined(sheet.get(r.id), "sheet.get(r.id) is there")} · ${guideSignature.deposit.exitsInput}`, exitInput(r, shortName(r.bank, r.bank))])) }),
     breakable: result.breakable.map((b) => {
       const mine = records.filter((r) => r.bank === b.bank);
       const own = inputsOf(mine, breakInput);
@@ -201,11 +201,11 @@ function reportedFeeRange(id: string, t: string): GuidePageData["feeRange"] {
   if (reported.length < 2) return null;
   // the count rests on the regulator's monthly file the fees come from: its month, with the file's link and the day it was read
   const cma = loadCma();
-  const file = cma.files.find((f) => f.source.url === reported[0]!.source.url);
+  const file = cma.files.find((f) => f.source.url === defined(reported[0], "reported[0] is there").source.url);
   const report: SiteValue = file ? { ...cma.periodValue, value: file.period, source: file.source, checked: file.checked, effective_from: null, stale: staleCma(file.period, t) } : cma.periodValue;
   return {
-    low: reported[0]!,
-    high: reported.at(-1)!,
+    low: defined(reported[0], "reported[0] is there"),
+    high: defined(reported.at(-1), "reported.at(-1) is there"),
     tracks: computed(reported.length, "count", "F-64", { [signatureFacts.cmaFile]: report }, { today: t, about: signatureFacts.trackCount }),
     of: computed(open.length, "count", "F-64", { [signatureFacts.cmaFile]: report }, { today: t, about: signatureFacts.trackCountAll }),
   };
@@ -285,7 +285,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const listRange = family === "provident" ? managersFeeRange(record, t) : null;
   if (Object.values(listRange ?? {}).some((r) => r.lowKind === "discount")) ["PF-13", "PF-14"].forEach((r) => cited.add(r));
   const rules: Record<string, RuleRecord> = {};
-  for (const rid of cited) if (allRules[rid]) rules[rid] = allRules[rid]!;
+  for (const rid of cited) if (allRules[rid]) rules[rid] = defined(allRules[rid], "allRules[rid] is there");
 
   const dimensionNames = Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name]));
   const all = loadTerms();
@@ -293,8 +293,8 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   // A word can carry another sense in another product; the page's own sense wins, then the strongest.
   const termsById: Record<string, TermRow> = {};
   for (const row of [...all].toSorted((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
-  const lede = termsById[record.names.he[0]!]?.explanation ?? null;
-  for (const key of Object.keys(termsById)) if (!onPage(termsById[key]!) && !extraTermIds.includes(key)) delete termsById[key];
+  const lede = termsById[defined(record.names.he[0], "record.names.he[0] is there")]?.explanation ?? null;
+  for (const key of Object.keys(termsById)) if (!onPage(defined(termsById[key], "termsById[key] is there")) && !extraTermIds.includes(key)) delete termsById[key];
   addTermRules(rules, termsById, allRules);
 
   const cma = loadCma();
@@ -305,7 +305,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const folds = exposureFolds();
   const exposuresHeld = loadExposures()
     .filter((e) => (e.wrapper_ids ?? []).includes(record.id))
-    .map((e) => ({ id: e.id, name: e.names.he[0] ?? e.id, href: folds[e.id] !== undefined && folds[e.id] !== "" ? guidePath(folds[e.id]!) : exposurePath(e.id) }));
+    .map((e) => ({ id: e.id, name: e.names.he[0] ?? e.id, href: folds[e.id] !== undefined && folds[e.id] !== "" ? guidePath(defined(folds[e.id], "folds[e.id] is there")) : exposurePath(e.id) }));
 
   const wrappers = loadProducts();
   // a related guide is a product's, named as its record, or an idea guide (no record behind it), named as the guide list names it
@@ -314,15 +314,15 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
     .flatMap((to) => {
       if (isIdeaGuideId(to)) return [{ href: guidePath(to), label: ideaGuide.pages[to].name }];
       const w = wrappers.find((x) => x.id === to);
-      return w ? [{ href: guidePath(w.id), label: w.names.he[0]! }] : [];
+      return w ? [{ href: guidePath(w.id), label: defined(w.names.he[0], "w.names.he[0] is there") }] : [];
     })
     // two products whose guides are one (guideFolds, D123) give one chip, to that guide, not two; a folded product's chip may carry its
     // section (guideFoldSections), so the page is compared without it
     .filter((r, i, a) => pageOf(r.href) !== pageOf(guidePath(id)) && a.findIndex((x) => pageOf(x.href) === pageOf(r.href)) === i);
   // the record's rules for where it is held speak of every wrapper it names, so the sentence that opens them names them all
-  const accounts = isSecurity(record) ? record.held_in.wrapper_ids.map((wid) => wrappers.find((w) => w.id === wid)).filter((w): w is ProductRecord => Boolean(w)).map((w) => ({ id: w.id, name: w.names.he[0]! })) : [];
+  const accounts = isSecurity(record) ? record.held_in.wrapper_ids.map((wid) => wrappers.find((w) => w.id === wid)).filter((w): w is ProductRecord => Boolean(w)).map((w) => ({ id: w.id, name: defined(w.names.he[0], "w.names.he[0] is there") })) : [];
   const heldIn = accounts.length > 0 ? { accounts, ruleIds: isSecurity(record) ? record.held_in.rule_ids : [] } : null;
-  const securities = wrappers.filter((w) => isSecurity(w) && w.held_in.wrapper_ids.includes(record.id as never)).map((w) => ({ href: guidePath(w.id), label: w.names.he[0]! }));
+  const securities = wrappers.filter((w) => isSecurity(w) && w.held_in.wrapper_ids.includes(record.id as never)).map((w) => ({ href: guidePath(w.id), label: defined(w.names.he[0], "w.names.he[0] is there") }));
   // an exposure that is this page, or a security the row above already links, is not linked twice
   const exposures = exposuresHeld.filter((e) => e.href !== guidePath(record.id) && !securities.some((x) => x.href === e.href));
 
@@ -332,7 +332,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
   const exampleFundId = p05.instruments?.[id]?.fund;
   const exampleFund = exampleFundId === undefined ? null : (loadFunds().find((f) => f.id === String(exampleFundId))?.names.he[0] ?? null);
   // the break rules of each bank the prose links to (its records' own), so each link opens
-  for (const r of breakTerms?.breakable.flatMap((b) => b.rules) ?? []) if (allRules[r]) rules[r] = allRules[r]!;
+  for (const r of breakTerms?.breakable.flatMap((b) => b.rules) ?? []) if (allRules[r]) rules[r] = defined(allRules[r], "allRules[r] is there");
   // the rules the figures of the fee range, the managers' range, the break terms, the visual's facts and each run's fees name, so every
   // chip in their sheets opens
   const runFees = [bundle, ...Object.values(signature?.bundles ?? {})].map((b) => b?.feeValues);
@@ -341,7 +341,7 @@ export function buildGuidePage(id: string, extraTermIds: readonly string[] = [],
     if (rec) rules[r] = rec;
   }
 
-  return { record, name: record.names.he[0]!, lede, bundle, initial, rules, wordRuleIds, heldIn, securities, termsById, dimensionNames, companies, exposures, exitTextRules, signature, pendingFormulas, related, feeRange, listRange, breakTerms, exampleFund, today: t };
+  return { record, name: defined(record.names.he[0], "record.names.he[0] is there"), lede, bundle, initial, rules, wordRuleIds, heldIn, securities, termsById, dimensionNames, companies, exposures, exitTextRules, signature, pendingFormulas, related, feeRange, listRange, breakTerms, exampleFund, today: t };
 }
 
 export { familyOf };
@@ -396,16 +396,16 @@ export function buildExposurePage(id: string, extraTermIds: readonly string[] = 
       const blockedBy = [...new Set(w.tax_at_exit.blocked_by)];
       const openQuestions = (record.open_questions ?? []).filter((q) => w.open_questions.includes(q) && !blockedBy.includes(q));
       [...blockedBy, ...openQuestions].forEach((q) => cited.add(q));
-      return { id: w.id, name: w.names.he[0]!, blockedBy, blocks: blockGroups(blockedBy), openQuestions };
+      return { id: w.id, name: defined(w.names.he[0], "w.names.he[0] is there"), blockedBy, blocks: blockGroups(blockedBy), openQuestions };
     });
   const rules: Record<string, RuleRecord> = {};
-  for (const rid of cited) if (allRules[rid]) rules[rid] = allRules[rid]!;
+  for (const rid of cited) if (allRules[rid]) rules[rid] = defined(allRules[rid], "allRules[rid] is there");
 
   const all = loadTerms();
   const onPage = (row: TermRow) => row.exposureIds.includes(id);
   const termsById: Record<string, TermRow> = {};
   for (const row of [...all].toSorted((a, b) => Number(onPage(b)) - Number(onPage(a)))) if (!termsById[row.he]) termsById[row.he] = row;
-  for (const key of Object.keys(termsById)) if (!onPage(termsById[key]!) && !extraTermIds.includes(key)) delete termsById[key];
+  for (const key of Object.keys(termsById)) if (!onPage(defined(termsById[key], "termsById[key] is there")) && !extraTermIds.includes(key)) delete termsById[key];
   addTermRules(rules, termsById, allRules);
   const name = record.names.he[0] ?? record.id;
   // the exposure record's own one-line description, else the glossary line (F: one_line_he)

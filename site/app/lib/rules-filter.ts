@@ -3,6 +3,7 @@
 // by the rule-base file they come from, and lay the products out in the product list's groups. No React, no I/O.
 import { fileRank, shelfIds, type ShelfId } from "./rule-shelves";
 import type { RowPill } from "./rule-row";
+import { defined } from "@finance-tool/schema";
 
 /** What the loader sends for every rule: enough to filter, count, group and draw its row; the full record comes with its shelf's file. */
 export interface LightRule {
@@ -123,7 +124,7 @@ export function groupProducts(present: readonly string[], layout = productLayout
   const have = new Set(present);
   const known = new Set(layout.flatMap((g) => g.ids));
   const groups = layout.map((g) => ({ id: g.id, ids: g.ids.filter((id) => have.has(id)) }));
-  const last = groups[groups.length - 1]!;
+  const last = defined(groups[groups.length - 1], "groups[groups.length - 1] is there");
   last.ids.push(...present.filter((id) => !known.has(id)));
   return groups.filter((g) => g.ids.length > 0);
 }

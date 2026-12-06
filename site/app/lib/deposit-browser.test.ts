@@ -8,6 +8,7 @@ import { TERMS, type BarGap, accessOf, gapWords, interestOn, interestUnknown, is
 import { depositName, shownName } from "./deposit-kind";
 import { entered } from "./value";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 const v = (n: number): SiteValue => ({ value: n }) as unknown as SiteValue;
 const offer = (id: string, over: Partial<DbOffer> & { readonly rate: number; readonly min?: number; readonly max?: number | null }): DbOffer => {
@@ -39,8 +40,8 @@ describe("rows of one name", () => {
   it("merges a bank's offers of one term, kind and name, best rate first, and says what sets them apart", () => {
     const rows = rowsOf([monthly, quarterly, plain]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.offers.map((o) => o.id)).toEqual(["a", "c", "b"]);
-    expect(rowSplit(rows[0]!)).toEqual({ amount: false, exits: true, break: false });
+    expect(defined(rows[0], "rows[0] is there").offers.map((o) => o.id)).toEqual(["a", "c", "b"]);
+    expect(rowSplit(defined(rows[0], "rows[0] is there"))).toEqual({ amount: false, exits: true, break: false });
   });
 
   it("keeps apart what differs in more than the row shows: another bank, term, kind, linkage, kinds or name", () => {
@@ -58,9 +59,9 @@ describe("rows of one name", () => {
   it("sorts a row by its best rate, and puts linked rows after unlinked ones", () => {
     const rows = rowsOf([monthly, quarterly, plain, offer("x", { rate: 2.3, bank: "b2" }), offer("y", { rate: 2.24, bank: "b3" }), offer("z", { rate: 9, bank: "b4", linkage: "cpi" })]);
     const sorted = sortRows(rows, { id: "rate", dir: 1 });
-    expect(sorted.map((r) => r.offers[0]!.id)).toEqual(["x", "a", "y", "z"]);
+    expect(sorted.map((r) => defined(r.offers[0], "r.offers[0] is there").id)).toEqual(["x", "a", "y", "z"]);
     const up = sortRows(rows, { id: "rate", dir: -1 });
-    expect(up.map((r) => r.offers[0]!.id)).toEqual(["y", "a", "x", "z"]);
+    expect(up.map((r) => defined(r.offers[0], "r.offers[0] is there").id)).toEqual(["y", "a", "x", "z"]);
   });
 });
 
@@ -96,8 +97,8 @@ describe("on the site's own deposits", () => {
   it("a linked row is never ranked among the unlinked ones", () => {
     for (const kind of ["fixed", "variable"] as const) {
       const sorted = sortRows(rowsOf(offersOf(data, null, kind)), { id: "rate", dir: 1 });
-      const firstLinked = sorted.findIndex((r) => isLinked(r.offers[0]!));
-      if (firstLinked >= 0) expect(sorted.slice(firstLinked).every((r) => isLinked(r.offers[0]!))).toBe(true);
+      const firstLinked = sorted.findIndex((r) => isLinked(defined(r.offers[0], "r.offers[0] is there")));
+      if (firstLinked >= 0) expect(sorted.slice(firstLinked).every((r) => isLinked(defined(r.offers[0], "r.offers[0] is there")))).toBe(true);
     }
   });
 });
@@ -105,19 +106,19 @@ describe("on the site's own deposits", () => {
 describe("an offer's words and interest", () => {
   it("ranks an offer only some may open among the others, by its rate", () => {
     const rows = rowsOf([offer("a", { rate: 2 }), offer("b", { rate: 3, bank: "b2", limited: true }), offer("c", { rate: 1, bank: "b3" })]);
-    expect(sortRows(rows, { id: "rate", dir: 1 }).map((r) => r.offers[0]!.id)).toEqual(["b", "a", "c"]);
+    expect(sortRows(rows, { id: "rate", dir: 1 }).map((r) => defined(r.offers[0], "r.offers[0] is there").id)).toEqual(["b", "a", "c"]);
   });
 
   it("says how the money comes out: exit points, a break, or locked to the end", () => {
     expect(accessOf(offer("a", { rate: 1 })).map((x) => x.kind)).toEqual(["locked"]);
     expect(accessOf(offer("b", { rate: 1, breakTerm: "with_penalty" })).map((x) => x.words)).toEqual(["שבירה בקנס"]);
-    expect(accessOf(offer("c", { rate: 1, exits: { exists: true, everyMonths: 3, firstMonths: null } }))[0]!.words).toBe("יציאה כל 3 חודשים");
-    expect(accessOf(offer("d", { rate: 1, exits: { exists: true, everyMonths: null, firstMonths: null } }))[0]!.words).toBe("יש תחנות יציאה");
+    expect(defined(accessOf(offer("c", { rate: 1, exits: { exists: true, everyMonths: 3, firstMonths: null } }))[0], "accessOf(offer(\"c\", { rate: 1, exits: { exists: true, everyM is there").words).toBe("יציאה כל 3 חודשים");
+    expect(defined(accessOf(offer("d", { rate: 1, exits: { exists: true, everyMonths: null, firstMonths: null } }))[0], "accessOf(offer(\"d\", { rate: 1, exits: { exists: true, everyM is there").words).toBe("יש תחנות יציאה");
   });
 
   it("computes the interest over the term by F-21: a year's at the rate, a shorter term's at the rate × its share of the year (BANK-50), a longer one yearly", () => {
     const amount = entered(10000, "nis", "2026-11-10");
-    const real = buildDepositBrowser().offers.find((o) => typeof o.rate_offered.value === "number")!;
+    const real = defined(buildDepositBrowser().offers.find((o) => typeof o.rate_offered.value === "number"), "buildDepositBrowser().offers.find((o) => typeof o.rate_offer is there");
     const plain = { ...real, termDays: undefined, calc: undefined, paidOut: undefined };
     const at = (rate: number, term: DbOffer["term"], more: Partial<DbOffer> = {}) => interestOn({ ...plain, ...more, term, rate_offered: { ...real.rate_offered, value: rate } }, 10000, amount, "2026-11-10")?.value as number | undefined;
     expect(at(3.25, "y1")).toBeCloseTo(325, 6);

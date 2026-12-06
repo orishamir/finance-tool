@@ -1,3 +1,4 @@
+import { defined } from "@finance-tool/schema";
 // Hebrew normalisation before matching (architecture 3.5), on its own so a page that only matches names (the tracks list, a company's
 // focus pane) does not carry the search's tables (search.ts re-exports it).
 
@@ -30,7 +31,7 @@ export function normalizeMap(raw: string): Normalized {
     }
   };
   for (let i = 0; i < base.length; i++) {
-    let c = base[i]!;
+    let c = defined(base[i], "base[i] is there");
     const code = c.charCodeAt(0);
     // niqqud and cantillation, but not the maqaf (U+05BE), which becomes a hyphen
     if (code >= 0x591 && code <= 0x5c7 && code !== 0x5be) continue;

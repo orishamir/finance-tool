@@ -1,6 +1,6 @@
 // An account built on a house (F-101): the starting points a house offers, the tariff built in layers (the house's list tariff, the group's
 // values, the person's own), and a price for a time through the page's own run. The expected figures are printed by tests/golden/expected_own_account.py from the data files and the fee formulas alone.
-import { parsePercent, type Percent } from "@finance-tool/schema";
+import { defined, parsePercent, type Percent } from "@finance-tool/schema";
 import { providerWorkbench, type ComparedProvider } from "@finance-tool/engine";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -25,11 +25,11 @@ const read = buildIndicesBundle();
 const withRankedStanding = (s: (typeof read.snapshots)[number]) => ({ ...s, lines: s.lines.map(({ not_ranked: _, ...l }) => l) });
 const bundle = { ...read, snapshots: read.snapshots.map((s) => (s.id === "leumi" ? withRankedStanding(s) : s)) };
 const t = bundle.today;
-const house = (id: string) => bundle.snapshots.find((s) => s.id === id)!;
+const house = (id: string) => defined(bundle.snapshots.find((s) => s.id === id), "bundle.snapshots.find((s) => s.id === id) is there");
 const mercantile = house("mercantile");
 const leumi = house("leumi");
 const points = startingPointsOf(mercantile);
-const point = (name: string, of = points) => of.find((p) => p.nameHe === name)!;
+const point = (name: string, of = points) => defined(of.find((p) => p.nameHe === name), "of.find((p) => p.nameHe === name) is there");
 const TOP = point("מרכנתיל טופ");
 const STUDENT = point("סטודנטים");
 // The worked example of a price for a time (F-101) is Leumi's opening offer as the 2026-11-04 record held it, which the golden script reads too.
@@ -41,7 +41,7 @@ const TOTAL = point("לאומי טוטאל דיגיטל", leumiPoints);
 
 /** A group read as if every price's words named fund units: what the site would apply, and what a person who adopted the prices would have typed. */
 const named = (g: GroupCopy, over: (p: GroupCopy["prices"][number]) => GroupCopy["prices"][number] = (p) => p): { readonly group: GroupCopy } => ({ group: { ...g, prices: g.prices.map((p) => over({ ...p, names_fund: true })) } });
-const trade = (g: GroupCopy) => g.prices.find((p) => p.fee === "trade_israel")!;
+const trade = (g: GroupCopy) => defined(g.prices.find((p) => p.fee === "trade_israel"), "g.prices.find((p) => p.fee === \"trade_israel\") is there");
 
 /** What an account built on a house may set over it: its own figures (null: as the house), and its stay in the group. */
 type Over = Partial<Record<"tradePct" | "tradeMin" | "custodyPct" | "custodyMin" | "fxPct" | "monthlyFee", number | null>> & { readonly untilYears?: number | null };
@@ -209,7 +209,7 @@ describe("the starting points a house offers", () => {
     expect(names("discount")).toContain("חיילים משוחררים");
   });
   it("carry the group whole, with each price's words and source", () => {
-    const g = TOP.group!;
+    const g = defined(TOP.group, "TOP.group is there");
     expect(g.name).toBe("מרכנתיל טופ");
     expect(g.snapshot).toBe(mercantile.snapshot);
     expect(g.prices.map((p) => p.fee)).toEqual(["trade_israel", "trade_abroad", "custody_israel", "custody_abroad"]);
@@ -227,10 +227,10 @@ describe("the starting points a house offers", () => {
 
 describe("the tariff built in layers (F-101)", () => {
   const plan = { amountNow: 1, monthly: 0, years: 1, grossReturn: 0, inflation: 0, age: null, income: null } as unknown as WorkbenchInputs;
-  const reading = listReading(bundle, mercantile, "il-etf", plan)!;
+  const reading = defined(listReading(bundle, mercantile, "il-etf", plan), "listReading(bundle, mercantile, \"il-etf\", plan) is there");
   const list = reading.built.tariff;
   const run = reading.run;
-  const leumiReading = listReading(bundle, leumi, "il-etf", plan)!;
+  const leumiReading = defined(listReading(bundle, leumi, "il-etf", plan), "listReading(bundle, leumi, \"il-etf\", plan) is there");
   const leumiList = leumiReading.built.tariff;
   const unwrap = (x: ReturnType<typeof layeredTariff>) => {
     if ("unusable" in x) throw new Error("unusable");
@@ -253,26 +253,26 @@ describe("the tariff built in layers (F-101)", () => {
     const student = unwrap(layeredTariff(accountOn(STUDENT), list, run));
     expect(student.buy).toEqual(list.buy);
     expect(student.custody).toEqual(engine(EXPECTED.layers.merc_student_custody_a_quarter));
-    expect(student.until!.months).toBe(48);
-    expect(student.until!.then.custody).toEqual(list.custody);
+    expect(defined(student.until, "student.until is there").months).toBe(48);
+    expect(defined(student.until, "student.until is there").then.custody).toEqual(list.custody);
   });
   it("a group whose annex exempts its current account pays nothing for it until the group's end, then the bank's minimum (F-102)", () => {
     // Discount's first-degree students (annex, "עמלת מינימום פעולות פטור"), for 4 years from joining
     const discount = house("discount");
     const dStudent = point("סטודנטים לתואר ראשון", startingPointsOf(discount));
-    const dReading = listReading(bundle, discount, "il-etf", plan)!;
+    const dReading = defined(listReading(bundle, discount, "il-etf", plan), "listReading(bundle, discount, \"il-etf\", plan) is there");
     const dList = dReading.built.tariff;
     const dAccount = (over: Over = {}) => accountAt(discount, dStudent, over, "custom-broker-discount");
-    expect(dStudent.group!.currentAccount?.exemptMonths).toBe(48);
+    expect(defined(dStudent.group, "dStudent.group is there").currentAccount?.exemptMonths).toBe(48);
     const counted = { ...dList, currentAccount: 5.9 };
     const got = unwrap(layeredTariff(dAccount(), counted, dReading.run));
     expect(got.currentAccount).toBe(0);
-    expect(got.until!.months).toBe(48);
-    expect(got.until!.then.currentAccount).toBe(5.9);
+    expect(defined(got.until, "got.until is there").months).toBe(48);
+    expect(defined(got.until, "got.until is there").then.currentAccount).toBe(5.9);
     // a stay in the group shorter than its end ends the exemption with it
     const short = unwrap(layeredTariff(dAccount({ untilYears: 2 }), counted, dReading.run));
-    expect(short.until!.months).toBe(24);
-    expect(short.until!.then.currentAccount).toBe(5.9);
+    expect(defined(short.until, "short.until is there").months).toBe(24);
+    expect(defined(short.until, "short.until is there").then.currentAccount).toBe(5.9);
     // where the row does not count the current account, the group adds nothing
     expect(unwrap(layeredTariff(dAccount(), dList, dReading.run)).currentAccount).toBeUndefined();
   });
@@ -280,20 +280,20 @@ describe("the tariff built in layers (F-101)", () => {
     // Mercantile's students (p.31): the teller action and the direct action "פטור", and no row for the minimum, which is "not above
     // the price of one teller action": the most the documents allow is the price list's 6.40 shekels
     const counted = { ...list, currentAccount: 6.4 };
-    expect(STUDENT.group!.currentAccount).toBeUndefined();
+    expect(defined(STUDENT.group, "STUDENT.group is there").currentAccount).toBeUndefined();
     const got = unwrap(layeredTariff(accountOn(STUDENT), counted, run));
     expect(got.currentAccount).toBe(6.4);
     expect(got.until?.then.currentAccount ?? 6.4).toBe(6.4);
     expect(unwrap(layeredTariff(accountOn(TOP), counted, run)).currentAccount).toBe(6.4);
   });
   it("a rate without a minimum keeps the list's minimum and maximum: silence is not zero", () => {
-    const got = unwrap(layeredTariff(accountOn(named(STUDENT.group!)), list, run));
+    const got = unwrap(layeredTariff(accountOn(named(defined(STUDENT.group, "STUDENT.group is there"))), list, run));
     // Mercantile's student price states 0.25% a trade "subject to a minimum" and no number
     expect(got.buy).toEqual({ rate: 0.0025, min: 25, max: 7150 });
   });
   it("a rate replaces the commission's whole rate shape, a flat price and a price per share included, and keeps its bounds", () => {
     const shaped = { buy: { rate: 0.001, perShare: 0.4, min: 3, max: 90 }, sell: { rate: 0.001, flatUpTo: { amount: 9, upTo: 1000 }, min: 3, max: 90 } };
-    const got = unwrap(layeredTariff(accountOn(named(STUDENT.group!)), shaped, run));
+    const got = unwrap(layeredTariff(accountOn(named(defined(STUDENT.group, "STUDENT.group is there"))), shaped, run));
     expect(got.buy).toEqual({ rate: 0.0025, min: 3, max: 90 });
     expect(got.sell).toEqual({ rate: 0.0025, min: 3, max: 90 });
   });
@@ -322,29 +322,29 @@ describe("the tariff built in layers (F-101)", () => {
     expect(got.buy).toEqual({ ...list.buy, min: 12 });
     // 0.4% a year is 0.1% a quarter, on the list's maximum
     expect(got.custody).toEqual({ rate: 0.001, everyMonths: 3, max: 7500 });
-    expect(got.until!.then.buy).toEqual({ ...list.buy, min: 12 });
-    expect(got.until!.then.custody).toEqual({ rate: 0.001, everyMonths: 3, max: 7500 });
+    expect(defined(got.until, "got.until is there").then.buy).toEqual({ ...list.buy, min: 12 });
+    expect(defined(got.until, "got.until is there").then.custody).toEqual({ rate: 0.001, everyMonths: 3, max: 7500 });
   });
   it("a custody rate typed over a group's exemption keeps the list's maximum, as it does over the list: not a different maximum in each period", () => {
-    const offer = named(OFFER.group!);
+    const offer = named(defined(OFFER.group, "OFFER.group is there"));
     const got = unwrap(layeredTariff(accountAtLeumi(offer, { custodyPct: 0.5 }), leumiList, leumiReading.run));
     expect(got.custody).toEqual(engine(EXPECTED.layers.own_custody_over_exemption));
-    expect(got.until!.then.custody).toEqual(engine(EXPECTED.layers.own_custody_over_list));
+    expect(defined(got.until, "got.until is there").then.custody).toEqual(engine(EXPECTED.layers.own_custody_over_list));
   });
   it("each price ends at its own end: an exemption for a year does not end a trade price that prints none, and the person's stay ends both", () => {
-    const offer = named(OFFER.group!);
+    const offer = named(defined(OFFER.group, "OFFER.group is there"));
     const whole = unwrap(layeredTariff(accountAtLeumi(offer), leumiList, leumiReading.run));
     expect(whole.custody).toEqual({ rate: 0, everyMonths: 3 });
     expect(whole.buy).toMatchObject({ flatUpTo: { amount: EXPECTED.layers.offer_trade, upTo: Infinity } });
-    expect(whole.until!.months).toBe(EXPECTED.layers.offer_custody_months);
-    expect(whole.until!.then.custody).toEqual(leumiList.custody);
-    expect(whole.until!.then.buy).toMatchObject({ flatUpTo: { amount: 7 } });
-    expect(whole.until!.then.sell).toMatchObject({ flatUpTo: { amount: 7 } });
-    expect(whole.until!.then.until).toBeUndefined();
+    expect(defined(whole.until, "whole.until is there").months).toBe(EXPECTED.layers.offer_custody_months);
+    expect(defined(whole.until, "whole.until is there").then.custody).toEqual(leumiList.custody);
+    expect(defined(whole.until, "whole.until is there").then.buy).toMatchObject({ flatUpTo: { amount: 7 } });
+    expect(defined(whole.until, "whole.until is there").then.sell).toMatchObject({ flatUpTo: { amount: 7 } });
+    expect(defined(whole.until, "whole.until is there").then.until).toBeUndefined();
     // a stay of 3 years: the exemption ends at 12 months, the trade price at 36, then the price list
     const stay = unwrap(layeredTariff(accountAtLeumi(offer, { untilYears: 3 }), leumiList, leumiReading.run));
-    expect(stay.until!.months).toBe(12);
-    expect(stay.until!.then.buy).toMatchObject({ flatUpTo: { amount: 7 } });
+    expect(defined(stay.until, "stay.until is there").months).toBe(12);
+    expect(defined(stay.until, "stay.until is there").then.buy).toMatchObject({ flatUpTo: { amount: 7 } });
     expect(stay.until!.then.until!.months).toBe(36);
     expect(stay.until!.then.until!.then.buy).toEqual(leumiList.buy);
     expect(stay.until!.then.until!.then.custody).toEqual(leumiList.custody);
@@ -352,10 +352,10 @@ describe("the tariff built in layers (F-101)", () => {
     const six = unwrap(layeredTariff(accountAtLeumi(offer, { untilYears: 0.5 }), leumiList, leumiReading.run));
     expect(six.until!.months).toBe(6);
     expect(six.until!.then.until).toBeUndefined();
-    expect(six.until!.then.buy).toEqual(leumiList.buy);
+    expect(defined(six.until, "six.until is there").then.buy).toEqual(leumiList.buy);
   });
   it("a group or typed regular price leaves the list's standing-order line in place; a monthly purchase pays the lower of the two", () => {
-    const got = unwrap(layeredTariff(accountAtLeumi(named(OFFER.group!)), leumiList, leumiReading.run));
+    const got = unwrap(layeredTariff(accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there"))), leumiList, leumiReading.run));
     expect(got.buyStanding).toEqual(EXPECTED.layers.leumi_standing);
     expect(got.cheaperOfStandingTrade).toBe(true);
     const typed = unwrap(layeredTariff(accountAtLeumi({ group: null }, { tradePct: 0.4 }), leumiList, leumiReading.run));
@@ -367,15 +367,15 @@ describe("the tariff built in layers (F-101)", () => {
     expect(custodyOnly.cheaperOfStandingTrade).toBeUndefined();
     expect(custodyOnly.cheaperOfStandingFx).toBeUndefined();
     // the account on the price list alone is the list tariff, line for line
-    const alone = unwrap(layeredTariff(accountAtLeumi(points[0]!), leumiList, leumiReading.run));
+    const alone = unwrap(layeredTariff(accountAtLeumi(defined(points[0], "points[0] is there")), leumiList, leumiReading.run));
     expect(alone).toEqual({ buy: leumiList.buy, buyStanding: leumiList.buyStanding, sell: leumiList.sell, custody: leumiList.custody, ...(leumiList.fx !== undefined ? { fx: leumiList.fx } : {}), ...(leumiList.fxStanding !== undefined ? { fxStanding: leumiList.fxStanding } : {}), ...(leumiList.monthlyFee !== undefined ? { monthlyFee: leumiList.monthlyFee } : {}) });
   });
   it("a price whose words name a purchase alone leaves the sale the list's price", () => {
-    const buyOnly = named(TOP.group!, (p) => (p.fee === "trade_israel" ? { ...p, value: { ...p.value!, side: "buy" as const, for_months: undefined } } : p));
+    const buyOnly = named(defined(TOP.group, "TOP.group is there"), (p) => (p.fee === "trade_israel" ? { ...p, value: { ...defined(p.value, "p.value is there"), side: "buy" as const, for_months: undefined } } : p));
     const got = unwrap(layeredTariff(accountOn(buyOnly), list, run));
     expect(got.buy).toEqual(EXPECTED.layers.merc_buy_only_buy);
     expect(got.sell).toEqual(EXPECTED.layers.merc_buy_only_sell);
-    const sellOnly = named(TOP.group!, (p) => (p.fee === "trade_israel" ? { ...p, value: { ...p.value!, side: "sell" as const, for_months: undefined } } : p));
+    const sellOnly = named(defined(TOP.group, "TOP.group is there"), (p) => (p.fee === "trade_israel" ? { ...p, value: { ...defined(p.value, "p.value is there"), side: "sell" as const, for_months: undefined } } : p));
     const sold = unwrap(layeredTariff(accountOn(sellOnly), list, run));
     expect(sold.buy).toEqual(list.buy);
     expect(sold.sell).toEqual(EXPECTED.layers.merc_buy_only_buy);
@@ -386,8 +386,8 @@ describe("the tariff built in layers (F-101)", () => {
   it("adopting a price whose words do not name funds is the person's choice, kept on the account: it reads like a price that names funds, with its own end and the person's stay", () => {
     const all = (g: GroupCopy): GroupCopy => ({ ...g, adopted: Object.keys(groupValues(g)) as GroupCopy["prices"][number]["fee"][] });
     // Leumi's opening offer adopted, five years in the group: custody exempt to month 12 and 7 shekels a trade to month 60 (F-101's example)
-    const offer = all(OFFER.group!);
-    expect([...offer.adopted!].sort()).toEqual(["custody_abroad", "custody_israel", "trade_abroad", "trade_israel"]);
+    const offer = all(defined(OFFER.group, "OFFER.group is there"));
+    expect([...defined(offer.adopted, "offer.adopted is there")].sort()).toEqual(["custody_abroad", "custody_israel", "trade_abroad", "trade_israel"]);
     const five = rowAt(leumi, accountAtLeumi({ group: offer }, { untilYears: 5 }));
     expectFigures(five, EXPECTED.offer_stay_5_years);
     expect(five.run.fees.trade).toBeCloseTo(314, 9);
@@ -397,15 +397,15 @@ describe("the tariff built in layers (F-101)", () => {
     expectFigures(rowAt(leumi, accountAtLeumi({ group: offer })), EXPECTED.offer_whole_plan);
     expectFigures(rowAt(leumi, accountAtLeumi({ group: offer }, { untilYears: 3 })), EXPECTED.offer_stay_3_years);
     // Total Digital's two prices, adopted: the price list's trade price at 0.4%, and custody at 0.5% a year, as typed
-    expectFigures(rowAt(leumi, accountAtLeumi({ group: all(TOTAL.group!) })), EXPECTED.adopted_total_digital);
+    expectFigures(rowAt(leumi, accountAtLeumi({ group: all(defined(TOTAL.group, "TOTAL.group is there")) })), EXPECTED.adopted_total_digital);
     // one price adopted, the other not: only that line is the group's
-    const custodyOnly: GroupCopy = { ...TOTAL.group!, adopted: ["custody_israel"] };
+    const custodyOnly: GroupCopy = { ...defined(TOTAL.group, "TOTAL.group is there"), adopted: ["custody_israel"] };
     expect(unwrap(layeredTariff(accountAtLeumi({ group: custodyOnly }), leumiList, leumiReading.run)).buy).toEqual(leumiList.buy);
     expect(unwrap(layeredTariff(accountAtLeumi({ group: custodyOnly }), leumiList, leumiReading.run)).custody).toEqual({ rate: EXPECTED.layers.adopted_custody_rate_a_quarter, everyMonths: 3, max: 3700 });
     // undone: the group as it was
     // saved with the entry, carried through export and import; an entry without it loads as before
     const saved = accountAtLeumi({ group: offer });
-    const back = validCustomBrokers(JSON.parse(JSON.stringify([saved])))[0]!;
+    const back = defined(validCustomBrokers(JSON.parse(JSON.stringify([saved])))[0], "validCustomBrokers(JSON.parse(JSON.stringify([saved])))[0] is there");
     expect([...back.base!.group!.adopted!].sort()).toEqual([...offer.adopted!].sort());
     expect(validCustomBrokers(JSON.parse(JSON.stringify([accountAtLeumi(OFFER)])))[0]!.base!.group!.adopted).toBeUndefined();
     // an adopted fee the group has no price for is dropped
@@ -425,7 +425,7 @@ describe("the tariff built in layers (F-101)", () => {
     expect("unusable" in layeredTariff(accountAtLeumi(OFFER, {}, "custom-broker-flat"), { buy: { rate: 0.005 }, sell: { rate: 0.005 } }, abroad)).toBe(false);
   });
   it("leaves a house with no line for the kind of holding as it is: a group's price is not read as one", () => {
-    const got = unwrap(layeredTariff(accountOn(named(STUDENT.group!)), {}, run));
+    const got = unwrap(layeredTariff(accountOn(named(defined(STUDENT.group, "STUDENT.group is there"))), {}, run));
     expect(got.buy).toBeUndefined();
     expect(got.custody).toBeUndefined();
   });
@@ -446,7 +446,7 @@ describe("a price for a time through the page's own run (F-101)", () => {
   });
   it("an account on the price list alone is the house's row, to the shekel, at a house with a standing-order price and at one without", () => {
     for (const [snap, expected] of [[mercantile, EXPECTED.merc_list_alone], [leumi, EXPECTED.leumi_list_alone]] as const) {
-      const b = accountAt(snap, startingPointsOf(snap)[0]!);
+      const b = accountAt(snap, defined(startingPointsOf(snap)[0], "startingPointsOf(snap)[0] is there"));
       const mine = rowAt(snap, b);
       const theirs = rowAt(snap, null);
       expect(mine.real).toBeCloseTo(theirs.real, 9);
@@ -463,15 +463,15 @@ describe("a price for a time through the page's own run (F-101)", () => {
     expect(rowAt(mercantile, accountOn(TOP, { untilYears: 3 })).real).toBeCloseTo(rowAt(mercantile, null).real, 9);
   });
   it("the opening offer for the whole plan: the exemption ends at a year, the 7 shekels a trade go on, and a monthly purchase pays the standing-order price when it is lower", () => {
-    const row = rowAt(leumi, accountAtLeumi(named(OFFER.group!)));
+    const row = rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there"))));
     expectFigures(row, EXPECTED.offer_whole_plan);
     // 7 for the amount now and the sale, 5 for each of the 60 monthly purchases
     expect(row.run.fees.trade).toBeCloseTo(314, 9);
   });
   it("the person in the group for the plan's five years: the sale at the last month still pays 7; for three years it pays the list's price", () => {
-    expectFigures(rowAt(leumi, accountAtLeumi(named(OFFER.group!), { untilYears: 5 })), EXPECTED.offer_stay_5_years);
-    expectFigures(rowAt(leumi, accountAtLeumi(named(OFFER.group!), { untilYears: 3 })), EXPECTED.offer_stay_3_years);
-    expectFigures(rowAt(leumi, accountAtLeumi(named(OFFER.group!), { untilYears: 0.5 })), EXPECTED.offer_stay_6_months);
+    expectFigures(rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there")), { untilYears: 5 })), EXPECTED.offer_stay_5_years);
+    expectFigures(rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there")), { untilYears: 3 })), EXPECTED.offer_stay_3_years);
+    expectFigures(rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there")), { untilYears: 0.5 })), EXPECTED.offer_stay_6_months);
   });
   it("the person's typed values keep the list's standing-order price: adopting Total Digital's two prices is the list's trade cost, not a dearer one", () => {
     const row = rowAt(leumi, accountAtLeumi(TOTAL, { tradePct: 0.4, custodyPct: 0.5 }));
@@ -483,11 +483,11 @@ describe("a price for a time through the page's own run (F-101)", () => {
     expect(Math.abs(row.run.fees.trade - list.run.fees.trade)).toBeLessThan(5);
   });
   it("the person's custody rate over the offer's exemption: the list's maximum in the exempt year, and the exemption is the person's rate then too", () => {
-    expectFigures(rowAt(leumi, accountAtLeumi(named(OFFER.group!), { tradePct: 0.4, custodyPct: 0.5 })), EXPECTED.adopted_over_offer);
+    expectFigures(rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there")), { tradePct: 0.4, custodyPct: 0.5 })), EXPECTED.adopted_over_offer);
   });
   it("a purchase-only price: the purchases pay the group's, the sale the list's", () => {
-    const tradeOnly = { ...TOP.group!, prices: [trade(TOP.group!)] };
-    const buyOnly = named(tradeOnly, (p) => ({ ...p, value: { rate_pct: p.value!.rate_pct, per: p.value!.per, min: p.value!.min, currency: p.value!.currency, side: "buy" as const } }));
+    const tradeOnly = { ...defined(TOP.group, "TOP.group is there"), prices: [trade(defined(TOP.group, "TOP.group is there"))] };
+    const buyOnly = named(tradeOnly, (p) => ({ ...p, value: { rate_pct: defined(p.value, "p.value is there").rate_pct, per: defined(p.value, "p.value is there").per, min: defined(p.value, "p.value is there").min, currency: defined(p.value, "p.value is there").currency, side: "buy" as const } }));
     const row = rowAt(mercantile, accountOn(buyOnly, { untilYears: null }));
     expectFigures(row, EXPECTED.merc_buy_only);
     expect(row.tariff.sell).toEqual(rowAt(mercantile, null).tariff.sell);
@@ -509,9 +509,9 @@ describe("a price for a time through the page's own run (F-101)", () => {
     expect((row as unknown as { reason: { detail: string } }).reason.detail).toMatch(/between two custody charges/);
   });
   it("splits the cost by fee type over every period and says the F-101 formula ran", () => {
-    const row = rowAt(leumi, accountAtLeumi(named(OFFER.group!), { untilYears: 3 }));
+    const row = rowAt(leumi, accountAtLeumi(named(defined(OFFER.group, "OFFER.group is there")), { untilYears: 3 }));
     expect(row.run.formulas).toContain("F-101");
     expect(row.byType.map((x) => x.line).sort()).toEqual(["custody", "trade"]);
-    expect(row.byType.reduce((a, x) => a + x.cost!, 0) + row.interaction!).toBeCloseTo(row.horizonCost.value as number, 6);
+    expect(row.byType.reduce((a, x) => a + defined(x.cost, "x.cost is there"), 0) + defined(row.interaction, "row.interaction is there")).toBeCloseTo(row.horizonCost.value as number, 6);
   });
 });

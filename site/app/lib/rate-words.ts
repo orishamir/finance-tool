@@ -7,6 +7,7 @@
 import { REDEMPTION_BAND, STANDING_CONVERSION_BAND, STANDING_ORDER_BAND, type FeeLine } from "@finance-tool/engine";
 import type { FeesSnapshot } from "@finance-tool/schema";
 import type { MonthlyOrders, PairCosts } from "./invest";
+import { defined } from "@finance-tool/schema";
 
 type SnapLine = FeesSnapshot["lines"][number];
 type Figure = NonNullable<SnapLine["rate"]>;
@@ -152,7 +153,7 @@ export function rateWords(line: FeeLine, priced: PairCosts["priced"], monthly: n
   for (const l of [...standing, ...regular]) {
     // a price for a first stretch that reverts to another (an offer): one rate in words would leave out the other and when it changes
     if (l.discount_months || l.reverts_to || l.offer_he !== undefined && l.offer_he !== "") return null;
-    const parts = PARTS[base]!(l);
+    const parts = defined(PARTS[base], "PARTS[base] is there")(l);
     if (!parts) return null;
     out.push({ standing: isStanding(l), parts });
   }

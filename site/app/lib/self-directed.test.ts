@@ -7,6 +7,7 @@ import { dealFromTrack } from "./fee-deal/templates";
 import { buildProductView } from "./track-browser";
 import { buildTrackBrowser } from "./track-browser.server";
 import { isSelfDirectedName, selfDirectedProduct } from "./self-directed";
+import { defined } from "@finance-tool/schema";
 
 describe("the name of a self-directed fund", () => {
   it("says בניהול אישי or IRA as a word of its own", () => {
@@ -41,12 +42,12 @@ describe("the regulator's files", () => {
 describe("the pages agree on which funds are self-directed", () => {
   it("the tracks page lists them as products of their own, out of their regulator type's list, their yields not shown (F-100)", () => {
     const all = buildTrackBrowser();
-    const own = buildProductView(all, "ira-provident")!;
-    expect(own.tracks.find((x) => x.id === 1486)!.selfManaged).toBe(true);
+    const own = defined(buildProductView(all, "ira-provident"), "buildProductView(all, \"ira-provident\") is there");
+    expect(defined(own.tracks.find((x) => x.id === 1486), "own.tracks.find((x) => x.id === 1486) is there").selfManaged).toBe(true);
     expect(own.tracks.map((x) => x.id).sort((a, b) => a - b)).toEqual([1486, 1514, 1541, 2023, 2098, 8888, 14938, 15367]);
-    expect(buildProductView(all, "ira-hishtalmut")!.tracks.map((x) => x.id).sort((a, b) => a - b)).toEqual([1487, 1515, 1542, 2024, 2100, 8890, 14936]);
-    expect(buildProductView(all, "provident-for-annuity")!.tracks.some((x) => x.selfManaged)).toBe(false);
-    expect(buildProductView(all, "keren-hishtalmut")!.tracks.some((x) => x.selfManaged)).toBe(false);
+    expect(defined(buildProductView(all, "ira-hishtalmut"), "buildProductView(all, \"ira-hishtalmut\") is there").tracks.map((x) => x.id).sort((a, b) => a - b)).toEqual([1487, 1515, 1542, 2024, 2100, 8890, 14936]);
+    expect(defined(buildProductView(all, "provident-for-annuity"), "buildProductView(all, \"provident-for-annuity\") is there").tracks.some((x) => x.selfManaged)).toBe(false);
+    expect(defined(buildProductView(all, "keren-hishtalmut"), "buildProductView(all, \"keren-hishtalmut\") is there").tracks.some((x) => x.selfManaged)).toBe(false);
   });
 
   it("a company's page shows them as products of their own, out of the ordinary product's list, its range and its cap", () => {

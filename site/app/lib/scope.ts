@@ -2,7 +2,7 @@
 // the record carries its scope and the companies it names (extracted from the rule base), and the root loader gives every page the
 // link of each company (`ProvenanceData.companies`) and, per record that is not general, the companies whose own document it cites
 // (`ProvenanceData.ownDocs`): only those list it in their section.
-import { isOwnDocument, listedAt, notRules, type OwnDocumentKeys, type RuleRecord } from "@finance-tool/schema";
+import { defined, isOwnDocument, listedAt, notRules, type OwnDocumentKeys, type RuleRecord } from "@finance-tool/schema";
 import { documentsPath } from "./site-paths";
 import { scopeWords } from "../copy";
 import { slotIds } from "./figure-slots";
@@ -198,7 +198,7 @@ export function sameCompanies(a: readonly { readonly id: string }[], b: readonly
 /** A Hebrew list of names (copy.md 10.4): commas, and the conjunction only before the last. */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
-  const last = names[names.length - 1]!;
+  const last = defined(names[names.length - 1], "names[names.length - 1] is there");
   // a maqaf between the conjunction and a Latin name (copy.md 10.4), none before a Hebrew one
   return `${names.slice(0, -1).join(", ")} ${/^[\u05D0-\u05EA]/.test(last) ? scopeWords.and.hebrew : scopeWords.and.latin}${last}`;
 }

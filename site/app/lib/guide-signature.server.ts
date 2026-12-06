@@ -16,6 +16,7 @@ import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signa
 import { buildPension, buildStudyFund } from "./guide-signature-g2.server";
 import { computed, ownBy, type SiteValue } from "./value";
 import { shortName } from "./providers";
+import { defined } from "@finance-tool/schema";
 
 type Builder = (c: SignatureCtx) => SignatureData;
 
@@ -74,7 +75,7 @@ function depositFacts(d: SignatureData, c: SignatureCtx, wrapperId: string, spec
 function addDepositBanks(d: SignatureData, c: SignatureCtx): ReturnType<typeof depositRange> {
   const records = oneYearDepositRecords(c.deposits);
   // each bank's own break terms, on the line that names the bank (D31)
-  const banks = accountBanks(records).map((b) => ({ ...b, exit: ownBy(breakFact(records.find((r) => r.id === b.id)!), b.name) }));
+  const banks = accountBanks(records).map((b) => ({ ...b, exit: ownBy(breakFact(defined(records.find((r) => r.id === b.id), "records.find((r) => r.id === b.id) is there")), b.name) }));
   d.depositBanks = banks;
   const range = depositRange(banks, c.t);
   if (!range) d.gaps.push("depositBanks");

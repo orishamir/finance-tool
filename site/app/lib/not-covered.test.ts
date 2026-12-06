@@ -9,6 +9,7 @@ import { loadNotCovered, root } from "./data.server";
 import { graduationStatuses, notCoveredCards, tier2Table } from "./graduation.server";
 import { notCovered } from "../copy";
 import { loader } from "../routes/not-covered";
+import { defined } from "@finance-tool/schema";
 
 type TermRow = { readonly id: string; readonly he: string; readonly variants?: readonly string[]; readonly wrapper_ids?: readonly string[]; readonly exposure_ids?: readonly string[] };
 const terms: readonly TermRow[] = readdirSync(join(root, "data/terms"))
@@ -72,7 +73,7 @@ describe("the not-covered page lists only what the site lacks", () => {
 
   // the same reader: source titles ended in "…" ("ינואר…", "נוסח מש…"), cut by the glossary generator; the page shows them whole
   it("shows every card's source title whole", () => {
-    expect(cards.filter((c) => c.row.source?.title.endsWith("…")).map((c) => `${c.status.id}: ${c.row.source!.title}`)).toEqual([]);
+    expect(cards.filter((c) => c.row.source?.title.endsWith("…")).map((c) => `${c.status.id}: ${defined(c.row.source, "c.row.source is there").title}`)).toEqual([]);
   });
 
   it("shows no bare code in a card's own words", () => {
@@ -83,7 +84,7 @@ describe("the not-covered page lists only what the site lacks", () => {
   // the row's line says why there is no guide yet in the question's own words; the page never shows a code for it
   it("gives every open question of every row its words on the page", async () => {
     const data = (await loader()) as { cards: { status: { id: string; open: { code: string }[] } }[]; titles: Record<string, string> };
-    const missing = data.cards.flatMap((c) => c.status.open.filter((o) => !data.titles[o.code] || ID.test(data.titles[o.code]!)).map((o) => `${c.status.id}: ${o.code}`));
+    const missing = data.cards.flatMap((c) => c.status.open.filter((o) => !data.titles[o.code] || ID.test(defined(data.titles[o.code], "data.titles[o.code] is there"))).map((o) => `${c.status.id}: ${o.code}`));
     expect(missing).toEqual([]);
   });
 });

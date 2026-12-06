@@ -41,15 +41,15 @@ describe("scoreEntry", () => {
 
 describe("number matching", () => {
   it("finds a track by its number, from two digits", () => {
-    expect(search("880")[0]!.entry.href).toBe("/companies/1/880");
-    expect(search("7978")[0]!.entry.href).toBe("/companies/2/7978");
-    expect(search("1148162")[0]!.entry.href).toBe("/indices/sp500");
-    expect(search("11481")[0]!.entry.href).toBe("/indices/sp500");
-    expect(search("88")[0]!.entry.href).toBe("/companies/1/880");
+    expect(defined(search("880")[0], "search(\"880\")[0] is there").entry.href).toBe("/companies/1/880");
+    expect(defined(search("7978")[0], "search(\"7978\")[0] is there").entry.href).toBe("/companies/2/7978");
+    expect(defined(search("1148162")[0], "search(\"1148162\")[0] is there").entry.href).toBe("/indices/sp500");
+    expect(defined(search("11481")[0], "search(\"11481\")[0] is there").entry.href).toBe("/indices/sp500");
+    expect(defined(search("88")[0], "search(\"88\")[0] is there").entry.href).toBe("/companies/1/880");
   });
   it("finds a company by its legal number and an ISIN by its text", () => {
-    expect(search("512065202")[0]!.entry.href).toBe("/companies/512065202");
-    expect(search("IL0011481622")[0]!.entry.href).toBe("/indices/sp500");
+    expect(defined(search("512065202")[0], "search(\"512065202\")[0] is there").entry.href).toBe("/companies/512065202");
+    expect(defined(search("IL0011481622")[0], "search(\"IL0011481622\")[0] is there").entry.href).toBe("/indices/sp500");
   });
   it("does not match a number in the middle of an id", () => {
     expect(search("481")).toHaveLength(0);
@@ -59,15 +59,15 @@ describe("number matching", () => {
 describe("ranking and dedupe", () => {
   it("puts the guide page first for a product name and keeps catalogue rows after it", () => {
     const hits = search("קרן השתלמות");
-    expect(hits[0]!.entry.kind).toBe("guide");
-    expect(hits[0]!.entry.href).toBe("/guide/keren-hishtalmut");
+    expect(defined(hits[0], "hits[0] is there").entry.kind).toBe("guide");
+    expect(defined(hits[0], "hits[0] is there").entry.href).toBe("/guide/keren-hishtalmut");
     const kinds = hits.map((h) => h.entry.kind);
     expect(kinds.indexOf("guide")).toBeLessThan(kinds.indexOf("track"));
   });
   it("shows one row per page, the other names as also called", () => {
     const hits = search("קרן השתלמות");
     expect(hits.filter((h) => h.entry.href === "/guide/keren-hishtalmut")).toHaveLength(1);
-    expect(hits[0]!.also).toEqual(["קרן השתלמות לעצמאים"]);
+    expect(defined(hits[0], "hits[0] is there").also).toEqual(["קרן השתלמות לעצמאים"]);
   });
   it("does not repeat identical glossary rows and keeps different terms on one page apart", () => {
     expect(search("תעודת סל").filter((h) => h.entry.kind === "term")).toHaveLength(1);
@@ -75,10 +75,10 @@ describe("ranking and dedupe", () => {
     expect(searchEntries(index, "סל").filter((h) => h.entry.kind === "term")).toHaveLength(1);
   });
   it("lets an exact name beat a kind that usually ranks higher", () => {
-    expect(search("איילון")[0]!.entry.kind).toBe("company");
+    expect(defined(search("איילון")[0], "search(\"איילון\")[0] is there").entry.kind).toBe("company");
   });
   it("finds what is not covered yet and points at its entry", () => {
-    expect(search("ביטוח מנהלים")[0]!.entry.href).toBe("/not-covered#executive-insurance");
+    expect(defined(search("ביטוח מנהלים")[0], "search(\"ביטוח מנהלים\")[0] is there").entry.href).toBe("/not-covered#executive-insurance");
   });
   it("returns nothing for a loan or a partner, which are not products", () => {
     expect(search("הלוואה")).toHaveLength(0);
@@ -87,7 +87,7 @@ describe("ranking and dedupe", () => {
   it("groups by kind in the order of the best hit, so the first row of the first group is the first hit", () => {
     const hits = search("קרן השתלמות");
     const groups = groupHits(hits);
-    expect(groups[0]!.items[0]).toBe(hits[0]);
+    expect(defined(groups[0], "groups[0] is there").items[0]).toBe(hits[0]);
     expect(new Set(groups.map((g) => g.kind)).size).toBe(groups.length);
   });
 });
@@ -109,6 +109,7 @@ import { guideContent } from "../content/guide";
 import { ideaContent } from "../content/guide/ideas";
 import { isIdeaGuideId } from "./idea-guides";
 import { exposureContent } from "../content/exposure";
+import { defined } from "@finance-tool/schema";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -135,7 +136,7 @@ describe("normalisation", () => {
   it("highlights through deleted characters", () => {
     const name = 'קרן פק"מ כללית';
     const [r] = highlightRanges(name, "פקמ");
-    expect(name.slice(r![0], r![1])).toBe('פק"מ');
+    expect(name.slice(defined(r, "r is there")[0], defined(r, "r is there")[1])).toBe('פק"מ');
     expect(highlightRanges("קרן השתלמות", "השתלמות")).toEqual([[4, 11]]);
     expect(highlightRanges("קרן", "xyz")).toEqual([]);
   });
@@ -172,7 +173,7 @@ describe("figures of a rule", () => {
       { brackets: "מדרגות" },
     );
     expect(figs.map((f) => [f.n, f.u])).toEqual([[84120, "nis"], [10, "pct"], [57.5, "pct"]]);
-    expect(figs[0]!.f).toBe("מדרגות");
+    expect(defined(figs[0], "figs[0] is there").f).toBe("מדרגות");
   });
   it("keeps a value's dates in force, so a figure that starts later is not read as the one now", () => {
     const figs = ruleFigs({ term: { value: 364, unit: "days", effective_from: "2026-12-01", effective_to: "2028-02-01" }, cap: { value: 5, unit: "pct", effective_from: null, effective_to: null } }, {});
@@ -244,17 +245,17 @@ describe("rules in groups and the negatives", () => {
     const company = groups.find((g) => g.kind === "companyRule");
     expect(general?.items.length).toBeGreaterThan(0);
     expect(company?.items.length).toBeGreaterThan(0);
-    expect(general!.items.every((h) => h.entry.href.startsWith("/rules#"))).toBe(true);
+    expect(defined(general, "general is there").items.every((h) => h.entry.href.startsWith("/rules#"))).toBe(true);
     // a company with a page of its own: its page; one without: the documents page, where its terms are listed
-    expect(company!.items.every((h) => h.entry.href.startsWith("/companies/") || h.entry.href.startsWith("/documents#terms-"))).toBe(true);
-    const cs30 = real.find((e) => e.key === "CS-30")!;
+    expect(defined(company, "company is there").items.every((h) => h.entry.href.startsWith("/companies/") || h.entry.href.startsWith("/documents#terms-"))).toBe(true);
+    const cs30 = defined(real.find((e) => e.key === "CS-30"), "real.find((e) => e.key === \"CS-30\") is there");
     expect(cs30.kind).toBe("companyRule");
     expect(cs30.line).toMatch(/^הראל ואלטשולר שחם · /);
     expect(cs30.href).toBe("/companies/512267592#CS-30");
   });
   it("puts the guide first and the rule after it for a product name", () => {
     const hits = top("קרן כספית");
-    expect(hits[0]!.entry.kind).toBe("guide");
+    expect(defined(hits[0], "hits[0] is there").entry.kind).toBe("guide");
     expect(hits.find((h) => h.entry.kind === "rule")).toBeDefined();
   });
   it("does not read a year or a date as a figure", () => {
@@ -288,13 +289,13 @@ describe("rules in groups and the negatives", () => {
     expect(rules.length).toBeGreaterThan(10);
   });
   it("lists the rules of one id prefix in id order", () => {
-    const ids = top("txg").filter((h) => h.entry.kind === "rule").map((h) => h.entry.key!);
+    const ids = top("txg").filter((h) => h.entry.kind === "rule").map((h) => defined(h.entry.key, "h.entry.key is there"));
     expect(ids.length).toBeGreaterThan(3);
     expect(ids.every((id) => id.startsWith("TXG-"))).toBe(true);
     expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b, "en", { numeric: true })));
   });
   it("lists the family with a trailing hyphen, and by the start of the number", () => {
-    const fam = (q: string) => top(q).filter((h) => h.entry.kind === "rule").map((h) => h.entry.key!);
+    const fam = (q: string) => top(q).filter((h) => h.entry.kind === "rule").map((h) => defined(h.entry.key, "h.entry.key is there"));
     const bank = fam("BANK-");
     expect(bank.length).toBeGreaterThan(3);
     expect(bank.every((id) => id.startsWith("BANK-"))).toBe(true);
@@ -304,10 +305,10 @@ describe("rules in groups and the negatives", () => {
     expect(ones.every((id) => /^BANK-0?1/.test(id))).toBe(true);
   });
   it("shows the figure that matched on the row of a number query", () => {
-    const h = top("25%")[0]!;
+    const h = defined(top("25%")[0], "top(\"25%\")[0] is there");
     expect(h.fig).toMatchObject({ n: 25 });
-    expect(h.fig!.u.startsWith("pct")).toBe(true);
-    expect(top("83641 ₪")[0]!.entry.href).toBe("/rules#KGL-03");
+    expect(defined(h.fig, "h.fig is there").u.startsWith("pct")).toBe(true);
+    expect(defined(top("83641 ₪")[0], "top(\"83641 ₪\")[0] is there").entry.href).toBe("/rules#KGL-03");
   });
   it("never reads a question as a name that is not on the site yet", () => {
     for (const q of ["האם אפשר להחליף מסלול בלי מס", "כמה זה עולה לנייד קופה?", "מה קורה עם הכסף שלי"]) {
@@ -332,16 +333,16 @@ describe("empty states", () => {
     expect(top("83000 ₪").filter((h) => h.entry.kind === "rule")).toHaveLength(0);
   });
   it("cuts a snippet of the record's own text around the match", () => {
-    const hit = top("אינו אירוע מס").find((h) => h.entry.key === "TXH-17")!;
+    const hit = defined(top("אינו אירוע מס").find((h) => h.entry.key === "TXH-17"), "top(\"אינו אירוע מס\").find((h) => h.entry.key === \"TXH-17\") is there");
     expect(hit).toBeDefined();
-    const s = snippetOf(texts["TXH-17"]!, analyze("אינו אירוע מס"));
+    const s = snippetOf(defined(texts["TXH-17"], "texts[\"TXH-17\"] is there"), analyze("אינו אירוע מס"));
     expect(s).toBeTruthy();
-    expect(s!.length).toBeLessThanOrEqual(110);
+    expect(defined(s, "s is there").length).toBeLessThanOrEqual(110);
   });
 });
 
 describe("what a claim is read as", () => {
-  const said = (q: string) => claimConcepts(q).concepts.map((c) => c[0]!.join(" "));
+  const said = (q: string) => claimConcepts(q).concepts.map((c) => defined(c[0], "c[0] is there").join(" "));
   it("skips a compared name whole", () => {
     expect(said("קופת גמל פטורה ממס בדיוק כמו קרן השתלמות").some((w) => w.includes("השתלמות"))).toBe(false);
   });
@@ -357,8 +358,8 @@ describe("a question about a product leads with its guide (search-claims siteQue
   });
   it("puts a guide's section and the comparison page in the guide's group, under its own heading", () => {
     const groups = groupHits(top("כמה מס משלמים על פיקדון"));
-    expect(groups[0]!.kind).toBe("guide");
-    expect(groups[0]!.items.map((h) => h.entry.kind).slice(0, 3)).toEqual(["section", "guide", "compare"]);
+    expect(defined(groups[0], "groups[0] is there").kind).toBe("guide");
+    expect(defined(groups[0], "groups[0] is there").items.map((h) => h.entry.kind).slice(0, 3)).toEqual(["section", "guide", "compare"]);
     expect(groups.filter((g) => g.kind === "guide")).toHaveLength(1);
     // the rules still follow, the one that answers the question first
     expect(groups.find((g) => g.kind === "rule")!.items[0]!.entry.key).toBe("TXI-03");

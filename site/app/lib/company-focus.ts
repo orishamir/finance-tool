@@ -6,6 +6,7 @@ import { companyFocus as w } from "../copy";
 import { countPhrase, fmt } from "./format";
 import { normalize } from "./normalize";
 import type { SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** The four kinds of product the page filters by, the designer's grouping. */
 export const productTypes = ["savings", "funds", "trade", "bank"] as const;
@@ -88,7 +89,7 @@ export interface FocusState {
 export function chooseType(kinds: readonly FocusProductKind[], type: TypeChoice): Pick<FocusState, "type" | "product"> {
   if (type === "all") return { type, product: null };
   const of = kinds.filter((k) => k.type === type);
-  return { type, product: of.length === 1 ? of[0]!.id : null };
+  return { type, product: of.length === 1 ? defined(of[0], "of[0] is there").id : null };
 }
 
 /** Choosing a product: its type lights up with it. The chosen product chosen again goes back to the type alone, or to everything when
@@ -141,7 +142,7 @@ export function typeCounts(kinds: readonly FocusProductKind[], companies: readon
 export function searchFocus(kinds: readonly FocusProductKind[], companies: readonly FocusCompany[], s: Omit<FocusState, "focus">): string | null {
   if (!s.q.trim()) return null;
   const hit = companies.filter((c) => matches(kinds, c, s));
-  return hit.length === 1 ? hit[0]!.id : null;
+  return hit.length === 1 ? defined(hit[0], "hit[0] is there").id : null;
 }
 
 // ---------------------------------------------------------------- the words

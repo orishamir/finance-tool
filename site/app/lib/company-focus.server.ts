@@ -18,6 +18,7 @@ import { withoutLtd } from "./company-name";
 import { addressId } from "./company-page";
 import type { FocusCompany, FocusData, FocusFigures, FocusLine, FocusProduct, FocusProductKind } from "./company-focus";
 import { numberOf } from "./value";
+import { defined } from "@finance-tool/schema";
 
 /** The provident products in the designer's order: the six with a page, then the regulator's two types the site has no page for. */
 const savingsOrder = ["keren-hishtalmut", "kupat-gemel-lehashkaa", "provident-for-annuity", "מרכזית לפיצויים", "child-savings-provident", "pension-comprehensive", "pension-general", "מטרה אחרת"];
@@ -34,12 +35,12 @@ type Built = { readonly kind: FocusProductKind; readonly product: FocusProduct; 
 /** A managing company's provident products, from the same data its page's list reads. */
 function savingsProducts(tb: TbData, pageId: string): readonly Built[] {
   return tb.products.map((p) => {
-    const view = buildProductView(tb, p.id)!;
+    const view = defined(buildProductView(tb, p.id), "buildProductView(tb, p.id) is there");
     const assets = view.companies[0]?.assets ?? null;
     const fees = feeRangeOf(view.tracks, tb.today);
     return {
       kind: { id: p.id, name: p.name, type: "savings", unit: "tracks" },
-      product: { id: p.id, count: view.tracks.length, assets: numberOf(assets), fees: fees ? { low: numberOf(fees.low)!, high: numberOf(fees.high)! } : null, href: companyPath(pageId, { product: addressId(p.id) }) },
+      product: { id: p.id, count: view.tracks.length, assets: numberOf(assets), fees: fees ? { low: defined(numberOf(fees.low), "numberOf(fees.low) is there"), high: defined(numberOf(fees.high), "numberOf(fees.high) is there") } : null, href: companyPath(pageId, { product: addressId(p.id) }) },
       figures: { assets, fees },
     };
   });
@@ -151,7 +152,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
   };
   const kindList = [...kinds.values()].toSorted((a, b) => typeRank[a.type] - typeRank[b.type] || rank(a) - rank(b));
   const order = new Map(kindList.map((k, i) => [k.id, i]));
-  for (const c of companies) c.products.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  for (const c of companies) c.products.sort((a, b) => defined(order.get(a.id), "order.get(a.id) is there") - defined(order.get(b.id), "order.get(b.id) is there"));
   // the list's names, and its order by them
   const listed: FocusCompany[] = companies.map((c) => ({ ...c, short: focusCopy.shortNames[c.id] ?? shortName(c.id, c.name) }));
   listed.sort((a, b) => heCollator.compare(a.short, b.short));

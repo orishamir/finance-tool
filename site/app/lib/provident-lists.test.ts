@@ -5,6 +5,7 @@ import type { FeesSnapshot } from "@finance-tool/schema";
 import { loadFees, loadRules } from "./data.server";
 import { pricedLine, providentLists, providentPick, providentTerms } from "./provident-lists.server";
 import { buildGuidePage } from "./guide.server";
+import { defined } from "@finance-tool/schema";
 
 const KGL = "kupat-gemel-lehashkaa";
 const fees = loadFees();
@@ -42,13 +43,13 @@ describe("the provident fund for investing's list fees", () => {
     const min = 60;
     const lists = providentLists(KGL, fees);
     const at = (p: ReturnType<typeof pricedLine>, m: number) => (m <= p.months ? p.rate : p.after);
-    const harel = lists.find((l) => l.snap.id === "harel")!;
+    const harel = defined(lists.find((l) => l.snap.id === "harel"), "lists.find((l) => l.snap.id === \"harel\") is there");
     for (const m of [1, 60, 61, 120, 240])
       for (const l of lists)
         for (const base of ["balance", "deposit"] as const) expect(at(pricedLine(harel.lines[base], min), m)).toBeLessThanOrEqual(at(pricedLine(l.lines[base], min), m));
   });
   it("price Mor's printed 0.8% and 0% as an offer, at the bylaws' most from the start, because a letter not published sets them (D56)", () => {
-    const mor = providentLists(KGL, fees).find((l) => l.snap.id === "mor")!;
+    const mor = defined(providentLists(KGL, fees).find((l) => l.snap.id === "mor"), "providentLists(KGL, fees).find((l) => l.snap.id === \"mor\") is there");
     expect(mor.balance.value).toBe(0.8);
     expect(pricedLine(mor.lines.balance, 60)).toMatchObject({ rate: 1.05, after: 1.05, offer: true, discounted: false });
     expect(pricedLine(mor.lines.deposit, 60)).toMatchObject({ rate: 4, after: 4, offer: true });
@@ -62,7 +63,7 @@ describe("the provident fund for investing's list fees", () => {
     twin.id = "test-longer";
     for (const l of twin.lines) if (l.base === "balance") {
       l.rate.value = 0.75;
-      l.discount_months!.value = 120;
+      defined(l.discount_months, "l.discount_months is there").value = 120;
     }
     expect(providentPick(KGL, [...fees, twin], undefined, rules)).toBeNull();
   });
@@ -86,22 +87,22 @@ describe("the provident fund for investing's list fees", () => {
 });
 
 describe("the guide page", () => {
-  const page = buildGuidePage(KGL)!;
+  const page = defined(buildGuidePage(KGL), "buildGuidePage(KGL) is there");
   it("shows each fee over every collected manager, with how many print the legal cap", () => {
-    const r = page.listRange!;
+    const r = defined(page.listRange, "page.listRange is there");
     // Meitav's binding documents print no rate (joining request blank, bylaws up to the maximum), so it moved from its
     // product page's 0.8% and 0% to the cap, 1.05% and 4% (D56): at the cap 7 -> 8 on each base. Ayalon, the twelfth manager (bylaws
     // edition 07.2026, s.35.1, up to the legal maximum; joining form 102 leaves the rates blank), at the cap: 11 -> 12, 8 -> 9
-    expect([r.balance!.low.value, r.balance!.managers.value, r.balance!.atCap.value]).toEqual([0.7, 12, 9]);
-    expect([r.deposit!.low.value, r.deposit!.managers.value, r.deposit!.atCap.value]).toEqual([0, 12, 9]);
-    for (const v of [r.balance!.low, r.balance!.managers, r.balance!.atCap]) {
+    expect([defined(r.balance, "r.balance is there").low.value, defined(r.balance, "r.balance is there").managers.value, defined(r.balance, "r.balance is there").atCap.value]).toEqual([0.7, 12, 9]);
+    expect([defined(r.deposit, "r.deposit is there").low.value, defined(r.deposit, "r.deposit is there").managers.value, defined(r.deposit, "r.deposit is there").atCap.value]).toEqual([0, 12, 9]);
+    for (const v of [defined(r.balance, "r.balance is there").low, defined(r.balance, "r.balance is there").managers, defined(r.balance, "r.balance is there").atCap]) {
       expect(v.state).toBe("computed");
       // the sheet lists every manager's own figure
-      expect(Object.keys(v.computed_from!.inputs).length).toBeGreaterThanOrEqual(12);
+      expect(Object.keys(defined(v.computed_from, "v.computed_from is there").inputs).length).toBeGreaterThanOrEqual(12);
     }
   });
   it("names the example's manager as the site's pick, with the number compared", () => {
-    expect(page.bundle!.pick).toMatchObject({ kind: "manager", id: "harel" });
+    expect(defined(page.bundle, "page.bundle is there").pick).toMatchObject({ kind: "manager", id: "harel" });
     expect(page.bundle!.pick!.count.value).toBe(12);
     expect(page.bundle!.feeValues.balance!.own).toBe("הראל פנסיה וגמל");
   });

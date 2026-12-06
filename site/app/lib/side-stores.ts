@@ -11,7 +11,7 @@
 //     ownRates: { [goalId]: { [wrapperId]: pctPerYear | { rate?, fee?, provider?, index? } } }, deals: FeeDeal[] } (the object form as lib/own-rate.ts reads it) (ownRates (sweep), deals; a file without one reads as none;
 //   a tick key of the old `wrapper|from|to` shape is folded into the wrapper's key on import)
 // Keys of the stores are kept verbatim (a tick key is a product id, or an old `wrapper|from|to` key, folded on import).
-import { andThen, err, mapResult, ok, parseJson, valueObject, type Result, type Thrown } from "@finance-tool/schema";
+import { defined, andThen, err, mapResult, ok, parseJson, valueObject, type Result, type Thrown } from "@finance-tool/schema";
 import type { Store } from "./edge";
 import { readDeal, type FeeDeal } from "./fee-deal/model";
 import { DEALS_KEY, dealsDoc, parseDeals, readDealsDoc } from "./fee-deal/store";
@@ -355,7 +355,7 @@ export function writeSideStores(s: Store | null, side: SideStores): boolean {
 export function migrateTickKeys(byKey: Record<string, string[]>): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const [k, ids] of Object.entries(byKey)) {
-    const wrapper = k.split("|")[0]!;
+    const wrapper = defined(k.split("|")[0], "k.split(\"|\")[0] is there");
     out[wrapper] = [...new Set([...(out[wrapper] ?? []), ...ids])];
   }
   return out;

@@ -40,6 +40,7 @@ import type { SignatureData } from "./guide-signature";
 import { factNumber } from "./guide-signature";
 import { entered as enteredValue, p05Units, type FlagIn } from "./value";
 import { onTaxFigure } from "./run-rules";
+import { defined } from "@finance-tool/schema";
 
 export type Employment = "employee" | "self-employed";
 
@@ -87,7 +88,7 @@ export interface Side {
 }
 
 export function sideOf(run: RunResult, amountNow: number): Side {
-  const index = run.series[run.series.length - 1]!.index;
+  const index = defined(run.series[run.series.length - 1], "run.series[run.series.length - 1] is there").index;
   const paidIn = paidInToday(run, amountNow);
   return { run, net: run.real, paidIn, gain: run.real - paidIn, tax: (run.taxAtExit + run.taxDuring) / index, fees: Object.values(run.fees).reduce((a, b) => a + b, 0) / index };
 }
@@ -175,7 +176,7 @@ export function studyYear(study: Bundle, lockYears: number, c: StudyStoryCase, y
   const entered = (monthly: number) => ({ amount_now: 0, monthly_deposit: monthly, "A-01": c.returnPct });
   const terms = (money?: "employer") => {
     const t = hishtalmutTerms(study, { employment: c.employment, income: c.income, early });
-    const withMoney = c.employment === "employee" ? { ...t, hishtalmut: { ...t.hishtalmut!, salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t;
+    const withMoney = c.employment === "employee" ? { ...t, hishtalmut: { ...defined(t.hishtalmut, "t.hishtalmut is there"), salaryFollowsPrices: true, ...(money ? { money } : {}) } } : t;
     const fee = feePct ?? c.feePct;
     return fee === undefined || fee === null ? withMoney : withBalanceFee(withMoney, fee);
   };
@@ -183,14 +184,14 @@ export function studyYear(study: Bundle, lockYears: number, c: StudyStoryCase, y
   if (c.employment === "self-employed") {
     if (early) return { slice: null, gap: "self-employed-early", runs: [] };
     const run = runWithResult(study, entered(c.ownMonthly), months, { terms: terms(), profile: { annualIncome } });
-    if ("error" in run || !settled(run.run)) return fail(run)!;
+    if ("error" in run || !settled(run.run)) return defined(fail(run), "fail(run) is there");
     return { slice: moneyStory(paidInToday(run.run, 0), run.run.detail.reliefToday ?? 0, [run.run]), gap: null, runs: [run.run], marks: marksOf(study, [run.run]) };
   }
   const employer = runWithResult(study, entered(c.employerMonthly), months, { terms: terms("employer"), profile: { annualIncome } });
-  if ("error" in employer || !settled(employer.run)) return fail(employer)!;
+  if ("error" in employer || !settled(employer.run)) return defined(fail(employer), "fail(employer) is there");
   const stacked = early ? { otherIncome: annualIncome + (employer.run.detail.earlyEmployerDeposits ?? 0) + (employer.run.detail.earlyGains ?? 0) } : {};
   const mine = runWithResult(study, entered(c.ownMonthly), months, { terms: terms(), profile: { annualIncome, ...stacked } });
-  if ("error" in mine || !settled(mine.run)) return fail(mine)!;
+  if ("error" in mine || !settled(mine.run)) return defined(fail(mine), "fail(mine) is there");
   return { slice: moneyStory(paidInToday(mine.run, 0), paidInToday(employer.run, 0), [mine.run, employer.run]), gap: null, runs: [mine.run, employer.run], marks: marksOf(study, [mine.run, employer.run]) };
 }
 
@@ -381,7 +382,7 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
           const ctx = bundleContext(bundle);
           const own = runPlanned(nominalPlan, ctx);
           const line = employerLinePension(nominalPlan.input, ctx);
-          const index = own.series[own.series.length - 1]!.index;
+          const index = defined(own.series[own.series.length - 1], "own.series[own.series.length - 1] is there").index;
           // what is in the fund: the employer line's balance before the salary tax on any TXP-10 excess, which the salary pays (F-52)
           // the balance rests on what both runs rest on: their flags (the credit's TXP-OQ20 and the rest) and labels
           // each flag with the month its run found it from; a figure keeps the earliest (`computed`)

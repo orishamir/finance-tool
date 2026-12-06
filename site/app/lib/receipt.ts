@@ -10,6 +10,7 @@ import { fmt } from "./format";
 import { wholeParts } from "./whole-parts";
 import { accountSum, type PairCosts } from "./invest";
 import { computed, sumOf, withCatchesOf, type SiteValue } from "./value";
+import { defined } from "@finance-tool/schema";
 
 export interface ReceiptAmounts {
   readonly paidIn: number;
@@ -72,7 +73,7 @@ function amountsAt(pc: PairCosts, scale: number, paidInGiven: number): ReceiptAm
   // a tax under half a shekel (zero, or the engine's float dust around it) takes no rounding: the shekel the whole figures leave goes to the
   // fund, so a zero tax never reads "+1 ₪"
   const [fund, tax] = wholeParts([of(pc.fund), of(pc.tax)], base - left - waiting - account, [true, Math.abs(of(pc.tax)) >= 0.5]);
-  return { paidIn, added: base - paidIn, tax: tax!, account, accountLines: lines.slice(0, -1), remainder: lines.at(-1)!, fund: fund!, waiting, left, gain: left - paidIn };
+  return { paidIn, added: base - paidIn, tax: defined(tax, "tax is there"), account, accountLines: lines.slice(0, -1), remainder: defined(lines.at(-1), "lines.at(-1) is there"), fund: defined(fund, "fund is there"), waiting, left, gain: left - paidIn };
 }
 
 /** The account's own lines: a deal's own fees where it is priced by a deal (F-128), else the price list's. */
