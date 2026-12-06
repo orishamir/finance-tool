@@ -45,7 +45,7 @@ export const html = (el: React.ReactElement) => renderToString(createElement(Mem
 /** The whole shekels in a piece of markup's text: "1,043 ₪" is 1043, a minus sign negative. */
 export function nisIn(markup: string): number {
   const m = /(−|-)?\s*([\d,]+)/.exec(shown(markup).replace(/[\u2066-\u2069\u200e\u200f]/g, ""));
-  return m ? (m[1] ? -1 : 1) * Number(defined(m[2], "2 is inside m").replace(/,/g, "")) : Number.NaN;
+  return m ? (m[1] !== undefined && m[1] !== "" ? -1 : 1) * Number(defined(m[2], "2 is inside m").replace(/,/g, "")) : Number.NaN;
 }
 /** The hedged-or-not panel as its tab opens it, with what it rests on read as the page reads it. */
 export function DollarFor({ view, bundle: b, plan: p, pick }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick }) {

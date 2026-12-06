@@ -157,8 +157,8 @@ export function unpricedAccountRow({ view, p, told, reason, pick, openDeal, tail
     selected: false,
     muted: true,
     ...(waits ? { dashed: true } : {}),
-    ...(!pick && !waitingId ? { disabled: true } : {}),
-    onSelect: waitingId && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
+    ...(!pick && !(waitingId !== null && waitingId !== "") ? { disabled: true } : {}),
+    onSelect: waitingId !== null && waitingId !== "" && waits ? () => openDeal?.({ dealId: waitingId, fee: waits.fee }) : (pick ?? (() => undefined)),
     cells: (
       <>
         <AccountName view={view} p={p} selected={false}>
@@ -439,7 +439,7 @@ export function PairLists(props: ListsProps) {
 
   const dealId = isDealProviderId(pick.house) ? dealIdOf(pick.house) : null;
   const abroadLine =
-    abroadLacks && abroadFolded.length > 0 && dealId ? (
+    abroadLacks && abroadFolded.length > 0 && dealId !== null && dealId !== "" ? (
       <div className="flex flex-col gap-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
           {abroadLacks.kind === "trade" ? c.dealAccount.abroad.fold : c.dealAccount.abroad.foldCase(feeNameOf(abroadLacks.kind, abroadLacks.name))}

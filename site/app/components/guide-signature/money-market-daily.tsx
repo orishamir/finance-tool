@@ -147,7 +147,7 @@ function WhenNote({ speed, interval }: { readonly speed: Speed; readonly interva
 /** A row's product, with the bank's name when its rate is one bank's own published figure (D30, D31): never a bank's rate as the product's. */
 function RowName({ row }: { readonly row: LadderRow }) {
   const name = copy.ladder.rows[row.id] ?? row.id;
-  return row.rate.own ? (
+  return row.rate.own !== undefined && row.rate.own !== "" ? (
     <>
       {name} {copy.ladder.ofBank} <bdi>{row.rate.own}</bdi>
     </>

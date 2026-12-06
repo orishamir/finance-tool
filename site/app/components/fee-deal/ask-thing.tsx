@@ -35,7 +35,7 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
   const [chosen, setChosen] = useState<string[]>([]);
   const [extra, setExtra] = useState<string[]>([]);
   const [own, setOwn] = useState<OwnPlace[]>([]);
-  const [typing, setTyping] = useState<OwnTyped | null>(q.typed?.open ? NEW_OWN : null);
+  const [typing, setTyping] = useState<OwnTyped | null>(q.typed?.open === true ? NEW_OWN : null);
   const [label, setLabel] = useState("");
   const [top, setTop] = useState<number | null>(null);
   const [unit, setUnit] = useState<RangeUnit | null>(q.units?.[0]?.unit ?? null);
@@ -46,15 +46,15 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
   const taken = (name: string) => nameTaken([...(q.values ?? []).flatMap((v) => [v.id, v.words]), ...extra], name);
   const typed = () => {
     const name = typing?.name.trim();
-    if (!typing || !name || taken(name)) return;
-    if (!extra.includes(name) && !q.values?.some((v) => v.id === name)) setExtra((x) => [...x, name]);
+    if (!typing || !(name !== undefined && name !== "") || taken(name)) return;
+    if (!extra.includes(name) && !((q.values?.some((v) => v.id === name)) === true)) setExtra((x) => [...x, name]);
     if (place) setOwn((x) => [...x.filter((o) => o.name !== name), { name, place: typing.place, currency: typing.currency }]);
     setChosen((x) => (x.includes(name) ? x : [...x, name]));
-    setTyping(q.typed?.open ? { ...typing, name: "" } : null);
+    setTyping(q.typed?.open === true ? { ...typing, name: "" } : null);
   };
   const range = !!q.units;
   const copies = copiesWords(fee, kind, chosen.length);
-  const note = split ? (
+  const note = split !== undefined && split !== "" ? (
     <>{refused ? c.lifted.splitRefused : c.lifted.splitNote}</>
   ) : (
     <>
@@ -66,9 +66,9 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
   const add = () => {
     const n = newBy(kind, { values: chosen, own, label, top, unit });
     if (!n) return;
-    const next = split ? splitCase(fee, split, n) : addBy(fee, n);
+    const next = split !== undefined && split !== "" ? splitCase(fee, split, n) : addBy(fee, n);
     // a split that would change which case another set of values reads is refused, and says so; one past a limit the page says (limits.ts)
-    if (split && next === fee && !metLimit(fee)) return setRefused(true);
+    if (split !== undefined && split !== "" && next === fee && !metLimit(fee)) return setRefused(true);
     onFee(next);
     onDone(true);
   };
@@ -85,7 +85,7 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       onCommit={setTop}
       onClear={() => setTop(null)}
     />
-  ) : q.label ? (
+  ) : q.label !== undefined && q.label !== "" ? (
     <TextField label={q.label} value={label} maxLength={NAME_MAX} onChange={setLabel} />
   ) : undefined;
   return (
@@ -105,10 +105,10 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       options={[...(q.values ?? []).map((v) => ({ id: v.id, label: v.words })), ...extra.map((v) => ({ id: v, label: v }))]}
       chosen={chosen}
       onToggle={toggle}
-      {...(q.other ? { other: { label: q.other, open: Boolean(typing), onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
+      {...(q.other !== undefined && q.other !== "" ? { other: { label: q.other, open: Boolean(typing), onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
       otherField={ownForm}
       note={note}
-      {...(range ? { ready: top !== null && top > 0 && Boolean(unit) } : q.label ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
+      {...(range ? { ready: top !== null && top > 0 && Boolean(unit) } : q.label !== undefined && q.label !== "" ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
       onAdd={add}
       onCancel={() => onDone(false)}
     />
@@ -126,8 +126,8 @@ export function useAskThing(chosen: string | null, phone: boolean, fold: (folded
   const [asking, setAsking] = useState<{ fee: string; kind: ByKind; split?: string } | null>(null);
   /** The question of thing `kind`, for the open fee, or for its case `split` alone. */
   const onAsk = (kind: ByKind, split?: string) => {
-    if (!chosen) return;
-    setAsking({ fee: chosen, kind, ...(split ? { split } : {}) });
+    if (!(chosen !== null && chosen !== "")) return;
+    setAsking({ fee: chosen, kind, ...(split !== undefined && split !== "" ? { split } : {}) });
     if (phone) fold(true);
   };
   const onAskDone = (added: boolean) => {

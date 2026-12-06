@@ -87,7 +87,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
   useEffect(() => {
     if (!caseShown) return;
     // after the frame, where the sheet has unfolded and the case has its height
-    const f = requestAnimationFrame(() => bringIntoView(document.querySelector("[data-open-case]"), pressed.current?.isConnected ? pressed.current : null));
+    const f = requestAnimationFrame(() => bringIntoView(document.querySelector("[data-open-case]"), pressed.current?.isConnected === true ? pressed.current : null));
     return () => cancelAnimationFrame(f);
   }, [caseShown]);
 
@@ -101,11 +101,11 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
       after.current = { fee: feeId, how: "panel" };
       pressed.current = null;
     }
-    if (caseId) setCaseShown((n) => n + 1);
+    if (caseId !== null && caseId !== "") setCaseShown((n) => n + 1);
     const card = by === "pointer" && feeId !== chosen ? feeCard(feeId) : null;
     opened.current = card ? { fee: feeId, top: card.getBoundingClientRect().top } : null;
     setChosen(feeId);
-    setCaseOpen(caseId ? { fee: feeId, case: caseId } : null);
+    setCaseOpen(caseId !== null && caseId !== "" ? { fee: feeId, case: caseId } : null);
     setSeveral(null);
     setCasesAsk(null);
     setSheetFolded(false);
@@ -120,7 +120,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     const same = several && several.fee === target.fee && several.row === target.row;
     setChosen(target.fee);
     setSeveral(target);
-    if (!same) setCasesAsk(null);
+    if (!(same === true)) setCasesAsk(null);
     setSheetFolded(false);
     setMenu(null);
     setPending(null);
@@ -139,7 +139,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
     setPending(null);
     setHeld(null);
     dropAsk();
-    if (was) requestAnimationFrame(() => document.querySelector<HTMLElement>(`li[data-fee="${CSS.escape(was)}"] :is([data-pick-card], input)`)?.focus());
+    if (was !== null && was !== "") requestAnimationFrame(() => document.querySelector<HTMLElement>(`li[data-fee="${CSS.escape(was)}"] :is([data-pick-card], input)`)?.focus());
   };
   // a fee the reading names by the id it reads it under (a step of a fee read across sizes, `fee-x-s1`) is the deal's fee it is of
   const dealFeeOf = (id: string): string => (deal.fees.some((f) => f.id === id) ? id : (read.fees.find((x) => x.id === id)?.read?.of ?? id));
@@ -160,7 +160,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
         if (!panelColumn) bringIntoView(panelCard.current);
       }
     },
-    openCase: (feeId, caseId) => (caseId ? onOpenCase(feeId, caseId, "keyboard") : links.open(feeId)),
+    openCase: (feeId, caseId) => (caseId !== null && caseId !== "" ? onOpenCase(feeId, caseId, "keyboard") : links.open(feeId)),
     toLaw: (feeId) => {
       const row = document.querySelector<HTMLElement>(`[data-law-row="${CSS.escape(feeId)}"]`);
       if (!row) return;
@@ -196,7 +196,7 @@ export function useOpenCase({ deal, read, chosen, setChosen, phone, panelColumn 
       slot: menu,
       thing: thingOpen,
       /** A slot of the open case tapped, at its chip; again, its menu closes. */
-      onSlot: (t: number, at: HTMLElement) => setMenu((m) => (m && m.t === t && m.fee === chosen && m.case === caseId ? null : chosen && caseId ? { fee: chosen, case: caseId, t, at } : null)),
+      onSlot: (t: number, at: HTMLElement) => setMenu((m) => (m && m.t === t && m.fee === chosen && m.case === caseId ? null : chosen !== null && chosen !== "" && caseId !== null && caseId !== "" ? { fee: chosen, case: caseId, t, at } : null)),
       /** A thing of a fee's band head tapped, at its chip, the fee open or not; again, its menu closes. */
       onThing: (feeId: string, t: number, at: HTMLElement) => setThingOpen((m) => (m && m.t === t && m.fee === feeId ? null : { fee: feeId, t, at })),
       closeSlot: () => setMenu(null),

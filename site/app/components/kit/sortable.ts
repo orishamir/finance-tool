@@ -93,7 +93,7 @@ export interface Place {
 }
 
 /** How far a place stands over the page: fixed on the screen, laid over the page, or in it. */
-const layer = (p: Place) => (p.fixed ? 2 : p.over ? 1 : 0);
+const layer = (p: Place) => (p.fixed ? 2 : p.over === true ? 1 : 0);
 
 /**
  * The place the pointer is over, by the boxes the places had when the thing was lifted, never by the page as a preview has drawn it since:

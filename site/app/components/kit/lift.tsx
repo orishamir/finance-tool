@@ -185,7 +185,7 @@ function listTarget(l: Lifting, x: number, y: number): Target | null {
     if (!inside(s.area, p, LIST_MARGIN)) continue;
     const at = landing(s.boxes, s.source, p, s.axis);
     const key = at === s.source ? null : (s.keys[at] ?? null);
-    return { key: key && l.zones.get(key)?.takes ? key : null, list: k, at };
+    return { key: key !== null && key !== "" && l.zones.get(key)?.takes === true ? key : null, list: k, at };
   }
   return null;
 }
@@ -198,7 +198,7 @@ function slide(s: List, at: number | null) {
   const by = at === null ? s.boxes.map(() => 0) : shifts(s.boxes, s.source, at, s.axis);
   s.slide.forEach((el, i) => {
     el.style.transition = `transform ${motionMs()}ms ${easing()}`;
-    el.style.transform = by[i] ? (s.axis === "y" ? `translateY(${by[i]}px)` : `translateX(${by[i]}px)`) : "";
+    el.style.transform = by[i] !== undefined && by[i] !== 0 && !Number.isNaN(by[i]) ? (s.axis === "y" ? `translateY(${by[i]}px)` : `translateX(${by[i]}px)`) : "";
   });
 }
 
@@ -232,12 +232,12 @@ function moveGhost(x: number, y: number) {
   l.note.style.transform = `translate(${x + 12 - l.origin.x}px, ${y + 16 - l.origin.y}px)`;
   // where it would land follows the pointer alone, over the page as it stood when the thing was lifted (`plainAt`, `listTarget`)
   const plain = plainAt(l, x, y);
-  const t = plain ? { key: plain } : listTarget(l, x, y);
+  const t = plain !== null && plain !== "" ? { key: plain } : listTarget(l, x, y);
   aim(l, t);
   // over a place that does not take it and says why, the why stands under the pointer
   const why = t ? null : (document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-why]")?.dataset.dropWhy ?? null);
   l.note.textContent = why ?? "";
-  l.note.hidden = !why;
+  l.note.hidden = !(why !== null && why !== "");
 }
 
 /** The ghost settles on where the thing now stands (`to`), or fades where it went away; then it goes. `origin`: as `Lifting`'s. */
@@ -267,8 +267,8 @@ function endLift(drop: boolean) {
   window.removeEventListener("scroll", onScroll, true);
   l.note.remove();
   const key = drop ? (l.target?.key ?? null) : null;
-  const z = key ? l.zones.get(key) : undefined;
-  const bin = !!key && !!zoneElement(key)?.querySelector("[data-drop-bin]");
+  const z = key !== null && key !== "" ? l.zones.get(key) : undefined;
+  const bin = !!(key !== null && key !== "") && !!zoneElement(key)?.querySelector("[data-drop-bin]");
   const how: DropHow = { copy: l.copy };
   const shown = l.target?.key ? l.zones.get(l.target.key) : undefined;
   // what slid and the gap measured where they stand on the screen, then put back and the drop made: each slides from there to its place
@@ -486,7 +486,7 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
     Object.assign(from.style, { height: `${Math.round(box.height)}px`, overflow: "hidden" });
     from.setAttribute("data-lifted", "");
     play(before);
-  } else if (!about.keep) from.setAttribute("data-lifted", "");
+  } else if (!(about.keep === true)) from.setAttribute("data-lifted", "");
   // the blocks are held at their height at rest, before the carry draws anything (a toolbox card's landing copies) that could move them
   const release = holdBlocks();
   flushSync(() => carry(item, null, about.name ?? null));
@@ -494,7 +494,7 @@ export function lift(item: string, from: HTMLElement, x: number, y: number, abou
   const { zones, lists } = atRest(() => freeze(item, from, scroller));
   // the members of a list that slides by itself are places of their own (a fee's card): they draw no frame, the gap shows where it lands
   flushSync(() => listMembers(lists.flatMap((s) => (s.slide ? s.keys.filter((k): k is string => k !== null) : []))));
-  lifting = { item, name: about.name ?? null, from, ghost, note, origin, dx: x - box.left, dy: Math.max(0, Math.min(y - box.top, box.height)), x, y, lastY: y, frame: 0, zones, lists, target: null, copy: false, armed: null, collapsed, gaps: about.keep ? [] : [from], release, scroller };
+  lifting = { item, name: about.name ?? null, from, ghost, note, origin, dx: x - box.left, dy: Math.max(0, Math.min(y - box.top, box.height)), x, y, lastY: y, frame: 0, zones, lists, target: null, copy: false, armed: null, collapsed, gaps: about.keep === true ? [] : [from], release, scroller };
   moveGhost(x, y);
   // while a thing is carried no words are selected, wherever the pointer passes: the press that began the carry had begun a selection
   // (a chip's own words), which the browser would stretch over the pointer's way through the popup and the page under it
@@ -544,7 +544,7 @@ function bodyPress(e: PointerEvent, item: string, from: HTMLElement, name: strin
   const move = (m: PointerEvent) => {
     if (lifted || m.pointerId !== id || Math.hypot(m.clientX - x0, m.clientY - y0) <= MOUSE_SLOP) return;
     lifted = true;
-    lift(item, from, m.clientX, m.clientY, { ...(name ? { name } : {}) });
+    lift(item, from, m.clientX, m.clientY, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
   const stop = () => {
     window.removeEventListener("pointermove", move);
@@ -649,7 +649,7 @@ export function useLiftFrom(fromOf: () => HTMLElement | null, item: string, name
         id: e.pointerId,
         timer: window.setTimeout(() => {
           hold = null;
-          lift(item, from, x, y, { ...(name ? { name } : {}) });
+          lift(item, from, x, y, { ...(name !== undefined && name !== "" ? { name } : {}) });
         }, HOLD_MS),
       };
     };
@@ -697,10 +697,10 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
   const start = (x: number, y: number) => {
     const from = btn.current?.closest<HTMLElement>("[data-liftable]");
     clear();
-    if (!from || fixed) return;
+    if (!from || fixed === true) return;
     lifted.current = true;
     setMenu(false);
-    lift(item, from, x, y, { ...(name ? { name } : {}) });
+    lift(item, from, x, y, { ...(name !== undefined && name !== "" ? { name } : {}) });
   };
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -709,7 +709,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
     // the moves that follow come here even once the pointer leaves the grip, so a quick drag still lifts
     e.currentTarget.setPointerCapture(e.pointerId);
     const x = e.clientX, y = e.clientY;
-    press.current = { x, y, id: e.pointerId, touch, timer: touch && !fixed ? window.setTimeout(() => start(x, y), HOLD_MS) : 0 };
+    press.current = { x, y, id: e.pointerId, touch, timer: touch && !(fixed === true) ? window.setTimeout(() => start(x, y), HOLD_MS) : 0 };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const p = press.current;
@@ -748,7 +748,7 @@ function LiveGrip({ item, name, label, actions = [], onRemove, fixed, place = "i
           if (actions.length) setMenu((m) => !m);
         }}
         onKeyDown={onKeyDown}
-        className={cx("tap-wide inline-flex h-7 w-5 shrink-0 touch-none select-none items-center justify-center rounded border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", fixed ? "cursor-pointer" : "cursor-grab active:cursor-grabbing")}
+        className={cx("tap-wide inline-flex h-7 w-5 shrink-0 touch-none select-none items-center justify-center rounded border border-border bg-popover text-muted-foreground shadow-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", fixed === true ? "cursor-pointer" : "cursor-grab active:cursor-grabbing")}
       >
         <GripVertical size={14} strokeWidth={1.75} aria-hidden />
       </button>
@@ -797,7 +797,7 @@ export function ActionMenu({ actions, onClose, back }: { actions: GripAction[]; 
   useLayoutEffect(() => {
     place();
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true }));
-    const away = (e: globalThis.PointerEvent) => !box.current?.contains(e.target as Node) && !back.current?.contains(e.target as Node) && closeRef.current(box.current?.contains(document.activeElement) ?? false);
+    const away = (e: globalThis.PointerEvent) => !((box.current?.contains(e.target as Node)) === true) && !((back.current?.contains(e.target as Node)) === true) && closeRef.current(box.current?.contains(document.activeElement) ?? false);
     const moved = () => place();
     window.addEventListener("pointerdown", away);
     window.addEventListener("scroll", moved, true);
@@ -885,7 +885,7 @@ export function DropBin({ accepts, onDrop, phone }: { accepts: (item: string) =>
   const still = useReadOnly();
   if (still || item === null || !accepts(item)) return null;
   return (
-    <DropZone accepts={accepts} onDrop={(it) => onDrop(it)} tone="danger" rounded="rounded-md" className={cx("come-in z-(--z-carry-over) bg-card shadow-lg", phone ? "fixed inset-x-3 bottom-3" : "absolute inset-x-0 top-full mt-2")}>
+    <DropZone accepts={accepts} onDrop={(it) => onDrop(it)} tone="danger" rounded="rounded-md" className={cx("come-in z-(--z-carry-over) bg-card shadow-lg", phone === true ? "fixed inset-x-3 bottom-3" : "absolute inset-x-0 top-full mt-2")}>
       <BinWords name={name} />
     </DropZone>
   );
@@ -900,7 +900,7 @@ function BinWords({ name }: { name: string | null }) {
   return (
     <div ref={ref} data-drop-bin="" className={cx("flex min-h-target items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-destructive", over && "bg-destructive/15 font-medium")}>
       <BinIcon />
-      {over && name ? copy.lift.binOver.replace("{what}", name) : copy.lift.bin}
+      {over && name !== null && name !== "" ? copy.lift.binOver.replace("{what}", name) : copy.lift.bin}
     </div>
   );
 }

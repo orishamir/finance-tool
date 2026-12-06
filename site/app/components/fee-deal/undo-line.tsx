@@ -42,7 +42,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
   // the room of the card taken away, until it closes
   const [room, setRoom] = useState(height);
   useEffect(() => {
-    if (!room) return;
+    if (!(room !== undefined && room !== 0 && !Number.isNaN(room))) return;
     const t = window.setTimeout(() => setRoom(undefined), HOLD_MS);
     return () => window.clearTimeout(t);
   }, []);
@@ -68,7 +68,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
       const l = latest.current;
       const held = !!el && el.contains(document.activeElement);
       l.onHold(false);
-      if (held && (!undone.current || l.refocusOnUndo)) requestAnimationFrame(() => l.refocus()?.focus({ preventScroll: true }));
+      if (held && (!undone.current || l.refocusOnUndo === true)) requestAnimationFrame(() => l.refocus()?.focus({ preventScroll: true }));
     };
   }, []);
   const As = as;
@@ -83,7 +83,7 @@ export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUnd
         report();
       }}
       onBlur={(e: FocusEvent) => {
-        if (line.current?.contains(e.relatedTarget)) return;
+        if (line.current?.contains(e.relatedTarget) === true) return;
         focus.current = false;
         report();
       }}

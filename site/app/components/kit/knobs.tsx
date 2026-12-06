@@ -86,7 +86,7 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
   const tileNow = useEffectEvent(() => tileOf(knob));
   useLayoutEffect(() => {
     const el = pop.current;
-    if (!open || !el) return;
+    if (!(open !== null && open !== "") || !el) return;
     try {
       if (!el.matches(":popover-open")) el.showPopover?.();
     } catch {
@@ -112,15 +112,15 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
   }, [open]);
   useLayoutEffect(() => {
     const el = pop.current;
-    if (open && el) (byFinger.current ? el : el.querySelector<HTMLInputElement>("input:not([type=range])"))?.focus({ preventScroll: true });
+    if (open !== null && open !== "" && el) (byFinger.current ? el : el.querySelector<HTMLInputElement>("input:not([type=range])"))?.focus({ preventScroll: true });
   }, [open]);
 
   // a press outside the popup and the tiles closes it; a press on a tile is the tile's own (it closes or moves the popup)
   useEffect(() => {
-    if (!open) return;
+    if (!(open !== null && open !== "")) return;
     const away = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (pop.current?.contains(t) || (t instanceof Element && t.closest("[data-knob-tile]") && tiles.current?.contains(t))) return;
+      if (pop.current?.contains(t) === true || (t instanceof Element && t.closest("[data-knob-tile]") && tiles.current?.contains(t) === true)) return;
       setOpen(null);
     };
     document.addEventListener("pointerdown", away);
@@ -168,7 +168,7 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
   // the focus gone by the keys to something outside the popup and the tiles closes it
   const onPopBlur = (e: FocusEvent<HTMLDivElement>) => {
     const to = e.relatedTarget;
-    if (to && !pop.current?.contains(to) && !tiles.current?.contains(to)) setOpen(null);
+    if (to && !(pop.current?.contains(to) === true) && !(tiles.current?.contains(to) === true)) setOpen(null);
   };
 
   const tileProps = (k: Knob) => {
@@ -191,7 +191,7 @@ function KnobTiles({ knobs, head, quietLead }: { readonly knobs: readonly Knob[]
       onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onTileKey(e, k),
     };
   };
-  const main = knobs.filter((k) => !k.quiet);
+  const main = knobs.filter((k) => !(k.quiet === true));
   const quiet = knobs.filter((k) => k.quiet);
 
   return (

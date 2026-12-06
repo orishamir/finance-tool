@@ -44,7 +44,7 @@ const SortNoteLine = ({ note }: { readonly note: string }) => <span className="t
  *  `beside` sets the note after the label on its one line, the mark after both: for a head over several columns, whose second line is
  *  their own heads (`ProductColumn.over`, the past yield over its years). */
 export function SortNote({ label, note, mark, beside }: { readonly label: string; readonly note: string; /** A `HelpMark` beside the label. */ readonly mark?: ReactNode; /** The note on the label's line, after it. */ readonly beside?: boolean }) {
-  if (beside) {
+  if (beside === true) {
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
         {label}

@@ -52,10 +52,10 @@ function RowLine({ hit, found, text }: { hit: SearchHit; found: Found; text: str
     const label = hit.fig.f ?? searchMore.figureLine;
     return <Isolated text={`${label} · ${formatValue(hit.fig.n, hit.fig.u)}`} />;
   }
-  if (hit.viaText && found.texts && r.key) {
+  if (hit.viaText === true && found.texts && r.key !== undefined && r.key !== "") {
     const raw = found.texts[r.key];
-    const snippet = raw ? snippetOf(raw, found.analysis) : null;
-    if (snippet) return <Marked text={snippet} query={text} />;
+    const snippet = raw !== undefined && raw !== "" ? snippetOf(raw, found.analysis) : null;
+    if (snippet !== null && snippet !== "") return <Marked text={snippet} query={text} />;
   }
   return <Isolated text={r.line} />;
 }

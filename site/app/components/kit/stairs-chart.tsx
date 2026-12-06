@@ -155,7 +155,7 @@ export function StairsChart({
   const detail = ceiling.lines.slice(2).flatMap((t) => wrapLines(t, maxChars));
   const lines = [
     ...heading.map((t, j) => ({ key: `h${j}`, text: t, y: y(ceiling.level) - 3 - 21 * (heading.length - j), big: false })),
-    ...(ceiling.lines[1] ? [{ key: "m", text: ceiling.lines[1], y: y(ceiling.level) - 3, big: true }] : []),
+    ...(ceiling.lines[1] !== undefined && ceiling.lines[1] !== "" ? [{ key: "m", text: ceiling.lines[1], y: y(ceiling.level) - 3, big: true }] : []),
     ...detail.map((t, j) => ({ key: `d${j}`, text: t, y: y(ceiling.level) + 17 + 18 * j, big: false })),
   ];
   const key = (e: KeyboardEvent, i: number) => {

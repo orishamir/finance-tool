@@ -21,7 +21,7 @@ export function EmptyState({ icon, title, children, action, level = 3, inPanel }
   readonly inPanel?: boolean;
 }) {
   const Head = `h${level}` as const;
-  if (inPanel)
+  if (inPanel === true)
     return (
       <div className="flex flex-col items-start gap-2.5 rounded-xl border border-dashed border-input px-5 py-5 md:px-8 md:py-7">
         <Head className="text-xl font-semibold leading-snug text-balance">{title}</Head>

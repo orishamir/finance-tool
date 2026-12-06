@@ -54,14 +54,14 @@ export function PartFig({ part, n, value }: { readonly part: SlimPart; readonly 
   const onFee = (next: Fee) => {
     const all = figureToAll(next, caseId, others, k, f.figure);
     // carried against the fee as the box opened: a keystroke's figure is never what decides which later prices read as one with it
-    at.onFee(at.carry ? figureOnward(all, was.current ?? at.fee, at.cases, k, part.id, f.figure) : all);
+    at.onFee(at.carry === true ? figureOnward(all, was.current ?? at.fee, at.cases, k, part.id, f.figure) : all);
   };
   const onRevert = () => was.current && at.onFee(figuresBack(at.fee, was.current, at.cases, k, f.figure));
   return (
     <EditInPlace
       label={`${copy.cases.lifted.edit}${SPOKEN[f.figure]}`}
       onOpen={() => (was.current = at.fee)}
-      field={() => <PriceFigure fee={at.fee} side="buy" k={k} {...(caseId ? { caseId } : {})} figure={f.figure} value={f.value} sign={f.sign} label={SPOKEN[f.figure]} optional={OPTIONAL.has(f.figure)} {...(froms && at.named ? { from: <FromEach froms={froms} named={at.named} /> } : {})} onFee={onFee} onRevert={onRevert} />}
+      field={() => <PriceFigure fee={at.fee} side="buy" k={k} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} figure={f.figure} value={f.value} sign={f.sign} label={SPOKEN[f.figure]} optional={OPTIONAL.has(f.figure)} {...(froms && at.named ? { from: <FromEach froms={froms} named={at.named} /> } : {})} onFee={onFee} onRevert={onRevert} />}
     >
       {rest}
     </EditInPlace>

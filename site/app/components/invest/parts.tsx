@@ -84,7 +84,7 @@ export function reasonSentence(r: NotComparable, instrumentClass: string, channe
     case "other-venue":
       return n.otherVenue(r.venue, r.fundVenue);
     case "rule-open":
-      return (r.question ? c.reasons.ruleOpen[r.question] : undefined) ?? c.reasons.ruleOpen[r.ruleId] ?? c.reasons.ruleOpenOther;
+      return (r.question !== undefined && r.question !== "" ? c.reasons.ruleOpen[r.question] : undefined) ?? c.reasons.ruleOpen[r.ruleId] ?? c.reasons.ruleOpenOther;
     case "deal-unpriced":
       // the deal's own reading says what it lacks, by its fee's name (lib/deal-account)
       return r.missing ? (c.dealAccount.missing[r.missing.why] ?? defined(c.dealAccount.missing.price, "c.dealAccount.missing.price is set here"))(feeNameOf(r.missing.kind, r.missing.name)) : defined(c.dealAccount.missing.price, "c.dealAccount.missing.price is set here")("");

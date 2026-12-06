@@ -32,7 +32,7 @@ export function Tag({ tone = "neutral", shape, size = "xs", icon, children, clas
   // semibold, as the chosen chips' are
   const words = size === "sm" ? "text-sm font-normal" : tone === "outline" || tone === "info" ? "text-xs font-normal" : tone === "primary" ? "text-xs font-semibold" : "text-xs font-medium";
   return (
-    <span className={cx("inline-flex w-fit items-center gap-1 align-middle", words, roomy ? "rounded-[6px] px-2 py-[3px]" : "rounded-sm px-1.5 py-px", wrap ? "max-w-full" : "whitespace-nowrap", styles, className)}>
+    <span className={cx("inline-flex w-fit items-center gap-1 align-middle", words, roomy ? "rounded-[6px] px-2 py-[3px]" : "rounded-sm px-1.5 py-px", wrap === true ? "max-w-full" : "whitespace-nowrap", styles, className)}>
       {icon}
       {children}
     </span>

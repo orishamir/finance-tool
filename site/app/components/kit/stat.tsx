@@ -93,8 +93,8 @@ function RowBody({ it }: { readonly it: KeyValueItem }) {
  * column for labels that run to a phrase.
  */
 export function KeyValueList({ items, rows, plain, wide }: { readonly items: readonly KeyValueItem[]; readonly rows?: boolean; readonly plain?: boolean; readonly wide?: boolean }) {
-  const labelColumn = LABEL_COLUMN[wide ? "wide" : "narrow"];
-  if (plain)
+  const labelColumn = LABEL_COLUMN[wide === true ? "wide" : "narrow"];
+  if (plain === true)
     return (
       <dl className="flex flex-col">
         {items.map((it) => (
@@ -107,7 +107,7 @@ export function KeyValueList({ items, rows, plain, wide }: { readonly items: rea
         ))}
       </dl>
     );
-  if (rows)
+  if (rows === true)
     return (
       <Card pad="none" className="flex flex-col divide-y divide-border">
         {items.map((it) => (

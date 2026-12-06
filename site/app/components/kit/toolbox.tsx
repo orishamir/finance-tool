@@ -75,7 +75,7 @@ const HELD = "bg-primary-subtle outline outline-1 -outline-offset-1 outline-prim
 function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: ToolKind; readonly part: ToolPart; readonly held: boolean; readonly onAdd: () => void; readonly onRemove?: (() => void) | undefined }) {
   const removes = Boolean(p.used && p.removeLabel && onRemove);
   const inert = Boolean(p.used) && !removes;
-  const drag = useDragSource(p.used || p.off ? null : p.id);
+  const drag = useDragSource(p.used === true || p.off === true ? null : p.id);
   return (
     <button
       type="button"
@@ -91,13 +91,13 @@ function PartCard({ kind, part: p, held, onAdd, onRemove }: { readonly kind: Too
       className={cx(
         "min-h-target max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-start text-sm transition-colors duration-(--duration-fast)",
         CARD,
-        held ? HELD : p.used ? cx("bg-kind-tile-on outline outline-1 -outline-offset-1 outline-kind", removes ? "enabled:hover:bg-kind-tile" : "cursor-default") : "bg-popover enabled:hover:bg-accent",
+        held ? HELD : p.used === true ? cx("bg-kind-tile-on outline outline-1 -outline-offset-1 outline-kind", removes ? "enabled:hover:bg-kind-tile" : "cursor-default") : "bg-popover enabled:hover:bg-accent",
         p.off && "opacity-45",
       )}
     >
-      {p.used ? <Check size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" /> : <Plus size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" />}
+      {p.used === true ? <Check size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" /> : <Plus size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-primary" />}
       {p.label}
-      {p.used && !removes && <span className="sr-only">{copy.toolbox.used}</span>}
+      {p.used === true && !removes && <span className="sr-only">{copy.toolbox.used}</span>}
     </button>
   );
 }
@@ -136,7 +136,7 @@ function Parts({ group, held, onAdd, onRemove }: { readonly group: ToolGroup; re
         </div>
       ))}
       {group.lines?.map((l) => <LineCard key={l.id} kind={group.kind} line={l} held={l.id === held} onAdd={() => onAdd(group.id, l.id)} />)}
-      {group.offWhy && (group.parts.some((p) => p.off) || group.lines?.some((l) => l.off)) && <p className="text-sm text-muted-foreground">{group.offWhy}</p>}
+      {group.offWhy && (group.parts.some((p) => p.off) || (group.lines?.some((l) => l.off)) === true) && <p className="text-sm text-muted-foreground">{group.offWhy}</p>}
     </>
   );
 }
@@ -211,7 +211,7 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
   const [cut, setCut] = useState(false);
   useEffect(() => {
     const row = names.current?.firstElementChild as HTMLElement | null;
-    if (!sheet || !row) return;
+    if (!(sheet === true) || !row) return;
     const measure = () => setCut(row.scrollWidth - Math.abs(row.scrollLeft) - row.clientWidth > 1);
     measure();
     row.addEventListener("scroll", measure, { passive: true });
@@ -224,7 +224,7 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
   }, [sheet, groups.length, heldId]);
   useEffect(() => {
     const el = pinned.current;
-    if (!sheet || !docked || !el) return;
+    if (!(sheet === true) || !(docked === true) || !el) return;
     const ro = new ResizeObserver(() => setDockRoom(el.getBoundingClientRect().height));
     ro.observe(el);
     return () => {
@@ -238,15 +238,15 @@ export function Toolbox({ addTo, held, groups, onAdd, onRemove, foot, sheet, doc
       {addTo.target !== undefined && <> {addTo.target}</>}
     </p>
   ) : null;
-  if (sheet) {
+  if (sheet === true) {
     const group = groups.find((g) => g.id === shown) ?? groups[0];
     return (
       <div
         ref={pinned}
         data-tool-sheet=""
         // a pinned sheet is a block the site's "back to the top" button steps aside from (shell.tsx)
-        {...(docked ? { "data-docked": "", "data-keep-clear": "" } : {})}
-        className={cx("flex flex-col gap-3 rounded-t-xl border-t border-border bg-popover px-4 pt-1 shadow-lg", docked ? cx("fixed inset-x-0 bottom-0 z-(--z-sticky) max-h-[13.5rem]", (folded || held) && "pb-4") : "pb-4")}
+        {...(docked === true ? { "data-docked": "", "data-keep-clear": "" } : {})}
+        className={cx("flex flex-col gap-3 rounded-t-xl border-t border-border bg-popover px-4 pt-1 shadow-lg", docked === true ? cx("fixed inset-x-0 bottom-0 z-(--z-sticky) max-h-[13.5rem]", (folded || held) && "pb-4") : "pb-4")}
       >
         <div className="relative flex shrink-0 justify-center">
           {held ? (

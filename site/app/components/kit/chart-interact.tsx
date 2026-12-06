@@ -127,7 +127,7 @@ export function useYearZoom({ first = 0, last, plotLeft = 0, plotWidth, band = f
       onPointerMove: (e) => {
         const px = pxOf(e.clientX, e.currentTarget);
         const p = press.current;
-        if (p?.mouse && live.current.canZoom && (brush || Math.abs(px - p.x) >= DRAG_PX)) {
+        if (p?.mouse === true && live.current.canZoom && (brush || Math.abs(px - p.x) >= DRAG_PX)) {
           const w = live.current.plotWidth;
           setBrush({ from: Math.max(0, Math.min(p.x, px)), to: Math.min(w, Math.max(p.x, px)) });
           return;

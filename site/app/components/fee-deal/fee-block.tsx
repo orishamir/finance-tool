@@ -198,7 +198,7 @@ export function FeeBlockView({
   const name = feeName(fee.kind, fee.name, row?.house);
   const isOpen = open.fee === fee.id;
   // the question of a thing being added, in place: above the fee's cases, or above its price where it has none
-  const question = isOpen && ask ? <AskThing key={`${fee.id}:${ask.kind}:${ask.split ?? ""}`} fee={fee} kind={ask.kind} {...(ask.split ? { split: ask.split } : {})} onFee={ask.split ? onSplit : onFee} onDone={onAskDone} /> : null;
+  const question = isOpen && ask ? <AskThing key={`${fee.id}:${ask.kind}:${ask.split ?? ""}`} fee={fee} kind={ask.kind} {...(ask.split !== undefined && ask.split !== "" ? { split: ask.split } : {})} onFee={ask.split !== undefined && ask.split !== "" ? onSplit : onFee} onDone={onAskDone} /> : null;
   const dot = feeColour(fee.kind, row?.house).bg;
   const openParts = (spoken: string) =>
     open.view && (
@@ -215,7 +215,7 @@ export function FeeBlockView({
     const l: Lifted = { k: "part", fee: fee.id, case: open.case, price, row, ...(row === "notes" ? { note: part as Note } : {}) };
     // the bin says what goes: a note's own words, any other part's row
     const name = row === "notes" ? copy.cases.parts.notes[part] : copy.cases.rowHeads[row];
-    return { lift: { item: liftId(l), ...(name ? { name } : {}) } };
+    return { lift: { item: liftId(l), ...(name !== undefined && name !== "" ? { name } : {}) } };
   };
   // a case of the band takes a part, and a thing to change by, which splits it alone; the slim fee takes a part or a thing; the band's
   // block takes a thing, for the whole fee. Every place takes the lifted things it takes (`LiftHands.takes`).

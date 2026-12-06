@@ -49,7 +49,7 @@ function Cell({ cell, kind, top, best, bankName, canGo, onGo }: { readonly cell:
     <button
       type="button"
       onClick={onGo}
-      aria-label={`${t.grid.goTo.before}${bankName}${t.grid.goTo.middle}${t.terms[cell.term]}${t.grid.goTo.after}${rate !== null ? `, ${fmt.number(rate)}%` : `, ${words}`}${doubt ? `, ${numbers.doubt}` : ""}${best ? `, ${t.grid.best}` : ""}`}
+      aria-label={`${t.grid.goTo.before}${bankName}${t.grid.goTo.middle}${t.terms[cell.term]}${t.grid.goTo.after}${rate !== null ? `, ${fmt.number(rate)}%` : `, ${String(words)}`}${doubt ? `, ${numbers.doubt}` : ""}${best ? `, ${t.grid.best}` : ""}`}
       className={cx(frame, "cursor-pointer hover:brightness-125", rate === null && "border border-dashed border-border hover:bg-accent")}
     >
       {body}

@@ -31,9 +31,9 @@ const rangeText = (b: AmountBand, fromOnly?: boolean): string => amountRangeText
 /** A rate, its anchor and spread under it in the short form ("פריים פחות 4.73"); `inline`, after it on its line (a phone's list of amounts). */
 function Rate({ p, inline }: { readonly p: ProductRowData; readonly inline?: boolean }) {
   return (
-    <span className={inline ? "inline-flex flex-wrap items-baseline justify-end gap-x-1.5" : "flex flex-col gap-0.5 leading-snug"}>
+    <span className={inline === true ? "inline-flex flex-wrap items-baseline justify-end gap-x-1.5" : "flex flex-col gap-0.5 leading-snug"}>
       <Num value={p.rate} size="cell" />
-      <AnchorSpread variable={p.rateType === "variable"} anchor={p.anchor} spread={p.spread} look={inline ? "after" : "under"} />
+      <AnchorSpread variable={p.rateType === "variable"} anchor={p.anchor} spread={p.spread} look={inline === true ? "after" : "under"} />
     </span>
   );
 }
@@ -47,7 +47,7 @@ const rowExits = (p: ProductRowData, shared: Shared) =>
 /** A savings plan's term: its figure, or "ללא תקופה" where it has none. */
 const PlanTerm = ({ p }: { readonly p: ProductRowData }) => {
   const said = termWords(p.term);
-  return said ? <Num value={p.term} display={said} /> : <>{copy.term.none}</>;
+  return said !== null && said !== "" ? <Num value={p.term} display={said} /> : <>{copy.term.none}</>;
 };
 
 function RateType({ p }: { readonly p: ProductRowData }) {
@@ -70,7 +70,7 @@ function NameCell({ row, known }: { readonly row: TableRow; readonly known: Read
         </span>
         {tags && <LabelRow labels={depositLabels(p.variant, known, p.table)} />}
       </span>
-      {(p.model || linked) && (
+      {(p.model !== null && p.model !== "" || linked) && (
         <span className="text-xs text-muted-foreground">
           {[
             p.model && (
@@ -198,7 +198,7 @@ function SharedBox({ products, shared, known, deposits, one }: { readonly produc
     ...(first ? [{ key: "first", text: first }] : []),
     ...(shared.tax && taxWord(p.taxBucket.value) ? [{ key: "tax", text: <>{copy.labels.tax}: <Num value={p.taxBucket} display={taxWord(p.taxBucket.value)} /></> }] : []),
     ...(shared.taxByLinkage ? [{ key: "tax", text: <TaxByLinkage products={products} /> }] : []),
-    ...(shared.conditions && p.conditions ? [{ key: "conditions", text: <><span>{copy.conditionsLead}</span> <PrintedText text={p.conditions} /></> }] : []),
+    ...(shared.conditions && p.conditions !== null && p.conditions !== "" ? [{ key: "conditions", text: <><span>{copy.conditionsLead}</span> <PrintedText text={p.conditions} /></> }] : []),
     { key: "offer", text: <>{copy.notAnOffer.before} {statedKnown(copy.notAnOffer.stated, ["BANK-13"], known)}{copy.notAnOffer.after}</> },
   ];
   const quotes = shared.breakTerms && shared.breakQuotes ? p.breakTerms.quotes : [];

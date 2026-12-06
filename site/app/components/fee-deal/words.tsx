@@ -21,8 +21,8 @@ import { assertNever, defined } from "@finance-tool/schema";
  */
 export function feeName(kind: FeeKindId, own?: string, house?: string): string {
   const base = guideBlocks.fees[kind] as { readonly name?: string } | undefined;
-  const name = kind === "own" && own ? own : (base?.name ?? copy.names[kind] ?? kind);
-  return house ? `${name}${dealCases.copyFee.houseSep}${house}` : name;
+  const name = kind === "own" && own !== undefined && own !== "" ? own : (base?.name ?? copy.names[kind] ?? kind);
+  return house !== undefined && house !== "" ? `${name}${dealCases.copyFee.houseSep}${house}` : name;
 }
 
 /** A sum as plain words, isolated left to right inside Hebrew and never wrapped apart (`amountWords`), as its unit writes it (a whole sum without cents, "100 $"). */
@@ -129,7 +129,7 @@ export const sumDisplay = (v: SiteValue): ((n: number) => string | undefined) | 
   v.state === "computed" ? (n) => computedSum(n, v.unit) : v.unit.startsWith("pct") ? fmt.pctPrinted : v.state === "entered" ? (n) => typedSum(n, v.unit) : undefined;
 
 /** A figure on the page: a sum as `sumDisplay` shows it. */
-export const Fig = ({ value, prefix, className }: { readonly value: SiteValue; readonly prefix?: string; readonly className?: string }) => <Num value={value} prefix={prefix} display={sumDisplay(value)} {...(className ? { className } : {})} />;
+export const Fig = ({ value, prefix, className }: { readonly value: SiteValue; readonly prefix?: string; readonly className?: string }) => <Num value={value} prefix={prefix} display={sumDisplay(value)} {...(className !== undefined && className !== "" ? { className } : {})} />;
 
 /** How the page shows the sum a flat price holds up to: whole, as the price list prints it ("50 $"), else as any sum (`sumDisplay`). */
 export const upToDisplay = (v: SiteValue) => (n: number): string | undefined => wholeSum(v.unit)(n) ?? sumDisplay(v)?.(n);
@@ -174,7 +174,7 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
               {p.flat.above}
             </>
           )}
-          {fixed ? (
+          {fixed === true ? (
             <>
               <Fig value={f.min} /> {perActionWord(kind)}
             </>
@@ -210,7 +210,7 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
       body = (
         <>
           <Fig value={defined(f.rate, "f.rate is set here")} /> {p.per[defined(price.per, "price.per is set here")]}
-          {ofSaid ? "" : ` ${insideFund ? p.insideFund : saved ? p.heldSaved : p.held}`}
+          {ofSaid === true ? "" : ` ${insideFund === true ? p.insideFund : saved === true ? p.heldSaved : p.held}`}
           {price.every !== price.per && <>, {p.charged[defined(price.every, "price.every is set here")]}</>}
           {f.min && <Bound lead={p.min} value={f.min} {...(price.boundsEvery ? { per: p.per[price.boundsEvery] } : {})} />}
           {f.max && <Bound lead={p.max} value={f.max} {...(price.boundsEvery ? { per: p.per[price.boundsEvery] } : {})} />}
@@ -323,7 +323,7 @@ function StandingWords({ standing, binds }: { readonly standing: StandingView; r
     if (s.standing === "above") return <>. {standing.share ? w.above : w.banned}</>;
     return <>.</>;
   }
-  if (s.why === "binds") return <>. {binds ? w.binds[binds] : ""}{w.bindsUnjudged}</>;
+  if (s.why === "binds") return <>. {binds !== undefined && binds !== "" ? w.binds[binds] : ""}{w.bindsUnjudged}</>;
   if (s.why === "other-form") return <>. {w.otherForm}</>;
   if (s.why === "not-sourced") return <>. {w.notSourced}</>;
   return <>.</>;
@@ -348,7 +348,7 @@ export function BannedWords({ ban, fee }: { readonly ban: BanSaid; readonly fee?
   return (
     <>
       {said.before}{" "}
-      <Ruled id={ban.rules} {...(fee ? { name: copy.standing.bannedRules(fee) } : {})}>
+      <Ruled id={ban.rules} {...(fee !== undefined && fee !== "" ? { name: copy.standing.bannedRules(fee) } : {})}>
         {said.stated}
       </Ruled>
       {said.after} {w.newBank}
@@ -399,7 +399,7 @@ export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<Fee
             <>
               {" "}
               <Button variant="inline" onClick={onOpen}>
-                {unpriced.where ? u.toCase : u.toPrice}
+                {unpriced.where !== null && unpriced.where !== "" ? u.toCase : u.toPrice}
               </Button>
             </>
           )}
@@ -412,7 +412,7 @@ export function UnpricedNote({ fee, unpriced, onOpen }: { readonly fee: Pick<Fee
 /** Why a fee is not read (`unreadReason`), as its card and its line in what the reading leaves out say it. `fee`: its name, heading the list the ban's words open. */
 export function UnreadWords({ banned, noCurrency, notPrinted, unmatched, fee }: { readonly banned?: BanSaid | undefined; readonly noCurrency?: boolean; readonly notPrinted?: boolean; readonly unmatched?: boolean; readonly fee?: string }) {
   const why = unreadReason({ banned, noCurrency, notPrinted, unmatched });
-  if (why === "banned") return <BannedWords ban={defined(banned, "banned is set here")} {...(fee ? { fee } : {})} />;
+  if (why === "banned") return <BannedWords ban={defined(banned, "banned is set here")} {...(fee !== undefined && fee !== "" ? { fee } : {})} />;
   return <>{why === "noCurrency" ? copy.cases.noCurrency : why === "notPrinted" ? copy.cases.notPrinted : why === "unmatched" ? copy.cases.unmatched : copy.builder.facts.noPrice}</>;
 }
 
@@ -456,7 +456,7 @@ function LawPrices({ row, saved, first }: { readonly row: LawRow; readonly saved
   return (
     <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
       {row.prices.map((x, k) => {
-        const side = x.side === "all" ? "" : `${copy.sides[x.side]} `;
+        const side = x.side === "all" ? "" : `${String(copy.sides[x.side])} `;
         const lead = !many(x.side) ? side : x.from === first ? `${side}${copy.standing.now}` : null;
         return (
           <li key={k}>

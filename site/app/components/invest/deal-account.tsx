@@ -163,7 +163,7 @@ export function DealAccountsHost({ data, onWant, failed, saved, writable, today,
   });
   const canPrice = world !== null;
   useEffect(() => {
-    if (opening && canPrice) openFromAddress(opening);
+    if (opening !== null && opening !== "" && canPrice) openFromAddress(opening);
   }, [opening, canPrice]);
   const api = useMemo<DealAccountsApi>(
     () => ({
@@ -239,7 +239,7 @@ export function DealAccountsHost({ data, onWant, failed, saved, writable, today,
             </ToolBoundary>
             </ProvenanceProvider>
           ) : (
-            <DealStart data={data} today={today} headId={headId} onStart={(id) => setStarted(orFresh(id ? houseDeal(id, data, today) : null))} />
+            <DealStart data={data} today={today} headId={headId} onStart={(id) => setStarted(orFresh(id !== null && id !== "" ? houseDeal(id, data, today) : null))} />
           )
         ) : target && failed ? (
           // the editor's data did not load: the line and its retry, as /deal's standing lines are said
@@ -310,18 +310,18 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   // (`useDeferredValue`)
   const bundle = useMemo(() => withDeals(world.bundle, [counted], data.kinds), [world.bundle, counted, data.kinds]);
   const settled = useDeferredValue(bundle);
-  const got = useMemo(() => (fundId ? dealOnFunds({ bundle: settled, index: world.index, plan: world.plan, fundIds: [...new Set([fundId, ...funds.map((f) => f.rec.id), ...abroadFunds.map((f) => f.rec.id)])], providerId }) : new Map<string, DealOnPlan>()), [settled, world.index, world.plan, fundId, funds, abroadFunds, providerId]);
-  const at = fundId ? (got.get(fundId) ?? null) : null;
+  const got = useMemo(() => (fundId !== null && fundId !== "" ? dealOnFunds({ bundle: settled, index: world.index, plan: world.plan, fundIds: [...new Set([fundId, ...funds.map((f) => f.rec.id), ...abroadFunds.map((f) => f.rec.id)])], providerId }) : new Map<string, DealOnPlan>()), [settled, world.index, world.plan, fundId, funds, abroadFunds, providerId]);
+  const at = fundId !== null && fundId !== "" ? (got.get(fundId) ?? null) : null;
   // each fee's whole shekels as the receipt writes them on the same pair (`accountLinesOf`), so a fee reads the same in both places
   const wholeByFee = useMemo(() => {
-    const pc = fundId && at?.kind === "ok" ? pairCosts({ bundle: settled, index: world.index, plan: world.plan, fundId, providerId }) : null;
+    const pc = fundId !== null && fundId !== "" && at?.kind === "ok" ? pairCosts({ bundle: settled, index: world.index, plan: world.plan, fundId, providerId }) : null;
     return pc ? new Map(accountLinesOf(pc, receiptAmounts(pc), settled.today).flatMap((l) => (l.kind === "deal" ? [[l.fee, l.amount] as const] : []))) : null;
   }, [settled, world.index, world.plan, fundId, providerId, at?.kind]);
   const listing = at?.listing;
-  const run = useMemo(() => (fundId ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);
+  const run = useMemo(() => (fundId !== null && fundId !== "" ? dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId, listing }) : null), [settled, world.index, world.plan, fundId, listing]);
   const houseId = dealHouseId(deal);
-  const tiles = fundId ? dealTiles(view, got, row, deal.name, houseId, fundId, funds) : null;
-  const house = houseId ? view.houses.find((h) => h.provider.id === houseId)?.provider : undefined;
+  const tiles = fundId !== null && fundId !== "" ? dealTiles(view, got, row, deal.name, houseId, fundId, funds) : null;
+  const house = houseId !== null && houseId !== "" ? view.houses.find((h) => h.provider.id === houseId)?.provider : undefined;
   // the deal is read on the page's plan as its run reads it: the page's run month, the page's current accounts and the house's line choice (F-128)
   const ctx = useMemo(() => planContextOf(world.bundle, deal, data.kinds, world.plan.currentAccounts ?? false), [world.bundle, deal, data.kinds, world.plan.currentAccounts]);
   // what each fee is on the plan, every fee of the deal, its head saying so; and the same of the fees counted, which the run's reach is of
@@ -329,7 +329,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   const countedOn = useMemo(() => (run ? (counted === deal ? [...(onPlan?.values() ?? [])] : feesOnPlan(counted, run, ctx)) : null), [counted, deal, run, ctx, onPlan]);
   // a fund bought abroad whose price waits on a case the deal lacks (E): each such fee, with the values the funds are bought as
   const abroad = useMemo(() => abroadGaps(abroadFunds, (f) => got.get(f.rec.id), (f, at) => dealRunOf({ bundle: settled, index: world.index, plan: world.plan, fundId: f.rec.id, listing: at?.listing })), [abroadFunds, got, settled, world.index, world.plan]);
-  const averages = houseId ? data.houses.find((h) => h.id === houseId)?.everyColumn : undefined;
+  const averages = houseId !== null && houseId !== "" ? data.houses.find((h) => h.id === houseId)?.everyColumn : undefined;
   // the deal read for the plan: the picks it cannot set, what only the person knows, saved with the deal, of every fee; and the cases the
   // plan reads, of the fees counted
   const read = useMemo(() => (run ? planRead(deal, run, ctx) : null), [deal, run, ctx]);
@@ -356,7 +356,7 @@ function usePlanOn({ data, deal, world, terms, onAddCase }: { data: FeesData; de
   };
   const own = picks?.things.filter((t) => !PLAN_KEYS.includes(t.by)) ?? [];
   const where = run ? (run.instrumentClass === "mutual_fund_units" ? defined(w.where.manager, "w.where.manager is set here") : defined(w.where[whatOfRun(run) === "tase" ? "tase" : (run.listing ?? "world")], "whatOfRun(run) === tase ? tase : (... is inside w.where")) : "";
-  const fund = fundId ? allFunds(view).find((f) => f.rec.id === fundId) : undefined;
+  const fund = fundId !== null && fundId !== "" ? allFunds(view).find((f) => f.rec.id === fundId) : undefined;
   const p = world.plan;
   // the tiles' figures, each computed from the run with its formula (F-128): what is left, the place, the difference from the house's row
   const okAt = at?.kind === "ok" ? at : null;
@@ -487,7 +487,7 @@ export function DealPopup({ data, today, saved, writable, first, openFee, world,
   useEffect(() => {
     const lacks = openFee ?? (at?.kind === "fail" && "missing" in at.reason ? at.reason.missing?.fee : undefined);
     // else it opens with no fee open, its toolbox's column the fees it can still take and "מתעריפון אחר" (B)
-    if (!lacks) return ed.doc.setChosen(null);
+    if (!(lacks !== undefined && lacks !== "")) return ed.doc.setChosen(null);
     ed.doc.setChosen(lacks);
     ed.doc.setFocus({ fee: lacks, on: "card" });
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => bringUnderTop(root.current, lacks))));
@@ -672,7 +672,7 @@ function abroadGaps(funds: readonly FundWay[], at: (f: FundWay) => FundWay["byHo
     if (!missing || missing.why !== "case" || (missing.kind !== "trade" && missing.kind !== "fx")) continue;
     const run = runOf(f, got);
     const value = run ? (missing.kind === "trade" ? whatOfRun(run) : run.currency) : null;
-    if (!value) continue;
+    if (!(value !== null && value !== "")) continue;
     const by = missing.kind === "trade" ? "what" : "currency";
     const gap = out.find((g) => g.missing.fee === missing.fee);
     if (gap) {

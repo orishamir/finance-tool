@@ -147,9 +147,9 @@ function CaseWords({ when, mark }: { readonly when: readonly CaseWord[]; readonl
 function WordList({ when }: { readonly when: readonly CaseWord[] }) {
   return when.map((w, k) => (
     <span key={k} className={cx("inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5", w.any && "text-xs font-normal text-when-any")}>
-      {w.range && <ChartNoAxesColumnIncreasing {...icon} />}
+      {w.range === true && <ChartNoAxesColumnIncreasing {...icon} />}
       {w.text}
-      {w.mine && <Tag tone="primary">{copy.mine}</Tag>}
+      {w.mine === true && <Tag tone="primary">{copy.mine}</Tag>}
     </span>
   ));
 }
@@ -211,13 +211,13 @@ export function CaseSlot({ children, range, open, onOpen }: { readonly children:
   if (useReadOnly())
     return (
       <span className="inline-flex min-h-target max-w-full items-center gap-2 text-sm font-medium">
-        {range && <ChartNoAxesColumnIncreasing {...icon} className="shrink-0 text-when-ink" />}
+        {range === true && <ChartNoAxesColumnIncreasing {...icon} className="shrink-0 text-when-ink" />}
         <span className="min-w-0">{children}</span>
       </span>
     );
   return (
     <button type="button" aria-haspopup="dialog" aria-expanded={open ?? false} onClick={(e) => onOpen(e.currentTarget)} className={cx("inline-flex min-h-target max-w-full items-center gap-2", menuChip(Boolean(open)))}>
-      {range && <ChartNoAxesColumnIncreasing {...icon} className="shrink-0 text-when-ink" />}
+      {range === true && <ChartNoAxesColumnIncreasing {...icon} className="shrink-0 text-when-ink" />}
       <span className="min-w-0">{children}</span>
       <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted-foreground" />
     </button>
@@ -236,7 +236,7 @@ export function OpenCase({ slots, mine, onCopy: copyIt, onRemove, children }: { 
     <div className="rounded-lg outline-2 -outline-offset-2 outline-primary" data-figures data-open-case="">
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         {slots}
-        {mine && <Tag tone="primary">{copy.mine}</Tag>}
+        {mine === true && <Tag tone="primary">{copy.mine}</Tag>}
         <span className="ms-auto inline-flex items-center gap-2">
           <Tag tone="primary" icon={<IconCheck size={14} className="shrink-0" />}>{copy.chosen}</Tag>
           {onCopy && (

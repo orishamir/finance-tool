@@ -50,7 +50,7 @@ export function ChildFeeWords({ age }: { readonly age: SiteValue | null | undefi
 
 const mutedWord = "text-sm text-muted-foreground";
 /** An empty figure's sheet says in a sentence what is missing, where the data's note is only the bare word; a note with a reason stays. */
-const sayEmpty = (value: SiteValue, sentence: string): SiteValue => (!value.notes || value.notes.trim() === `${t.yield.missing}.` ? { ...value, notes: sentence } : value);
+const sayEmpty = (value: SiteValue, sentence: string): SiteValue => (!(value.notes !== undefined && value.notes !== "") || value.notes.trim() === `${t.yield.missing}.` ? { ...value, notes: sentence } : value);
 
 /** A figure of the regulator's that may be empty: its number, or its words on the same button, so the sheet says why. Not reported reads
  *  "עוד לא דווח" in the cell, as an empty fee does (`FeeNum`); a track younger than the window reads "אין". */
@@ -87,7 +87,7 @@ export function CompanySize({ count, assets, stacked, mark }: { readonly count: 
       {mark && <> {mark}</>}
     </span>
   );
-  if (stacked) {
+  if (stacked === true) {
     return (
       <span className="flex flex-col">
         <span className="whitespace-nowrap">{count}</span>
@@ -278,7 +278,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   const head = (id: SortId, label: string, alsoHolds?: readonly string[], note?: string, raised?: boolean) =>
     sortable.has(id) ? (
       <SortHead label={label} state={state(id)} onPress={() => onSort(id)} alsoHolds={alsoHolds} note={note} raised={raised} />
-    ) : note ? (
+    ) : note !== undefined && note !== "" ? (
       <SortNote label={label} note={note} />
     ) : (
       <span className="inline-flex min-h-11 -my-1 pt-1">{label}</span>
@@ -289,7 +289,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   const provenance = useProvenanceData();
   const wrappers = (term: string) => provenance?.terms[term]?.wrapperIds;
   // a pension track's fees are its fund's, the same on every track of the fund (CAT-39): the note under the fee head says so
-  const average = (feeYear ? t.columns.average.replace("{year}", feeYear) : t.columns.averageNoYear) + (view.dataset === "pensia-net" ? `, ${trackCopy.feeWhole}` : "");
+  const average = (feeYear !== null && feeYear !== "" ? t.columns.average.replace("{year}", feeYear) : t.columns.averageNoYear) + (view.dataset === "pensia-net" ? `, ${trackCopy.feeWhole}` : "");
   // a child-savings fee is not the fund's price (CS OQ9): no words under the head say it; the savings fee's "?" turns caution and says it
   // first (who paid it, over the whole track, who pays until the age), with CS-18 under it
   const childHelp = view.id === CHILD_SAVINGS ? childFeeHelp(childAge) : null;
@@ -421,7 +421,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
           return [
           x.id,
           {
-            phone: foldRows && by === "company" ? <FoldedPhoneRow x={x} notes={notes} /> : <PhoneRow x={x} by={by} view={view} notes={notes} />,
+            phone: foldRows === true && by === "company" ? <FoldedPhoneRow x={x} notes={notes} /> : <PhoneRow x={x} by={by} view={view} notes={notes} />,
             cells: compact ? [
               <CompactName x={x} notes={notes} />,
               <TrackFundId fundId={x.id} dataset={x.dataset} />,
@@ -464,8 +464,8 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
       key: g.key,
       fold: fold && { open: !shut, onToggle: () => fold.toggle(g.key) },
       // a chosen kind is one list with no heading: the chip names it, and the count line holds its count and its fees
-      heading: g.by === "kind" || fixed ? undefined : {
-        title: g.companyId ? (
+      heading: g.by === "kind" || fixed === true ? undefined : {
+        title: g.companyId !== undefined && g.companyId !== "" ? (
           <TextLink tone="plain" to={companyPath(g.companyId)} className="inline-flex items-center min-h-target min-w-11 md:min-h-0 md:min-w-0 md:tap-area">
             <MixedName>{g.title}</MixedName>
           </TextLink>

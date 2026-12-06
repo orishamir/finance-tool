@@ -176,7 +176,7 @@ describe("every open question the site names exists", () => {
   /** The ids of `<IdRef … id="…">`, and of `id={"…"}`, `id={'…'}` or `` id={`…`} ``. */
   const idRefIds = (src: string): readonly string[] =>
     [...src.matchAll(/<IdRef\b[^>]*?\bid=(?:"([^"]*)"|\{\s*(["'`])(.*?)\2\s*\})/g)].map((m) => m[1] ?? m[3] ?? "");
-  const codesIn = (text: string): readonly string[] => [...text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b/g)].map((m) => `${m[1]} OQ${m[2]}`);
+  const codesIn = (text: string): readonly string[] => [...text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b/g)].map((m) => `${String(m[1])} OQ${String(m[2])}`);
   /** Every code a source names: its IdRef ids, and any `<PREFIX> OQ<n>` or `<PREFIX>-OQ<n>` (JSX text, strings, keys, comments). */
   const named = (src: string): readonly string[] => [...new Set([...idRefIds(src).flatMap(codesIn), ...codesIn(src)])];
   it("the data file is there, and the scan reaches the files", () => {
@@ -502,8 +502,8 @@ function chipFlaws(src: string): readonly string[] {
     const at = `:${el.line} ${what}`;
     const literal = /^\{\s*(["'`])\s*([.,;:)])/.exec(next);
     if (/^\.(?!\.)/.test(next)) out.push(`${at}: the full stop goes in the chip's end (end=".")`);
-    else if (literal) out.push(literal[2] === ")" ? `${at}: a chip in text takes no brackets` : `${at}: the mark goes in the chip's end (end="${literal[2]}"), not in a string after it`);
-    else if (!inJs && /^[,;:]/.test(next)) out.push(`${at}: the mark goes in the chip's end (end="${next[0]}")`);
+    else if (literal) out.push(literal[2] === ")" ? `${at}: a chip in text takes no brackets` : `${at}: the mark goes in the chip's end (end="${String(literal[2])}"), not in a string after it`);
+    else if (!inJs && /^[,;:]/.test(next)) out.push(`${at}: the mark goes in the chip's end (end="${String(next[0])}")`);
     else if (!inJs && /^\)/.test(next)) out.push(`${at}: a chip in text takes no brackets`);
     if (!inJs && /\(\s*$/.test(s.slice(0, el.start))) out.push(`${at}: a chip in text takes no brackets`);
     else if (/\{\s*(["'`])[^"'`]*\(\s*\1\s*\}\s*$/.test(s.slice(0, el.start))) out.push(`${at}: a chip in text takes no brackets`);
@@ -790,7 +790,7 @@ describe("a record's printed words go through PrintedText", () => {
     for (const f of files.filter((x) => x.endsWith(".tsx") && !rel(x).startsWith("components/kit/"))) {
       const src = code(read(f));
       const copies = copyNames(src);
-      for (const m of src.matchAll(BARE)) if (!copies.has(defined(m[2], "2 is inside m"))) bad.push(`${rel(f)}: {${m[2]}${m[3]}.${m[4]}}`);
+      for (const m of src.matchAll(BARE)) if (!copies.has(defined(m[2], "2 is inside m"))) bad.push(`${rel(f)}: {${String(m[2])}${String(m[3])}.${String(m[4])}}`);
     }
     expect(bad).toEqual([]);
   });
@@ -1005,7 +1005,7 @@ function physicalClasses(src: string): readonly string[] {
     for (const t of tokens) {
       if (!PHYSICAL.test(t)) continue;
       const centred = /^((?:[^\s:]+:)*)left-1\/2$/.exec(t);
-      if (centred && tokens.includes(`${centred[1]}-translate-x-1/2`)) continue;
+      if (centred && tokens.includes(`${String(centred[1])}-translate-x-1/2`)) continue;
       out.push(t);
     }
   }

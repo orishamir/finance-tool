@@ -49,7 +49,7 @@ const GAP: Readonly<Record<SectionGap, string>> = { default: "gap-4", snug: "gap
  */
 export function Section({ id, headingId, title, under, lead, level = "page", action, gap = "default", children, className, as = "section", heading: H = "h2" }: { readonly id?: string; readonly headingId?: string; readonly title: ReactNode; readonly under?: ReactNode; readonly lead?: ReactNode; readonly level?: SectionLevel; readonly action?: ReactNode; readonly gap?: SectionGap; readonly children?: ReactNode; readonly className?: string; readonly as?: "section" | "div"; /** The heading's rank in the page's outline: `h3` for a part inside a section that has its own `h2`. */ readonly heading?: "h2" | "h3" }) {
   const uid = useId();
-  const headId = headingId ?? (id ? `${id}-h` : `${uid}-h`);
+  const headId = headingId ?? (id !== undefined && id !== "" ? `${id}-h` : `${uid}-h`);
   const Wrapper = as as ElementType;
   const row = (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">

@@ -53,14 +53,14 @@ export function worthRows(ids: readonly string[] | undefined, rules: Record<stri
     const r = rules[id];
     if (!r?.title_he) continue;
     const first = Object.keys(r.figures ?? {}).find((n) => !isBaseName(n) && ruleFigure(r, n, today));
-    const figure = first ? ruleFigure(r, first, today) : null;
+    const figure = first !== undefined && first !== "" ? ruleFigure(r, first, today) : null;
     rows.push({
       kind: "rule",
       id,
       title: r.title_he,
       figure,
       upTo: first !== undefined && isCapName(first),
-      name: first ? (r.figure_names_he?.[first] ?? null) : null,
+      name: first !== undefined && first !== "" ? (r.figure_names_he?.[first] ?? null) : null,
       period: figure ? figurePeriod(figure) : null,
       weak: r.strength === "institution" || r.strength === "secondary" ? r.strength : null,
     });
@@ -80,7 +80,7 @@ export function WorthKnowing({ rows, facts = [], abroad }: { readonly rows: read
             <Card pad="snug" className="h-full flex flex-col gap-1">
               {r.figure && (
                 <span className="text-2xl font-semibold whitespace-nowrap">
-                  {r.upTo && <span className="text-base font-normal text-muted-foreground">{copy.upTo} </span>}
+                  {r.upTo === true && <span className="text-base font-normal text-muted-foreground">{copy.upTo} </span>}
                   <Num value={r.figure} />
                   {wordUnits.has(r.figure.unit) && (provCopy.unit as Record<string, string>)[r.figure.unit] && <span className="text-base font-normal text-muted-foreground"> {(provCopy.unit as Record<string, string>)[r.figure.unit]}</span>}
                 </span>

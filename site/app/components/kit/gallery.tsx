@@ -3069,12 +3069,12 @@ function WideTable({ today, dense }: { readonly today: string; /** The dense tab
   const s = samples(today);
   const p = g.sample.products;
   const figures = ["f1", "f2", "f3", "f4", "f5", "f6"];
-  const head = (k: number) => (dense && k === figures.length - 1 ? <span className="inline-flex items-start gap-1">{`${p.figure} ${k + 1}`}<HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} /></span> : `${p.figure} ${k + 1}`);
+  const head = (k: number) => (dense === true && k === figures.length - 1 ? <span className="inline-flex items-start gap-1">{`${p.figure} ${k + 1}`}<HelpMark about={g.sample.helpText.head} text={g.sample.helpText.text} /></span> : `${p.figure} ${k + 1}`);
   return (
-    <div className={dense ? undefined : "max-w-xl"}>
+    <div className={dense === true ? undefined : "max-w-xl"}>
       <ProductTable
         dense={dense}
-        columns={[{ id: "name", head: p.name, least: 8 }, ...figures.map((id, k) => ({ id, head: head(k), width: dense ? 5 : 7 }))]}
+        columns={[{ id: "name", head: p.name, least: 8 }, ...figures.map((id, k) => ({ id, head: head(k), width: dense === true ? 5 : 7 }))]}
         groups={[{ key: "x", rows: [p.a, p.b, p.c].map((name, i) => ({ key: String(i), cells: [<TextLink tone="plain" to="/kit" className="font-medium">{name}</TextLink>, ...figures.map((id, k) => <Num key={id} value={{ ...s.rate, value: 0.1 * (i + k + 1) }} size="cell" />)], phone: <ProductPhoneRow>{name}</ProductPhoneRow> })) }]}
       />
     </div>
@@ -3640,7 +3640,7 @@ const KEPT_BESIDE = new Set(["third", "discount", "offset", "refund", "min", "ma
 function severalGroups(): readonly ToolGroup[] {
   const off = dealWords.cases.casesOff;
   return toolGroups(["pct", "max", "what", "channel"]).map((gr) => {
-    if (gr.kind === "charge") return { ...gr, parts: gr.parts.map((p) => ((CHARGES.has(p.id) || p.id === "free") && !p.used ? { ...p, off: true } : p)), offWhy: off.perCase };
+    if (gr.kind === "charge") return { ...gr, parts: gr.parts.map((p) => ((CHARGES.has(p.id) || p.id === "free") && !(p.used === true) ? { ...p, off: true } : p)), offWhy: off.perCase };
     if (gr.kind === "bound") return { ...gr, parts: gr.parts.map((p) => (p.id === "min" ? { ...p, off: true } : p)), offWhy: off.currencies };
     if (gr.kind === "when")
       return { ...gr, parts: gr.parts.map((p) => (p.id === "sale" ? { ...p, off: true } : p)), lines: gr.lines?.map((l) => ({ ...l, off: true })), offWhy: off.perCase };
@@ -3664,7 +3664,7 @@ function ToolboxDemo() {
   const charging = [...CHARGES].some((id) => used.includes(id));
   const groups = toolGroups(used).map((gr) => {
     if (gr.kind !== "charge") return gr;
-    if (charging) return { ...gr, parts: gr.parts.map((p) => (CHARGES.has(p.id) && !p.used ? { ...p, off: true } : p)), offWhy: dealWords.cases.charging };
+    if (charging) return { ...gr, parts: gr.parts.map((p) => (CHARGES.has(p.id) && !(p.used === true) ? { ...p, off: true } : p)), offWhy: dealWords.cases.charging };
     return { ...gr, parts: gr.parts.map((p) => (p.id === "free" ? { ...p, off: true } : p)), offWhy: dealWords.cases.allFree };
   });
   return (
@@ -3813,7 +3813,7 @@ function CustodyTable({ today }: { readonly today: string }) {
     <FeeBlock dot="bg-fee-custody" name={sc.custody}>
       <EveryCaseParts
         label={dealWords.cases.everyCase.parts}
-        cells={[{ id: "max", content: max, onRemove: () => undefined, removeLabel: dealWords.cases.lifted.binCell.replace("{where}", `${dealWords.cases.rowHeads.max} · ${dealWords.cases.everyCase.where}`) }]}
+        cells={[{ id: "max", content: max, onRemove: () => undefined, removeLabel: dealWords.cases.lifted.binCell.replace("{where}", `${String(dealWords.cases.rowHeads.max)} · ${dealWords.cases.everyCase.where}`) }]}
         add={{ label: dealWords.cases.rowAdd.allCases, spoken: dealWords.cases.lifted.menu.addAllCases, onAdd: () => undefined }}
       />
       <ConditionBand things={[{ id: "held", name: sc.things.held }]} onThing={() => undefined}>
@@ -3911,7 +3911,7 @@ function TradeGrid({ today, three }: { readonly today: string; readonly three?: 
   const cell = (id: string, rate: number, more?: ReactNode) => ({ onOpen: () => setOpen(id), open: open === id, content: <span>{fig(rate, "pct_of_trade", today)} {perAction}{more}</span> });
   return (
     <FeeBlock dot="bg-fee-trade" name={sc.trade}>
-      <ConditionBand things={[{ id: "what", name: sc.things.what }, { id: "channel", name: sc.things.channel }, ...(three ? [{ id: "track", name: sc.things.track }] : [])]} onThing={() => undefined}>
+      <ConditionBand things={[{ id: "what", name: sc.things.what }, { id: "channel", name: sc.things.channel }, ...(three === true ? [{ id: "track", name: sc.things.track }] : [])]} onThing={() => undefined}>
       <div className="px-3">
       <CaseGrid
         corner={{ across: sc.things.channel, down: sc.things.what }}
@@ -4048,7 +4048,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
         steps
         label={sc.fx}
         corner={{ across: sc.things.size, down: sc.things.channel }}
-        columns={cols.map((c, k) => ({ id: String(c), head: defined(steps[c], "c is inside steps"), grip: <Grip item={`kit:col:${k}`} label={`${lw.grip.step}${steps[c]}`} /> }))}
+        columns={cols.map((c, k) => ({ id: String(c), head: defined(steps[c], "c is inside steps"), grip: <Grip item={`kit:col:${k}`} label={`${lw.grip.step}${String(steps[c])}`} /> }))}
         rows={order.map((j) => {
           const head = defined(channels[j], "j is inside channels");
           const from = Math.min(defined(starts[j], "j is inside starts"), n - 1);

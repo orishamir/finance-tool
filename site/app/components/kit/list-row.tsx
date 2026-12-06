@@ -10,7 +10,7 @@ import { RowArrow } from "./product-table";
 
 /** A group's heading in a list: its name, a muted count, and a hairline from there to the end of the line, so groups read apart. */
 export function GroupHead({ children, count, as: Tag = "h3", id, className, plain, nowrap }: { readonly children: ReactNode; readonly count?: ReactNode; readonly as?: "h2" | "h3" | "h4"; readonly id?: string; readonly className?: string; /** A small muted label alone, with no count and no hairline: over rows that stand between rules (`RowList plain`). */ readonly plain?: boolean; /** A short name in a narrow column (the companies page's groups): the name never breaks; the hairline gives way first, then the count moves under it. */ readonly nowrap?: boolean }) {
-  if (plain)
+  if (plain === true)
     return (
       <Tag id={id} className={cx("text-sm font-normal text-muted-foreground", className)}>
         {children}
@@ -18,19 +18,19 @@ export function GroupHead({ children, count, as: Tag = "h3", id, className, plai
     );
   return (
     <Tag id={id} className={cx("flex items-center gap-2 text-sm font-medium", nowrap && "flex-wrap", className)}>
-      <span className={nowrap ? "shrink-0 whitespace-nowrap" : "min-w-0"}>{children}</span>
+      <span className={nowrap === true ? "shrink-0 whitespace-nowrap" : "min-w-0"}>{children}</span>
       {count != null && (
         <bdi dir="ltr" className="shrink-0 text-xs-flow font-normal tabular-nums text-muted-foreground">
           {count}
         </bdi>
       )}
-      <span aria-hidden="true" className={cx("flex-1 h-px bg-border", nowrap ? "min-w-0" : "min-w-4")} />
+      <span aria-hidden="true" className={cx("flex-1 h-px bg-border", nowrap === true ? "min-w-0" : "min-w-4")} />
     </Tag>
   );
 }
 
 /** The chosen row's look, shared by every list of rows that marks one (`ListRow`, `ChooseRow`, `SideNav`): a filled background; the others light on hover. */
-export const rowLook = (selected: boolean | undefined): string => cx("transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2", selected ? "bg-accent" : "hover:bg-accent/50");
+export const rowLook = (selected: boolean | undefined): string => cx("transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2", selected === true ? "bg-accent" : "hover:bg-accent/50");
 
 /** The bar at the chosen row's start edge. */
 export function RowMark() {
@@ -39,7 +39,7 @@ export function RowMark() {
 
 export function RowList({ children, className, label, plain }: { readonly children: ReactNode; readonly className?: string; readonly label?: string; /** No box: the rows stand between hairlines, one over the first and one under the last (a company page's lists). */ readonly plain?: boolean }) {
   return (
-    <ul aria-label={label} className={cx(plain ? "border-y border-border divide-y divide-border" : "rounded-lg border border-border bg-card divide-y divide-border overflow-hidden", className)}>
+    <ul aria-label={label} className={cx(plain === true ? "border-y border-border divide-y divide-border" : "rounded-lg border border-border bg-card divide-y divide-border overflow-hidden", className)}>
       {children}
     </ul>
   );
@@ -52,13 +52,13 @@ export function ListRow({ title, lead, line, chips, meta, end, selected, dim, su
         type="button"
         id={rowId}
         onClick={onSelect}
-        aria-current={selected ? "true" : undefined}
+        aria-current={selected === true ? "true" : undefined}
         aria-controls={controls}
-        className={cx("relative w-full min-h-target text-start py-2 flex flex-col gap-1 md:gap-0.5", sub ? "ps-8 pe-3 lg:ps-10 lg:pe-4" : "px-3 lg:px-4", rowLook(selected))}
+        className={cx("relative w-full min-h-target text-start py-2 flex flex-col gap-1 md:gap-0.5", sub === true ? "ps-8 pe-3 lg:ps-10 lg:pe-4" : "px-3 lg:px-4", rowLook(selected))}
       >
-        {selected && <RowMark />}
+        {selected === true && <RowMark />}
         <span className="flex items-baseline gap-3 min-w-0">
-          <span className={cx("flex-1 min-w-0 leading-snug md:leading-tight [overflow-wrap:anywhere]", sub ? "font-medium" : "font-semibold")}>{title}</span>
+          <span className={cx("flex-1 min-w-0 leading-snug md:leading-tight [overflow-wrap:anywhere]", sub === true ? "font-medium" : "font-semibold")}>{title}</span>
           {end && <span className="shrink-0 text-xs text-muted-foreground">{end}</span>}
         </span>
         {(chips || lead || meta) && (
@@ -157,7 +157,7 @@ export function OpenRow({ title, end, fact, date, to, label }: { readonly title:
           {fact && (
             <>
               <span className="text-xs text-muted-foreground">{fact.label}</span>
-              <span className={cx("leading-snug", fact.words ? "text-base" : "text-lg font-semibold")}>{fact.value}</span>
+              <span className={cx("leading-snug", fact.words === true ? "text-base" : "text-lg font-semibold")}>{fact.value}</span>
             </>
           )}
         </span>

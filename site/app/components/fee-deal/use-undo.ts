@@ -63,7 +63,7 @@ export interface UndoLines {
 /** The undo line `shown` (with its `words`) in the place its change puts it; `chosen` is the fee the toolbox shows. */
 export function undoLines(shown: AnyUndo | null, words: string | null, chosen: string | null, line: { onUndo: () => void; onHold: (held: boolean) => void; take: (u: AnyUndo) => () => boolean }): UndoLines {
   const none: UndoLines = { fee: null, kind: null, fill: null, case: null, deal: null };
-  if (!shown || !words) return none;
+  if (!shown || !(words !== null && words !== "")) return none;
   if (!("dealId" in shown)) return { ...none, deal: words };
   const base = { words, onUndo: line.onUndo, onHold: line.onHold, take: line.take(shown) };
   const what = shown.what;

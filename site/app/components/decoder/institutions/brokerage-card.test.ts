@@ -117,7 +117,7 @@ describe("a company's brokerage terms, under each fee's name", () => {
     const c = houseAverage.columns;
     const paid = houseAverage.paidBy("(.+?)");
     // a trade's three columns on one line, each by its name, in the averages' order; custody's one column with no name
-    expect(plain(text)).toMatch(new RegExp(`${paid} ${c.trade_il_shares_bonds} 0\\.07% עד 0\\.08%, ${c.trade_il_makam} 0\\.05%, ${c.trade_foreign} 0\\.12% עד 0\\.28%, ${houseAverage.byPortfolio}`));
+    expect(plain(text)).toMatch(new RegExp(`${paid} ${String(c.trade_il_shares_bonds)} 0\\.07% עד 0\\.08%, ${String(c.trade_il_makam)} 0\\.05%, ${String(c.trade_foreign)} 0\\.12% עד 0\\.28%, ${houseAverage.byPortfolio}`));
     expect(plain(text)).toMatch(new RegExp(`${paid} 0\\.02% ${houseAverage.perYear}`));
     expect(text).not.toContain(c.custody_il);
   });
@@ -127,7 +127,7 @@ describe("a company's brokerage terms, under each fee's name", () => {
     const small = fx && "cases" in fx ? fx.cases?.[0]?.stages[0]?.price : undefined;
     expect(small).toMatchObject({ form: "perAction", currency: "USD", amount: { v: 3.3, src: { url: "https://www.bankhapoalim.co.il/sites/default/files/media/PDFS/Taarifon/single_small_221126.pdf" } } });
     const direct = feeDeal.cases.values.channel.direct;
-    expect(plain(text)).toMatch(new RegExp(`${direct}\\s*\\S+\\s99\\s\\$\\s*3\\.30\\s\\$\\s*${feeDeal.price.perAction.fx}`));
+    expect(plain(text)).toMatch(new RegExp(`${String(direct)}\\s*\\S+\\s99\\s\\$\\s*3\\.30\\s\\$\\s*${String(feeDeal.price.perAction.fx)}`));
   });
 });
 

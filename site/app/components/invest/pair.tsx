@@ -88,8 +88,8 @@ function whyOfKind(bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: s
   if (at?.doubt) return at.doubt.reason_he ?? c.reasons.noAgreementFound;
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   const doubt = doubtOf(snap, option);
-  if (doubt) return doubt;
-  if (snap?.missing && snap.missing_reason_he) return snap.missing_reason_he;
+  if (doubt !== null && doubt !== "") return doubt;
+  if (snap?.missing === true && snap.missing_reason_he !== undefined && snap.missing_reason_he !== "") return snap.missing_reason_he;
   // the record's own sentence where it has one (Interactive Brokers: its FAQ's words on Tel Aviv), the page's general words otherwise
   if (at?.availability) return at.availability.reason_he ?? c.pair.notPossibleWhy(c.stairs.kinds[option] ?? option);
   return at?.reason ? reasonText(at.reason, optionClass[option]) : c.funds.cannot;
@@ -100,7 +100,7 @@ const entryOfWhy = (bundle: { snapshots: IndicesBundle["snapshots"] }, houseId: 
   if (at?.doubt) return at.doubt;
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   if (doubtOf(snap, option)) return doubtAt(snap, option);
-  if (snap?.missing && snap.missing_reason_he) return null;
+  if (snap?.missing === true && snap.missing_reason_he !== undefined && snap.missing_reason_he !== "") return null;
   return at?.availability ?? null;
 };
 
@@ -133,8 +133,8 @@ export function whyNoKindAt(bundle: { snapshots: IndicesBundle["snapshots"] }, h
   const reasons = kinds.map((f) => ({ kind: c.stairs.kinds[named(f)] ?? named(f), why: whyOfKind(bundle, houseId, f), at: entryOfWhy(bundle, houseId, f), question: questionOf(f) }));
   const told = reasons.filter((r, i) => reasons.findIndex((x) => x.why === r.why) === i);
   const why = told.length === 1 ? defined(told[0], "told has a first item").why : told.map((r) => `${r.kind}: ${r.why}`).join(" ");
-  const state: "doubt" | "missing" | "notSold" | "other" = kinds.some((f) => f.at?.doubt || doubtOf(snap, f.option)) ? "doubt" : snap?.missing ? "missing" : kinds.length > 0 && kinds.every((f) => Boolean(f.at?.availability)) ? "notSold" : "other";
-  const parts = told.map((r) => ({ ...(told.length > 1 ? { head: r.kind } : {}), text: r.why, ...(r.at ? { doc: { href: sourceHref(r.at.source), title: withoutCodes(r.at.source.title) } } : {}), ...(r.question ? { question: r.question } : {}) }));
+  const state: "doubt" | "missing" | "notSold" | "other" = kinds.some((f) => f.at?.doubt || doubtOf(snap, f.option)) ? "doubt" : snap?.missing === true ? "missing" : kinds.length > 0 && kinds.every((f) => Boolean(f.at?.availability)) ? "notSold" : "other";
+  const parts = told.map((r) => ({ ...(told.length > 1 ? { head: r.kind } : {}), text: r.why, ...(r.at ? { doc: { href: sourceHref(r.at.source), title: withoutCodes(r.at.source.title) } } : {}), ...(r.question !== undefined && r.question !== "" ? { question: r.question } : {}) }));
   // a rule's card replaces the reasons, so it opens only where every reason has a rule behind it: a kind with none would lose its reason
   const rules = told.every((r) => r.at?.rule_ids?.length) ? [...new Set(told.flatMap((r) => entryRules(defined(r.at, "r.at is set here"))))] : [];
   return { state, why: why || c.funds.cannot, parts: parts.length ? parts : [{ text: c.funds.cannot }], rules };
@@ -161,7 +161,7 @@ export function noPriceLine(bundle: { snapshots: IndicesBundle["snapshots"] }, h
   const snap = bundle.snapshots.find((s) => s.id === houseId);
   const at = fund.byHouse[houseId];
   if ((at && "doubt" in at && at.doubt) || doubtOf(snap, fund.option)) return c.pair.noPriceAt.doubt(house);
-  if (snap?.missing) return c.pair.noPriceAt.missing(house);
+  if (snap?.missing === true) return c.pair.noPriceAt.missing(house);
   if (at && "availability" in at && at.availability) return c.pair.noPriceAt.notSold(house);
   return c.pair.noPriceAt.other(house);
 }
@@ -169,12 +169,12 @@ export function noPriceLine(bundle: { snapshots: IndicesBundle["snapshots"] }, h
 /** The other half when one half changes: keep it when it still prices, else the one that leaves the most with the new half. */
 export function repick(view: InvestView, cur: Pick, change: Partial<Pick>): Pick {
   const funds = allFunds(view);
-  if (change.house) {
+  if (change.house !== undefined && change.house !== "") {
     const keep = funds.find((f) => f.rec.id === cur.fund);
     if (keep && priced(keep.byHouse[change.house])) return { house: change.house, fund: cur.fund };
     return { house: change.house, fund: otherWay(view, change.house)?.fund.rec.id ?? cur.fund };
   }
-  if (change.fund) {
+  if (change.fund !== undefined && change.fund !== "") {
     const f = funds.find((x) => x.rec.id === change.fund);
     if (f && priced(f.byHouse[cur.house])) return { house: cur.house, fund: change.fund };
     return { house: f?.best?.providerId ?? cur.house, fund: change.fund };
@@ -199,7 +199,7 @@ export type OnPick = (p: Pick, moved?: Moved) => void;
 /** Pick one half; when the other half has to change with it, say which. */
 export function pickHalf(view: InvestView, cur: Pick, change: Partial<Pick>, onPick: OnPick) {
   const next = repick(view, cur, change);
-  const half = change.house ? (next.fund !== cur.fund ? "fund" : null) : next.house !== cur.house ? "house" : null;
+  const half = change.house !== undefined && change.house !== "" ? (next.fund !== cur.fund ? "fund" : null) : next.house !== cur.house ? "house" : null;
   onPick(next, half ? { prev: { house: cur.house, fund: cur.fund }, at: next, half } : undefined);
 }
 
@@ -307,7 +307,7 @@ export function pairVerdict(view: InvestView, bundle: IndicesBundle, plan: Workb
   const otherRole = onBest ? (tie ? c.pair.tieRole : c.pair.next) : crown ? c.pair.cheapest : c.pair.tieRole;
   // the exact tax the state's parts hold (docs/copy.md 1): the capital gains tax at the sale, and the tax on what a fund pays out where either
   // pair's fund pays out (A-10, TXS-10, TXF-10)
-  const taxName = pc?.distributes || pcOther?.distributes ? c.pair.taxLinePayouts : c.pair.taxLine;
+  const taxName = pc?.distributes === true || pcOther?.distributes === true ? c.pair.taxLinePayouts : c.pair.taxLine;
   const nameOf = (p: Pick) => providerName(view, p.house)?.short ?? p.house;
   const fundOf = (p: Pick) => allFunds(view).find((f) => f.rec.id === p.fund)?.name ?? p.fund;
   // a figure's sheet names its two inputs by whose they are; two pairs of one role are told apart by their account and fund
@@ -335,9 +335,9 @@ export function steadyOf(view: InvestView, bundle: IndicesBundle, fund: string):
   if (!rec || kindOf(rec) !== "unhedged") return null;
   const seen = indexSeenBy(view.index, rec, bundle);
   if (seen.israeli) return null;
-  if (seen.custom) return seen.boughtIn ? c.pair.steadyIn(currencyWord(seen.boughtIn)) : c.pair.steadyIndexCurrency;
+  if (seen.custom) return seen.boughtIn !== undefined && seen.boughtIn !== "" ? c.pair.steadyIn(currencyWord(seen.boughtIn)) : c.pair.steadyIndexCurrency;
   const moves = !isShekel(rec.currency) && way.otherCurrency?.kind !== "follows-index" ? rec.currency : seen.exposure?.currency;
-  return moves ? c.pair.steadyIn(currencyWord(moves)) : c.pair.steadyIndexCurrency;
+  return moves !== undefined && moves !== "" ? c.pair.steadyIn(currencyWord(moves)) : c.pair.steadyIndexCurrency;
 }
 
 // ---------------------------------------------------------------- the accounts' prices left out
@@ -361,7 +361,7 @@ export function asideParts(lines: readonly AsideLineRecord[]): SheetPart[] {
     const min = l.min && asideAmount(l.min);
     const rate = fmt.pct(l.rate.value);
     const at = doc(l.rate.source);
-    if (!min || !l.min) add({ text: fill(c.pair.asideLineNoMin, { rate }), doc: at });
+    if (!(min !== null && min !== "") || !l.min) add({ text: fill(c.pair.asideLineNoMin, { rate }), doc: at });
     else if (doc(l.min.source).href === at.href) add({ text: fill(c.pair.asideLine, { rate, min }), doc: at });
     else {
       add({ text: fill(c.pair.asideLineNoMin, { rate }), doc: at });
@@ -383,7 +383,7 @@ export const LONGEST_YEARS = 40;
 
 export const mayaHrefOf = (f: FundWay) => {
   // Maya's page of the fund exists for a fund listed in Israel
-  return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number ? mayaFundHref(f.rec.identifiers.tase_number) : null;
+  return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number !== null && f.rec.identifiers.tase_number !== "" ? mayaFundHref(f.rec.identifiers.tase_number) : null;
 };
 
 /** The chips of the tax inside a fund every fund on the page's list carries alike (`chipsEveryFundCarries`): said once under the list, on no receipt. */
@@ -462,7 +462,7 @@ export function gapValue(rec: FundWay["rec"], today: string): SiteValue | null {
   // the document that says the index is net or gross: its own source, else the record's (the same report), at its page; the same report as
   // the years' is cited once for all three (one citation per sheet); another document, at its page
   const read = bench.read;
-  const atPage = (doc: SiteValue["source"], page: number | undefined) => ({ ...doc, ...(page ? { page, locator_he: c.kinds.gapPage(page) } : {}) });
+  const atPage = (doc: SiteValue["source"], page: number | undefined) => ({ ...doc, ...(page !== undefined && page !== 0 && !Number.isNaN(page) ? { page, locator_he: c.kinds.gapPage(page) } : {}) });
   if (read) {
     // a version read from the printed returns (F-92 (e)) is the site's calculation, not a document's statement: its input is the fund it
     // was set beside, whose own document names its net version, a company's statement of its own fund on its own date

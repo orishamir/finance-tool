@@ -322,7 +322,7 @@ export interface ChecklistRowView {
 export function checklistMark(mark: string | undefined): Pick<ChecklistRowView, "mark" | "code"> {
   if (mark === "covered") return { mark: "covered" };
   if (mark === "blocked") return { mark: "blocked" };
-  if (mark?.startsWith("blocked:")) return { mark: "blocked", code: mark.slice("blocked:".length) };
+  if (mark?.startsWith("blocked:") === true) return { mark: "blocked", code: mark.slice("blocked:".length) };
   return { mark: "uncovered" };
 }
 
@@ -342,7 +342,7 @@ function ChecklistRow({ r }: { readonly r: ChecklistRowView }) {
             {r.name} <HelpMark about={r.name} text={help} />
           </span>
           <span className={cx("text-xs", r.mark === "covered" ? "text-positive-foreground" : r.mark === "blocked" ? "text-blocked-foreground" : "text-muted-foreground")}>
-            {r.mark === "covered" ? copy.checklist.considered : r.mark === "uncovered" ? copy.checklist.uncovered : <>{copy.checklist.blockedMark} {r.code ? <IdRef id={r.code} /> : null}</>}
+            {r.mark === "covered" ? copy.checklist.considered : r.mark === "uncovered" ? copy.checklist.uncovered : <>{copy.checklist.blockedMark} {r.code !== undefined && r.code !== "" ? <IdRef id={r.code} /> : null}</>}
           </span>
           {r.weak && (r.weak === "institution" || r.weak === "secondary") && <StrengthLabel strength={r.weak} />}
           {r.applies}

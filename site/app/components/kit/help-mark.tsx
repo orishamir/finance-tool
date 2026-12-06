@@ -99,14 +99,14 @@ export function ToggleMark({ onToggle }: { readonly onToggle: () => void }) {
 
 export function HelpMark({ term, about, lead, text, rules, words, tone, note, className }: { /** The glossary term's Hebrew name, as the page's provenance data keys it; several terms open one sheet of them all, titled `about` (a column of three fees). Leave it out for a text of its own (`text`). */ readonly term?: string | readonly string[]; /** With no term: the explanation the sheet shows under `about`. */ readonly text?: string; /** The rules behind the text (or the line under the terms): one chip at its end. */ readonly rules?: readonly string[]; /** What the mark explains, in the reader's words ("כסף מנוהל"): the button's spoken name. */ readonly about: string; /** With several terms, the line under the sheet's title. */ readonly lead?: string; /** Words shown before the mark, in the link colour; the spoken name starts with them. */ readonly words?: string; /** `caution`: the mark in the caution role, for a "?" that holds a catch about the figures it explains. */ readonly tone?: "caution"; /** "!" in place of "?": the sheet adds a fact about the figure rather than explaining the label. */ readonly note?: boolean; readonly className?: string }) {
   const open = useOpen();
-  const mark = <MarkDot>{note ? "!" : "?"}</MarkDot>;
+  const mark = <MarkDot>{note === true ? "!" : "?"}</MarkDot>;
   return (
     <button
       type="button"
-      aria-label={(note ? copy.noteLabel : tone === "caution" ? copy.catchLabel : copy.markLabel).replace("{about}", about)}
+      aria-label={(note === true ? copy.noteLabel : tone === "caution" ? copy.catchLabel : copy.markLabel).replace("{about}", about)}
       onClick={(e) => open(typeof term === "string" ? { kind: "term", id: term } : { kind: "terms", ids: term ?? [], name: about, lead: term ? lead : text, ...(rules?.length ? { rules } : {}) }, e.currentTarget)}
       className={cx(
-        words ? "tap-area inline-flex items-center gap-1.5 shrink-0 rounded-md text-sm text-link hover:underline" : markLook(tone),
+        words !== undefined && words !== "" ? "tap-area inline-flex items-center gap-1.5 shrink-0 rounded-md text-sm text-link hover:underline" : markLook(tone),
         className,
       )}
     >

@@ -249,18 +249,18 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
   const cap = useMemo(() => accountCapOf(data.rules), [data.rules]);
   // the reading is of the deal as it is counted; its picks are of the whole deal, so a fee switched off leaves the picks as they stand
   const views = useMemo(() => (read.deal.fees.length > 0 ? { left: leftOut(countedRead), reading: withReading ? ({ read: countedRead, unitPrice, cap, picks: pickLine(read) } satisfies ReadingInput) : null } : null), [read, countedRead, unitPrice, withReading, cap]);
-  const builderView = useMemo(() => builder(read, bar, chosen ? { fee: chosen, case: caseId } : null), [read, bar, chosen, caseId]);
+  const builderView = useMemo(() => builder(read, bar, chosen !== null && chosen !== "" ? { fee: chosen, case: caseId } : null), [read, bar, chosen, caseId]);
   const pending = oc.pending.here;
-  const panel = useMemo(() => (chosen ? panelOf(read, chosen, caseId ?? undefined, pending) : null), [read, chosen, caseId, pending]);
+  const panel = useMemo(() => (chosen !== null && chosen !== "" ? panelOf(read, chosen, caseId ?? undefined, pending) : null), [read, chosen, caseId, pending]);
   // while a carried thing is over a place, the fees' column draws the deal as a drop there would leave it (lifted.ts); the reading below,
   // the toolbox and the saved deal stay as they are until it is let go
   const [preview, setPreview] = useState<FeeDeal | null>(null);
   const previewRead = useMemo(() => (preview ? readDealFor(preview, data.kinds, today) : null), [preview, data.kinds, today]);
-  const shownBuilder = useMemo(() => (previewRead ? builder(previewRead, bar, chosen ? { fee: chosen, case: caseId } : null) : builderView), [previewRead, builderView, bar, chosen, caseId]);
-  const shownOpen = useMemo(() => (previewRead && chosen ? (panelOf(previewRead, chosen, caseId ?? undefined, pending)?.open ?? null) : (panel?.open ?? null)), [previewRead, chosen, caseId, pending, panel]);
+  const shownBuilder = useMemo(() => (previewRead ? builder(previewRead, bar, chosen !== null && chosen !== "" ? { fee: chosen, case: caseId } : null) : builderView), [previewRead, builderView, bar, chosen, caseId]);
+  const shownOpen = useMemo(() => (previewRead && chosen !== null && chosen !== "" ? (panelOf(previewRead, chosen, caseId ?? undefined, pending)?.open ?? null) : (panel?.open ?? null)), [previewRead, chosen, caseId, pending, panel]);
   // the several cases of the open fee the toolbox adds to at once, while the fee still has some of them; else it adds to the open case
   const several = oc.cases.target && targetCases(read, oc.cases.target) ? oc.cases.target : null;
-  const tools = useMemo(() => (!chosen ? null : several ? casesToolbox(read, several) : toolboxOf(read, chosen, caseId ?? undefined)), [read, chosen, several, caseId]);
+  const tools = useMemo(() => (!(chosen !== null && chosen !== "") ? null : several ? casesToolbox(read, several) : toolboxOf(read, chosen, caseId ?? undefined)), [read, chosen, several, caseId]);
   // the toolbox of a case of the open fee (`at` null: a slim fee, or the open case): the one drawn where it is the open case's
   const toolsFor = (feeId: string, at: string | null): Toolbox | null => (feeId !== chosen ? null : !several && (at === null || at === caseId) ? tools : toolboxOf(read, feeId, at ?? undefined));
   // a toolbox card at a place of case `on` of fee `fee` (null: a slim fee): what its tap does there (`applyTool`)
@@ -321,7 +321,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
     if (!step) return;
     if (step.held && !floors.current) floors.current = holdFloors();
     oc.hold.set(step.held);
-    if (step.add && item && chosenFee) applyAt(item, chosenFee, caseId, step.add);
+    if (step.add && item !== undefined && item !== "" && chosenFee) applyAt(item, chosenFee, caseId, step.add);
     const f = step.focus;
     if (f) requestAnimationFrame(() => document.querySelector<HTMLElement>(f.on === "plus" ? "button[data-add-here]" : `[data-part="${CSS.escape(f.card)}"]`)?.focus({ preventScroll: true }));
   };
@@ -363,7 +363,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
       onCasesCard(target, item);
     },
     accepts: (feeId, at, item) => {
-      if (cardThing(item)) return Boolean(toolsFor(feeId, at)?.groups.some((g) => g.parts.some((x) => x.id === item && !x.used && !x.off)));
+      if (cardThing(item)) return Boolean(toolsFor(feeId, at)?.groups.some((g) => g.parts.some((x) => x.id === item && !x.used && !(x.off !== undefined && x.off !== ""))));
       return dropTakes(placesOf(feeId, at, item), !several && (at === null || at === caseId));
     },
     onDrop: (feeId, at, item) => {
@@ -402,7 +402,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
       const r = l && liftRemove(deal, l);
       if (r) kept(liftKept(deal, r, chosen));
     },
-    onStretch: (next, words) => kept(liftKept(deal, { deal: updateFee(deal, next.id, () => next), ...(words ? { kept: { feeId: next.id, words } } : {}) }, chosen)),
+    onStretch: (next, words) => kept(liftKept(deal, { deal: updateFee(deal, next.id, () => next), ...(words !== null && words !== "" ? { kept: { feeId: next.id, words } } : {}) }, chosen)),
     // the drop shown as a copy: a part moved keeps its own place, the gap, until it lands, so nothing above or under it moves while it
     // is carried (founder, 2026-11-17)
     preview: (x) => setPreview(x ? (liftDrop(deal, x.l, x.on, { copy: true })?.deal ?? null) : null),
@@ -433,7 +433,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
         key={chosenFee.id}
         view={tools}
         fee={chosenFee}
-        {...(read.copied[chosenFee.id] ? { house: read.copied[chosenFee.id] } : {})}
+        {...(read.copied[chosenFee.id] !== undefined && read.copied[chosenFee.id] !== "" ? { house: read.copied[chosenFee.id] } : {})}
         sheet={sheeted}
         product={deal.kind}
         fill={priceLists.length > 0 ? { houses: priceLists, onFill: (h) => kept(fillFeeKept(deal, chosenFee.id, h, data, chosen)) } : null}
@@ -518,7 +518,7 @@ export function useDealEditor({ data, today, saved, writable, first, onShown, wi
         cases: { onOpen: oc.onOpenCases, onAsk: oc.cases.setAsk },
       }}
       refusal={refusal}
-      ask={oc.ask.asking && oc.ask.asking.fee === chosen ? { kind: oc.ask.asking.kind, ...(oc.ask.asking.split ? { split: oc.ask.asking.split } : {}) } : null}
+      ask={oc.ask.asking && oc.ask.asking.fee === chosen ? { kind: oc.ask.asking.kind, ...(oc.ask.asking.split !== undefined && oc.ask.asking.split !== "" ? { split: oc.ask.asking.split } : {}) } : null}
       adding={adding}
       onDuplicate={onDuplicate}
       headOf={headOf}

@@ -73,7 +73,7 @@ export interface FieldRules {
 
 /** The rules of a field with these props: a shekel unit without `agorot` takes whole shekels, a percent unit reads a comma as a rate's. */
 export function fieldRules({ unit, agorot, optional, validate }: Pick<FieldProps, "unit" | "agorot" | "optional" | "validate">): FieldRules {
-  return { whole: /^nis/.test(unit) && !agorot, kind: /^pct/.test(unit) ? "rate" : "amount", optional, validate };
+  return { whole: /^nis/.test(unit) && !(agorot === true), kind: /^pct/.test(unit) ? "rate" : "amount", optional, validate };
 }
 
 /**
@@ -81,7 +81,7 @@ export function fieldRules({ unit, agorot, optional, validate }: Pick<FieldProps
  * figure a page keeps as text outside it (an address), so both say the same thing is wrong.
  */
 export function readFieldText(text: string, { whole, kind, optional, validate }: FieldRules): FieldText {
-  if (text.trim() === "") return optional ? { kind: "empty" } : { kind: "wrong", message: copy.errors.nan };
+  if (text.trim() === "") return optional === true ? { kind: "empty" } : { kind: "wrong", message: copy.errors.nan };
   if (whole && isDotThousands(text)) return { kind: "wrong", message: copy.errors.dotThousands };
   const n = parseNumber(text, kind);
   if (Number.isNaN(n)) return { kind: "wrong", message: copy.errors.nan };
@@ -110,12 +110,12 @@ export function startText(n: number, unit: string): string {
 
 /** Whether a field has a reset at all: a start value to go back to, or (with none given) a field that is not optional. Without one, no room is kept. */
 function resetKept({ start, optional }: Pick<FieldProps, "start" | "optional">): boolean {
-  return start === undefined ? !optional : start !== null;
+  return start === undefined ? !(optional === true) : start !== null;
 }
 
 /** Whether a field's reset shows: the value differs from the start value, or, with no start value given, the reader typed it. */
 function resetShown({ value, isEntered, start, optional, disabled }: Pick<FieldProps, "value" | "isEntered" | "start" | "optional" | "disabled">): boolean {
-  if (disabled || !resetKept({ start, optional })) return false;
+  if (disabled === true || !resetKept({ start, optional })) return false;
   if (start === undefined) return isEntered;
   return value !== null && value !== start;
 }
@@ -229,7 +229,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { r
   /** Takes in a text as typed, committing it where it is right; returns the text as the box holds it. */
   function change(raw: string, at?: number | null): string {
     let t = raw;
-    if (groupAsTyped && whole) {
+    if (groupAsTyped === true && whole) {
       t = groupTyped(raw, text);
       if (t !== raw && at !== undefined && at !== null) caret.current = raw.slice(0, at).replace(/\D/g, "").length;
     }
@@ -268,7 +268,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { r
         enterKeyHint="done"
         dir="ltr"
         value={text}
-        placeholder={disabled ? copy.loading : placeholder}
+        placeholder={disabled === true ? copy.loading : placeholder}
         disabled={disabled}
         aria-invalid={shownError ? true : undefined}
         // wrong as typed, before its error shows: a form's Save reads it, so it never takes a field's last right value in silence
@@ -340,7 +340,7 @@ export function NumberField(props: FieldProps) {
   // a number that may be below zero carries its ± beside the box, on one line with it; a full-width box shrinks to leave the ± its room in
   // a narrow column (`field-signed`), a compact one keeps its width
   const box =
-    props.signed && !props.disabled ? (
+    props.signed === true && !(props.disabled === true) ? (
       <div className="field-signed flex min-w-0 items-center gap-1">
         {own}
         <SignButton onFlip={flipSign} />
@@ -348,7 +348,7 @@ export function NumberField(props: FieldProps) {
     ) : (
       own
     );
-  if (compact) {
+  if (compact === true) {
     return (
       <div className="flex flex-col gap-1 items-end">
         <label htmlFor={ids} className="sr-only">
@@ -557,7 +557,7 @@ function SearchBox({ id, value, onChange, clearLabel, inputRef, big, compact, ..
   };
   return (
     <div className={cx("field-box text-muted-foreground", big && "h-14 border-primary bg-card text-base lg:text-lg", big && !compact && "lg:h-16")}>
-      <IconSearch size={big ? 20 : 18} aria-hidden="true" />
+      <IconSearch size={big === true ? 20 : 18} aria-hidden="true" />
       <input ref={setRef} id={id} type="text" dir="rtl" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value, e.currentTarget)} className="field-input text-mixed text-foreground" {...input} />
       {clearLabel && value && (
         <button
@@ -609,7 +609,7 @@ export function SearchField({ label, labelHidden, value, onChange, clearLabel, i
   const id = useId();
   return (
     <div className={cx("flex flex-col gap-2 min-w-0", className)}>
-      <label htmlFor={id} className={labelHidden ? "sr-only" : "text-sm font-medium"}>
+      <label htmlFor={id} className={labelHidden === true ? "sr-only" : "text-sm font-medium"}>
         {label}
       </label>
       <SearchBox id={id} value={value} onChange={onChange} clearLabel={clearLabel} inputRef={inputRef} {...input} />
@@ -631,8 +631,8 @@ export function SearchField({ label, labelHidden, value, onChange, clearLabel, i
 export function TextField({ label, value, onChange, hint, error, placeholder, maxLength, dir = "rtl", inline, grow, icon, labelHidden, autoFocus, prefix, className }: { readonly label: ReactNode; readonly value: string; readonly onChange: (v: string) => void; readonly hint?: ReactNode; readonly error?: ReactNode | null; readonly placeholder?: string; readonly maxLength?: number; /** `ltr` for an identifier, `auto` for a name the reader typed. */ readonly dir?: "rtl" | "ltr" | "auto"; readonly inline?: boolean; readonly grow?: boolean; readonly icon?: ReactNode; readonly labelHidden?: boolean; /** The first thing to act on in the sheet it is in, which takes the focus as the sheet opens (`data-autofocus`). */ readonly autoFocus?: boolean; readonly prefix?: string | null; readonly className?: string }) {
   const id = useId();
   return (
-    <div className={cx(inline ? cx("flex items-center gap-2", grow ? "min-w-0 flex-1" : "flex-wrap") : "field", className)}>
-      <label htmlFor={id} className={labelHidden ? "sr-only" : inline ? "text-sm text-muted-foreground" : "field-label"}>
+    <div className={cx(inline === true ? cx("flex items-center gap-2", grow === true ? "min-w-0 flex-1" : "flex-wrap") : "field", className)}>
+      <label htmlFor={id} className={labelHidden === true ? "sr-only" : inline === true ? "text-sm text-muted-foreground" : "field-label"}>
         {label}
       </label>
       <div className={cx("field-body", grow && "min-w-0 flex-1")}>
@@ -700,7 +700,7 @@ type InlineSelectProps = { readonly label: string; readonly all?: string; readon
 function ChosenName({ label, all, options, value, labelHidden, chip }: InlineSelectProps) {
   return (
     <span className="inline-flex items-center gap-1 text-sm">
-      {!labelHidden && !chip && <span className="text-muted-foreground">{label}:</span>}
+      {!(labelHidden === true) && !(chip === true) && <span className="text-muted-foreground">{label}:</span>}
       <span className="font-medium">{options.find((o) => o.id === value)?.name ?? all}</span>
     </span>
   );
@@ -708,14 +708,14 @@ function ChosenName({ label, all, options, value, labelHidden, chip }: InlineSel
 
 function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, plain }: InlineSelectProps) {
   // a chip's `all` only says nothing is chosen yet; a line's is an option, the one that chooses none
-  const list: readonly ListOption[] = chip || all === undefined ? options : [{ id: null, name: all }, ...options];
+  const list: readonly ListOption[] = chip === true || all === undefined ? options : [{ id: null, name: all }, ...options];
   const s = useListSelect({ options: list, value, onChange });
   const names = list.map((o) => o.name);
   const at = list.findIndex((o) => o.id === value);
   // a chip with nothing chosen shows `all`, which its list does not hold: it stands first in the stack
-  const stack = at < 0 && all !== undefined && chip ? { names: [all, ...names], at: 0 } : { names, at: Math.max(at, 0) };
+  const stack = at < 0 && all !== undefined && chip === true ? { names: [all, ...names], at: 0 } : { names, at: Math.max(at, 0) };
   const chevron = <IconChevronDown size={16} aria-hidden="true" className={cx("shrink-0 text-muted-foreground transition-transform duration-(--duration-fast)", s.open && "rotate-180")} />;
-  if (chip) {
+  if (chip === true) {
     return (
       <span className="inline-flex max-w-full">
         <label id={s.labelId} htmlFor={s.buttonId} className="sr-only">
@@ -728,7 +728,7 @@ function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, p
             value === null && "text-muted-foreground",
           )}
         >
-          <NameStack names={stack.names} at={stack.at} className={cx(value !== null && (plain ? "font-medium text-foreground" : "font-medium text-entered"))} />
+          <NameStack names={stack.names} at={stack.at} className={cx(value !== null && (plain === true ? "font-medium text-foreground" : "font-medium text-entered"))} />
           {chevron}
         </button>
         {s.list}
@@ -737,9 +737,9 @@ function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, p
   }
   return (
     <span className="inline-flex items-center gap-1 text-sm">
-      <label id={s.labelId} htmlFor={s.buttonId} className={labelHidden ? "sr-only" : "text-muted-foreground"}>
+      <label id={s.labelId} htmlFor={s.buttonId} className={labelHidden === true ? "sr-only" : "text-muted-foreground"}>
         {label}
-        {labelHidden ? "" : ":"}
+        {labelHidden === true ? "" : ":"}
       </label>
       <button {...s.button} className="inline-flex min-h-target max-w-48 items-center gap-1 rounded-md ps-1 pe-0.5 font-medium text-foreground hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-ring">
         <NameStack names={stack.names} at={stack.at} />
@@ -754,12 +754,12 @@ function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, p
 export function SelectField({ label, options, value, onChange, none, help, mark, wide, className }: { readonly label: ReactNode; readonly options: readonly { readonly id: string; readonly name: string }[]; readonly value: string | null; readonly onChange: (id: string | null) => void; /** The first option, chosen when `value` is null ("not chosen"); without it the list has no empty choice. */ readonly none?: string; readonly help?: ReactNode; /** A `HelpMark` after the label, outside it, so the field's spoken name stays the label alone: what the choice does, said once in its "?". */ readonly mark?: ReactNode; /** The list fills the width, as a text field beside it does (a phone's controls over a list). */ readonly wide?: boolean; readonly className?: string }) {
   const id = useId();
   return (
-    <div className={cx("flex flex-col gap-1", wide ? null : "max-w-measure", className)}>
+    <div className={cx("flex flex-col gap-1", wide === true ? null : "max-w-measure", className)}>
       <span className="text-sm font-medium">
         <label htmlFor={id}>{label}</label>
         {mark && <> {mark}</>}
       </span>
-      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cx("h-field rounded-md bg-card border border-input px-3", wide ? "w-full" : "max-w-72")}>
+      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={cx("h-field rounded-md bg-card border border-input px-3", wide === true ? "w-full" : "max-w-72")}>
         {none !== undefined && <option value="">{none}</option>}
         {options.map((o) => (
           <option key={o.id} value={o.id}>

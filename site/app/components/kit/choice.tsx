@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
     e.preventDefault();
-    const enabled = options.filter((o) => !o.disabled);
+    const enabled = options.filter((o) => !(o.disabled === true));
     const i = Math.max(0, enabled.findIndex((o) => o.value === value));
     // right to left: the left arrow (and down) goes on
     const on = e.key === "ArrowLeft" || e.key === "ArrowDown";
@@ -61,7 +61,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         const on = value === o.value;
         const words = typeof o.label === "string" ? gershayim(o.label) : o.label;
         // one stop of the Tab key: the chosen option, or the first that can be chosen where none is
-        const stop = value === null || !options.some((x) => x.value === value) ? o === options.find((x) => !x.disabled) : on;
+        const stop = value === null || !options.some((x) => x.value === value) ? o === options.find((x) => !(x.disabled === true)) : on;
         return (
           <button
             key={o.value}
@@ -114,7 +114,7 @@ export function chipName(label: ReactNode, count: number | undefined): string | 
 export type ChipLook = "missing" | "unsure" | "closed";
 
 export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ariaLabel, bleed = "-mx-gutter px-gutter", wrap, line, counts, look, other }: { readonly ids: readonly T[]; /** Words, or a node where a label needs its own direction (an amount isolated left to right). */ readonly labels: Readonly<Record<string, ReactNode>>; readonly value: T | null; readonly onChange: (id: T) => void; readonly ariaLabel: string; /** Wrap into rows on a phone too, instead of scrolling sideways. */ readonly wrap?: boolean; /** One line at every width: a row that does not fit scrolls sideways, never wraps or grows. */ readonly line?: boolean; /** A number after each label, in a fixed slot. */ readonly counts?: Partial<Readonly<Record<T, number>>>; /** Chips set apart: nothing found, "not sure", or closed here. */ readonly look?: Partial<Readonly<Record<T, ChipLook>>>; /** The phone bleed to the edge of whatever holds the row (a card pads 16px, the page pads its gutter). */ readonly bleed?: string; /** "אחר": the last chip, the kit's `OtherChip`; the page opens its own field under the row while `open`, and no preset is chosen then. */ readonly other?: { readonly label: string; readonly open: boolean; readonly onToggle: () => void } }) {
-  const layout = wrap ? "flex flex-wrap gap-2" : line ? cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1 scrollbar-none") : cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-1 scrollbar-none");
+  const layout = wrap === true ? "flex flex-wrap gap-2" : line === true ? cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1 scrollbar-none") : cx(bleed, "md:mx-0 md:px-0 flex gap-2 overflow-x-auto md:flex-wrap md:overflow-visible pb-1 scrollbar-none");
   const open = ids.filter((id) => look?.[id] !== "closed");
   const stop = value !== null && open.includes(value) ? value : open[0];
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -154,13 +154,13 @@ export function ChoiceChips<T extends string>({ ids, labels, value, onChange, ar
  */
 export function ChoiceTray({ label, hint, children, labelId, labelAbove }: { readonly label: string; /** The label stands on its own line above the row, as the first level's label does, instead of before it. */ readonly labelAbove?: boolean; /** Shown while the tray holds no choices. */ readonly hint: ReactNode; readonly children?: ReactNode; /** The label's element id (the row inside names itself by it). */ readonly labelId?: string }) {
   return (
-    <div className={cx("flex min-w-0 overflow-hidden", labelAbove ? "h-20 md:h-[4.5rem] flex-col justify-center gap-2" : "h-16 md:h-12 items-center gap-3")}>
+    <div className={cx("flex min-w-0 overflow-hidden", labelAbove === true ? "h-20 md:h-[4.5rem] flex-col justify-center gap-2" : "h-16 md:h-12 items-center gap-3")}>
       {children ? (
         <>
           <span id={labelId} className="shrink-0 text-sm font-medium">
             {label}
           </span>
-          <div className={labelAbove ? "min-w-0" : "flex-1 min-w-0"}>{children}</div>
+          <div className={labelAbove === true ? "min-w-0" : "flex-1 min-w-0"}>{children}</div>
         </>
       ) : (
         <p className="min-w-0 line-clamp-2 md:line-clamp-none md:truncate text-sm text-muted-foreground">{hint}</p>

@@ -69,10 +69,10 @@ function WhereCell({ w }: { readonly w: TariffLineRow["where"] }) {
   const page = pdfPage(w);
   const link = (
     <DocLink source={w} className="text-sm -my-2.5">
-      {page ? copy.card.page(page) : w.tariff ? copy.card.inTariff : copy.card.otherDoc}
+      {page !== undefined && page !== 0 && !Number.isNaN(page) ? copy.card.page(page) : w.tariff ? copy.card.inTariff : copy.card.otherDoc}
     </DocLink>
   );
-  if (w.tariff || !page) return link;
+  if (w.tariff || !(page !== undefined && page !== 0 && !Number.isNaN(page))) return link;
   return (
     <span className="flex flex-col items-start">
       {link}
@@ -170,7 +170,7 @@ const onAccount = copy.card.onAccount as Record<string, string>;
 /** What the line is charged on: the kinds of securities, a conversion between two foreign currencies, or the account itself. */
 function coversText(l: TariffLineRow): string {
   if (l.fxToFx) return copy.card.fxToFx;
-  if (onAccount[l.base]) return defined(onAccount[l.base], "l.base is inside onAccount");
+  if (onAccount[l.base] !== undefined && onAccount[l.base] !== "") return defined(onAccount[l.base], "l.base is inside onAccount");
   return classWords(l.classes) || (baseDesc(l.base) ?? "");
 }
 
@@ -181,13 +181,13 @@ function Covers({ l, phone, noChannel }: { readonly l: TariffLineRow; /** On a p
       <MixedName>{coversText(l)}</MixedName>
       {/* one quiet line under the name (the designer's mock): the channel, the plan's own name (it tells two lines of one fee apart: a fixed and
           a tiered price, a standing order, a redemption), and the conversion spread */}
-      {((l.channel && !noChannel) || l.band || (!phone && l.spread)) && (
+      {((l.channel && !(noChannel === true)) || l.band !== null && l.band !== "" || (!(phone === true) && l.spread)) && (
         <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {[
-            l.channel && !noChannel ? <span key="ch">{copy.card.channel[l.channel]}</span> : null,
+            l.channel && !(noChannel === true) ? <span key="ch">{copy.card.channel[l.channel]}</span> : null,
             // a Hebrew line even where the plan's name opens in English ("IBKR Pro - Fixed: בורסת תל אביב")
-            l.band ? <bdi key="band" dir="rtl">{gershayim(l.band)}</bdi> : null,
-            !phone && l.spread ? <Spread key="spread" l={l} /> : null,
+            l.band !== null && l.band !== "" ? <bdi key="band" dir="rtl">{gershayim(l.band)}</bdi> : null,
+            !(phone === true) && l.spread ? <Spread key="spread" l={l} /> : null,
           ]
             .filter(Boolean)
             .flatMap((x, i) => (i > 0 ? [" · ", x] : [x]))}
@@ -330,7 +330,7 @@ function PhoneFee({ l, same, average }: { readonly l: TariffLineRow; readonly sa
 const namesHouse = (title: string, house: string) => title.includes(house.split(/\s+/).slice(0, 2).join(" "));
 
 /** Where a can-buy row stands, as a `WhereLink`'s place. */
-const placeOf = (a: AvailabilityRow) => ({ url: a.source.url, title: a.source.title, ...(a.source.page ? { page: a.source.page } : {}), ...((a.source as CitedPlace).fragment ? { fragment: (a.source as CitedPlace).fragment } : {}), tariff: false });
+const placeOf = (a: AvailabilityRow) => ({ url: a.source.url, title: a.source.title, ...(a.source.page !== undefined && a.source.page !== 0 && !Number.isNaN(a.source.page) ? { page: a.source.page } : {}), ...((a.source as CitedPlace).fragment ? { fragment: (a.source as CitedPlace).fragment } : {}), tariff: false });
 
 /**
  * What can be bought at the house, as its own documents say, with the reason where they leave it open: one row per kind between hairlines,
@@ -472,7 +472,7 @@ function DistributionName({ kind }: { readonly kind: InstitutionKind }) {
  * the order is given; a house's terms say a price by channel in its fee's cases.
  */
 function FeeBar({ priceFor, channels }: { readonly priceFor: string | null; readonly channels: { readonly channel: Channel; readonly onChannel: (c: Channel) => void } | null }) {
-  if (!priceFor && !channels) return null;
+  if (!(priceFor !== null && priceFor !== "") && !channels) return null;
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 rounded-lg bg-muted px-4 py-3">
       {priceFor && (

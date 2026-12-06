@@ -78,7 +78,7 @@ export function AmountLanes({ title, range, lanes, groups = [], at = null, enter
         <div key={g.id || "-"} className="flex flex-col gap-2">
           {g.label && <p className="text-xs text-muted-foreground">{g.label}</p>}
           {ls.map((l) => {
-            const name = phone && l.per ? `${l.name}${l.per}` : l.name;
+            const name = phone && l.per !== undefined && l.per !== "" ? `${l.name}${l.per}` : l.name;
             const hot = strong === (l.of ?? l.id);
             const dim = back && strong !== null && !hot;
             const nameClass = cx("flex items-center gap-1.5 text-xs", hot ? "font-semibold text-foreground" : "text-muted-foreground", dim && "opacity-70");

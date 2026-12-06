@@ -70,10 +70,10 @@ export function Timeline(props: TimelineProps) {
   const cashId = props.cash?.id;
   const reset = () => {
     resetAll();
-    if (cashId) setOwnRate(cashId, undefined);
+    if (cashId !== undefined && cashId !== "") setOwnRate(cashId, undefined);
   };
   return (
-    <ToolBoundary resetKey={JSON.stringify([state, cashId ? (ownRates[cashId] ?? null) : null])} onReset={reset}>
+    <ToolBoundary resetKey={JSON.stringify([state, cashId !== undefined && cashId !== "" ? (ownRates[cashId] ?? null) : null])} onReset={reset}>
       <TimelineTool {...props} />
     </ToolBoundary>
   );
@@ -146,7 +146,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
       const v = bundle.feeValues[key];
       if (!v || typeof v.value !== "number") continue;
       const per = custodyPeriodWord(bundle, key, v);
-      const name = feeLabel(per ? `${termLabel(bundle, key, label)} ${per}` : termLabel(bundle, key, label), feeYear(v));
+      const name = feeLabel(per !== null && per !== "" ? `${termLabel(bundle, key, label)} ${per}` : termLabel(bundle, key, label), feeYear(v));
       feeInputs[name] = v;
       // a current account's interest, and so its tax, stops at the balance ceiling (F-26, BANK-09)
       if (key === "balanceCeiling") ceilingInput[name] = v;
@@ -400,7 +400,7 @@ function TimelineTool({ bundle: pageBundle, initial, wrapperName, ageMarker, loc
           </>
         ) : timeline.kind === "blocked" ? (
           <Callout tone="blocked">
-            {timeline.gap ? (
+            {timeline.gap !== undefined && timeline.gap !== "" ? (
               <>
                 {copy.blockedGapBand} <RuleRef id={timeline.ruleId} /> {flags[flagCard(timeline.gap)]?.text ?? ""}
               </>
@@ -465,7 +465,7 @@ function ResetAll({ onReset }: { readonly onReset: () => void }) {
  */
 export function custodyPeriodWord(bundle: Pick<Bundle, "terms">, key: string, v: Pick<SiteValue, "unit" | "value">): string | null {
   const every = bundle.terms.tariff?.custody?.everyMonths;
-  if (!every) return null;
+  if (!(every !== undefined && every !== 0 && !Number.isNaN(every))) return null;
   // a zero rate charges nothing whatever its period, and prints none (instruments.server)
   const perPeriod = (key === "custodyRate" && v.unit === "pct_of_balance_per_period" && v.value !== 0) || ((key === "custodyMin" || key === "custodyMax") && v.unit === "nis");
   return perPeriod ? (guideBlocks.terms.perPeriod[every] ?? null) : null;
@@ -626,7 +626,7 @@ function ValuesPanel({ bundle, focusField, employment, showAge, cash, lumpSum, d
           {valuesCopy.hints.cashCommon.before} <Num value={cashBase} />, <Num value={common.count} prefix={valuesCopy.hints.cashCommon.prefix} /> {valuesCopy.hints.cashCommon.of} <Num value={common.of} /> {valuesCopy.hints.cashCommon.after}
         </span>
       ) : (
-        <span>{publishedFrom ? `${valuesCopy.hints.cashPublished} ${valuesCopy.hints.asOf}${fmt.date(publishedFrom)}.` : valuesCopy.hints.cashAssumption}</span>
+        <span>{publishedFrom !== null && publishedFrom !== "" ? `${valuesCopy.hints.cashPublished} ${valuesCopy.hints.asOf}${fmt.date(publishedFrom)}.` : valuesCopy.hints.cashAssumption}</span>
       )}
       {renews}
       <span>{valuesCopy.returnNoteCash}</span>

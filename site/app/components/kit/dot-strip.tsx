@@ -222,12 +222,12 @@ export function DotStrip({ dots, max, ticks, tick, axis, rule, picked, onPick, r
     // a click with no pointer is a key on a dot's button; the target is then that button
     const own = e.detail === 0 && e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("[data-dot]")?.dataset.dot : undefined;
     const id = own ?? nearest(e.clientX, e.clientY, e.currentTarget);
-    if (id) onPick(id);
+    if (id !== null && id !== "") onPick(id);
   };
   const hover = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
     const id = nearest(e.clientX, e.clientY, e.currentTarget);
-    if (id && id !== picked) onPick(id);
+    if (id !== null && id !== "" && id !== picked) onPick(id);
   };
   const slide = measured ? "transition-[left,bottom] duration-(--duration-chart) motion-reduce:transition-none" : "";
 

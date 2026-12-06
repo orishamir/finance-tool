@@ -69,7 +69,7 @@ export function useCopyLink(deal: FeeDeal) {
 }
 
 /** A saved deal's line under its name in the list: its product, and the day it was last saved. */
-export const dealMeta = (d: FeeDeal, kindName: string | null): string => [kindName ?? copy.bar.namePlaceholder(null), d.saved ? `${w.savedOn}${fmt.date(d.saved)}` : null].filter(Boolean).join(" · ");
+export const dealMeta = (d: FeeDeal, kindName: string | null): string => [kindName ?? copy.bar.namePlaceholder(null), d.saved !== undefined && d.saved !== "" ? `${w.savedOn}${fmt.date(d.saved)}` : null].filter(Boolean).join(" · ");
 
 export function BarEnd({ deal, saved, kindName, copied, onCopy, onOpen, onNew, onRename, onDelete }: {
   readonly deal: FeeDeal;

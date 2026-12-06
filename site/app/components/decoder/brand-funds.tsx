@@ -30,7 +30,7 @@ function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boole
 
 /** The fund's number, as the link to its page on Maya. */
 function NumberLink({ f }: { readonly f: BrandFundRow }) {
-  return f.number ? <ProductIdLink id={f.number} href={f.mayaHref} label={c.mayaLink(f.number)} /> : null;
+  return f.number !== null && f.number !== "" ? <ProductIdLink id={f.number} href={f.mayaHref} label={c.mayaLink(f.number)} /> : null;
 }
 
 /** What the fund follows: the index's name (a link inside the site: the chevron), or a money-market fund's kind. */

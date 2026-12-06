@@ -76,7 +76,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
   const { search, hash } = useLocation();
   const [address, setAddress] = useState<AddressDeal | null | undefined>(undefined);
   useEffect(() => {
-    if (!data || !today || address !== undefined) return;
+    if (!data || !(today !== null && today !== "") || address !== undefined) return;
     let on = true;
     // a link that cannot be read at all (the browser's decompression refused it) is a broken link, said as any other is
     dealOfAddress(search, hash, data, today).then(
@@ -101,7 +101,7 @@ export function FeeDealPage({ data, failed }: { readonly data: FeesData | null; 
       <Head />
       {failed ? (
         <Callout tone="caution">{copy.failed}</Callout>
-      ) : data && today && store.ready && address !== undefined ? (
+      ) : data && today !== null && today !== "" && store.ready && address !== undefined ? (
         <DealPanel onSetAside={setAside}>
           <Deal key={opened} data={data} today={today} saved={saved} writable={store.writable} address={address} />
         </DealPanel>
@@ -177,7 +177,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
   // the lines that stand under the bar until closed or no longer true
   const unread = unreadDeals();
   const notices: readonly NoticeLine[] = [
-    ...(linkNote ? [{ key: "link", text: linkNote, onClose: () => setLinkNote(null) }] : []),
+    ...(linkNote !== null && linkNote !== "" ? [{ key: "link", text: linkNote, onClose: () => setLinkNote(null) }] : []),
     ...(doc.deletedElsewhere ? [{ key: "deleted", text: copy.end.deletedElsewhere, action: { label: copy.end.keepAnyway, onClick: doc.keepAnyway } }] : []),
     ...(unread > 0 && !unreadClosed ? [{ key: "unread", text: copy.end.unread(unread), onClose: () => setUnreadClosed(true) }] : []),
     ...(link.tooLong ? [{ key: "too-long", text: copy.end.tooLong, onClose: link.closeBlocked }] : []),

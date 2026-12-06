@@ -144,7 +144,7 @@ export function usePlanChanges({ plan, share, bundle, view, pick }: { readonly p
   const index = view?.index;
   const house = pick?.house;
   const fund = pick?.fund;
-  const asked = useMemo(() => (index && house && fund ? { bundle, ask: { index, plan, house, fund, shares } } : null), [bundle, index, plan, house, fund, shares]);
+  const asked = useMemo(() => (index && house !== undefined && house !== "" && fund !== undefined && fund !== "" ? { bundle, ask: { index, plan, house, fund, shares } } : null), [bundle, index, plan, house, fund, shares]);
   return usePlanChangesRun(asked);
 }
 

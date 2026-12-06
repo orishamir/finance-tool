@@ -136,7 +136,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   const dragged = useRef(false);
 
   useEffect(() => {
-    if (!drag?.active) return;
+    if (!(drag?.active === true)) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       live.current = null;
@@ -148,7 +148,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
 
   useEffect(() => {
     if (!confirm) return;
-    const close = (e: MouseEvent) => !pills.current.get(confirm.id)?.contains(e.target as Node) && setConfirm(null);
+    const close = (e: MouseEvent) => !((pills.current.get(confirm.id)?.contains(e.target as Node)) === true) && setConfirm(null);
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [confirm]);
@@ -157,7 +157,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   const byId = new Map(items.map((i) => [i.id, i]));
   // The drop preview reorders the chips with CSS `order` only: moving the dragged chip's node in the page would make the
   // browser drop its pointer capture, and the drop would never arrive.
-  const slot = drag?.active ? new Map(drag.order.map((id, i) => [id, i])) : null;
+  const slot = drag?.active === true ? new Map(drag.order.map((id, i) => [id, i])) : null;
   const canEdit = (i: ChipItem) => i.id === value && i.editable;
   const hasRename = (i: ChipItem) => canEdit(i) && Boolean(onRename);
   const hasBin = (i: ChipItem) => canEdit(i) && Boolean(onDelete) && (canRemove ? canRemove(i.id) : true);
@@ -165,7 +165,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   const press = (e: ReactPointerEvent<HTMLButtonElement>, i: ChipItem) => {
     dragged.current = false;
     const li = pills.current.get(i.id);
-    if (!movable || !i.movable || e.button !== 0 || !li) return;
+    if (!movable || !(i.movable === true) || e.button !== 0 || !li) return;
     const r = li.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     const layer = layerOf(li);
@@ -181,7 +181,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   };
   const release = () => {
     const d = live.current;
-    if (d?.active) {
+    if (d?.active === true) {
       dragged.current = true;
       onMove?.(d.id, d.order.indexOf(d.id));
     }
@@ -193,7 +193,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
     const r = el?.getBoundingClientRect();
     const rtl = el && getComputedStyle(el).direction === "rtl";
     // Hung from the chip's start edge it opens toward the end; when that would cross the screen's edge, from the other one.
-    const room = r ? (rtl ? r.right : window.innerWidth - r.left) : Infinity;
+    const room = r ? (rtl === true ? r.right : window.innerWidth - r.left) : Infinity;
     setConfirm({ id: i.id, edge: room >= CONFIRM_WIDTH + 16 ? "start" : "end" });
   };
   const finishRename = (i: ChipItem, name: string | null) => {
@@ -205,15 +205,15 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   const faceClass = (i: ChipItem, lifted: boolean) => cx("sec-chip gap-1.5 min-w-0 max-w-full", ((movable && i.movable) || i.id === value) && "ps-2.5", movable && i.movable && "touch-pan-y", movable && i.movable && (lifted ? "cursor-grabbing" : "cursor-grab"), i.id === value && "sec-chip-on");
   const inside = (i: ChipItem) => (
     <>
-      {movable && i.movable && <GripVertical size={14} className="opacity-60 shrink-0" {...ic} />}
+      {movable && i.movable === true && <GripVertical size={14} className="opacity-60 shrink-0" {...ic} />}
       {i.id === value && <IconCheck size={16} className="shrink-0" />}
       <bdi className="block truncate">{i.label}</bdi>
     </>
   );
 
   return (
-    <section aria-labelledby={headingId} aria-label={headingId ? undefined : heading} className="flex flex-col gap-3">
-      {headingHidden ? (
+    <section aria-labelledby={headingId} aria-label={headingId !== undefined && headingId !== "" ? undefined : heading} className="flex flex-col gap-3">
+      {headingHidden === true ? (
         <h2 id={headingId} className="sr-only">
           {heading}
         </h2>
@@ -228,7 +228,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
       <ul className="flex flex-wrap gap-2">
         {items.map((i) => {
           const on = i.id === value;
-          const lifted = !!drag?.active && drag.id === i.id;
+          const lifted = !!(drag?.active === true) && drag.id === i.id;
           return (
             <li
               key={i.id}
@@ -242,7 +242,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
             >
               {renaming === i.id ? (
                 <RenameInput initial={renameInitial ? renameInitial(i.id) : i.label} placeholder={renamePlaceholder ? renamePlaceholder(i.id) : i.label} label={words?.renameField ?? ""} onDone={(name) => finishRename(i, name)} />
-              ) : i.href ? (
+              ) : i.href !== undefined && i.href !== "" ? (
                 <Link
                   to={i.href}
                   data-chip-face
@@ -279,12 +279,12 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
               )}
               {renaming !== i.id && (
                 <>
-                  {hasRename(i) && (
+                  {hasRename(i) === true && (
                     <Button variant="icon" className="size-9 tap-area rounded-full" aria-label={words?.rename} title={words?.rename} onClick={() => setRenaming(i.id)}>
                       <Pencil size={16} {...ic} />
                     </Button>
                   )}
-                  {hasBin(i) && <RemoveButton label={words?.remove ?? ""} expanded={confirm?.id === i.id} onRemove={() => askDelete(i)} className="me-0.5" />}
+                  {hasBin(i) === true && <RemoveButton label={words?.remove ?? ""} expanded={confirm?.id === i.id} onRemove={() => askDelete(i)} className="me-0.5" />}
                 </>
               )}
               {confirm?.id === i.id && (
@@ -316,7 +316,7 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
         )}
       </ul>
       {footer}
-      {drag?.active &&
+      {drag?.active === true &&
         byId.get(drag.id) &&
         createPortal(
           <div aria-hidden="true" className="fixed z-(--z-popover) pointer-events-none inline-flex items-center rounded-[10px] bg-secondary shadow-lg cursor-grabbing" style={{ left: drag.x - drag.grabX - drag.origin.x, top: drag.y - drag.grabY - drag.origin.y, width: drag.width }}>

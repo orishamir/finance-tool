@@ -51,7 +51,7 @@ export function partLabel(part: ToolPartView): string {
  * names of its cards ("מינימום, מקסימום: …"), one to a line.
  */
 function offWhy(g: ToolboxView["groups"][number]): ReactNode {
-  const off = [...g.parts.flatMap((x) => (x.off ? [{ label: partLabel(x), why: x.off }] : [])), ...g.lines.flatMap((l) => (l.off ? [{ label: l.words, why: l.off }] : []))];
+  const off = [...g.parts.flatMap((x) => (x.off !== undefined && x.off !== "" ? [{ label: partLabel(x), why: x.off }] : [])), ...g.lines.flatMap((l) => (l.off !== undefined && l.off !== "" ? [{ label: l.words, why: l.off }] : []))];
   const whys = [...new Set(off.map((x) => x.why))];
   if (whys.length < 2) return whys[0];
   return whys.map((w) => (
@@ -72,8 +72,8 @@ function kitGroups(view: ToolboxView): readonly ToolGroup[] {
       kind: KIND[g.group],
       name: g.head,
       // a thing the fee changes by already is taken away by a tap, as its bin in the band does
-      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
-      ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off ? { off: true } : {}) })) } : {}),
+      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead !== undefined && x.words.lead !== "" ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
+      ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off !== undefined && l.off !== "" ? { off: true } : {}) })) } : {}),
       ...(why ? { offWhy: why } : {}),
     };
   });
@@ -232,8 +232,8 @@ export function ToolboxColumn({
   // the site's own explanation of the fee: its glossary card by the fee's name, in the deal's product's sense where the glossary gives
   // that product one of its own
   const term = fee.kind === "own" ? null : feeName(fee.kind);
-  const owned = term && product ? termKey(term, product) : null;
-  const explained = owned && terms?.[owned] ? owned : term && terms?.[term] ? term : null;
+  const owned = term !== null && term !== "" && product !== null && product !== "" ? termKey(term, product) : null;
+  const explained = owned !== null && owned !== "" && terms?.[owned] ? owned : term !== null && term !== "" && terms?.[term] ? term : null;
   const side = capacity(fee.kind).oneSide;
   return (
     <Section
@@ -260,7 +260,7 @@ export function ToolboxColumn({
           </>
         ) : (
           <h3 className="text-lg font-semibold">
-            <FeeName fee={{ fee: fee.id, kind: fee.kind, ...(house ? { house } : {}) }} />
+            <FeeName fee={{ fee: fee.id, kind: fee.kind, ...(house !== undefined && house !== "" ? { house } : {}) }} />
           </h3>
         )}
         {side && <Tag tone="outline">{p.oneSide[side]}</Tag>}

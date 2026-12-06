@@ -121,7 +121,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
     defined(all[next], "next is inside all").focus();
   };
   const onListKey = (e: KeyboardEvent) => {
-    if (renaming) return;
+    if (renaming !== null && renaming !== "") return;
     if (e.key === "Escape") {
       e.preventDefault();
       close();
@@ -156,7 +156,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
   const onListBlur = () =>
     requestAnimationFrame(() => {
       const a = document.activeElement;
-      if (!open || !a || a === document.body || list.current?.contains(a) || a === button.current) return;
+      if (!open || !a || a === document.body || list.current?.contains(a) === true || a === button.current) return;
       close(false);
     });
   const face = cx(DROP_ROW, "hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring");
@@ -180,7 +180,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
         const inner = (
           <>
             <IconCheck size={16} className={cx("shrink-0", !on && "invisible")} />
-            {item.meta ? (
+            {item.meta !== undefined && item.meta !== "" ? (
               <span className="flex min-w-0 flex-col py-1">
                 <bdi className={cx("min-w-0 truncate", on && "font-semibold")}>{item.label}</bdi>
                 <span className="text-sm text-muted-foreground">{item.meta}</span>
@@ -195,7 +195,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
             <span className="flex items-center gap-1">
               {renaming === item.id ? (
                 <RenameInput initial={item.label} placeholder={item.label} label={words?.renameField ?? ""} onDone={(n) => finishRename(item, n)} />
-              ) : item.href ? (
+              ) : item.href !== undefined && item.href !== "" ? (
                 <Link
                   to={item.href}
                   data-menu-face
@@ -226,7 +226,7 @@ export function MenuPicker({ name, items, value, placeholder, buttonLabel, words
                   {inner}
                 </button>
               )}
-              {item.editable && renaming !== item.id && (
+              {item.editable === true && renaming !== item.id && (
                 <>
                   {onRename && (
                     <Button variant="icon" className="size-9 tap-area rounded-full shrink-0" aria-label={`${words?.rename ?? ""}: ${item.label}`} title={words?.rename} onClick={() => setRenaming(item.id)}>

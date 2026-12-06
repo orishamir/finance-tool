@@ -135,7 +135,7 @@ describe("a maximum on each security held", () => {
   it("is said on the holding lane, in the fee card's order, with the one-security assumption behind a \"?\" after the lane's name (F-14)", () => {
     const deal: FeeDeal = { ...account(), fees: [{ id: "fee-custody", kind: "custody", stages: [{ price: { form: "held", rate: typed(0.15), per: 3, every: 3, perSecurity: typed(3700), max: typed(11500) } }] }] };
     const el = createElement(ReadingCards, { reading: readingOf(readDealFor(deal, data.kinds, TODAY), data.fx), saved: false, fx: data.fx });
-    expect(text(el)).toContain(`${feeDeal.cases.parts.perSecurity.each} ${feeDeal.price.per[3]}`);
+    expect(text(el)).toContain(`${feeDeal.cases.parts.perSecurity.each} ${String(feeDeal.price.per[3])}`);
     expect(markup(el)).toContain(`aria-label="${help.markLabel.replace("{about}", feeDeal.panel.parts.perSecurity)}"`);
     expect(text(el)).not.toContain(feeDeal.read.held.perSecurity);
   });
@@ -199,7 +199,7 @@ describe("the panels' headlines", () => {
     const shown = drawReading(d);
     const r = feeDeal.read;
     // the minimum of 15 ₪ meets 0.25% at 6,000 ₪: a purchase at the axis's start costs more, and from 6,000 ₪ 0.25% and 0.2%
-    expect(shown).toContain(`${r.action.noun.trade}${r.action.of}`);
+    expect(shown).toContain(`${String(r.action.noun.trade)}${r.action.of}`);
     expect(shown).toContain(`${r.action.below.of.f}${r.action.below.only}6,000 ₪${r.action.below.falls}0.45%`);
     expect(shown).toContain(`${r.action.above.lead}0.45%${r.action.above.are}`);
     // 120 ₪ a year against 0.4% meet at 30,000 ₪
@@ -424,7 +424,7 @@ const holding = (deal: FeeDeal, feeId: string, card: string): PlaceHands => {
   return { held: { card, words: card, places }, onPlace: () => {}, takes: () => false, onDrop: () => {}, lands: (item, place) => landingOf(r, fee, null, item, place, null, formAfter) };
 };
 /** Each part of the open fee in order, by its kind, a landing copy's marked "+". */
-const partsDrawn = (html: string) => [...html.matchAll(/<div (data-landing="" )?[^>]*?data-kind="(\w+)"/g)].map((m) => `${m[1] ? "+" : ""}${m[2]}`);
+const partsDrawn = (html: string) => [...html.matchAll(/<div (data-landing="" )?[^>]*?data-kind="(\w+)"/g)].map((m) => `${m[1] ? "+" : ""}${String(m[2])}`);
 
 describe("a held card's landing copies", () => {
   /** A fee on the savings that is free until 04.2027 and free from 05.2027. */
@@ -747,7 +747,7 @@ describe("a stretch the axis does not reach (F-112)", () => {
         },
       ] as FeeDeal["fees"]),
     );
-    expect(shown).toContain(`${w.action.under.upTo}100 ₪${w.action.under.sep}${w.action.part.flat}${w.action.why.sep}4 ₪${w.action.why.decides}${w.action.under.end}`);
+    expect(shown).toContain(`${w.action.under.upTo}100 ₪${w.action.under.sep}${String(w.action.part.flat)}${w.action.why.sep}4 ₪${w.action.why.decides}${w.action.under.end}`);
   });
 });
 
@@ -770,7 +770,7 @@ describe("one number on an action (charts.md)", () => {
   const dollars = deal([{ id: "fee-t", kind: "trade", stages: [{ price: { form: "perAction", amount: typed(11), currency: "USD" } }] }] as FeeDeal["fees"]);
   it("names a purchase and a sale where the tab is both, and the exchange rate a sum in dollars is worked out at", () => {
     const shown = drawn(dollars);
-    expect(shown).toContain(`${w.action.oneNoun["trade:all"]}, בכל גודל`);
+    expect(shown).toContain(`${String(w.action.oneNoun["trade:all"])}, בכל גודל`);
     expect(shown).toContain(w.chart.rate.one(feeDeal.panel.currencies.USD ?? "USD"));
   });
   it("rests on the rate it converts at", () => {
@@ -919,12 +919,12 @@ describe("a fee whose price is not given in the case the reading reads", () => {
   });
   it("says on its card that it is not worked out, in which case, with the way to it", () => {
     const words = text(builderOf(priced(), null));
-    expect(words).toContain(`${u.label.f}: ${u.noPrice("בניירות ערך בתל אביב, באינטרנט ובאפליקציה")} ${u.toCase}`);
+    expect(words).toContain(`${String(u.label.f)}: ${u.noPrice("בניירות ערך בתל אביב, באינטרנט ובאפליקציה")} ${u.toCase}`);
     expect(words).not.toContain(feeDeal.builder.facts.noPrice);
   });
   it("names no case on the card of a fee with one price, its link to the price", () => {
     const slim: FeeDeal = { ...priced(), fees: [{ id: "fee-s", kind: "trade", stages: [{ price: { form: "perUnit", amount: blank } }] }] };
-    expect(text(builderOf(slim, null))).toContain(`${u.label.f}: ${u.noPrice(null)} ${u.toPrice}`);
+    expect(text(builderOf(slim, null))).toContain(`${String(u.label.f)}: ${u.noPrice(null)} ${u.toPrice}`);
   });
   it("keeps the action's tab in the reading, saying what is missing and where, with the button to enter it", () => {
     const r = readDealFor(priced(), data.kinds, TODAY);

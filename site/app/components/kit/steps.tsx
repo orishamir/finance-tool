@@ -18,9 +18,9 @@ export function Step({ n, done, title, value, action, children, className }: { r
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-target">
         {/* the mark and the title on one line: a long title wraps beside its mark, never leaving it alone on a line above (390 px) */}
         <span className="flex min-w-0 items-center gap-x-3">
-          <span className={cx("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", done ? "bg-primary-subtle text-primary" : "border border-input text-foreground")}>
-            {done ? <IconCheck size={14} /> : <bdi dir="ltr">{n}</bdi>}
-            {done && <span className="sr-only">{copy.stepDone}</span>}
+          <span className={cx("inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums", done === true ? "bg-primary-subtle text-primary" : "border border-input text-foreground")}>
+            {done === true ? <IconCheck size={14} /> : <bdi dir="ltr">{n}</bdi>}
+            {done === true && <span className="sr-only">{copy.stepDone}</span>}
           </span>
           <h3 className="min-w-0 font-semibold">{title}</h3>
         </span>

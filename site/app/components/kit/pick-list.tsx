@@ -127,7 +127,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
     requestAnimationFrame(hold);
   });
   const choose = (r: PickRow, el: HTMLElement) => {
-    if (r.disabled) return;
+    if (r.disabled === true) return;
     anchor.current = holdOf(r.key, el);
     r.onSelect();
   };
@@ -170,7 +170,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
         const byKey = new Map(rowEls.map((el) => [defined(el.dataset.pickKey, "el.dataset.pickKey is set here"), h(el)]));
         const height = (k: string) => byKey.get(k) ?? 0;
         // without the orders, the tallest N of the list's other rows, beside the person's own (always shown)
-        const free = rows.filter((r) => !r.keep).map((r) => r.key).toSorted((a, b) => height(b) - height(a));
+        const free = rows.filter((r) => !(r.keep === true)).map((r) => r.key).toSorted((a, b) => height(b) - height(a));
         const keepNow = rows.filter((r) => r.keep).reduce((a, r) => a + height(r.key), 0);
         most = Math.max(most, orders?.length ? heldFoldHeight(orders, phoneLimit, height) : heldFoldHeight([{ keys: free, headings: new Set(), choosable: new Set() }], phoneLimit, height) + keepNow);
       }
@@ -195,11 +195,11 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
         <Fragment key={r.key}>
         {r.heading && <div className={cx(line ? "px-2.5 pt-3 pb-1 text-xs" : "px-4 py-2 bg-popover border-b border-border text-sm font-semibold", folded(i) && "max-md:hidden")}>{r.heading}</div>}
         <div
-          {...(read ? {} : { role: "radio", "aria-checked": r.selected, tabIndex: r.selected ? 0 : -1, ...(r.disabled ? { "aria-disabled": true } : {}) })}
+          {...(read ? {} : { role: "radio", "aria-checked": r.selected, tabIndex: r.selected ? 0 : -1, ...(r.disabled === true ? { "aria-disabled": true } : {}) })}
           data-pick-key={r.key}
           data-flip={r.key}
           {...(folded(i) ? { "data-folded": "" } : {})}
-          {...(r.keep ? { "data-keep": "" } : {})}
+          {...(r.keep === true ? { "data-keep": "" } : {})}
           onClick={(e) => {
             if (!read && !inControl(e.target, e.currentTarget)) choose(r, e.currentTarget);
           }}
@@ -219,7 +219,7 @@ export function PickList({ label, columns, phoneColumns, head, phoneLimit, more,
           className={cx(
             rowClass,
             // a row that can be chosen shows it on a computer: the pointer, and a light on hover
-            !r.disabled && "cursor-pointer hover:bg-muted/60",
+            !(r.disabled === true) && "cursor-pointer hover:bg-muted/60",
             cellsClass,
             gridClass,
             // a folded row is laid out unseen and out of the flow, so its height can be read (the fold holds its tallest rows)

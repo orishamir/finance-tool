@@ -528,7 +528,7 @@ describe("the lists beside the receipt", () => {
     // below 1280 px each fund row carries the chosen account's stretch with the fund's spot: the kind's last fund sits at the band's foot
     const out = html(createElement(PairLists, props));
     const worst = funds.find((f) => kindOf(f.rec) === mine && ranked(f) === Math.min(...kindValues));
-    const raw = out.slice(out.indexOf(`data-pick-key="${worst?.rec.id}"`));
+    const raw = out.slice(out.indexOf(`data-pick-key="${String(worst?.rec.id)}"`));
     const [, top, height] = /top:min\(([\d.]+)%[^;]*;height:([\d.]+)%/.exec(raw) ?? [];
     const [, spot] = /top:([\d.]+)%;height:calc/.exec(raw) ?? [];
     expect(Number(spot)).toBeCloseTo(Number(top) + Number(height), 2);

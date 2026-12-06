@@ -110,7 +110,7 @@ export function ThingMenu({ title, values, stop, onStop, after }: { readonly tit
         <MenuTitle id={id}>{title}</MenuTitle>
         <ul aria-labelledby={id} className="flex flex-col gap-1">
           {values.map((v, k) => (
-            <li key={k} className={cx("text-sm", v.any ? "text-muted-foreground" : "font-medium")}>
+            <li key={k} className={cx("text-sm", v.any === true ? "text-muted-foreground" : "font-medium")}>
               {v.text}
             </li>
           ))}
@@ -246,7 +246,7 @@ function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anc
     // a press outside the card and its value closes it; a press on the value is the value's own (it closes the menu itself)
     const away = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!card.current?.contains(t) && !at.current?.contains(t)) close.current();
+      if (!(card.current?.contains(t) === true) && !(at.current?.contains(t) === true)) close.current();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
@@ -267,7 +267,7 @@ function ValueMenuCard({ anchor, labelledBy, onClose, children }: { readonly anc
       onBlur={(e) => {
         // the focus leaving the card for the page (a Tab past its last control) closes it; a native choice's own list keeps it
         const to = e.relatedTarget as Node | null;
-        if (to && !card.current?.contains(to) && !at.current?.contains(to)) close.current();
+        if (to && !(card.current?.contains(to) === true) && !(at.current?.contains(to) === true)) close.current();
       }}
       className="come-in fixed inset-auto m-0 flex max-h-[min(32rem,70dvh)] w-max max-w-[min(24rem,calc(100vw-1rem))] flex-col overflow-y-auto rounded-lg border border-border bg-popover p-3 text-base text-foreground shadow-lg"
     >

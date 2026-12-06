@@ -123,7 +123,7 @@ function PartText({ part, bare }: { readonly part: SlimPart; readonly bare?: boo
   const w = part.words;
   return (
     <span>
-      {!bare && w.lead}
+      {!(bare === true) && w.lead}
       {(w.figure || w.missing) && <PartFig part={part} n={0} value={w.figure ?? null} />}
       {w.mid}
       {w.second && <PartFig part={part} n={1} value={w.second} />}
@@ -167,9 +167,9 @@ function Joined({ parts, bare, lines, off }: { readonly parts: readonly SlimPart
           );
         const x = off?.(p) ?? null;
         return (
-          <span key={`${p.stage ?? 0}:${p.id}`} {...(x ? { "data-part-line": "" } : {})} className={lines ? "basis-full" : undefined}>
+          <span key={`${p.stage ?? 0}:${p.id}`} {...(x ? { "data-part-line": "" } : {})} className={lines === true ? "basis-full" : undefined}>
             {k > 0 && <span className="sr-only">{sep}</span>}
-            <KindDot kind={p.kind} after={k > 0 && !lines} />
+            <KindDot kind={p.kind} after={k > 0 && !(lines === true)} />
             <PartText part={p} bare={bare} />
             {x && (
               <span data-part-off="" className="relative inline-block h-[1lh] w-0 align-top">
@@ -309,7 +309,7 @@ export function FeeCases({
   /** What the person tapped to open the case: only that is outlined, not every cell and line its price stands in. */
   const [picked, setPicked] = useState<{ readonly key: string; readonly case: string } | null>(null);
   const openIt = (caseId: string, key?: string) => () => {
-    setPicked(key ? { key, case: caseId } : null);
+    setPicked(key !== undefined && key !== "" ? { key, case: caseId } : null);
     onOpen(fee.id, caseId, "pointer");
   };
   /**
@@ -318,7 +318,7 @@ export function FeeCases({
    * toolbox's line says so, and every case outlined would only repeat it).
    */
   const shownOpen = (cases: readonly string[], key: string | null) =>
-    (!!openCase && cases.includes(openCase) && (picked?.case === openCase ? picked.key === key : key === null)) ||
+    (!!(openCase !== null && openCase !== "") && cases.includes(openCase) && (picked?.case === openCase ? picked.key === key : key === null)) ||
     (key === null && !!open.several && isOpen && open.several.target.row !== undefined && cases.length > 0 && cases.every((id) => defined(open.several, "open.several is set here").target.cases.includes(id)));
   // a case or a step added opens: the first case the fee did not have
   const addAndOpen = (next: Fee) => {
@@ -353,7 +353,7 @@ export function FeeCases({
         label={c.renameLabel.replace("{name}", words)}
         onDone={(name) => {
           setRenaming(null);
-          if (name && name !== words)
+          if (name !== null && name !== "" && name !== words)
             lift.onResult((d) => {
               const next = renameValueIn(d, fee.id, t, v, name);
               return next === d ? null : { deal: next };
@@ -430,7 +430,7 @@ export function FeeCases({
    */
   const grip = (l: Lifted, spoken: string, more: readonly GripAction[] = [], o: { readonly name?: string; readonly place?: "inside" | "outside"; readonly fixed?: boolean } = {}) => {
     const actions = [...more, ...removeAction(l)];
-    return <Grip item={liftId(l)} label={spoken} actions={actions} {...(o.name ? { name: o.name } : {})} {...(o.place ? { place: o.place } : {})} {...(o.fixed ? { fixed: true } : {})} {...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l) } : {})} />;
+    return <Grip item={liftId(l)} label={spoken} actions={actions} {...(o.name !== undefined && o.name !== "" ? { name: o.name } : {})} {...(o.place ? { place: o.place } : {})} {...(o.fixed === true ? { fixed: true } : {})} {...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l) } : {})} />;
   };
   /** The sortable lists of this fee's places: a table's columns, a grid's rows and columns, the cases read as rows. */
   const list = (name: string, axis: "x" | "y") => ({ list: `${name}:${fee.id}`, axis });
@@ -467,9 +467,9 @@ export function FeeCases({
   const copyName = (words: string) => lw.copyName.replace("{name}", words.slice(0, NAME_MAX - (lw.copyName.length - "{name}".length)).trim());
   const stepName = (r: CaseRowView, t: number) => (r.bounds[t] ? stepText(r.bounds[t]) : whenText(defined(r.when[t], "t is inside r.when")));
   /** A head's value of thing `t` in words: its first case's, or, for a value no case names, the thing's own (`unnamed`). */
-  const headWhen = (h: Head, t: number): WhenWords => (h.cases[0] ? byCase.get(h.cases[0])!.when[t]! : band.unnamed[t]![h.key]!);
+  const headWhen = (h: Head, t: number): WhenWords => (h.cases[0] !== undefined && h.cases[0] !== "" ? byCase.get(h.cases[0])!.when[t]! : band.unnamed[t]![h.key]!);
   /** A head's value as plain words: a range's step as its bounds, any other value as its words. */
-  const headName = (h: Head, t: number): string => (h.cases[0] ? stepName(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : whenText(headWhen(h, t)));
+  const headName = (h: Head, t: number): string => (h.cases[0] !== undefined && h.cases[0] !== "" ? stepName(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : whenText(headWhen(h, t)));
   /** What a head's grip lifts: a range's step (to its bin alone), else a value of a list thing; nothing for a range's value on any size. */
   const headLifted = (h: Head, t: number): Lifted | null => {
     const words = headName(h, t);
@@ -563,7 +563,7 @@ export function FeeCases({
    * whole (a sale priced apart), nor where the cell shows one part (its bin does it).
    */
   const partOff = (cases: readonly string[], shown: number) => (p: SlimPart): PartOff | null => {
-    if (shown < 2 || p.id === "free" || p.stage || PARTS[p.id].apply.on !== "price") return null;
+    if (shown < 2 || p.id === "free" || p.stage !== undefined && p.stage !== 0 && !Number.isNaN(p.stage) || PARTS[p.id].apply.on !== "price") return null;
     const row = ROW_OF[p.id];
     const name = row === "notes" ? [p.words.lead, p.words.tail].filter(Boolean).join("").trim() : (c.rowHeads[row] ?? p.id);
     return {
@@ -683,7 +683,7 @@ export function FeeCases({
       </>
     );
   };
-  const headOfValue = (h: Head, t: number) => (h.cases[0] ? headOf(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : <WhenText words={headWhen(h, t)} />);
+  const headOfValue = (h: Head, t: number) => (h.cases[0] !== undefined && h.cases[0] !== "" ? headOf(defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]"), t) : <WhenText words={headWhen(h, t)} />);
   /**
    * The values of a new case at a place whose row or column no case names: the place's for the things the layout draws (`at`, by thing),
    * the value of a thing it does not draw as the switch shows it, or any value.
@@ -698,7 +698,7 @@ export function FeeCases({
     const g = layout as Extract<FeeLayout, { shape: "grid" }>;
     const from = row.cells.find((x) => x.case)?.case ?? row.cases[0];
     const spoken = `${c.emptyPlace}${headName(row, 0)}${sep}${headName(col, 1)}`;
-    if (from) return { spoken, onAdd: () => addAndOpen(addCaseAt(fee, from, 1, col.when)), target: { k: "place", fee: fee.id, row: from, t: 1, when: col.when } };
+    if (from !== undefined && from !== "") return { spoken, onAdd: () => addAndOpen(addCaseAt(fee, from, 1, col.when)), target: { k: "place", fee: fee.id, row: from, t: 1, when: col.when } };
     const on = g.switch ? g.switch.values.find((v) => v.key === defined(g.switch, "g.switch is set here").chosen)?.when : undefined;
     return { spoken, onAdd: () => addAndOpen(addBlankCase(fee, placeWhen({ 0: row.when, 1: col.when }, on))), target: { k: "place", fee: fee.id, row: "", t: 1, when: col.when, other: row.when } };
   };
@@ -749,7 +749,7 @@ export function FeeCases({
       </OpenCase>,
     );
   };
-  const openRow = openCase && open.view ? byCase.get(openCase) : undefined;
+  const openRow = openCase !== null && openCase !== "" && open.view ? byCase.get(openCase) : undefined;
 
   /**
    * A case as a band row: its grip (`fixed` where nothing would take it), its words (`when`), the parts it still shows, its standing; open,
@@ -761,7 +761,7 @@ export function FeeCases({
       : zone(
           [...(o.also ?? []), caseTarget(r.case)],
           r.case,
-          <CaseRow when={when} label={label(r)} onOpen={openIt(r.case)} open={shownOpen([r.case], null)} mark={caseMark?.(r.case)} {...missingSaid(shownParts(r.case))} grip={grip(l, spoken, o.more ?? [], { ...(o.name ? { name: o.name } : {}), ...(o.fixed ? { fixed: true } : {}) })}>
+          <CaseRow when={when} label={label(r)} onOpen={openIt(r.case)} open={shownOpen([r.case], null)} mark={caseMark?.(r.case)} {...missingSaid(shownParts(r.case))} grip={grip(l, spoken, o.more ?? [], { ...(o.name !== undefined && o.name !== "" ? { name: o.name } : {}), ...(o.fixed === true ? { fixed: true } : {}) })}>
             {here(
               [r.case],
               shownParts(r.case).map((p) => <RestPart key={`${p.stage ?? 0}:${p.id}`} part={p} />),
@@ -833,18 +833,18 @@ export function FeeCases({
     const listThing = !layout.ladder && !isRange(defined(fee.by[t], "t is inside fee.by"));
     /** A column's value in words: its case's (a ladder's step as its bounds), or, with no case, its thing's own. */
     const colWords = (col: (typeof layout.columns)[number]) => {
-      if (!col.case) return whenText(band.unnamed[t]![valueKey(col.when)]!);
+      if (!(col.case !== null && col.case !== "")) return whenText(band.unnamed[t]![valueKey(col.when)]!);
       const r = defined(byCase.get(col.case), "byCase has an entry for col.case");
       return layout.ladder ? stepName(r, t) : caseText(r.when);
     };
     // the columns' heads as an insert between two of them reads them: a list's values, a ladder's steps
-    const heads = layout.columns.map((col) => ({ key: valueKey(col.when), bounds: col.case ? (defined(byCase.get(col.case), "byCase has an entry for col.case").bounds[t] ?? null) : null, words: colWords(col) }));
+    const heads = layout.columns.map((col) => ({ key: valueKey(col.when), bounds: col.case !== null && col.case !== "" ? (defined(byCase.get(col.case), "byCase has an entry for col.case").bounds[t] ?? null) : null, words: colWords(col) }));
     const inserts = listThing || layout.ladder;
     // a paste on a column's head goes into its case; on the fee's own head, into every case
     headPlace = (el) => {
       const col = el.closest<HTMLElement>("[role=columnheader]");
       const x = col ? layout.columns[Number(col.dataset.col)] : undefined;
-      if (x) return x.case ? (headCases([x.case], t) as PastePlace) : null;
+      if (x) return x.case !== null && x.case !== "" ? (headCases([x.case], t) as PastePlace) : null;
       return el.closest("[data-paste-head]") ? (everyCase as PastePlace) : null;
     };
     /**
@@ -852,7 +852,7 @@ export function FeeCases({
      * it, else its case.
      */
     const colLifted = (col: (typeof layout.columns)[number], words: string): Lifted | null =>
-      layout.ladder ? (typeof col.when === "number" ? { k: "step", fee: fee.id, t, step: col.when, name: words } : null) : t !== 0 || !col.case ? { k: "value", fee: fee.id, t, key: valueKey(col.when), name: words } : { k: "col", fee: fee.id, case: col.case };
+      layout.ladder ? (typeof col.when === "number" ? { k: "step", fee: fee.id, t, step: col.when, name: words } : null) : t !== 0 || !(col.case !== null && col.case !== "") ? { k: "value", fee: fee.id, t, key: valueKey(col.when), name: words } : { k: "col", fee: fee.id, case: col.case };
     // a column with no case: its values for a new case, the table's other thing as its cases name it (one value along the second) or any
     const otherWhen = t === 1 ? fee.cases[0]!.when[0]! : "any";
     body = (
@@ -868,9 +868,9 @@ export function FeeCases({
           const more = [...(listThing ? caseActions(k, layout.columns, words, t) : []), ...(inserts ? insertActions(t, k, heads) : [])];
           const fixed = !!l && !moves && !lift.binTakes(l);
           const spoken = layout.ladder ? `${lw.grip.step}${words}` : fixed ? `${lw.grip.colOnly}${words}` : `${lw.grip.col}${words}`;
-          const cg = l ? grip(l, spoken, more, { name: layout.ladder ? stepWords(words) : (col.case ? lw.name.case : lw.name.column).replace("{name}", words), fixed }) : null;
+          const cg = l ? grip(l, spoken, more, { name: layout.ladder ? stepWords(words) : (col.case !== null && col.case !== "" ? lw.name.case : lw.name.column).replace("{name}", words), fixed }) : null;
           const valueTarget: LiftTarget = { k: "value", fee: fee.id, t, key: valueKey(col.when) };
-          if (!col.case)
+          if (!(col.case !== null && col.case !== ""))
             return {
               id: `value:${valueKey(col.when)}`,
               head: named(t, valueKey(col.when), words, <WhenText words={band.unnamed[t]![valueKey(col.when)]!} />),
@@ -903,7 +903,7 @@ export function FeeCases({
             // one row: each case's whole price in its cell, a part a line, its own words (no part row heads, no "בכל …")
             id: "price",
             cells: layout.columns.flatMap((col, k) => {
-              if (!col.case) return [];
+              if (!(col.case !== null && col.case !== "")) return [];
               const id = col.case;
               const r = defined(byCase.get(id), "byCase has an entry for id");
               const parts = inTime(layout.rows.flatMap((row) => partsOf(id, row.row as PartRow)));
@@ -958,7 +958,7 @@ export function FeeCases({
               ...knobsOf(lineKey, slots, cell.from, cell.span, pr, 1, "x", content),
               ...(lift.binTakes(l) ? { onRemove: () => lift.onBin(l), removeLabel: binWords(`${words}${sep}${whenText(byCase.get(row.cases[0]!)!.when[0]!)}`) } : {}),
               ...fillAt(lineKey, cell.from, cell.span),
-              ...(ww ? { whole: ww } : {}),
+              ...(ww !== null && ww !== "" ? { whole: ww } : {}),
               zone: (el: ReactNode) => zone([l, caseTarget(defined(cell.cases[0], "cell.cases has a first item"))], `${lineKey}:${cell.from}`, el),
               ...copyable(`${lineKey}:${cell.from}`, l),
             };
@@ -968,7 +968,7 @@ export function FeeCases({
     const downList = !g.down.range ? list("grows", "y") : undefined;
     const acrossList = !g.across.range ? list("gcols", "x") : undefined;
     // the heads of each side as an insert between two of them reads them
-    const headsOf = (hs: readonly Head[], t: number) => hs.map((h) => ({ key: h.key, bounds: h.cases[0] ? (defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").bounds[t] ?? null) : null, words: headName(h, t) }));
+    const headsOf = (hs: readonly Head[], t: number) => hs.map((h) => ({ key: h.key, bounds: h.cases[0] !== undefined && h.cases[0] !== "" ? (defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").bounds[t] ?? null) : null, words: headName(h, t) }));
     const colHeads = headsOf(g.columns, 1);
     const rowHeads = headsOf(g.rows, 0);
     /** The place a whole case dropped at row `j`, column `k` lands on: another case's cell (the two swap) or a place no case holds; none off the grid or under a cell spanning down over it. */
@@ -976,7 +976,7 @@ export function FeeCases({
       const row = g.rows[j];
       const x = row?.cells.find((c) => c.from <= k && k < c.from + c.span);
       if (!row || !x || x.covered) return null;
-      if (!x.case) return emptyPlace(row, defined(g.columns[x.from], "x.from is inside g.columns")).target;
+      if (!(x.case !== null && x.case !== "")) return emptyPlace(row, defined(g.columns[x.from], "x.from is inside g.columns")).target;
       return x.cases.length === 1 ? { k: "cell", fee: fee.id, cases: [x.case], row: WHOLE, along: 1 } : null;
     };
     /**
@@ -1009,21 +1009,21 @@ export function FeeCases({
         label={name}
         corner={{ across: thingWords(1), down: thingWords(0) }}
         steps={g.across.range}
-        above={g.switch && <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!h.cases[0] && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />}
+        above={g.switch && <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!(h.cases[0] !== undefined && h.cases[0] !== "") && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />}
         columns={g.columns.map((col, k) => {
           const hg = headGrip(col, 1, g.columns, insertActions(1, k, colHeads));
           return { id: col.key, head: named(1, col.key, headName(col, 1), headOfValue(col, 1)), ...renameOn(1, col.key), ...(hg ? { grip: hg } : {}), ...headItem(col, 1), zone: (h: ReactNode) => zone([{ k: "value", fee: fee.id, t: 1, key: col.key }, headCases(col.cases, 0)], `col:${col.key}`, h, acrossList) };
         })}
         rows={g.rows.map((row, j) => {
           const rc = gridRowSlots(g, row);
-          const inRow = row.cells.filter((x) => x.case && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
+          const inRow = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
           const words = headName(row, 0);
           const rt = targetOf(inRow, 1, row.key);
           const strip = inRow.length ? addOn(rt, c.rowAdd.strip, `${lw.menu.addRow}${sep}${words}`) : undefined;
           const hg = headGrip(row, 0, g.rows, [...(strip ? [{ label: lw.menu.addRow, onPick: () => actions.cases.onOpen(rt) }] : []), ...insertActions(0, j, rowHeads)]);
           // a part the toolbox on the row's cases added that asks its amount asks it on a line of its own under the row, over the row's cases
           const asking = askAt(row.key);
-          const filled = row.cells.filter((x) => x.case && !x.covered);
+          const filled = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered);
           const askLine = asking && filled.length ? [{ id: "ask", cells: [{ from: Math.min(...filled.map((x) => x.from)), span: Math.max(...filled.map((x) => x.from + x.span)) - Math.min(...filled.map((x) => x.from)), content: asking }] }] : [];
           return {
             id: row.key,
@@ -1036,13 +1036,13 @@ export function FeeCases({
             zone: (h: ReactNode) => zone([{ k: "value", fee: fee.id, t: 0, key: row.key }, headCases(row.cases, 1)], `row:${row.key}`, h, downList, inRow.length ? rt : undefined),
             cells: row.cells.filter((cell) => !cell.covered).map((cell) => {
               const col = defined(g.columns[cell.from], "cell.from is inside g.columns");
-              if (!cell.case) {
+              if (!(cell.case !== null && cell.case !== "")) {
                 const p = emptyPlace(row, col);
                 const fill = fillAt(row.key, cell.from, 1);
                 return {
                   from: cell.from,
                   span: cell.span,
-                  ...(fill.lit ? fill : fillAt(`col:${col.key}`, j, 1)),
+                  ...(fill.lit === true ? fill : fillAt(`col:${col.key}`, j, 1)),
                   empty: { label: c.addSlot.case, spoken: p.spoken, onAdd: p.onAdd },
                   zone: (el: ReactNode) => zone([p.target], `place:${row.key}:${cell.from}`, el),
                 };
@@ -1087,9 +1087,9 @@ export function FeeCases({
                       ...(downward ? { onStretchDown: downward.onStretch } : {}),
                     }
                   : {}),
-                ...(fill.lit ? fill : fillAt(colKey, j, down)),
+                ...(fill.lit === true ? fill : fillAt(colKey, j, down)),
                 ...(lift.binTakes(cl) ? { onRemove: () => lift.onBin(cl), removeLabel: binWords(caseText(r.when)) } : {}),
-                ...(ww ? { whole: ww } : {}),
+                ...(ww !== null && ww !== "" ? { whole: ww } : {}),
                 zone: (el: ReactNode) => zone([target, caseTarget(defined(cell.case, "cell.case is set here"))], defined(cell.case, "cell.case is set here"), el),
                 ...copyable(`case:${cell.case}`, cl),
               };
@@ -1112,11 +1112,11 @@ export function FeeCases({
       <ConditionBand {...head}>
         {g.switch && (
           <div className="px-3 pt-1">
-            <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!h.cases[0] && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />
+            <ThingSwitch fee={fee} values={g.switch.values} chosen={g.switch.chosen} words={(h) => headWhen(h, 2)} mine={(h) => !!(h.cases[0] !== undefined && h.cases[0] !== "") && defined(byCase.get(h.cases[0]), "byCase has an entry for h.cases[0]").mine} onChange={setSwitchTo} />
           </div>
         )}
         {g.rows.map((row) => {
-          const inRow = row.cells.filter((x) => x.case && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
+          const inRow = row.cells.filter((x) => x.case !== null && x.case !== "" && !x.covered && !x.whole).flatMap((x) => x.cases.filter((id) => row.cases.includes(id)));
           const words = headName(row, 0);
           const rt = targetOf(inRow, 1, row.key);
           const hg = headGrip(row, 0, g.rows, inRow.length ? [{ label: lw.menu.addRow, onPick: () => actions.cases.onOpen(rt) }] : []);
@@ -1131,7 +1131,7 @@ export function FeeCases({
           return (
             <CaseGroup key={row.key} head={named(0, row.key, words, headOfValue(row, 0))} {...(shared ? { shared } : {})} {...(hg ? { grip: hg } : {})} zone={(h) => zone([{ k: "value", fee: fee.id, t: 0, key: row.key }, headCases(row.cases, 1)], `row:${row.key}`, h, downList, inRow.length ? rt : undefined)}>
               {row.cells.flatMap((cell) => {
-                if (cell.case)
+                if (cell.case !== null && cell.case !== "")
                   return cell.cases.filter((id) => row.cases.includes(id)).map((id) => {
                     const r = defined(byCase.get(id), "byCase has an entry for id");
                     // a case carried onto another's row swaps with it, as on the grid

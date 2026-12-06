@@ -49,7 +49,7 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { reado
     return { id: key, word: absent && key === "trustee" ? c.funds.noTrusteeWord : word, name: yearlyOnly ? names.yearly : defined([names.fixed, names.variable, names.trustee][i], "i is inside [names.fixed, names.variable, name..."), figure, missing: !v, notCollected: !v && !absent };
   });
   // a fee lowered for a stated period, after the fee it lowers (F-121)
-  for (const p of today && !yearlyOnly ? fundPromotions(rec, today) : []) {
+  for (const p of today !== undefined && today !== "" && !yearlyOnly ? fundPromotions(rec, today) : []) {
     const at = items.findIndex((x) => x.id === p.fee);
     const until = fmt.date(p.until);
     const name = items[at]?.name ?? p.fee;
@@ -64,5 +64,5 @@ export function fundFeeItems(rec: FundRecord, { inline, priced, today }: { reado
 
 /** The fees in a line, or one under the other in a table cell (also the index page's fund slot). */
 export function Fees({ rec, inline, priced, today }: { readonly rec: FundRecord; readonly inline?: boolean; readonly priced?: { readonly value: SiteValue; readonly years: readonly number[] } | null; readonly today?: string }) {
-  return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today ? { today } : {}) })} inline={inline} />;
+  return <ProductFigures items={fundFeeItems(rec, { inline, priced, ...(today !== undefined && today !== "" ? { today } : {}) })} inline={inline} />;
 }

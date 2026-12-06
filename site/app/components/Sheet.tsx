@@ -143,7 +143,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
   // the sheet's closing is over (played out, or cut short by the browser closing its dialog): it leaves the stack, and the sheet it covered
   // comes back
   function left() {
-    if (closing.current) window.clearTimeout(closing.current);
+    if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) window.clearTimeout(closing.current);
     closing.current = null;
     ref.current?.removeAttribute("data-closing");
     const s = stacked.current;
@@ -162,7 +162,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       if (wasOpen.current && lastView.current !== view && dialog.open && !dialog.contains(document.activeElement)) {
         (dialog.querySelector<HTMLElement>("[data-autofocus]") ?? dialog.querySelector<HTMLElement>(".sheet-body button, .sheet-body a[href], .sheet-body input"))?.focus({ preventScroll: true });
       }
-      if (closing.current) {
+      if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) {
         window.clearTimeout(closing.current);
         closing.current = null;
         dialog.removeAttribute("data-closing");
@@ -196,7 +196,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
         // hidden under another sheet, or closed by the browser: it leaves at once
         stacked.current = null;
         dropSheet(s);
-      } else if (!closing.current) {
+      } else if (!(closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current))) {
         dialog.setAttribute("data-closing", "");
         const ms = cssMs(getComputedStyle(document.documentElement).getPropertyValue("--duration-base"));
         closing.current = window.setTimeout(() => {
@@ -215,7 +215,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
   // a sheet that leaves the page while open leaves the stack too
   useEffect(
     () => () => {
-      if (closing.current) window.clearTimeout(closing.current);
+      if (closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) window.clearTimeout(closing.current);
       closing.current = null;
       if (stacked.current) dropSheet(stacked.current);
       stacked.current = null;
@@ -288,7 +288,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
       }}
       onClose={(e) => {
         if (e.target !== e.currentTarget) return;
-        if (closeFollows.current && closing.current) {
+        if (closeFollows.current && closing.current !== null && closing.current !== 0 && !Number.isNaN(closing.current)) {
           // the browser closed the leaving sheet itself, after a close request the page could not refuse: nothing of it shows, so it
           // leaves at once and the sheet under it comes back now, not when its closing would have played out
           closeFollows.current = false;
@@ -332,7 +332,7 @@ export function Sheet({ open, onClose, anchor, pc = "popover", height = 70, labe
           </Button>
         </div>
         <StaleSaidCtx.Provider value={false}>
-          <CatchesSaidCtx.Provider value={NONE_SAID}>{open || !ref.current?.open ? children : kept.current}</CatchesSaidCtx.Provider>
+          <CatchesSaidCtx.Provider value={NONE_SAID}>{open || !(ref.current?.open === true) ? children : kept.current}</CatchesSaidCtx.Provider>
         </StaleSaidCtx.Provider>
       </div>
       {open && !covered && <FailureNotice where="sheet" />}

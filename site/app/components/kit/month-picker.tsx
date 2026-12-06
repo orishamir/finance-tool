@@ -37,7 +37,7 @@ export function shiftMonth(key: string, by: number): string {
 export const yearOf = (key: string) => Number(key.slice(0, 4));
 
 /** Whether the picker offers `key`: on or after the earliest and on or before the latest, where the box has them, and not taken. */
-export const offered = (key: string, b: MonthBounds) => (b.earliest === undefined || key >= b.earliest) && (b.latest === undefined || key <= b.latest) && !b.taken?.includes(key);
+export const offered = (key: string, b: MonthBounds) => (b.earliest === undefined || key >= b.earliest) && (b.latest === undefined || key <= b.latest) && !(b.taken?.includes(key) === true);
 
 /** A year's twelve months, in order, each with whether the picker offers it. */
 export function yearMonths(year: number, b: MonthBounds): readonly { readonly key: string; readonly offered: boolean }[] {
@@ -52,7 +52,7 @@ export const yearOffered = (year: number, b: MonthBounds) => year >= 1 && year <
 
 /** The month the picker opens on: the one the box holds, else today's, brought inside the earliest and latest. */
 export function startMonth(chosen: string | null, today: string, b: MonthBounds): string {
-  if (chosen) return chosen;
+  if (chosen !== null && chosen !== "") return chosen;
   if (b.earliest !== undefined && today < b.earliest) return b.earliest;
   if (b.latest !== undefined && today > b.latest) return b.latest;
   return today;
@@ -166,14 +166,14 @@ export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, o
     if (today !== null) return;
     const now = thisMonth();
     setToday(now);
-    if (!chosen) setCursor(startMonth(null, now, bounds));
+    if (!(chosen !== null && chosen !== "")) setCursor(startMonth(null, now, bounds));
   }, []);
   const takeFocus = useRef(false);
   // a month chosen or typed moves the grid to it, in the same render
   const [follows, setFollows] = useState(chosen);
   if (follows !== chosen) {
     setFollows(chosen);
-    if (chosen) setCursor(chosen);
+    if (chosen !== null && chosen !== "") setCursor(chosen);
   }
   useLayoutEffect(() => {
     if (!takeFocus.current) return;

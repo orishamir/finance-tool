@@ -119,7 +119,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   // an employee's deposits count only up to the determining salary (TXH-02), which stays while the salary rises with prices: the runs rest on
   // it where the salary is above it today or passes it within the strip (`studyStanding`'s `grows`)
   const capEntry: Readonly<Record<string, SiteValue>> = cap ? { [copy.hishtalmut.inputNames.cap]: cap } : {};
-  const capBinds = isEmployee && !!cap && (income > Number(cap.value) || !!standing?.grows);
+  const capBinds = isEmployee && !!cap && (income > Number(cap.value) || !!(standing?.grows === true));
   // the run's inputs before the year it stops at: the deposits, the return, inflation and the balance fee
   const runIn: Readonly<Record<string, SiteValue>> = {
     ...deposits,
@@ -395,7 +395,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const earlyValues = (e: EarlySettlement) => ({ first: earlyValue(e.first, story.about.first), withheld: earlyValue(e.withheld, story.about.withheld), back: e.back >= 1 ? earlyValue(e.back, story.about.back) : null, owed: e.back < 1 && e.owed >= 1 ? earlyValue(e.owed, story.about.owed) : null });
   const earlyLine = (e: EarlySettlement) => {
     const ev = earlyValues(e);
-    const money = (v: SiteValue, prefix?: string) => <Num value={v} display={fmt.nisWhole} {...(prefix ? { prefix } : {})} />;
+    const money = (v: SiteValue, prefix?: string) => <Num value={v} display={fmt.nisWhole} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
     // the usual case, conclusion first: the columns count the refund, so say what is left without it (guidelines/wording.md, sentences 1 and 3)
     if (ev.back)
       return (

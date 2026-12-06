@@ -24,16 +24,16 @@ function ruleOf(name: SpreadName, figure: (ruleId: string, key: string) => SiteV
   const r = NAME_RULES[name];
   const w: { readonly before: string; readonly to?: string; readonly stated?: string; readonly after?: string } = copy.rules[name];
   const said = (values: readonly SiteValue[]) => ({
-    text: [w.before, ...values.flatMap((v, i) => [...(i > 0 && w.to ? [w.to] : []), fmt.pct(Number(v.value))]), ...(w.after ? [w.after] : [])].join(" "),
+    text: [w.before, ...values.flatMap((v, i) => [...(i > 0 && w.to !== undefined && w.to !== "" ? [w.to] : []), fmt.pct(Number(v.value))]), ...(w.after !== undefined && w.after !== "" ? [w.after] : [])].join(" "),
     words: (
       <>
         {w.before}
         {values.map((v, i) => (
           <Fragment key={i}>
-            {i > 0 && w.to ? ` ${w.to}` : ""} <Num value={v} />
+            {i > 0 && w.to !== undefined && w.to !== "" ? ` ${w.to}` : ""} <Num value={v} />
           </Fragment>
         ))}
-        {w.after ? ` ${w.after}` : ""}
+        {w.after !== undefined && w.after !== "" ? ` ${w.after}` : ""}
       </>
     ),
   });

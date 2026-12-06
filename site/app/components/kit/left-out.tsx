@@ -59,7 +59,7 @@ export function LeftOutFold({ view, defaultOpen }: { readonly view: LeftOutView;
   return (
     <Disclosure
       spread
-      {...(defaultOpen ? { defaultOpen } : {})}
+      {...(defaultOpen === true ? { defaultOpen } : {})}
       className={cx("@container rounded-lg border px-3", warn ? "border-caution-border" : "border-border")}
       label={
         <span className={cx("flex items-start gap-2 text-sm", !warn && "text-muted-foreground")}>

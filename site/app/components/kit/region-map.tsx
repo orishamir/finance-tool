@@ -1098,7 +1098,7 @@ function Plot({
           }}
           onPointerUp={() => {
             const pr = pressed.current;
-            if (pr?.dragging) {
+            if (pr?.dragging === true) {
               pressed.current = null;
               rest(viewNow.current);
             }
@@ -1248,7 +1248,7 @@ function ReadingRows({ head, rows }: RegionReading) {
     <span className="flex flex-col gap-0.5">
       <span className="font-semibold">{head}</span>
       {rows.map((row) => (
-        <span key={row.id} className={row.wash ? cx("flex items-center gap-1.5 rounded-sm px-1 font-semibold", row.wash) : "flex items-center gap-1.5 px-1"}>
+        <span key={row.id} className={row.wash !== undefined && row.wash !== "" ? cx("flex items-center gap-1.5 rounded-sm px-1 font-semibold", row.wash) : "flex items-center gap-1.5 px-1"}>
           {row.swatch}
           <span>{row.label}</span>
           {row.value && <span>· {row.value}</span>}

@@ -25,7 +25,7 @@ const LOOK = {
  */
 export function AnchorSpread({ variable, anchor, spread, look = "under" }: { readonly variable: boolean; readonly anchor: string | null; readonly spread: SiteValue | null; readonly look?: keyof typeof LOOK }) {
   const v = numberOf(spread);
-  if (!variable || !spread || v === null || !anchor) return null;
+  if (!variable || !spread || v === null || !(anchor !== null && anchor !== "")) return null;
   return (
     <span className={LOOK[look] || undefined}>
       {anchor === "prime" ? copy.rateType.prime : <MixedName>{anchor}</MixedName>} {v < 0 ? copy.rateType.less : copy.rateType.more} <Num value={spread} display={fmt.number(Math.abs(v))} />
@@ -42,7 +42,7 @@ export function AnchorSpread({ variable, anchor, spread, look = "under" }: { rea
  */
 export function AmountRange({ min, max, fromOnly, edges }: { readonly min: SiteValue; readonly max: SiteValue | null; /** Ranges that follow one another with no gap: each said by where it starts. */ readonly fromOnly?: boolean; /** How the amount at each bound stands, where the record says (F-108). */ readonly edges?: { readonly min_edge?: "excluded" | "unknown"; readonly max_edge?: "excluded" | "unknown" } }) {
   const low = numberOf(min);
-  const unknownTop = !fromOnly && max !== null && numberOf(max) === null && low !== null && low > 0;
+  const unknownTop = !(fromOnly === true) && max !== null && numberOf(max) === null && low !== null && low > 0;
   const form = unknownTop ? "between" : amountRangeForm(low, numberOf(max), fromOnly);
   const topOut = edges?.max_edge === "excluded" ? <>{" "}<span className="whitespace-nowrap">{copy.amount.notIncluded}</span></> : null;
   if (form === "none") return <>{copy.amount.noMin}</>;

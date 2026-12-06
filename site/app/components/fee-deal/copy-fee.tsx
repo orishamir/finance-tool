@@ -59,7 +59,7 @@ export function CopyFee({ houses, has, alone, onCopy }: { readonly houses: reado
           )}
           {h && kind && (
             <div role="group" aria-label={w.have.replace("{fee}", feeName(kind))} className="flex flex-col gap-2 text-sm">
-              <p>{alone(kind) ? `${w.haveAlone.replace("{fee}", feeName(kind))} ${alone(kind)}` : w.have.replace("{fee}", feeName(kind))}</p>
+              <p>{alone(kind) ? `${w.haveAlone.replace("{fee}", feeName(kind))} ${String(alone(kind))}` : w.have.replace("{fee}", feeName(kind))}</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => copy(kind, "replace")}>
                   {w.replace}

@@ -29,13 +29,13 @@ function fromWords(value: SiteValue): ReactNode {
   const f = copy.figureFrom;
   if (value.state === "entered") return numbers.legend.entered;
   if (value.state !== "sourced") return undefined;
-  if (value.own) {
+  if (value.own !== undefined && value.own !== "") {
     const page = (value.source as CitedPlace).page;
     return (
       <>
         {f.list}
         {value.own}
-        {page ? (
+        {page !== null && page !== undefined && page !== 0 && !Number.isNaN(page) ? (
           <>
             {f.page}
             <bdi dir="ltr">{page}</bdi>
@@ -158,12 +158,12 @@ export function PriceFigure({
       onRevert={onRevert ?? (() => onFee(editPrice(fee, side, k, (p) => setFigure(p, figure, atFocus.current), caseId)))}
       words={words}
       tight
-      {...(optional ? { placeholder: copy.panel.empty } : {})}
+      {...(optional === true ? { placeholder: copy.panel.empty } : {})}
       onCommit={(n) => set(n)}
-      {...(optional ? { onClear: () => set(null) } : {})}
+      {...(optional === true ? { onClear: () => set(null) } : {})}
       {...(pct || perUnit ? { kind: "rate" as const } : {})}
       step={pct ? 0.01 : perUnit ? 0.001 : 1}
-      {...(id ? { id } : {})}
+      {...(id !== undefined && id !== "" ? { id } : {})}
       validate={pct ? rateCheck : amountCheck}
     />
   );

@@ -42,7 +42,7 @@ export function useDollarCase(view: InvestView | null, bundle: IndicesBundle, pl
   if (!view || !rec || !pairs || !history || !rec.gaps.unhedged || !rec.gaps.hedged) return null;
   const houseOf = (id: string) => {
     const info = providerName(view, id);
-    return info?.custom ? `${info.short} (${c.customEntries.enteredWord})` : (info?.short ?? id);
+    return info?.custom === true ? `${info.short} (${c.customEntries.enteredWord})` : (info?.short ?? id);
   };
   const nameOf = (p: Pick) => c.dollar.pairName(funds.find((f) => f.rec.id === p.fund)?.name ?? p.fund, houseOf(p.house));
   const uMore = money ? money.unhedged - money.hedged : 0;

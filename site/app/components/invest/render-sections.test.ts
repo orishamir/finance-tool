@@ -417,7 +417,7 @@ describe("who reports the tax is the route's, not the fund's (TXF-29)", () => {
       const unsaid = { ...typed, entered_tracking: { benchmark: "unstated" as const, gap: entered(-0.5, "pct_per_year", today) } };
       expect(gapStateOf(unsaid), domicile).toBe("entered");
       const noteU = gapNoteOf([unsaid], ["entered"]);
-      expect(noteU, domicile).toContain(`״${invest.kinds.gapEnteredWord.unstated.split(" · ")[1]}״`);
+      expect(noteU, domicile).toContain(`״${String(invest.kinds.gapEnteredWord.unstated.split(" · ")[1])}״`);
       expect(noteU, domicile).toContain("מדד נטו סופר את הדיבידנדים");
       expect(noteU, domicile).not.toContain("המדד כאן הוא מדד נטו");
       expect(noteU, domicile).not.toContain("האתר לא מצא מסמך");

@@ -37,7 +37,7 @@ describe("a number typed in a box", () => {
     expect(writtenInBox(1234.5, "$")).toBe("1,234.5");
     expect(writtenInBox(1234.5, "$", "rate")).toBe("1234.5");
     for (const [n, sign, kind] of [[1234.5, "%", undefined], [-25000, "%", undefined], [1234567.25, "$", undefined], [0.0035, "$", "rate"], [12500, undefined, undefined]] as const)
-      expect(parseInBox(writtenInBox(n, sign, kind), sign, kind), `${n} ${sign}`).toBe(n);
+      expect(parseInBox(writtenInBox(n, sign, kind), sign, kind), `${n} ${String(sign)}`).toBe(n);
   });
 });
 

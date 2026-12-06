@@ -46,7 +46,7 @@ export function CompanyTracks({ data, product, defaults, caps, foot }: { readonl
   if (!view) return null;
 
   // the tracks' deposit fee: a column only where they differ in it, else said once over the table (the designer's mock)
-  const deposits = new Set(view.tracks.map((x) => `${x.deposit.value}`));
+  const deposits = new Set(view.tracks.map((x) => `${String(x.deposit.value)}`));
   const oneDeposit = deposits.size === 1 ? defined(view.tracks[0], "view.tracks has a first item").deposit : null;
   const depositFigure = oneDeposit && typeof oneDeposit.value === "number" ? oneDeposit : null;
   // with no deposit column there is no caption to hold the deposit fee's cap: the line over the list says it, at every width
@@ -55,7 +55,7 @@ export function CompanyTracks({ data, product, defaults, caps, foot }: { readonl
   const childHelp = view.id === CHILD_SAVINGS ? childFeeHelp(caps?.from) : null;
   // the phone's "?" holds what the heads and their "?" say from md: the fees' year, the figures' date, the direct expenses the fee column
   // leaves out (PF-10, with its card) and what the past yield is
-  const phoneLead = [childHelp?.text, feeYear ? t.feeAverage(feeYear, view.dataset === "pensia-net") : null, t.dates(fmt.period(data.reportPeriod)), `${companyCopy.fees.direct.stated} ${companyCopy.fees.direct.after}`, t.pastNote].filter(Boolean).join(" ");
+  const phoneLead = [childHelp?.text, feeYear !== null && feeYear !== "" ? t.feeAverage(feeYear, view.dataset === "pensia-net") : null, t.dates(fmt.period(data.reportPeriod)), `${companyCopy.fees.direct.stated} ${companyCopy.fees.direct.after}`, t.pastNote].filter(Boolean).join(" ");
   return (
     <div className="flex flex-col gap-4">
       {/* the product's size, 8 px under the part's heading, whose section leaves 16; on a phone, whose rows have no heads, a "?" after it

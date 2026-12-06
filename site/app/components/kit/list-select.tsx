@@ -276,7 +276,7 @@ export function useListSelect({ options, value, onChange }: { readonly options: 
       onBlur: () =>
         requestAnimationFrame(() => {
           const a = document.activeElement;
-          if (a !== button.current && !list.current?.contains(a)) close();
+          if (a !== button.current && !(list.current?.contains(a) === true)) close();
         }),
     },
     list: listbox,

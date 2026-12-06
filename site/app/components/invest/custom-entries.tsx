@@ -75,7 +75,7 @@ export function CustomEntriesHost({ index, funds, customs, data, writable, onSav
   // the row just saved may stand far above the button: it is brought into view, once
   const [saved, setSaved] = useState<string | null>(null);
   useEffect(() => {
-    if (!saved) return;
+    if (!(saved !== null && saved !== "")) return;
     const frame = requestAnimationFrame(() => {
       [...document.querySelectorAll<HTMLElement>("[data-pick-key]")].find((x) => x.dataset.pickKey === saved)?.scrollIntoView({ block: "center", behavior: "instant" });
       setSaved(null);
@@ -297,7 +297,7 @@ const asksHedge = (index: IndexRef) => !index.israeli;
 function needsOf(d: FundDraft, rec: FundRecord | null, index: IndexRef, seen: IndexRef, rate: RateOf, rules: ScopedRules, today: string): readonly Need[] {
   const w = c.needs;
   const gaps = rec ? customFundGaps(rec, optionOfFund(rec, seen.exposure ?? undefined)) : [];
-  const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
+  const item = (id: keyof typeof w.items, state: NeedState, note?: ReactNode, without?: string): Need => ({ id, text: w.items[id], state, ...(note ? { note } : {}), ...(without !== undefined && without !== "" ? { without } : {}) });
   const given = (on: boolean): NeedState => (on ? "done" : "missing");
   const out: Need[] = [item("place", given(d.buyAt !== null))];
   out.push(item("fee", given(feesTyped(d))));
@@ -354,7 +354,7 @@ function taxNote(tax: DividendTaxSaid, rec: FundRecord): string | undefined {
  */
 function gapNeed(rec: FundRecord | null, gaps: readonly string[], dearer: boolean): Need {
   const w = c.needs;
-  const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note ? { note } : {}), ...(without ? { without } : {}) });
+  const item = (state: NeedState, note?: string, without?: string): Need => ({ id: "gap", text: w.items.gap, state, ...(note !== undefined && note !== "" ? { note } : {}), ...(without !== undefined && without !== "" ? { without } : {}) });
   if (gaps.includes("no-hedge-entered")) return item("missing", w.gap);
   const entered = rec?.entered_tracking;
   if (!entered?.gap) return item("left-out", w.gapNotEntered, w.without.gap);
@@ -433,7 +433,7 @@ function MissingLine({ text, question }: { readonly text: string; readonly quest
 export function withQuestionWay(needs: readonly Need[], ids: string): readonly Need[] {
   return needs.map((x) => {
     const q = QUESTION_OF[x.id];
-    return q && x.state !== "done" && x.state !== "fill" ? { ...x, go: () => goToQuestion(`${ids}-${q}`) } : x;
+    return q !== undefined && q !== "" && x.state !== "done" && x.state !== "fill" ? { ...x, go: () => goToQuestion(`${ids}-${q}`) } : x;
   });
 }
 
@@ -452,7 +452,7 @@ const DIVIDEND_TAX_STATE = { counted: "done", reading: "stand-in", range: "range
 type Need = NeedItem & { readonly without?: string; readonly short?: string; readonly rules?: readonly string[] };
 
 /** What a price without the items left out, or still to fill, leaves out, in the checklist's order, for the status's words. */
-const withoutOf = (needs: readonly Need[]): readonly string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without ? [x.without] : []));
+const withoutOf = (needs: readonly Need[]): readonly string[] => needs.flatMap((x) => ((x.state === "left-out" || x.state === "fill") && x.without !== undefined && x.without !== "" ? [x.without] : []));
 
 /**
  * What the panel shows beside the questions, from the draft as it stands, read off the index as the fund would see it and the record it
@@ -579,7 +579,7 @@ function previewFigure(row: PreviewRow): ReactNode {
     case "no-price":
       return noPriceCell(row.why);
     case "none":
-      return row.why ? noPriceCell(row.why) : <span />;
+      return row.why !== null && row.why !== "" ? noPriceCell(row.why) : <span />;
     default:
       return assertNever(row);
   }
@@ -1271,7 +1271,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
           </Question>
           {priceUnit && (
             <div id={`${ids}-unit-price`} className="contents">
-              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} hint={priceOn ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
+              <NumberField label={priceUnit === "agorot" ? w.unitPriceAgorot : w.unitPrice} unit={priceUnit} value={draft.unitPrice?.value ?? null} isEntered={draft.unitPrice !== null} validate={aboveZeroCheck} onCommit={(n) => set("unitPrice", { value: n, unit: priceUnit })} onReset={() => set("unitPrice", null)} mark={whereMark(c.where.unitPrice, ["ETF-92"])} hint={priceOn !== null && priceOn !== "" ? <When iso={priceOn} lead={w.unitPriceOn} /> : undefined} optional agorot />
             </div>
           )}
           {on.kind === "answers" ? (

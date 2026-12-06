@@ -26,7 +26,7 @@ export function TrackFundId({ fundId, dataset }: { readonly fundId: number | str
 /** The link to the track's page on Gemel-Net, in words, for the track's own page; nothing for a pension track. */
 export function GemelNetLink({ fundId, dataset }: { readonly fundId: number | string; readonly dataset: string }) {
   const href = gemelNetUrl(dataset, fundId);
-  if (!href) return null;
+  if (!(href !== null && href !== "")) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-link hover:underline inline-flex items-center gap-1 min-h-target">
       {trackCopy.gemelNet.page}
@@ -42,7 +42,7 @@ export function FeeNum({ value, size = "inline" }: { readonly value: SiteValue; 
   const negative = typeof value.value === "number" && value.value < 0;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Num value={missing ? { ...value, notes: mostlyHebrew(value.notes) ? `${r3workbench.missingNote} ${value.notes}` : r3workbench.missingNote } : value} size={size} display={none ? trackCopy.feeNone : missing ? trackCopy.feeNotReported : undefined} />
+      <Num value={missing ? { ...value, notes: mostlyHebrew(value.notes) ? `${r3workbench.missingNote} ${String(value.notes)}` : r3workbench.missingNote } : value} size={size} display={none ? trackCopy.feeNone : missing ? trackCopy.feeNotReported : undefined} />
       {negative && <IconAlert size={16} className="text-caution shrink-0" />}
     </span>
   );
@@ -55,7 +55,7 @@ export function TrackFeeLines({ fee, deposit, size = "inline", inline }: { reado
     { id: "deposits", v: deposit, word: copy.fees.deposits },
   ].filter((l): l is typeof l & { readonly v: SiteValue } => Boolean(l.v));
   const items = lines.map((l) => ({ id: l.id, figure: <FeeNum value={l.v} size={size} />, word: l.word }));
-  return inline ? (
+  return inline === true ? (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <ProductFigures items={items} inline />
     </span>
@@ -99,10 +99,10 @@ export function ExposureCell({ value, size = "inline" }: { readonly value: Expos
  */
 export function TrackLabels({ isDefault, track }: { readonly isDefault?: boolean; readonly track: { readonly inception: string | null; readonly reportPeriod: string; readonly joiningOpen?: string | null } }) {
   const labels = trackLabels(track);
-  if (!isDefault && labels.length === 0 && !track.joiningOpen) return null;
+  if (!(isDefault === true) && labels.length === 0 && !(track.joiningOpen !== null && track.joiningOpen !== undefined && track.joiningOpen !== "")) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {isDefault && <Tag tone="parameter">{copy.default}</Tag>}
+      {isDefault === true && <Tag tone="parameter">{copy.default}</Tag>}
       {labels.map((l) => (
         <Tag key={l}>{copy.labels[l]}</Tag>
       ))}

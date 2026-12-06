@@ -31,7 +31,7 @@ const FOLD_ID = copy.account.fold.anchorId;
 const wholeNis = (v: SiteValue) => fmt.nisWhole(Number(v.value));
 
 /** "a, b and c" in Hebrew. */
-const joinHe = (parts: readonly string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${parts[parts.length - 1]}`);
+const joinHe = (parts: readonly string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${String(parts[parts.length - 1])}`);
 
 /** Opens the folded table (the "worth knowing" link points at it) and lets the anchor scroll there. */
 function openFold() {

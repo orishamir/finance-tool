@@ -80,7 +80,7 @@ export function SavingsPlanVisual({ data, today, question }: VisualProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <SigAmountField inputs={inputs} field="monthly" label={copy.plan.monthly} />
       </div>
-      {outOfRange && min && max && (
+      {outOfRange === true && min && max && (
         <Callout tone="caution">
           {copy.common.outOfRange.before} <Num value={min} /> {copy.common.outOfRange.middle} <Num value={max} />
           {copy.common.outOfRange.after} {copy.plan.rangeLine}

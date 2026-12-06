@@ -30,7 +30,7 @@ function PaletteCard({ item, onAdd }: { readonly item: PaletteItem; readonly onA
       >
         <Plus size={16} strokeWidth={1.75} aria-hidden className="mt-1 shrink-0 text-primary" />
         <span className="flex min-w-0 flex-col">
-          <span className={cx("inline-flex items-center gap-2", item.rare ? "text-muted-foreground" : "font-medium")}>
+          <span className={cx("inline-flex items-center gap-2", item.rare === true ? "text-muted-foreground" : "font-medium")}>
             <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", item.dot)} />
             {item.name}
           </span>

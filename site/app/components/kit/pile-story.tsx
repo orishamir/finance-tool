@@ -127,7 +127,7 @@ export function PileYears({
   const shown = useGlidingNumbers(years.flatMap(flat));
   const n = years.length;
   // room at the left for the value axis' name, written upward
-  const X0 = valueAxis ? 20 : 0;
+  const X0 = valueAxis !== undefined && valueAxis !== "" ? 20 : 0;
   const band = (W - X0) / n;
   const barW = Math.min(band - (phone ? 5 : 10), 48);
   const plotTop = LANE_H + noteH + AMOUNT_H;
@@ -147,19 +147,19 @@ export function PileYears({
   const meet = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(rawY(a) - rawY(b)) < CHART_TEXT_PX + 3;
   // the year picked and `compare` both keep their amounts: when they would meet, `compare`'s stands a line higher
   const lift = compare !== null && slices[compare - 1] && slices[year - 1] && meet(year, compare);
-  const labelY = (yr: number) => (lift && yr === compare ? Math.min(rawY(yr), rawY(year) - CHART_TEXT_PX - 3) : rawY(yr));
+  const labelY = (yr: number) => (lift === true && yr === compare ? Math.min(rawY(yr), rawY(year) - CHART_TEXT_PX - 3) : rawY(yr));
   // two neighbours clash when their words overlap sideways and stand within a line of each other
   const clashes = (a: number, b: number) => (defined(widths[a - 1], "a - 1 is inside widths") + defined(widths[b - 1], "b - 1 is inside widths")) / 2 + 4 > Math.abs(a - b) * band && Math.abs(labelY(a) - labelY(b)) < CHART_TEXT_PX + 3;
   const clashing = (shownYears: readonly number[]) => shownYears.flatMap((a, k) => (k > 0 && clashes(defined(shownYears[k - 1], "k - 1 is inside shownYears"), a) ? [defined(shownYears[k - 1], "k - 1 is inside shownYears"), a] : []));
   const all = years.map((_, i) => i + 1).filter((yr) => texts[yr - 1]);
   let labelled = all;
   if (clashing(all).length) {
-    const keep = [year, ...(compare ? [compare] : [])];
+    const keep = [year, ...(compare !== null && compare !== 0 && !Number.isNaN(compare) ? [compare] : [])];
     labelled = [...new Set([1, n, ...keep])].filter((yr) => texts[yr - 1]).toSorted((a, b) => a - b);
     for (const end of [1, n]) if (!keep.includes(end) && clashing(labelled).includes(end)) labelled = labelled.filter((yr) => yr !== end);
   }
-  const compareSlice = compare ? slices[compare - 1] : null;
-  const noteX = compare ? cxOf(compare) : 0;
+  const compareSlice = compare !== null && compare !== 0 && !Number.isNaN(compare) ? slices[compare - 1] : null;
+  const noteX = compare !== null && compare !== 0 && !Number.isNaN(compare) ? cxOf(compare) : 0;
   const noteW = Math.min(300, W - 8);
   const noteLeft = Math.min(Math.max(noteX - noteW / 2, 0), W - noteW);
   return (
@@ -349,7 +349,7 @@ export function PileBar({
   const under = place(cuts, true);
   const hatch = useId();
   const legend = (["own", "extra", "gain", "loss", "fees", "salary", "tax"] as const).filter((k) => [...segs, ...cuts].some((p) => p.part === k)).map((k) => ({ id: k, swatch: cuts.some((p) => p.part === k) ? <span className={cx("size-2.5 rounded-sm", HATCH_INK[k])} style={{ background: "repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px)" }} /> : <Swatch shape="box" className={SWATCH[k]} />, label: names[k] }));
-  const rect = (p: { readonly part: PileBarPart; readonly from: number; readonly to: number }, fill?: string) => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill ? { fill } : { className: BAR_FILL[p.part] })} />;
+  const rect = (p: { readonly part: PileBarPart; readonly from: number; readonly to: number }, fill?: string) => <rect key={p.part} x={x(p.to) + 1} y={barTop} width={Math.max(0.5, x(p.from) - x(p.to) - 2)} height={BAR_H} {...(fill !== undefined && fill !== "" ? { fill } : { className: BAR_FILL[p.part] })} />;
   return (
     <div className="flex flex-col gap-2">
       {slice && <ChartLegend items={legend} />}

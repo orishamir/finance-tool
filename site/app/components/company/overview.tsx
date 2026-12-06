@@ -92,7 +92,7 @@ export function OverviewTable({ groups, heads, note }: { readonly groups: readon
   );
   const tableGroups: readonly ProductGroup[] = groups.map((g) => ({
     key: g.key,
-    ...(g.label ? { heading: { title: g.label } } : {}),
+    ...(g.label !== undefined && g.label !== "" ? { heading: { title: g.label } } : {}),
     rows: g.rows.map((r) => ({
       key: r.id,
       cells: [

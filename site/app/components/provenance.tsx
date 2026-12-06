@@ -311,7 +311,7 @@ const stateWord = { sourced: numbers.legend.sourced, entered: numbers.legend.ent
  * not in force yet. A calculated figure never carries it itself: each input that does says it where it shows.
  */
 export function startsAfter(value: SiteValue, today: string): string | null {
-  if (!today || value.state !== "sourced" || typeof value.value !== "number" || !value.effective_from) return null;
+  if (!today || value.state !== "sourced" || typeof value.value !== "number" || !(value.effective_from !== null && value.effective_from !== "")) return null;
   return value.effective_from > today ? value.effective_from : null;
 }
 
@@ -349,8 +349,8 @@ function ShortText({ text, className }: { text: string; className: string }) {
  */
 export function valueItem(value: SiteValue, written: string | undefined, exact: boolean, shown: readonly string[] = [], name?: string, figure?: FigureKey): Item {
   const number = typeof value.value === "number";
-  const asShown = { ...value, ...(number && written ? { written } : {}), ...(name && !value.about ? { about: name } : {}) };
-  return { kind: "value", value: asShown, ...(exact ? { exact: true } : {}), ...(!number && written ? { display: written } : {}), ...(shown.length ? { shown } : {}), ...(figure ? { figure } : {}) };
+  const asShown = { ...value, ...(number && written !== undefined && written !== "" ? { written } : {}), ...(name !== undefined && name !== "" && !(value.about !== undefined && value.about !== "") ? { about: name } : {}) };
+  return { kind: "value", value: asShown, ...(exact ? { exact: true } : {}), ...(!number && written !== undefined && written !== "" ? { display: written } : {}), ...(shown.length ? { shown } : {}), ...(figure ? { figure } : {}) };
 }
 
 /** The ids an element's `data-opens` names, space-separated. */
@@ -379,10 +379,10 @@ export function opensAround(el: Element, insideSheet: boolean): string[] {
  */
 function pageOwner(v: SiteValue, data: ProvenanceData | null): string | null {
   if (v.state === "computed") {
-    const weak = Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).filter((x) => strengthOf(x) === "institution" && !x.own);
+    const weak = Object.values((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).filter((x) => strengthOf(x) === "institution" && !(x.own !== undefined && x.own !== ""));
     const owners = new Set(weak.map((x) => pageOwner(x, data)));
     const [c] = owners;
-    return owners.size === 1 && c ? c : null;
+    return owners.size === 1 && c !== null && c !== undefined && c !== "" ? c : null;
   }
   return (
     (data?.pageCompanies ?? []).find((id) => {
@@ -395,12 +395,12 @@ function pageOwner(v: SiteValue, data: ProvenanceData | null): string | null {
 /** A company-sourced figure on a page about one company, marked as that company's own where it rests on that company's documents. */
 function ownOnPage(v: SiteValue, data: ProvenanceData | null): SiteValue {
   const c = pageOwner(v, data);
-  return c ? ownBy(v, c) : v;
+  return c !== null && c !== "" ? ownBy(v, c) : v;
 }
 
 /** A figure as a page shows it: on a page about one company (`OwnCompanyCtx`), a company-sourced figure that rests on that company's documents is its own (`ownOnPage`). */
 function onPage(v: SiteValue, ownPage: boolean, data: ProvenanceData | null): SiteValue {
-  return ownPage && !v.own && strengthOf(v) === "institution" ? ownOnPage(v, data) : v;
+  return ownPage && !(v.own !== undefined && v.own !== "") && strengthOf(v) === "institution" ? ownOnPage(v, data) : v;
 }
 
 /**
@@ -728,11 +728,11 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
  * figures the reader sees, so each of its catches is an input's, said where that input stands or once for the view around them.
  */
 export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
-  if (v.plain) return [];
+  if (v.plain === true) return [];
   const inputs = Object.entries((v.computed_from?.inputs ?? {}) as Record<string, SiteValue>).map(([k, x]) => [k, place.onPage(x)] as const);
   const out: Catch[] = [];
   const from = place.aheadSaid ? null : startsAfter(v, place.today);
-  if (from) out.push({ kind: "ahead", from });
+  if (from !== null && from !== "") out.push({ kind: "ahead", from });
   if (v.doubtParts?.length) out.push({ kind: "doubt", parts: v.doubtParts });
   if (v.caveat) out.push({ kind: "caveat", ...v.caveat });
   const strength = strengthOf(v);
@@ -751,7 +751,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
       return { key, from: w?.kind === "date" ? (place.dateOf?.(w.on) ?? null) : null };
     });
     const turned = left ? ({ left: true } as const) : {};
-    const plain = dated.filter((d) => !d.from).map((d) => d.key);
+    const plain = dated.filter((d) => !(d.from !== null && d.from !== "")).map((d) => d.key);
     const catchOf = (of: readonly string[]): Catch => {
       const codes = of.map((key) => flagOfKey(key).code);
       const by = (m: Readonly<Record<string, number | FlagForm>> | undefined) => Object.fromEntries(of.flatMap((key) => (m?.[key] !== undefined ? [[flagOfKey(key).code, m[key]]] : [])));
@@ -762,7 +762,7 @@ export function catchesOf(v: SiteValue, place: CatchPlace): Catch[] {
     const own = plain.filter((key) => flagOfKey(key).form === undefined);
     if (own.length > 0) out.push(catchOf(own));
     for (const key of plain) if (flagOfKey(key).form !== undefined) out.push(catchOf([key]));
-    for (const d of dated) if (d.from) out.push({ kind: "dated-flag", code: flagOfKey(d.key).code, from: d.from, ...turned });
+    for (const d of dated) if (d.from !== null && d.from !== "") out.push({ kind: "dated-flag", code: flagOfKey(d.key).code, from: d.from, ...turned });
   };
   flagsOf(sheetFlags(v), false);
   if (!v.plain && v.costFlags?.length) flagsOf([...new Set(v.costFlags.map(flagCard))], true);
@@ -926,21 +926,21 @@ export function Num({ value: given, size = "inline", display, animate, className
   const weak = isWeak(value) && (strength === "institution" || strength === "secondary") ? numbers.weak[strength] : null;
   // in a callout that already says these rules start later, the figure leaves out its own "starts on" mark; its sheet says it
   const fromDate = aheadSaid ? null : startsAfter(value, today);
-  const future = fromDate ? `${numbers.startsOn}${fmt.date(fromDate)}` : null;
+  const future = fromDate !== null && fromDate !== "" ? `${numbers.startsOn}${fmt.date(fromDate)}` : null;
   // an open value is no sourced figure: its label says the open question and the lock, not "ממקור"
-  const doubt = value.doubt ? numbers.doubt : null;
+  const doubt = value.doubt !== undefined && value.doubt !== "" ? numbers.doubt : null;
   // a long text value (a fund's full name) may wrap: kept on one line it ran 73 px past a phone's edge; any other figure is
   // one unit with its icon, which stood alone on the line above its digits in a phone's table
-  const oneLine = !wrap && !(typeof value.value === "string" && text.length > 24);
+  const oneLine = !(wrap === true) && !(typeof value.value === "string" && text.length > 24);
   // a field's value (its default, or what the reader typed) is a plain number: no mark, no sheet; the field beside it is where it changes
   // (charts.md); so is a typed figure in a block that sums up typed boxes (`TypedPlainCtx`)
   if (plain || (typedPlain && value.state === "entered")) {
     const bare = <bdi dir={textDir(text)} className={cx("whitespace-nowrap", className)}>{text}</bdi>;
     return prefix ? <span className="whitespace-nowrap">{typeof prefix === "string" ? joinLead(prefix, text) : prefix}{bare}</span> : bare;
   }
-  const digits = short ? (
+  const digits = short !== null && short !== "" ? (
     <>
-      {shortPc ? <ShortText text={shortPc} className="max-md:hidden" /> : <bdi dir={textDir(text)} className="whitespace-nowrap max-md:hidden">{text}</bdi>}
+      {shortPc !== null && shortPc !== "" ? <ShortText text={shortPc} className="max-md:hidden" /> : <bdi dir={textDir(text)} className="whitespace-nowrap max-md:hidden">{text}</bdi>}
       <ShortText text={short} className="md:hidden" />
     </>
   ) : (
@@ -952,10 +952,10 @@ export function Num({ value: given, size = "inline", display, animate, className
   // its last digit, which opens what the catch is (`catchesOf`)
   if (value.state === "computed") {
     const catches = catchesOf(value, catchPlace(size === "figure"));
-    const shownAs = typeof value.value !== "number" && (fullWord ?? written) ? { display: fullWord ?? written } : {};
+    const shownAs = typeof value.value !== "number" && ((fullWord ?? written) !== undefined && (fullWord ?? written) !== "") ? { display: fullWord ?? written } : {};
     // a figure whose source's terms require a line beside it (the ECB's attribution, `obligation`) keeps a way to that source: it draws as a
     // sourced figure does and opens its sources, that line and its catches; a catch shows as a sourced figure's does, by an icon before it
-    if (value.obligation) {
+    if (value.obligation !== undefined && value.obligation !== "") {
       const others = catches.some((c) => c.kind !== "stale");
       return led(
         <button
@@ -975,7 +975,7 @@ export function Num({ value: given, size = "inline", display, animate, className
     return led(
       <span className="whitespace-nowrap">
         {figure}
-        <CatchMark about={name ?? value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs, ...(name ? { name } : {}) }} className="ms-1" />
+        <CatchMark about={name ?? value.about ?? text} item={{ kind: "catch", value, catches, ...(keepDecimals ? { exact: true } : {}), ...shownAs, ...(name !== undefined && name !== "" ? { name } : {}) }} className="ms-1" />
       </span>,
     );
   }
@@ -992,7 +992,7 @@ export function Num({ value: given, size = "inline", display, animate, className
       onClick={(e) => open(valueItem(value, fullWord ?? written, keepDecimals, opensAround(e.currentTarget, inside), name, figureKey), e.currentTarget)}
     >
       {value.stale && !staleSaid && <IconClock size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
-      {(fromDate || weak || doubt) && <IconAlert size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
+      {(fromDate !== null && fromDate !== "" || weak || doubt) && <IconAlert size={14} className={cx("text-caution me-1", mark)} aria-hidden="true" />}
       {blocked && <IconLock size={14} className={cx("text-blocked me-1", mark)} aria-hidden="true" />}
       {fromDate && size === "figure" && <span className="text-xs text-caution-foreground font-normal me-1 no-underline select-none"><When iso={fromDate} lead={numbers.startsOn} /></span>}
       {digits}
@@ -1043,7 +1043,7 @@ export function NumAfter({ lead, ...rest }: NumProps & { lead: string }) {
     <>
       {m[1]}
       {/* the space after the last word stays: a lead that ends "ממוצע " read "ממוצע2025" */}
-      <Num {...rest} prefix={`${m[2]}${m[3]}`} />
+      <Num {...rest} prefix={`${String(m[2])}${String(m[3])}`} />
     </>
   );
 }
@@ -1107,7 +1107,7 @@ const QUESTION_ID = /^([A-Z0-9]+)[ -]OQ(\d+)$/;
 export const openQuestionOf = (v: SiteValue): string | null => {
   const src = v.state === "sourced" ? (v.source as { title?: string }).title ?? "" : "";
   const m = /\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/.exec(`${src} ${v.notes ?? ""}`);
-  return m ? `${m[1]} OQ${m[2]}` : null;
+  return m ? `${String(m[1])} OQ${String(m[2])}` : null;
 };
 /**
  * What an id is, from its shape: `TX2 OQ6` a question; `M-01` a statement math proves (docs/method.md section 14), which has the
@@ -1131,7 +1131,7 @@ export function idKind(id: string): IdKind | null {
  * brackets (`IdText` drops them too). Kit guard 20.
  */
 function ChipEnd({ chip, end }: { chip: ReactNode; end?: string }) {
-  if (!end) return <>{chip}</>;
+  if (!(end !== undefined && end !== "")) return <>{chip}</>;
   return (
     <span className="whitespace-nowrap">
       {chip}
@@ -1165,20 +1165,20 @@ function IdChip({ id, className, asLabel, titled, figure }: { id: string; classN
   // a rule's chip says its title, from its record or its head; a rule the page has neither of says "חוק או כלל", and its card says so
   const rule = kind === "rule" ? headOf(data, shown) : undefined;
   // a proof's chip says "הוכחה"; its title is in the sheet's script (content/proofs.ts), which a page's own script does not carry
-  if (kind === "proof" && !asLabel) return <ProofsChip ids={[id]} className={className} />;
+  if (kind === "proof" && !(asLabel === true)) return <ProofsChip ids={[id]} className={className} />;
   // an open question's chip says a word, not its code: the sentence around it says "שאלה פתוחה", the sheet says which
-  const title = titled && kind === "question" ? questionOf(data, shown)?.title_he : undefined;
+  const title = titled === true && kind === "question" ? questionOf(data, shown)?.title_he : undefined;
   const ruleName = rule?.title;
   let card: string | undefined;
   if (kind === "parameter") card = data?.parameters ? data.parameters[id] : id;
   if (kind === "assumption") card = data?.parameters?.[id];
-  if ((kind === "parameter" || kind === "assumption") && !card) return null;
-  const words = title ?? (ruleName ? ruleName.text : card ? parametersPage.names[card] ?? copy.idRef.parameter : kind === "question" ? copy.idRef.questionChip : kind === "proof" ? copy.proofChip.one : ruleCopy.title);
+  if ((kind === "parameter" || kind === "assumption") && !(card !== undefined && card !== "")) return null;
+  const words = title ?? (ruleName ? ruleName.text : card !== undefined && card !== "" ? parametersPage.names[card] ?? copy.idRef.parameter : kind === "question" ? copy.idRef.questionChip : kind === "proof" ? copy.proofChip.one : ruleCopy.title);
   // a short word stays on one line; a title or a name wraps inside the chip
   const long = Boolean(title || ruleName || (card && parametersPage.names[card]));
-  const chip = ruleName?.english ? <bdi dir="ltr" className="text-start">{words}</bdi> : <span className={long ? "text-start" : "whitespace-nowrap"}>{words}</span>;
-  if (asLabel) return <span className={cx("rule-chip pointer-events-none", long && "whitespace-normal", className)}>{chip}</span>;
-  if (card) {
+  const chip = ruleName?.english === true ? <bdi dir="ltr" className="text-start">{words}</bdi> : <span className={long ? "text-start" : "whitespace-nowrap"}>{words}</span>;
+  if (asLabel === true) return <span className={cx("rule-chip pointer-events-none", long && "whitespace-normal", className)}>{chip}</span>;
+  if (card !== undefined && card !== "") {
     return (
       <Link to={`/parameters#${card}`} className={cx("rule-chip", long && "whitespace-normal", className)} onClick={close} aria-label={`${copy.idRef.parameter}: ${words}`}>
         {chip}
@@ -1186,7 +1186,7 @@ function IdChip({ id, className, asLabel, titled, figure }: { id: string; classN
     );
   }
   const aria = kind === "rule" ? (rule ? `${ruleCopy.title}: ${words}` : ruleCopy.title) : copy.idRef.question;
-  const item: Item = kind === "question" ? { kind: "question", id: shown } : { kind: "rule", id: shown, ...(figure ? { figure } : {}) };
+  const item: Item = kind === "question" ? { kind: "question", id: shown } : { kind: "rule", id: shown, ...(figure !== undefined && figure !== "" ? { figure } : {}) };
   return (
     <button type="button" className={cx("rule-chip", long && "whitespace-normal", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={aria} data-opens={kind === "rule" ? shown : undefined}>
       {chip}
@@ -1205,7 +1205,7 @@ const QUESTION_CODE = "[A-Z0-9]+[ -]OQ\\d+";
  * comes back unchanged.
  */
 export function IdText({ text, assumptions }: { text: string; assumptions?: boolean }) {
-  const code = [QUESTION_CODE, RULE_CODE, ...(assumptions ? ["A-\\d+"] : [])].join("|");
+  const code = [QUESTION_CODE, RULE_CODE, ...(assumptions === true ? ["A-\\d+"] : [])].join("|");
   // the chip is its own frame: "(A-03)", "(SW OQ4)" and "(BANK-35)" lose their brackets; the punctuation after a chip is held to it (ChipEnd)
   const unbracketed = text.replace(new RegExp(`\\(\\s*(${code})\\s*\\)`, "g"), "$1");
   const parts = unbracketed.split(new RegExp(`(?<![A-Za-z0-9-])(${code})(?![A-Za-z0-9-])`));
@@ -1219,7 +1219,7 @@ export function IdText({ text, assumptions }: { text: string; assumptions?: bool
       continue;
     }
     const end = /^[.,;:]/.test(parts[i + 1] ?? "") ? defined(parts[i + 1], "i + 1 is inside parts")[0] : undefined;
-    out.push(<IdRef key={i} id={defined(parts[i], "i is inside parts")} {...(end ? { end } : {})} />);
+    out.push(<IdRef key={i} id={defined(parts[i], "i is inside parts")} {...(end !== undefined && end !== "" ? { end } : {})} />);
   }
   return <>{out}</>;
 }
@@ -1235,12 +1235,12 @@ export function RuleRef({ id, className, end, figure }: { id: string; className?
   const data = useContext(DataCtx);
   const rule = headOf(data, id);
   const name = rule && !isGeneral(rule) ? chipName(rule, data?.ownDocs, pageCompaniesOf(data), chipMore) : null;
-  if (!name) return <IdRef id={id} className={className} end={end} figure={figure} />;
+  if (!(name !== null && name !== "")) return <IdRef id={id} className={className} end={end} figure={figure} />;
   return (
     <ChipEnd
       end={end}
       chip={
-        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(defined(rule, "rule is set here"), data?.ownDocs)}`} data-opens={id}>
+        <button type="button" className={cx("rule-chip", className)} onClick={(e) => open({ kind: "rule", id, ...(figure !== undefined && figure !== "" ? { figure } : {}) }, e.currentTarget)} aria-label={`${ruleCopy.title} ${id}, ${scopeTag(defined(rule, "rule is set here"), data?.ownDocs)}`} data-opens={id}>
           <bdi className="whitespace-nowrap">{name}</bdi>
         </button>
       }
@@ -1286,7 +1286,7 @@ export function VariesByCompany({ ids, lead = scopeWords.varies, size, end, clas
 }
 
 /** What words resting on rules open: one rule's card at once, or the list of their titles under `name`. */
-const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: defined(ids[0], "ids has a first item") } : { kind: "rules", ids, ...(name ? { name } : {}) });
+const rulesItem = (ids: readonly string[], name?: string): Item => (ids.length === 1 ? { kind: "rule", id: defined(ids[0], "ids has a first item") } : { kind: "rules", ids, ...(name !== undefined && name !== "" ? { name } : {}) });
 
 /**
  * The statements math proves that a fact rests on (docs/method.md section 14), as one chip: "הוכחה" for one, which opens its sheet at
@@ -1297,10 +1297,10 @@ export function ProofsChip({ ids, className }: { ids: readonly string[]; classNa
   const open = useOpen();
   const only = ids.length === 1 ? defined(ids[0], "ids has a first item") : null;
   if (ids.length === 0) return null;
-  const item: Item = only ? { kind: "proof", id: only } : { kind: "proofs", ids };
+  const item: Item = only !== null && only !== "" ? { kind: "proof", id: only } : { kind: "proofs", ids };
   return (
-    <button type="button" className={cx("rule-chip", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={only ? copy.proofChip.one : `${copy.proofChip.many}, ${ids.length}`}>
-      {only ? (
+    <button type="button" className={cx("rule-chip", className)} onClick={(e) => open(item, e.currentTarget)} aria-label={only !== null && only !== "" ? copy.proofChip.one : `${copy.proofChip.many}, ${ids.length}`}>
+      {only !== null && only !== "" ? (
         copy.proofChip.one
       ) : (
         <>
@@ -1425,7 +1425,7 @@ function TapWords({ item, look, prefix, data, children }: { item: Item; look: st
 export function Term({ id, children, prefix, name, lead, parts, rules, className }: { /** Several ids open one sheet of them all, titled `name` (`HelpMark`'s too). */ id: string | readonly string[]; children?: ReactNode; prefix?: string; name?: string; lead?: string; /** With several ids or none: the sheet's own sentences, each with its document (a status word in a row that opens why and the source). */ parts?: readonly SheetPart[]; /** The word rests on rules, not on a glossary term: it opens the rule's card, or the list of them under `name` (a row's status words open the rule that says so, with its sources). */ rules?: readonly string[]; /** Added to the term's own classes (a mark that is an icon widens its touch area). */ className?: string }) {
   const item: Item = rules?.length ? rulesItem(rules, name) : typeof id === "string" ? { kind: "term", id } : { kind: "terms", ids: id, name: name ?? "", lead, ...(parts ? { parts } : {}) };
   return (
-    <TapWords item={item} look={className ? `term ${className}` : "term"} prefix={prefix} data={typeof id === "string" ? id : undefined}>
+    <TapWords item={item} look={className !== undefined && className !== "" ? `term ${className}` : "term"} prefix={prefix} data={typeof id === "string" ? id : undefined}>
       {children ?? (typeof id === "string" ? id : name)}
     </TapWords>
   );

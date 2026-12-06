@@ -75,7 +75,7 @@ export function TabCards({ tabs, current, onChange, ariaLabel, idBase, openWord,
           );
         })}
       </div>
-      <div role="tabpanel" id={panelId(idBase)} aria-labelledby={tabId(idBase, current)} className={tabs.find((t) => t.key === current)?.held ? HELD : undefined}>
+      <div role="tabpanel" id={panelId(idBase)} aria-labelledby={tabId(idBase, current)} className={(tabs.find((t) => t.key === current)?.held) === true ? HELD : undefined}>
         {children}
       </div>
     </div>
@@ -98,7 +98,7 @@ export function PanelHead({ kicker, end, sub, wideSub, children }: { readonly ki
         <p className="self-center text-sm text-primary [grid-area:kicker]">{kicker}</p>
         {end && <div className="mt-3 [grid-area:end] md:mt-0 md:self-center">{end}</div>}
         {children != null && <h3 className="text-xl font-semibold leading-snug text-balance [grid-area:head]">{children}</h3>}
-        <div className={cx("mt-1 text-pretty [grid-area:sub]", !wideSub && "max-w-measure")}>{sub}</div>
+        <div className={cx("mt-1 text-pretty [grid-area:sub]", !(wideSub === true) && "max-w-measure")}>{sub}</div>
       </div>
     );
   return (

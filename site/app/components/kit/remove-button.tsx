@@ -36,14 +36,14 @@ export function RemoveButton({ label, onRemove, expanded, knob, cell, keepsFocus
   readonly className?: string;
 }) {
   if (useReadOnly()) return null;
-  if (knob)
+  if (knob === true)
     return (
       <KnobButton
         icon={Trash2}
         label={label}
         expanded={expanded}
         tabIndex={tabIndex}
-        {...(cell ? { "data-cell-bin": "" } : {})}
+        {...(cell === true ? { "data-cell-bin": "" } : {})}
         className={cx("z-[1]", className)}
         // the press is the bin's alone: the cell or the card under it opens on a press
         onClick={(e) => {
@@ -53,7 +53,7 @@ export function RemoveButton({ label, onRemove, expanded, knob, cell, keepsFocus
       />
     );
   return (
-    <Button variant="ghost" aria-label={label} title={label} aria-expanded={expanded} onClick={onRemove} {...(keepsFocus ? { onMouseDown: (e: MouseEvent) => e.preventDefault() } : {})} className={cx("shrink-0", className)}>
+    <Button variant="ghost" aria-label={label} title={label} aria-expanded={expanded} onClick={onRemove} {...(keepsFocus === true ? { onMouseDown: (e: MouseEvent) => e.preventDefault() } : {})} className={cx("shrink-0", className)}>
       <BinIcon />
     </Button>
   );

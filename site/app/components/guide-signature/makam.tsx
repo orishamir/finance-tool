@@ -61,7 +61,7 @@ export function MakamVisual({ data, today, question }: VisualProps) {
   const priceIn: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, ...termOf(bundle) };
   // the run's own inputs: the amount, the yield, the sale month and every line of the tariff it ran on (termInputs); the tax rate only on the tax and what is left
   const runInputs: Readonly<Record<string, SiteValue>> = { [copy.common.inputNames.amount]: amountIn, [copy.common.inputNames.assumption]: cash, [copy.makam.marker]: sale, ...termInputs(bundle) };
-  const taxRate = model?.atRedemption ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
+  const taxRate = model?.atRedemption === true ? (discountRate ? { [copy.makam.taxRedeem]: discountRate } : {}) : gainRate ? { [`${copy.makam.taxSale.before} ${copy.makam.taxSale.term}`]: gainRate } : {};
   const taxInputs: Readonly<Record<string, SiteValue>> = { ...runInputs, ...taxRate };
   // each figure lists the rules that changed its part of the run (method §13): the gain before tax and fees none; the fees the fee lines;
   // the tax and its base the tax during the run and at the exit; the fees deducted from the gain only the rule that deducts them, where

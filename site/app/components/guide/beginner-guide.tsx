@@ -58,7 +58,7 @@ export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today
     const v = ruleFigure(r, name, today);
     if (!v) throw new Error(`guide ${page}: its words read ${ruleId}:${name}, which the record of ${ruleId} does not hold on ${today}`);
     const company = own[ruleId];
-    return company ? ownBy(v, company) : v;
+    return company !== undefined && company !== "" ? ownBy(v, company) : v;
   };
 }
 
@@ -73,7 +73,7 @@ export function BeginnerGuideBody({ content, data, figures }: { readonly content
   const cp = { figure, exposure };
   const cards: readonly LinkCardItem[] = content.deeper.flatMap((c) => {
     const to = data.deeper[c.to];
-    return to ? [{ id: c.to, to, title: c.title, line: c.line }] : [];
+    return to !== undefined && to !== "" ? [{ id: c.to, to, title: c.title, line: c.line }] : [];
   });
   const abroad = data.abroad && content.didYouKnow?.abroad ? <GuideAbroad view={data.abroad} words={content.didYouKnow.abroad} cp={cp} /> : null;
   const chart = hasSignatureVisual(data.id, data.signature) ? (

@@ -42,7 +42,7 @@ function Lead({ mark, lead, inked }: { readonly mark?: PartMark; readonly lead?:
   if (!mark && !lead) return null;
   const Icon = mark ? ICONS[mark] : null;
   return (
-    <span className={cx("inline-flex items-center gap-1", inked ? "text-kind" : "text-muted-foreground")}>
+    <span className={cx("inline-flex items-center gap-1", inked === true ? "text-kind" : "text-muted-foreground")}>
       {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />}
       {lead}
     </span>
@@ -98,8 +98,8 @@ export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.re
   const root = useRef<HTMLDivElement>(null);
   useLiftFrom(() => root.current, lift?.item ?? "", lift?.name, !lift || Boolean(landing));
   const still = useReadOnly();
-  const words = id && !landing ? `${id}-words` : undefined;
-  const bin = onRemove && <RemoveButton label={removeLabel} onRemove={onRemove} {...(asking ? { keepsFocus: true } : {})} className={cx("mt-0.5", landing && "invisible")} />;
+  const words = id !== undefined && id !== "" && !landing ? `${id}-words` : undefined;
+  const bin = onRemove && <RemoveButton label={removeLabel} onRemove={onRemove} {...(asking === true ? { keepsFocus: true } : {})} className={cx("mt-0.5", landing && "invisible")} />;
   if (landing && still) return null;
   if (landing)
     return (
@@ -117,7 +117,7 @@ export function PartEdit({ id, kind, mark, lead, onRemove, removeLabel = copy.re
       ref={root}
       id={id}
       data-liftable="" data-lift-body=""
-      {...(id ? { role: "group", tabIndex: -1, "aria-labelledby": words } : {})}
+      {...(id !== undefined && id !== "" ? { role: "group", tabIndex: -1, "aria-labelledby": words } : {})}
       data-kind={kind}
       // positioned, so it stands over the button stretched over the card it is in (a slim fee open, `PickCard`): a press on its surface is its own
       className={cx("relative flex w-fit max-w-full items-start gap-2 py-0.5 ps-2 pe-1 focus-visible:outline-2 focus-visible:outline-ring", EDIT_LOOK)}

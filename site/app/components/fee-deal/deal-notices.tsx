@@ -12,7 +12,7 @@ import { UNDO_MS } from "./use-undo";
 export function useSaid() {
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
-    if (!said) return;
+    if (!(said !== null && said !== "")) return;
     const t = window.setTimeout(() => setSaid(null), UNDO_MS);
     return () => window.clearTimeout(t);
   }, [said]);
@@ -57,7 +57,7 @@ export function DealNotices({ status, undoLine, said, lines = [], blocked, onDis
         {status}
       </p>
       {undoLine}
-      {(said || blocked || lines.length > 0) && (
+      {(said !== null && said !== "" || blocked !== null && blocked !== "" || lines.length > 0) && (
         <div className="come-in flex flex-col gap-1.5 text-sm">
           {lines.map((l) => (
             <NoticeRow key={l.key} line={l} />

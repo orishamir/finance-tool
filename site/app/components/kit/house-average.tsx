@@ -41,11 +41,11 @@ export function HouseAverageLine({ averages, house, customers, className }: { re
       className={className}
       items={[
         <span key="figures">
-          {customers ? copy.paidBy(house) : copy.lead}{" "}
+          {customers === true ? copy.paidBy(house) : copy.lead}{" "}
           {averages.map((a, i) => (
             <span key={`${a.column.fee}-${a.column.securities}`}>
               {i > 0 && ", "}
-              {!one && `${copy.columns[`${a.column.fee}_${a.column.securities}`]} `}
+              {!one && `${String(copy.columns[`${a.column.fee}_${a.column.securities}`])} `}
               <AverageFigures average={a} house={house} />
             </span>
           ))}

@@ -484,7 +484,7 @@ describe("an open question a value names has Hebrew lines", () => {
     const v = o as { value?: unknown; source?: { title?: string; strength?: string }; notes?: string };
     if ("value" in v && v.source && typeof v.source === "object") {
       for (const m of `${v.source.title ?? ""} ${v.notes ?? ""}`.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/g)) {
-        const id = `${m[1]} OQ${m[2]}`;
+        const id = `${String(m[1])} OQ${String(m[2])}`;
         named.set(id, (named.get(id) ?? false) || v.source.strength === "open");
       }
     }

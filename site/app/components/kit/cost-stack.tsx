@@ -147,7 +147,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   const inner = list.map((p, i) => (p.inside === true ? fmt.number(amountOf(p, i)) : p.inside));
   const fits = list.map((_, i) => defined(widths[i], "i is inside widths") * px >= chartTextWidth(typeof inner[i] === "string" ? inner[i] : "000000", CHART_TEXT_PX) + 10);
   // on a `md` bar, an amount too narrow for its part is written under the bar, at the part's place
-  const under = size === "md" ? list.map((_p, i) => i).filter((i) => defined(list[i], "i is inside list").inside === true && shows(i) && !fits[i]) : [];
+  const under = size === "md" ? list.map((_p, i) => i).filter((i) => defined(list[i], "i is inside list").inside === true && shows(i) && !(fits[i] === true)) : [];
   const underText = under.map((i) => fmt.number(amountOf(defined(list[i], "i is inside list"), i)));
   // where the amounts with their air don't fit side by side under the bar, they give up the air: placed with it, the last ones were pushed
   // back over each other (the chart check: at 320 px the kit's "693" ran its colour mark into "3")
@@ -158,16 +158,16 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
   const pinned = pick.pinned;
   const clear = pick.clear;
   useEffect(() => {
-    if (!pinned) return;
+    if (!(pinned !== null && pinned !== "")) return;
     const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) clear();
+      if (!((root.current?.contains(e.target as Node)) === true)) clear();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [pinned, clear]);
 
-  const activeAt = list.findIndex((p) => p.name && pick.active === p.id && shows(list.indexOf(p)));
-  const boxRows = list.map((p, i) => ({ p, i })).filter(({ p, i }) => p.name && shows(i));
+  const activeAt = list.findIndex((p) => p.name !== undefined && p.name !== "" && pick.active === p.id && shows(list.indexOf(p)));
+  const boxRows = list.map((p, i) => ({ p, i })).filter(({ p, i }) => p.name !== undefined && p.name !== "" && shows(i));
   return (
     <div ref={root} className="relative w-full min-w-0" data-chart="cost-stack" data-total={shownSum} data-amounts={list.map((_, i) => (shows(i) ? wholes[i] : null)).filter((x) => x !== null).join(",")}>
       <div
@@ -179,7 +179,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
         {list.map((p, i) => {
           const w = defined(widths[i], "i is inside widths");
           const named = Boolean(p.name) && p.value > 0;
-          const text = size === "md" && fits[i] ? inner[i] : null;
+          const text = size === "md" && fits[i] === true ? inner[i] : null;
           return (
             <span
               key={p.id}
@@ -216,7 +216,7 @@ export function CostStack({ parts, scale, size = "md", label, highlight, total: 
                 {/* a short tick from the part, so an amount pushed along still points at its sliver */}
                 <span className={cx("absolute top-0 h-1 w-px bg-muted-foreground", dim && "opacity-20")} style={{ insetInlineStart: (defined(starts[i], "i is inside starts") + defined(widths[i], "i is inside widths") / 2) * px }} />
                 <span
-                  {...(p.name ? pick.bind(p.id, true) : {})}
+                  {...(p.name !== undefined && p.name !== "" ? pick.bind(p.id, true) : {})}
                   className={cx("absolute top-1 flex items-center gap-1 text-xs leading-4 text-muted-foreground tabular-nums whitespace-nowrap transition-opacity duration-(--duration-fast)", p.name && "cursor-pointer", dim && "opacity-20")}
                   style={{ insetInlineStart: underAt[k] }}
                 >

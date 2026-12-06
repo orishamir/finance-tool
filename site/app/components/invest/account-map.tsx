@@ -28,7 +28,7 @@ const m = c.before.map;
 export function useAccountMap({ view, bundle, plan, pick }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick | null }) {
   const index = view.index;
   const fund = pick?.fund;
-  const asked = useMemo(() => (fund ? { bundle, ask: { index, plan, fund } } : null), [bundle, index, plan, fund]);
+  const asked = useMemo(() => (fund !== undefined && fund !== "" ? { bundle, ask: { index, plan, fund } } : null), [bundle, index, plan, fund]);
   return useAccountMapRun(asked);
 }
 

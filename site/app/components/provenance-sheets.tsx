@@ -58,7 +58,7 @@ const asSourced = (r: RuleRecord): SourcedRule => r;
 /** Text that may hold Latin letters or digits: isolated so it keeps its order inside Hebrew. Words with Hebrew in them are laid out right
  *  to left whatever letter they start with: a plain <bdi> took "LAYA: דף הבית" left to right from its first letter. */
 function Iso({ children, ltr }: { readonly children: ReactNode; readonly ltr?: boolean }) {
-  return <bdi dir={ltr ? "ltr" : typeof children === "string" && hasHebrew(children) ? "rtl" : undefined}>{children}</bdi>;
+  return <bdi dir={ltr === true ? "ltr" : typeof children === "string" && hasHebrew(children) ? "rtl" : undefined}>{children}</bdi>;
 }
 
 /**
@@ -86,7 +86,7 @@ function placeWords(place: SourcePlace, view: SourceView): string | null {
   const named = [place.title, place.locator].filter((x): x is string => Boolean(x)).join(", ");
   if (named) return named;
   if (view.places.length === 1 || place.href === view.href) return null;
-  return place.source.page ? sourceCopy.page.replace("{n}", String(place.source.page)) : sourceCopy.passage;
+  return place.source.page !== undefined && place.source.page !== 0 && !Number.isNaN(place.source.page) ? sourceCopy.page.replace("{n}", String(place.source.page)) : sourceCopy.passage;
 }
 
 /**
@@ -109,12 +109,12 @@ function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed,
     const s = place.source;
     // D31: a company's own document on its own term carries no "לפי החברה"; `own` lifts only that word, never "מקור משני"
     const isOwn = typeof own === "function" ? own(s) : Boolean(own);
-    const weak = !strengthSaid && s.strength !== "primary" && !(isOwn && s.strength === "institution") ? sourceCopy.weak[s.strength] : null;
+    const weak = !(strengthSaid === true) && s.strength !== "primary" && !(isOwn && s.strength === "institution") ? sourceCopy.weak[s.strength] : null;
     const standing = s.standing;
     const changed = sourceChange(rules, s, today) === "may-have-changed";
     const words = [weak, standing ? sourceCopy.standing[standing] : null, changed ? sourceCopy.mayHaveChanged : null].filter((x): x is string => Boolean(x));
     const link = placeWords(place, view);
-    if (!link && !place.quote && words.length === 0 && oneDay) return null;
+    if (!(link !== null && link !== "") && !(place.quote !== null && place.quote !== "") && words.length === 0 && oneDay) return null;
     return (
       <li key={`${i}:${place.href}`} className={cx("flex flex-col gap-0.5", !single && "border-s-2 border-border ps-2.5")}>
         {link && (
@@ -155,7 +155,7 @@ function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed,
           {citation && <CopyCitation text={citation} />}
         </div>
       )}
-      {english && !view.hebrew && (
+      {english === true && !view.hebrew && (
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">{copy.sourced.englishTitle}</summary>
           <bdi dir="ltr" className="[overflow-wrap:anywhere]">
@@ -181,7 +181,7 @@ export function SourceBlock({ source, rules = [], today, inline, english, own, s
     <div className="flex flex-col gap-3">
       {draw(first)}
       {rest.length > 0 &&
-        (inline ? (
+        (inline === true ? (
           rest.map(draw)
         ) : (
           <Disclosure label={<span className="text-sm">{moreSourcesLabel(rest.length)}</span>}>
@@ -256,10 +256,10 @@ export function fetchCard(id: string): Promise<void> {
 /** Where the fetch of a rule's card file stands, fetching it as the card opens; nothing for a card the page holds the record of (`id` null). */
 function useCardFile(id: string | null): CardFetch | undefined {
   // the server never fetches, so the store it reads is empty, as the browser's is before a card opens
-  const get = () => (id ? cardFetches.get(id) : undefined);
+  const get = () => (id !== null && id !== "" ? cardFetches.get(id) : undefined);
   const fetched = useSyncExternalStore(watchCardFetches, get, get);
   useEffect(() => {
-    if (id) void fetchCard(id);
+    if (id !== null && id !== "") void fetchCard(id);
   }, [id]);
   return fetched;
 }
@@ -277,7 +277,7 @@ function useCardFiles(ids: readonly string[]): { readonly id: string; readonly f
     for (const id of key.split(" ")) if (id) void fetchCard(id);
   }, [key]);
   const id = ids.find((x) => fetches.get(x)?.kind === "failed") ?? ids[0];
-  return id ? { id, fetched: fetches.get(id) } : null;
+  return id !== undefined && id !== "" ? { id, fetched: fetches.get(id) } : null;
 }
 
 /**
@@ -387,7 +387,7 @@ const notCoveredPath = "/not-covered";
  * title is a link to that page, and on that page the line is left out, since it only says the topic is there.
  */
 function meanwhileLine(text: string | undefined, onNotCovered: boolean): ReactNode {
-  if (!text) return null;
+  if (!(text !== undefined && text !== "")) return null;
   const named = `״${notCoveredCopy.title}״`;
   const at = text.indexOf(named);
   if (at < 0) return text;
@@ -485,7 +485,7 @@ export function inputName(key: string): string {
 function inputDisplay(key: string, input: SiteValue): string | undefined {
   if (typeof input.value !== "string") return undefined;
   const word = computedInputs.valueWords[input.value];
-  if (word) return word;
+  if (word !== undefined && word !== "") return word;
   if (key in computedInputs.names && !hasHebrew(input.value) && !/^\d{4}-\d{2}(-\d{2})?$/.test(input.value)) return input.value.replace(/_/g, " ");
   return undefined;
 }
@@ -494,7 +494,7 @@ function inputDisplay(key: string, input: SiteValue): string | undefined {
 function calendarYearOf(v: SiteValue): string | null {
   const f = v.effective_from;
   const t = v.effective_to;
-  if (!f || !t) return null;
+  if (!(f !== null && f !== "") || !(t !== null && t !== "")) return null;
   return f.slice(0, 4) === t.slice(0, 4) && f.slice(5) === "01-01" && t.slice(5) === "12-31" ? f.slice(0, 4) : null;
 }
 
@@ -525,7 +525,7 @@ function SourcedFigureSource({ value, data, strengthSaid }: { readonly value: Si
   const waiting = useCardFiles((value.rule_ids ?? []).filter((id) => !ruleOf(data, id) && data.heads?.[id]));
   const failed = waiting?.fetched?.kind === "failed" ? waiting.id : null;
   const block = sourceBlockOf(value, data, strengthSaid);
-  if (!failed) return block;
+  if (!(failed !== null && failed !== "")) return block;
   return (
     <div className="flex flex-col gap-2">
       {block}
@@ -555,7 +555,7 @@ function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boo
   const ownRule = (value.rule_ids ?? []).length === 1 ? loaded[0] : undefined;
   const ownPlaces = ownRule ? inDocument(ownRule) : [];
   const place = ownPlaces.length === 1 ? ownPlaces[0] : undefined;
-  const whole = place && !at.fragment && (!quote || quote === place.quote) && (ownPage === undefined || ownPage === place.page) ? place : undefined;
+  const whole = place && !at.fragment && (!(quote !== undefined && quote !== "") || quote === place.quote) && (ownPage === undefined || ownPage === place.page) ? place : undefined;
   const places = loaded.flatMap(inDocument);
   const oneTitle = new Set(places.map((x) => x.title_he ?? x.title)).size === 1;
   const known = whole ?? places.find((x) => (x.page ?? null) === (ownPage ?? null) && (x.quote ?? null) === (quote ?? null)) ?? (oneTitle ? places[0] : undefined);
@@ -568,13 +568,13 @@ function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boo
   const source: RuleSource = {
     title: value.source.title,
     publisher: value.source.publisher,
-    ...(publisherHe ? { publisher_he: publisherHe } : {}),
-    ...(titleHe ? { title_he: titleHe } : {}),
-    ...(kind ? { kind } : {}),
-    ...(locatorHe ? { locator_he: locatorHe } : {}),
-    ...(shownQuote ? { quote: shownQuote } : {}),
+    ...(publisherHe !== undefined && publisherHe !== "" ? { publisher_he: publisherHe } : {}),
+    ...(titleHe !== undefined && titleHe !== "" ? { title_he: titleHe } : {}),
+    ...(kind !== undefined && kind !== "" ? { kind } : {}),
+    ...(locatorHe !== undefined && locatorHe !== "" ? { locator_he: locatorHe } : {}),
+    ...(shownQuote !== undefined && shownQuote !== "" ? { quote: shownQuote } : {}),
     url: value.source.url,
-    ...(page ? { page } : {}),
+    ...(page !== undefined && page !== 0 && !Number.isNaN(page) ? { page } : {}),
     ...(at.fragment ? { fragment: at.fragment } : {}),
     strength: strengthOk(value.source.strength) ? value.source.strength : (known?.strength ?? "secondary"),
     checked: value.checked,
@@ -593,7 +593,7 @@ export function ParameterWhy({ value }: { readonly value: SiteValue }) {
   const general = value.parameter?.rationaleHe ?? (mostlyHebrew(value.parameter?.rationale) ? value.parameter?.rationale : null) ?? null;
   const own = value.rationale_he ?? null;
   const first = own ?? general ?? copy.parameter.noRationale;
-  const more = own && general && general !== own ? general : null;
+  const more = own !== null && own !== "" && general !== null && general !== "" && general !== own ? general : null;
   return (
     <>
       <span className="text-sm">{first}</span>
@@ -648,14 +648,14 @@ const hebrewNote = (value: SiteValue): string | null => value.notes_he ?? (mostl
 function missingReason(value: SiteValue, display: string | undefined, blocked: boolean): string | null {
   if (value.value !== null) return null;
   const note = hebrewNote(value);
-  if (note) return note;
+  if (note !== null && note !== "") return note;
   if (blocked || value.state !== "sourced") return null;
   if (value.empty_because) return copy.sourced.emptyBecause[value.empty_because];
   return display && value.rule_ids?.length ? null : copy.sourced.noValue;
 }
 
 /** The open questions an English working note names (`TX2 OQ6`): the only part of it a sheet shows, each as its chip. */
-const questionsIn = (notes: string | undefined): readonly string[] => [...new Set([...(notes ?? "").matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/g)].map((m) => `${m[1]} OQ${m[2]}`))];
+const questionsIn = (notes: string | undefined): readonly string[] => [...new Set([...(notes ?? "").matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ(\d+)\b/g)].map((m) => `${String(m[1])} OQ${String(m[2])}`))];
 
 /**
  * A figure's head in its sheet: the figure as its line shows it, with its unit's word, then what else stands beside it (a state tag), and
@@ -821,7 +821,7 @@ function withoutTitled(parts: readonly SheetPartOf[]): readonly SheetPartOf[] {
 function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data: ProvenanceData }) {
   const close = useContext(CloseCtx);
   const here = pageOfHref(useLocation().pathname);
-  if (value.foreign) return null;
+  if (value.foreign === true) return null;
   const ids = value.rule_ids ?? [];
   const [one, ...more] = ids;
   if (one !== undefined && more.length === 0) {
@@ -831,7 +831,7 @@ function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data:
   }
   if (ids.length > 0) return null;
   const methodId = value.parameter?.methodId;
-  if (methodId && isShownParameter(methodId)) {
+  if (methodId !== undefined && methodId !== "" && isShownParameter(methodId)) {
     const to = `${parametersPath}#${methodId}`;
     return pageOfHref(to) === here ? null : <LinkButton to={to} onClick={close}>{copy.parameter.onPage}</LinkButton>;
   }
@@ -848,7 +848,7 @@ function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data:
 export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; /** What the figure is where it stands among others (a list's row), under it. */ readonly name?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={Boolean(name)} />
+      <FigureHead value={name !== undefined && name !== "" ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={Boolean(name)} />
       <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
     </div>
   );
@@ -1164,7 +1164,7 @@ export function ValueSheet({ value, exact, display, shown = [], figure, data, he
         <>
         <FigureSource value={value} data={data} strengthSaid={strengthSaid} />
         <dl className="sheet-dl">
-          {year ? (
+          {year !== null && year !== "" ? (
             <Row label={copy.sourced.forYear}>
               <bdi dir="ltr">{year}</bdi>
             </Row>
@@ -1202,7 +1202,7 @@ export function ValueSheet({ value, exact, display, shown = [], figure, data, he
                 <dt>{copy.entered.instead}</dt>
                 <dd>
                   <Num value={value.replaces} />
-                  {isParameter(value.replaces) && !value.replaces.field && <Tag tone="parameter">{numbers.parameter}</Tag>}
+                  {isParameter(value.replaces) && !(value.replaces.field === true) && <Tag tone="parameter">{numbers.parameter}</Tag>}
                 </dd>
               </div>
             </dl>
@@ -1236,7 +1236,7 @@ const unitSuffix = (unit: string, className = "text-sm text-muted-foreground") =
 function updateWord(updateRule: string): ReactNode | null {
   const frozen = /^frozen (\d{4})-(\d{4})$/.exec(updateRule);
   const word = frozen ? updateRules.frozen : (updateRules as Record<string, string>)[updateRule];
-  if (!word) return null;
+  if (!(word !== undefined && word !== "")) return null;
   const [before, after] = word.split("{years}");
   return (
     <>
@@ -1257,7 +1257,7 @@ function updateWord(updateRule: string): ReactNode | null {
  */
 function FigureNote({ v, labelYear, updated = true, className = "block text-xs text-muted-foreground font-normal" }: { readonly v: { readonly tax_year?: number | null; readonly update_rule: string; readonly effective_to?: string | null }; readonly labelYear: string | null; readonly updated?: boolean; readonly className?: string }) {
   const bits: ReactNode[] = [];
-  if (v.tax_year && String(v.tax_year) !== labelYear)
+  if (v.tax_year !== null && v.tax_year !== undefined && v.tax_year !== 0 && !Number.isNaN(v.tax_year) && String(v.tax_year) !== labelYear)
     bits.push(
       <span key="y">
         {ruleCardMore.forTaxYear} <bdi dir="ltr">{v.tax_year}</bdi>
@@ -1265,7 +1265,7 @@ function FigureNote({ v, labelYear, updated = true, className = "block text-xs t
     );
   const word = updated ? updateWord(v.update_rule) : null;
   if (word) bits.push(<span key="u">{word}</span>);
-  if (v.effective_to && !(labelYear && v.effective_to === `${labelYear}-12-31`)) bits.push(<When key="t" iso={v.effective_to} lead={`${copy.sourced.to} `} />);
+  if (v.effective_to !== null && v.effective_to !== undefined && v.effective_to !== "" && !(labelYear !== null && labelYear !== "" && v.effective_to === `${labelYear}-12-31`)) bits.push(<When key="t" iso={v.effective_to} lead={`${copy.sourced.to} `} />);
   if (bits.length === 0) return null;
   return <span className={className}>{bits.flatMap((b, i) => (i ? [" · ", b] : [b]))}</span>;
 }
@@ -1300,15 +1300,15 @@ function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { read
           const v = row.value;
           const firstOfFigure = !said.has(row.key);
           said.add(row.key);
-          if (row.bound || row.firstBracket) {
+          if (row.bound || row.firstBracket === true) {
             // a bracket's edges and its rates are updated each by its own rule (TXG-02: the edges frozen in 2025–2027, the rates fixed in
             // law): the first row says each under its own figure, the edge's under the edge and the rate's under the rate
-            const edge = row.firstBracket && row.bound?.kind === "up-to" ? row.bound.value : null;
+            const edge = row.firstBracket === true && row.bound?.kind === "up-to" ? row.bound.value : null;
             return (
               <div key={row.id} className="readout-row" {...mark(row)}>
                 <dt>
                   {figureLabel(rule, row.key)} {row.bound && (row.bound.kind === "up-to" ? "≤" : ruleCardMore.above)} {row.bound && <Num value={pageValue(row.bound.value)} />}
-                  {row.firstBracket && <FigureNote v={edge ?? v} labelYear={null} />}
+                  {row.firstBracket === true && <FigureNote v={edge ?? v} labelYear={null} />}
                 </dt>
                 <dd>
                   <Num value={pageValue(v)} />
@@ -1333,8 +1333,8 @@ function RuleFigures({ rule, today, pageValue = (v) => v, head, marked }: { read
               </dt>
               <dd>
                 {/* one or two years or months in words ("שנה"), never "1 שנים" */}
-                <Num value={pageValue(v)} {...(span ? { display: span } : {})} />
-                {span ? null : unitSuffix(v.unit)}
+                <Num value={pageValue(v)} {...(span !== null && span !== "" ? { display: span } : {})} />
+                {span !== null && span !== "" ? null : unitSuffix(v.unit)}
               </dd>
             </div>
           );
@@ -1392,7 +1392,7 @@ function RuleCardHead({ id, rule, title, titleText, data, headId, waiting }: { r
   const page = pageCompaniesOf(data);
   return (
     <header className="flex flex-col gap-1.5">
-      <h2 id={headId} tabIndex={-1} data-autofocus={waiting || undefined} data-rule={id} className="text-lg font-semibold leading-snug outline-none">
+      <h2 id={headId} tabIndex={-1} data-autofocus={waiting === true || undefined} data-rule={id} className="text-lg font-semibold leading-snug outline-none">
         {open ? strengthCopy.open.label : title}
       </h2>
       {/* who it applies to (D30): a neutral label, never a warning; the strength tag stays only for an open or second-hand source, or a general rule read from a company's document */}
@@ -1497,7 +1497,7 @@ export function RuleCard({ id, data, headId, inline, figure }: { readonly id: st
           {/* only where the page knows the calculation does not read the record (TXF-04's text says what the site computes meanwhile) */}
           {uses && !uses.engine && <span className="block">{ruleCopy.open.last}</span>}
         </Callout>
-      ) : rule.text_he ? (
+      ) : rule.text_he !== undefined && rule.text_he !== "" ? (
         // its figure slots read the card's own view of the record and the records it points at (`pointedIds`)
         <p className="text-sm">
           <SlottedText text={rule.text_he} source={slots} />
@@ -1556,13 +1556,13 @@ export function RuleCard({ id, data, headId, inline, figure }: { readonly id: st
           </Row>
         )}
       </dl>
-      {rule.likely_to_change === "no" && !rule.recheck_date && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
+      {rule.likely_to_change === "no" && !(rule.recheck_date !== null && rule.recheck_date !== undefined && rule.recheck_date !== "") && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
       {uses && uses.pages.length === 0 && !uses.engine && <p className="text-xs text-muted-foreground">{ruleCardMore.usesNone}</p>}
       {/* the card's foot: pushed to the bottom, so cards side by side have it at one height */}
       <div className="mt-auto flex flex-col gap-3 pt-1">
         {/* a title from the data writes its abbreviations with a straight quote; the line shown and copied writes the gershayim (copy 10.4) */}
         {firstView && <CitationBox text={gershayim(citationFor(sourced, firstView, slots))} />}
-        {!inline && <CardFoot rule={rule} data={data} />}
+        {!(inline === true) && <CardFoot rule={rule} data={data} />}
       </div>
     </div>
   );
@@ -1673,7 +1673,7 @@ export function RuleDetail({ id, data, products, headId, after }: { readonly id:
           )}
           {uses && !uses.engine && <span className="block">{ruleCopy.open.last}</span>}
         </Callout>
-      ) : rule.text_he ? (
+      ) : rule.text_he !== undefined && rule.text_he !== "" ? (
         <p className="text-base leading-relaxed">
           <SlottedText text={rule.text_he} source={data} />
         </p>
@@ -1718,7 +1718,7 @@ export function RuleDetail({ id, data, products, headId, after }: { readonly id:
           <Row label={ruleCopy.checked}>
             <span className="text-sm flex flex-wrap gap-x-2">
               <When iso={rule.checked} />
-              {rule.recheck_date ? (
+              {rule.recheck_date !== null && rule.recheck_date !== undefined && rule.recheck_date !== "" ? (
                 <span className={recheckStale(rule, data.today) ? "text-caution-foreground" : "text-muted-foreground"}>
                   · <When iso={rule.recheck_date} lead={`${ruleCopy.recheck} `} />
                 </span>
@@ -1739,7 +1739,7 @@ export function RuleDetail({ id, data, products, headId, after }: { readonly id:
         )}
       </dl>
       )}
-      {sources.length > 0 && !rule.recheck_date && rule.likely_to_change === "no" && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
+      {sources.length > 0 && !(rule.recheck_date !== null && rule.recheck_date !== undefined && rule.recheck_date !== "") && rule.likely_to_change === "no" && !figuresSayUpdate(rule, data.today) && <p className="text-xs text-muted-foreground">{ruleCardMore.stable}</p>}
       {after}
     </article>
   );
@@ -1755,7 +1755,7 @@ export function TopMatch({ id, data, label, lead, onOpen }: { readonly id: strin
   if (!rule) return null;
   // its own numbers, one per figure (this year's of a figure set by year), no bracket table: its numbers need their bounds
   const figures = figureRows(rule, data.today, Number(data.today.slice(0, 4)))
-    .filter((r) => !r.bound && !r.firstBracket && typeof r.value.value === "number")
+    .filter((r) => !r.bound && !(r.firstBracket === true) && typeof r.value.value === "number")
     .slice(0, 2);
   const first = sourceView(pickSources(asSourced(rule)), data.publishersHe)[0];
   return (
@@ -1888,11 +1888,11 @@ function CitationBox({ text }: { readonly text: string }) {
 
 export function TermCard({ id, data, headId, sub }: { readonly id: string; readonly data: ProvenanceData; readonly headId?: string; /** One of several on a sheet (`TermsSheet`): a smaller heading under the sheet's own. */ readonly sub?: boolean }) {
   const term = data.terms[id];
-  const Heading = sub ? "h3" : "h2";
+  const Heading = sub === true ? "h3" : "h2";
   if (!term)
     return (
       <div className="flex flex-col gap-3">
-        <Heading id={headId} className={sub ? "text-base font-semibold" : "text-lg font-semibold"}>
+        <Heading id={headId} className={sub === true ? "text-base font-semibold" : "text-lg font-semibold"}>
           {gershayim(id.split("@")[0] ?? id)}
         </Heading>
         <p className="text-sm text-muted-foreground">{copy.termNotHere}</p>
@@ -1900,7 +1900,7 @@ export function TermCard({ id, data, headId, sub }: { readonly id: string; reado
     );
   return (
     <div className="flex flex-col gap-3">
-      <Heading id={headId} className={sub ? "text-base font-semibold" : "text-lg font-semibold"}>
+      <Heading id={headId} className={sub === true ? "text-base font-semibold" : "text-lg font-semibold"}>
         {gershayim(term.he)}
       </Heading>
       <p>{gershayim(term.explanation)}</p>
@@ -1963,11 +1963,11 @@ function TermsSheet({ ids, name, lead, rules, parts, data, headId }: { readonly 
       {parts?.filter((p) => p.group === undefined).map(sheetPart)}
       {[...new Set(parts?.flatMap((p) => (p.group !== undefined ? [p.group] : [])))].map((g) => {
         const these = defined(parts, "parts is set here").filter((p) => p.group === g);
-        const listed = these.filter((p) => !p.head && !p.doc);
+        const listed = these.filter((p) => !(p.head !== undefined && p.head !== "") && !p.doc);
         return (
           <section key={g} className={cx("flex flex-col gap-2", g && "border-t border-border pt-4")}>
             {g && <h3 className="text-base font-semibold">{g}</h3>}
-            {these.filter((p) => p.head || p.doc).map(sheetPart)}
+            {these.filter((p) => p.head !== undefined && p.head !== "" || p.doc).map(sheetPart)}
             {listed.length > 0 && (
               <ul className="flex list-disc flex-col gap-1 ps-5 text-muted-foreground">
                 {listed.map((p) => (

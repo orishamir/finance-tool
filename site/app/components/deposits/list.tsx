@@ -30,7 +30,7 @@ function DoubtMark({ o, on, about }: { readonly o: DbOffer | undefined; readonly
 function Access({ o, plain, only }: { readonly o: DbOffer; /** The phone's words, without chips. */ readonly plain?: boolean; /** On an offer's line under the first of its name: only what differs from it. */ readonly only?: RowSplit }) {
   const all = accessOf(o).filter((a) => !only || (a.kind === "exits" ? only.exits : a.kind === "break" ? only.break : only.exits || only.break));
   const doubt = <DoubtMark o={o} on={["exits", "break"]} about={t.columns.access} />;
-  if (plain)
+  if (plain === true)
     return (
       <span className="inline-flex items-start gap-1">
         <span>{all.map((a) => a.words).join(" · ")}</span>
@@ -158,7 +158,7 @@ function Interest({ o, ctx, small }: { readonly o: DbOffer; readonly ctx: ListCo
         {t.interest.unknown} <IdRef id="BANK OQ21" />
       </span>
     ) : null;
-  return <Num value={v} display={(n: number) => interestText(n)} className={small ? "" : "font-semibold"} />;
+  return <Num value={v} display={(n: number) => interestText(n)} className={small === true ? "" : "font-semibold"} />;
 }
 
 function tableRow({ row, top }: ListRow, ctx: ListContext): ProductRow {

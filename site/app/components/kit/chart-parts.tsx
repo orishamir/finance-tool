@@ -117,7 +117,7 @@ export function ChartLegend({ items, pick }: { readonly items: readonly LegendIt
       {rows.map(({ head, it }) => (
         <li key={it.id} className={it.swatch ? "flex items-center gap-1.5" : undefined}>
           {head && <span className="me-2.5">{head.label}</span>}
-          {pick && it.swatch && !it.still ? (
+          {pick && it.swatch && !(it.still === true) ? (
             <button type="button" aria-pressed={pick.pinned === it.id} {...pick.bind(it.id)} className={cx("inline-flex items-center gap-1.5 max-md:min-h-target md:tap-area cursor-pointer transition-opacity duration-(--duration-fast) hover:text-foreground", pick.active === it.id && "text-foreground", pick.active && pick.active !== it.id && "opacity-50")}>
               {it.swatch}
               {it.label}
@@ -155,7 +155,7 @@ export function ChartReadout({ title, rows }: { readonly title: ReactNode; reado
         <dd />
       </div>
       {rows.map((r) => (
-        <div key={r.id} className={r.wash ? cx("readout-row rounded-sm px-2 font-semibold [&_dt]:text-foreground", r.wash) : "readout-row"}>
+        <div key={r.id} className={r.wash !== undefined && r.wash !== "" ? cx("readout-row rounded-sm px-2 font-semibold [&_dt]:text-foreground", r.wash) : "readout-row"}>
           <dt className={r.swatch ? "flex items-center gap-2" : undefined}>
             {r.swatch}
             {r.label}
@@ -200,12 +200,12 @@ export interface TableRowData {
 export function FixedTable({ rowHead, columns, rows, measure }: { readonly rowHead: ReactNode; readonly columns: readonly { readonly id: string; readonly head: ReactNode; readonly hideOnPhone?: boolean }[]; readonly rows: readonly { readonly key: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly strong?: boolean }[]; readonly measure?: boolean }) {
   return (
     <table data-wide={measure ? undefined : ""} className={cx("tbl text-sm max-md:text-xs-flow [&_thead_th]:align-bottom [&_td]:align-top [&_th]:align-top max-md:[&_td]:px-1 max-md:[&_th]:px-1", measure && "max-w-measure")}>
-      <TableCols widths={["auto", ...columns.map((c) => ({ pc: "auto", phone: c.hideOnPhone ? "0" : "auto" }))]} />
+      <TableCols widths={["auto", ...columns.map((c) => ({ pc: "auto", phone: c.hideOnPhone === true ? "0" : "auto" }))]} />
       <thead>
         <tr>
           <th scope="col">{rowHead}</th>
           {columns.map((c) => (
-            <th key={c.id} scope="col" className={c.hideOnPhone ? PHONE_GONE : undefined}>
+            <th key={c.id} scope="col" className={c.hideOnPhone === true ? PHONE_GONE : undefined}>
               {c.head}
             </th>
           ))}
@@ -213,10 +213,10 @@ export function FixedTable({ rowHead, columns, rows, measure }: { readonly rowHe
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.key} className={r.strong ? "border-t-2 border-border font-semibold" : undefined}>
+          <tr key={r.key} className={r.strong === true ? "border-t-2 border-border font-semibold" : undefined}>
             <th scope="row">{r.head}</th>
             {r.cells.map((cell, i) => (
-              <td key={columns[i]?.id ?? i} className={columns[i]?.hideOnPhone ? PHONE_GONE : undefined}>
+              <td key={columns[i]?.id ?? i} className={columns[i]?.hideOnPhone === true ? PHONE_GONE : undefined}>
                 {cell}
               </td>
             ))}
@@ -241,7 +241,7 @@ export function ChartTable({ rowHead, columns, rows, scroll = "cue", compact, re
   return (
     <CountingFigures on={false}>
     <Disclosure label={buttons.showTable} openLabel={buttons.hideTable} summaryClassName="text-sm">
-      <div className={cx("overflow-x-auto overflow-y-hidden mt-2", scroll === "bleed" && "-mx-4 px-4 md:mx-0 md:px-0")} style={scroll === "cue" ? scrollCueStyle : undefined} {...(regionLabel ? { tabIndex: 0, role: "region", "aria-label": regionLabel } : {})}>
+      <div className={cx("overflow-x-auto overflow-y-hidden mt-2", scroll === "bleed" && "-mx-4 px-4 md:mx-0 md:px-0")} style={scroll === "cue" ? scrollCueStyle : undefined} {...(regionLabel !== undefined && regionLabel !== "" ? { tabIndex: 0, role: "region", "aria-label": regionLabel } : {})}>
         <table className={cx("tbl text-sm [&_td]:whitespace-nowrap", compact && "[&_td]:px-2 [&_th]:px-2")} style={{ minWidth: `${CHART_YEAR_REM + columns.length * CHART_FIGURE_REM}rem` }}>
           <TableCols widths={[`${CHART_YEAR_REM}rem`, ...columns.map(() => "auto")]} />
           <thead>

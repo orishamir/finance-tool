@@ -71,9 +71,9 @@ export function NoPageCompanyTerms({ companies, none }: { readonly companies: re
   const [namedBefore, setNamedBefore] = useState<string | undefined>(undefined);
   if (named !== namedBefore) {
     setNamedBefore(named);
-    if (named && !opened.has(named)) setOpened(new Set(opened).add(named));
+    if (named !== undefined && named !== "" && !opened.has(named)) setOpened(new Set(opened).add(named));
   }
-  useScrollToHash(hash, !!named && (named === noCompanyAnchor || opened.has(named)));
+  useScrollToHash(hash, !!(named !== undefined && named !== "") && (named === noCompanyAnchor || opened.has(named)));
   if (companies.length === 0 && none.length === 0) return null;
   const toggle = (key: string) => (now: boolean) => setOpened((o) => { const n = new Set(o); if (now) n.add(key); else n.delete(key); return n; });
   // two sections one after the other: the page's section gap between them

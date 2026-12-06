@@ -174,7 +174,7 @@ export function SetupStrip({ deal, kinds, offered, onPickTrack, onTemplates, fil
       >
         {picking && kindChips}
         {kindLine && (
-          <UndoLine key={`undo:product:${deal.kind}`} as="div" onUndo={kindLine.onUndo} onHold={kindLine.onHold} take={kindLine.take} refocusOnUndo refocus={() => root.current?.querySelector<HTMLElement>("button")}>
+          <UndoLine key={`undo:product:${String(deal.kind)}`} as="div" onUndo={kindLine.onUndo} onHold={kindLine.onHold} take={kindLine.take} refocusOnUndo refocus={() => root.current?.querySelector<HTMLElement>("button")}>
             {kindLine.words}
           </UndoLine>
         )}
@@ -404,7 +404,7 @@ export function FeesColumn({
   };
   const afterRemoved = () => {
     const id = near(lineAt + 1) ?? near(lineAt - 1);
-    return (id ? feeFocus(blockOf(id)) : null) ?? addAt.current?.querySelector("button");
+    return (id !== null && id !== "" ? feeFocus(blockOf(id)) : null) ?? addAt.current?.querySelector("button");
   };
   const undoLine = (l: FeeUndoLine) => (
     <UndoLine

@@ -130,7 +130,7 @@ export function dropSheet(s: StackedSheet): void {
       under.dialog.showModal();
       under.onUncover?.();
     }
-    if (s.opener?.isConnected) s.opener.focus({ preventScroll: true });
+    if (s.opener?.isConnected === true) s.opener.focus({ preventScroll: true });
     else s.focusAfter?.()?.focus({ preventScroll: true });
   }
   emit();

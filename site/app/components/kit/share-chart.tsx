@@ -425,10 +425,10 @@ export function ShareChart({
     return { z, mid, wide, from, to, shown };
   });
   // the value over the axis shares the zones' row where it meets none of their names, else it takes a row of its own above them
-  const overWide = over ? chartTextWidth(over, CHART_TEXT_PX) + 4 : 0;
-  const overOwn = !!over && zoneNames.some((n) => n.shown && n.mid - n.wide / 2 < 2 + overWide + 8);
+  const overWide = over !== undefined && over !== "" ? chartTextWidth(over, CHART_TEXT_PX) + 4 : 0;
+  const overOwn = !!(over !== undefined && over !== "") && zoneNames.some((n) => n.shown && n.mid - n.wide / 2 < 2 + overWide + 8);
   const zoneY = ZONE_ROW - 4 + (overOwn ? MARK_ROW : 0);
-  const plotT = ZONE_ROW + (zones.length || over ? 6 : 0) + (overOwn ? MARK_ROW : 0);
+  const plotT = ZONE_ROW + (zones.length || over !== undefined && over !== "" ? 6 : 0) + (overOwn ? MARK_ROW : 0);
   const base = plotT + plotH;
   const H = base + BOTTOM;
   const y = (v: number) => base - (Math.min(v, yTop * 1.5) / yTop) * plotH;
@@ -585,7 +585,7 @@ export function ShareChart({
   const up = () => {
     const p = press.current;
     press.current = null;
-    if (p?.dragging && brush && onRange) {
+    if (p?.dragging === true && brush && onRange) {
       const [lo, hi] = brush.a < brush.b ? [brush.a, brush.b] : [brush.b, brush.a];
       onRange(lo, hi);
     }
@@ -609,8 +609,8 @@ export function ShareChart({
 
   // the layers in their fee colours a little under half over the card, so the group names in the foreground read on them at 4.5:1; the
   // layer set apart turns near solid and the others step back to under half of that
-  const opacity = (l: ShareLayer) => (!strong ? 0.45 : strong === setOf(l) ? 0.8 : 0.2);
-  const hot = strong ? (layers ?? []).flatMap((l, k) => (setOf(l) === strong && l.edge ? [{ k, edge: l.edge }] : [])) : [];
+  const opacity = (l: ShareLayer) => (!(strong !== null && strong !== "") ? 0.45 : strong === setOf(l) ? 0.8 : 0.2);
+  const hot = strong !== null && strong !== "" ? (layers ?? []).flatMap((l, k) => (setOf(l) === strong && l.edge !== undefined && l.edge !== "" ? [{ k, edge: l.edge }] : [])) : [];
   const clipId = `share-plot-${uid.replace(/:/g, "")}`;
 
   return (
@@ -724,7 +724,7 @@ export function ShareChart({
           </ChartTip>
         )}
       </div>
-      <p className="-mt-4 text-center text-xs text-muted-foreground">{narrow && xShort ? xShort : xTitle}</p>
+      <p className="-mt-4 text-center text-xs text-muted-foreground">{narrow && xShort !== undefined && xShort !== "" ? xShort : xTitle}</p>
     </div>
   );
 }

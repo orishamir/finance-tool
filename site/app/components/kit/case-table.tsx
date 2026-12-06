@@ -62,7 +62,7 @@ function useCellKeys() {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
     const cell = target.closest<HTMLElement>("[role=gridcell]");
-    if (!cell || !root.current?.contains(cell)) return;
+    if (!cell || !(root.current?.contains(cell) === true)) return;
     // in a figure's field: Esc goes back to the cell once the field has put its figure back
     if (target !== cell) {
       if (e.key === "Escape") requestAnimationFrame(() => cell.isConnected && cell.focus());
@@ -164,7 +164,7 @@ export interface AddSpec {
  */
 export function AddSlot({ add, className, bare }: { readonly add: AddSpec; readonly className?: string; readonly bare?: boolean }) {
   if (useReadOnly()) return null;
-  if (bare)
+  if (bare === true)
     return (
       <button
         type="button"
@@ -261,7 +261,7 @@ function OpenHead({ label, onOpen, onRename, range, grip, children }: { readonly
     <div data-case-head="" data-liftable="" data-lift-body="" className={cx("group cursor-pointer", TILE_HEAD, grip ? GRIP_ROOM : "ps-3", LIFT_INNER)}>
       <button type="button" data-pick-card aria-label={label} onClick={onOpen} onDoubleClick={onRename} className="absolute inset-0 w-full rounded-t-md resting:group-hover:bg-accent after:absolute after:inset-x-0 after:-inset-y-0.5 after:z-[1] after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
       {grip}
-      {range && <ChartNoAxesColumnIncreasing {...icon} className="relative mb-0.5 shrink-0 text-when-ink pointer-events-none" />}
+      {range === true && <ChartNoAxesColumnIncreasing {...icon} className="relative mb-0.5 shrink-0 text-when-ink pointer-events-none" />}
       <div data-head-words="" className="[&_input]:w-full [&_input]:min-w-0 relative flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 pointer-events-none [&_[data-lift]]:pointer-events-auto [&_input]:pointer-events-auto">{children}</div>
     </div>
   );
@@ -319,10 +319,10 @@ function CellBin({ label, onRemove }: { readonly label: string; readonly onRemov
 }
 
 /** The bin a cell carries, where it can be taken away. */
-const binOf = (cell: CellExtras) => (cell.onRemove && cell.removeLabel ? <CellBin label={cell.removeLabel} onRemove={cell.onRemove} /> : null);
+const binOf = (cell: CellExtras) => (cell.onRemove && cell.removeLabel !== undefined && cell.removeLabel !== "" ? <CellBin label={cell.removeLabel} onRemove={cell.onRemove} /> : null);
 /** A cell with a bin keeps its top end corner free for it: its lines end 30 px from its end edge, clear of the bin (6 px in, 20 px wide). */
 const BIN_ROOM = "pe-[1.875rem]";
-const binRoom = (cell: CellExtras) => (cell.onRemove && cell.removeLabel ? BIN_ROOM : undefined);
+const binRoom = (cell: CellExtras) => (cell.onRemove && cell.removeLabel !== undefined && cell.removeLabel !== "" ? BIN_ROOM : undefined);
 
 /**
  * A cell read-only (`ReadOnly`): what it shows, with nothing that changes it or opens its case (its tap, its keys' hands, its grip,
@@ -340,7 +340,7 @@ const LIT = "outline-2 -outline-offset-2 outline-primary bg-accent";
 
 /** A cell whose price misses a figure (`CellExtras.missing`): a dashed edge in the foreground ink, where it is neither open nor lit. */
 export const MISSING = "outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-foreground";
-const missingEdge = (cell: CellExtras & { readonly open?: boolean }) => (cell.missing != null && !cell.open && !cell.lit ? MISSING : undefined);
+const missingEdge = (cell: CellExtras & { readonly open?: boolean }) => (cell.missing != null && !(cell.open === true) && !(cell.lit === true) ? MISSING : undefined);
 /** The line under a cell's content that says what its price misses. */
 const missingLine = (cell: CellExtras) => (cell.missing != null ? <span className="basis-full text-foreground">{cell.missing}</span> : null);
 
@@ -352,12 +352,12 @@ const missingLine = (cell: CellExtras) => (cell.missing != null ? <span classNam
  */
 export function CaseMark({ edge, children }: { readonly edge?: boolean; readonly children: ReactNode }) {
   const tag = <Tag tone="primary">{children}</Tag>;
-  return edge ? <span className="absolute top-0 inset-s-2 z-[2] -translate-y-1/2">{tag}</span> : tag;
+  return edge === true ? <span className="absolute top-0 inset-s-2 z-[2] -translate-y-1/2">{tag}</span> : tag;
 }
 
 /** What a cell shows: its own content, or, while a knob's stretch reaches it, the price it would take, faint until it is let go. */
 function CellBody({ content, fill, lit }: { readonly content: ReactNode; readonly fill?: ReactNode; readonly lit?: boolean }) {
-  return lit && fill !== undefined ? <span className="contents [&>*]:opacity-80" data-reach-fill="">{fill}</span> : <>{content}</>;
+  return lit === true && fill !== undefined ? <span className="contents [&>*]:opacity-80" data-reach-fill="">{fill}</span> : <>{content}</>;
 }
 
 /**
@@ -438,7 +438,7 @@ export function CaseTable(props: { readonly columns: readonly CaseColumn[]; read
   const keys = useCellKeys();
   const gapCol = carriedAt(columns, useCarried());
   // a ladder's head holds a step's two bounds and its top's box, on one line where they fit, else wrapped inside the column
-  const template = `repeat(${n}, minmax(${ladder ? "11rem" : "7.5rem"}, 1fr))${add ? " max-content" : ""}`;
+  const template = `repeat(${n}, minmax(${ladder === true ? "11rem" : "7.5rem"}, 1fr))${add ? " max-content" : ""}`;
   /** A tile's place: its column, from the heads' line down over every row. */
   const tile = (k: number) => ({ gridColumn: k + 1, gridRow: `1 / span ${rows.length + 1}` });
   const at = (from: number, span: number, row: number) => ({ gridColumn: `${from + 1} / span ${span}`, gridRow: row });
@@ -485,7 +485,7 @@ export function CaseTable(props: { readonly columns: readonly CaseColumn[]; read
                 const empty = (
                   <span {...cp} {...copyAttr(cell.copyKey)} ref={(el) => cellEvents(el, hands)} data-flip="" className={cx("flex h-full min-h-target rounded-b-md", CELL_FOCUS, cell.lit && cx(TILE_CELL, LIT))}>
                     <span id={keys.wordsId(j, cell.from)} className="contents">
-                      {cell.lit && cell.fill !== undefined && <CellBody content={null} fill={cell.fill} lit />}
+                      {cell.lit === true && cell.fill !== undefined && <CellBody content={null} fill={cell.fill} lit />}
                     </span>
                   </span>
                 );
@@ -501,7 +501,7 @@ export function CaseTable(props: { readonly columns: readonly CaseColumn[]; read
                   <span id={keys.wordsId(j, cell.from)} className="contents">
                     <CellBody content={cell.content} fill={cell.fill} lit={cell.lit} />
                     {cell.whole && <span className="basis-full text-muted-foreground">{cell.whole}</span>}
-                    {!cell.lit && missingLine(cell)}
+                    {!(cell.lit === true) && missingLine(cell)}
                   </span>
                   {cell.knobs}
                   {binOf(cell)}
@@ -524,7 +524,7 @@ export function CaseTable(props: { readonly columns: readonly CaseColumn[]; read
           ) : null,
         )}
         {/* last, so the open tile's outline is drawn over its head and cells, which take no press of it */}
-        {columns.map((c, k) => ((c.open || c.mark != null) && !c.empty ? <span key={`open:${c.id}`} aria-hidden data-flip="" className={cx("pointer-events-none relative rounded-md", c.open ? OPEN : MARKED)} style={tile(k)} /> : null))}
+        {columns.map((c, k) => ((c.open === true || c.mark != null) && !c.empty ? <span key={`open:${c.id}`} aria-hidden data-flip="" className={cx("pointer-events-none relative rounded-md", c.open === true ? OPEN : MARKED)} style={tile(k)} /> : null))}
         {columns.map((c, k) =>
           c.mark != null && !c.empty ? (
             <span key={`mark:${c.id}`} data-flip="" className="pointer-events-none relative self-start" style={{ gridColumn: k + 1, gridRow: 1 }}>
@@ -687,7 +687,7 @@ function useHeldTracks(root: RefObject<HTMLDivElement | null>, carrying: boolean
  */
 function HeadWords({ head, end, grip, onRename }: { readonly head: ReactNode; readonly end?: boolean; readonly grip?: ReactNode; readonly onRename?: (() => void) | undefined }) {
   return (
-    <div onDoubleClick={onRename} data-case-head="" data-liftable="" data-lift-body="" className={cx("flex h-full min-w-0 flex-col items-start gap-0.5 text-start text-sm", end ? cx("justify-end rounded-t-md border-b border-border pt-1 pb-2 pe-3 leading-5", grip ? GRIP_ROOM : "ps-3") : cx("justify-start rounded-md pe-1", ROW_HEAD, grip ? GRIP_ROOM : "ps-1"))}>
+    <div onDoubleClick={onRename} data-case-head="" data-liftable="" data-lift-body="" className={cx("flex h-full min-w-0 flex-col items-start gap-0.5 text-start text-sm", end === true ? cx("justify-end rounded-t-md border-b border-border pt-1 pb-2 pe-3 leading-5", grip ? GRIP_ROOM : "ps-3") : cx("justify-start rounded-md pe-1", ROW_HEAD, grip ? GRIP_ROOM : "ps-1"))}>
       {grip}
       <div data-head-words="" className="[&_input]:w-full [&_input]:min-w-0 min-w-0 max-w-full font-medium">
         {head}
@@ -742,7 +742,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
   const gapCol = carriedAt(columns, carried);
   const gapRow = carriedAt(rows, carried);
   // a row's head wraps past 7.5 rem, so the values across keep their room
-  const template = `minmax(6rem, 7.5rem) repeat(${n}, minmax(${steps ? "11rem" : "8rem"}, 1fr))${addColumn ? " max-content" : ""}`;
+  const template = `minmax(6rem, 7.5rem) repeat(${n}, minmax(${steps === true ? "11rem" : "8rem"}, 1fr))${addColumn ? " max-content" : ""}`;
   // each row stands on its tiles' line and its part lines under them: the line it starts on
   const height = rows.map((r) => 1 + (r.lines?.length ?? 0));
   const start = height.reduce<readonly number[]>((acc, _, j) => [...acc, j === 0 ? 0 : defined(acc[j - 1], "j - 1 is inside acc") + defined(height[j - 1], "j - 1 is inside height")], []);
@@ -783,21 +783,21 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
           const filled = r.cells.filter((c) => !c.empty);
           return (
             <div key={r.id} role="row" data-grid-row="" className="contents">
-              <div role="rowheader" id={keys.rowId(j)} data-rowpos={j} style={{ gridColumn: 1, gridRow: `${track(line, j)} / span ${height[j]}` }} className="flex *:w-full">
+              <div role="rowheader" id={keys.rowId(j)} data-rowpos={j} style={{ gridColumn: 1, gridRow: `${track(line, j)} / span ${String(height[j])}` }} className="flex *:w-full">
                 {r.zone ? r.zone(head) : head}
               </div>
               {r.cells.map((cell, i) => {
                 // a cell down over several rows spans their lines too, and the lines between them
                 const last = j + (cell.down ?? 1) - 1;
                 const spanned = defined(start[last], "last is inside start") + defined(height[last], "last is inside height") - line;
-                const place = { ...placeOf(cell.from, cell.span, track(line, j)), ...(cell.down ? { gridRow: `${track(line, j)} / span ${spanned + last - j}` } : {}) };
-                const cp = keys.cellProps(line, cell.from, cell.span, j === 0 && i === 0, cell.down ? spanned : 1, j);
+                const place = { ...placeOf(cell.from, cell.span, track(line, j)), ...(cell.down !== undefined && cell.down !== 0 && !Number.isNaN(cell.down) ? { gridRow: `${track(line, j)} / span ${spanned + last - j}` } : {}) };
+                const cp = keys.cellProps(line, cell.from, cell.span, j === 0 && i === 0, cell.down !== undefined && cell.down !== 0 && !Number.isNaN(cell.down) ? spanned : 1, j);
                 if (cell.empty) {
                   const add = cell.empty;
                   const el = (
                     <div {...cp} ref={(x) => cellEvents(x, { onOpen: () => x?.querySelector<HTMLElement>("[data-add-slot]")?.click() })} data-flip="" className={cx("h-full rounded-md", CELL_FOCUS)}>
                       <span id={keys.wordsId(line, cell.from)} className="contents">
-                        {cell.lit && cell.fill !== undefined ? (
+                        {cell.lit === true && cell.fill !== undefined ? (
                           <div className={cx(CELL, LIT, "h-full")}>
                             <CellBody content={null} fill={cell.fill} lit />
                           </div>
@@ -826,7 +826,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
                         <CellBody content={cell.content} fill={cell.fill} lit={cell.lit} />
                         {cell.across && <span className="text-muted-foreground">{cell.across}</span>}
                         {cell.whole && <span className="basis-full text-muted-foreground">{cell.whole}</span>}
-                        {!cell.lit && missingLine(cell)}
+                        {!(cell.lit === true) && missingLine(cell)}
                       </span>
                     </div>
                     {cell.knobs}
@@ -849,7 +849,7 @@ export function CaseGrid(props: { /** The things' names: `across` the second's (
                       <span id={keys.wordsId(at, cell.from)} className="contents">
                         <CellBody content={cell.content} fill={cell.fill} lit={cell.lit} />
                         {cell.whole && <span className="basis-full text-muted-foreground">{cell.whole}</span>}
-                        {!cell.lit && missingLine(cell)}
+                        {!(cell.lit === true) && missingLine(cell)}
                       </span>
                       {cell.knobs}
                       {binOf(cell)}

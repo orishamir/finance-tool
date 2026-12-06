@@ -44,7 +44,7 @@ export function KnobButton({
       {...data}
       className={cx(
         "flex size-5 shrink-0 items-center justify-center rounded-sm border border-border bg-popover text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-        wide ? "tap-wide" : "tap-area",
+        wide === true ? "tap-wide" : "tap-area",
         expanded && "bg-accent text-foreground",
         className,
       )}

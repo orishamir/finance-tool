@@ -212,7 +212,7 @@ const RefundBody = ({ part, at }: BodyProps) => <>{at.box(part.id, defined(part.
 const FreeBody = ({ part }: BodyProps) => (part.words.figure ? <Fig value={part.words.figure} /> : null);
 
 /** A part said in words alone (a note, a sale priced apart), with what it says fainter. */
-const QuietBody = ({ part }: BodyProps) => <>{part.words.quiet ? quiet(bare(part.words.quiet)) : null}</>;
+const QuietBody = ({ part }: BodyProps) => <>{part.words.quiet !== undefined && part.words.quiet !== "" ? quiet(bare(part.words.quiet)) : null}</>;
 
 /** Each part's body, and the words it leads with where they are not its words' own (an offset's: its choice of fee is said around it). */
 const BODIES: Readonly<Record<LinePart, { readonly Body: ComponentType<BodyProps>; readonly lead?: string }>> = {
@@ -296,19 +296,19 @@ export function PendingEdit({ fee, caseId, pending, deal, name, onFee, hands }: 
   const done = (next: Fee, box?: string) => {
     onFee(next);
     onDone();
-    if (box)
+    if (box !== undefined && box !== "")
       requestAnimationFrame(() => {
         const el = document.getElementById(partFieldId(fee.id, box)) as HTMLInputElement | null;
         el?.focus();
         el?.setSelectionRange(el.value.length, el.value.length);
       });
   };
-  return <PendingLine fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={done} onDrop={onDone} />;
+  return <PendingLine fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={done} onDrop={onDone} />;
 }
 
 /** The landing copy of a part a held or carried toolbox card would leave asking for what it needs here (`PendingEdit`, before it is there). */
 export function PendingLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId?: string; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }) {
-  return <PendingLine fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={() => undefined} onDrop={() => undefined} landing={landing} />;
+  return <PendingLine fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} onGive={() => undefined} onDrop={() => undefined} landing={landing} />;
 }
 
 /**
@@ -330,7 +330,7 @@ function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing
       </>
     );
   } else {
-    body = <AmountBox {...(landing ? {} : { id: partFieldId(fee.id, `${part}-pending`) })} label={label} sign={sign} tail={tail} onCommit={(n, by) => onGive(setPart(fee, part, true, { ...at, value: n }), by === "enter" && place.on === "price" ? `${partPlaceId(place.side, place.k, part)}-${figure}` : undefined)} />;
+    body = <AmountBox {...(landing ? {} : { id: partFieldId(fee.id, `${part}-pending`) })} label={label} sign={sign} tail={tail} onCommit={(n, by) => onGive(setPart(fee, part, true, { ...at, value: n }), by === "enter" && place.on === "price" ? `${partPlaceId(place.side, place.k, part)}-${String(figure)}` : undefined)} />;
   }
   return (
     <PartEdit kind={PARTS[part].kind} mark={PART_MARK[part]} lead={bare(words.lead)} onRemove={onDrop} removeLabel={copy.builder.fieldName(name, dealCases.removePart)} asking={figure !== undefined} {...(landing ? { landing } : {})}>
@@ -346,7 +346,7 @@ function PendingLine({ fee, caseId, pending, deal, name, onGive, onDrop, landing
  */
 function AmountBox({ id, label, sign, tail, onCommit }: { readonly id?: string; readonly label: string; readonly sign: string | undefined; readonly tail: string | undefined; readonly onCommit: (n: number, by: Settled) => void }) {
   const shown = signText(sign ?? "pct");
-  return <FigureField value={null} label={label} unit={shown} sign={shown} tight settles {...(id ? { id } : {})} words={<span className="text-muted-foreground">{tail}</span>} onCommit={(n, by) => onCommit(n, by ?? "left")} />;
+  return <FigureField value={null} label={label} unit={shown} sign={shown} tight settles {...(id !== undefined && id !== "" ? { id } : {})} words={<span className="text-muted-foreground">{tail}</span>} onCommit={(n, by) => onCommit(n, by ?? "left")} />;
 }
 
 /**

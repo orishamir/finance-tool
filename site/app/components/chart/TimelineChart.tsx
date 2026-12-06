@@ -103,9 +103,9 @@ export function TimelineChart({ points, hover, onHover, markers = [], blocked, e
             <path d={bandTax(shown) ?? ""} className={cx("fill-chart-tax", pickDim(highlight, "tax"))} />
             <path d={bandFees(shown) ?? ""} className={cx("fill-chart-fee", pickDim(highlight, "fees"))} />
           </g>
-          {enteredReturn && <path d={topLine(shown) ?? ""} fill="none" className="stroke-chart-entered" strokeWidth="2" strokeDasharray="6 4" />}
+          {enteredReturn === true && <path d={topLine(shown) ?? ""} fill="none" className="stroke-chart-entered" strokeWidth="2" strokeDasharray="6 4" />}
           <path d={contribLine(shown) ?? ""} fill="none" className={cx("stroke-chart-contributions", pickDim(highlight, "contributions"))} strokeWidth="1.5" />
-          <path d={netLine(shown) ?? ""} fill="none" className={cx(enteredReturn ? "stroke-chart-entered" : "stroke-chart-net", pickDim(highlight, "net"))} strokeWidth="2" strokeDasharray={enteredReturn ? "6 4" : undefined} />
+          <path d={netLine(shown) ?? ""} fill="none" className={cx(enteredReturn === true ? "stroke-chart-entered" : "stroke-chart-net", pickDim(highlight, "net"))} strokeWidth="2" strokeDasharray={enteredReturn === true ? "6 4" : undefined} />
         </g>
         {/* after the lines, with the card-colour halo, so no line runs through a value label */}
         <AxisLabels ticks={ticks} y={y} />
@@ -121,7 +121,7 @@ export function TimelineChart({ points, hover, onHover, markers = [], blocked, e
         {hovered && (
           <g>
             <line x1={x(hovered.year)} x2={x(hovered.year)} y1={TOP} y2={height - BOTTOM} className="stroke-chart-crosshair" strokeWidth="1" />
-            <circle cx={x(hovered.year)} cy={y(hovered.net)} r="4" className={cx("stroke-card", enteredReturn ? "fill-chart-entered" : "fill-chart-net")} strokeWidth="2" />
+            <circle cx={x(hovered.year)} cy={y(hovered.net)} r="4" className={cx("stroke-card", enteredReturn === true ? "fill-chart-entered" : "fill-chart-net")} strokeWidth="2" />
           </g>
         )}
         <ZoomBrush brush={zoom.brush} top={TOP} bottom={height - BOTTOM} />

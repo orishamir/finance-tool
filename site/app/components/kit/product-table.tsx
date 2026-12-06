@@ -201,7 +201,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
   const bannerId = useId();
   const place = usePlace();
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
-  const foldOf = (g: ProductGroup) => (!foldable ? undefined : g.fold ? { open: g.fold.open, toggle: g.fold.onToggle } : { open: !closed.has(g.key), toggle: () => setClosed((c) => { const n = new Set(c); if (!n.delete(g.key)) n.add(g.key); return n; }) });
+  const foldOf = (g: ProductGroup) => (!(foldable === true) ? undefined : g.fold ? { open: g.fold.open, toggle: g.fold.onToggle } : { open: !closed.has(g.key), toggle: () => setClosed((c) => { const n = new Set(c); if (!n.delete(g.key)) n.add(g.key); return n; }) });
   const { card, fits } = useFitsWidth(place);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const flip = (key: string) => setOpened((o) => { const n = new Set(o); if (!n.delete(key)) n.add(key); return n; });
@@ -261,12 +261,12 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
         {/* with a caption row or a head over several columns the whole head sticks, so its rows stay one block (tbl-banded); a table that
             scrolls sideways keeps its first column in place (tbl-pin) */}
         <table className={cx("tbl tbl-rows", dense && "tbl-dense", fits && stickyHead && "tbl-sticky", (banded || overs) && "tbl-banded", !fits && "tbl-pin")} style={{ minWidth: `${minRem}rem` }}>
-          <TableCols widths={columns.map((c) => (c.width ? `${c.width}rem` : "auto"))} />
+          <TableCols widths={columns.map((c) => (c.width !== undefined && c.width !== 0 && !Number.isNaN(c.width) ? `${c.width}rem` : "auto"))} />
           <thead>
             {banded && (
               <tr className="tbl-band">
                 {bandRuns(columns).map((run, i, runs) => (
-                  <th key={run.key} scope={run.band ? "colgroup" : undefined} colSpan={run.span} className={cx(run.band ? "pt-3 pb-0 border-b-0 text-xs font-normal text-muted-foreground" : "p-0 border-b-0", run.span === 1 ? first(i) : i === 0 && "tbl-start", i === runs.length - 1 && "tbl-end")}>
+                  <th key={run.key} scope={run.band !== null && run.band !== "" ? "colgroup" : undefined} colSpan={run.span} className={cx(run.band !== null && run.band !== "" ? "pt-3 pb-0 border-b-0 text-xs font-normal text-muted-foreground" : "p-0 border-b-0", run.span === 1 ? first(i) : i === 0 && "tbl-start", i === runs.length - 1 && "tbl-end")}>
                     {/* a rule under the caption over its columns, so it reads as theirs, with the heads' own 10 px under it ("decrease the
                         forehead on the table"): 12 px over the caption and 16 px from its line to a head's words under it are the least
                         that lets a figure or a "?" in the caption keep its 44 px inside the card's rounded edge and clear of a head's
@@ -505,7 +505,7 @@ const LIFT = "[&_:is(a,button,[role=button]):not([data-fold-line])]:relative [&_
 /** Figures each followed by its word ("0.35% קבועים", "0.62% מהחיסכון"): one under the other in a table cell, in one line on a phone. */
 export function ProductFigures({ items, inline }: { readonly items: readonly { readonly id: string; readonly figure: ReactNode; readonly word: ReactNode }[]; readonly inline?: boolean }) {
   return (
-    <span className={inline ? "contents" : "flex flex-col gap-1"}>
+    <span className={inline === true ? "contents" : "flex flex-col gap-1"}>
       {items.map((it) => (
         <span key={it.id} className="inline-flex items-center gap-1.5 whitespace-nowrap">
           {it.figure}
@@ -518,8 +518,8 @@ export function ProductFigures({ items, inline }: { readonly items: readonly { r
 
 /** A fee among a product's figures: its number, "אין" for a fee the product does not have, "עוד לא נאסף" for one whose number was not collected. */
 export function FeeFigure({ value, absent, inline }: { readonly value: SiteValue | null; readonly absent?: boolean; readonly inline?: boolean }) {
-  if (value) return <Num value={value} size={inline ? "inline" : "cell"} />;
-  return <span className="text-sm text-muted-foreground">{absent ? invest.funds.noSuchFee : invest.funds.notCollected}</span>;
+  if (value) return <Num value={value} size={inline === true ? "inline" : "cell"} />;
+  return <span className="text-sm text-muted-foreground">{absent === true ? invest.funds.noSuchFee : invest.funds.notCollected}</span>;
 }
 
 const fees = brands.funds;
@@ -585,7 +585,7 @@ export function ProductIdLink({ id, href, label }: { readonly id: string; readon
       {id}
     </bdi>
   );
-  if (!href) return n;
+  if (!(href !== null && href !== "")) return n;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="text-link hover:underline inline-flex items-center gap-1 whitespace-nowrap min-h-target -my-2.5">
       {n}

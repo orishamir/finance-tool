@@ -46,7 +46,7 @@ export function GapNote({ reason, label = copy.common.notComputed, mark, classNa
   );
   return (
     <p className={cx("text-sm text-muted-foreground max-w-measure", mark && "flex items-start gap-2", className)}>
-      {mark ? (
+      {mark === true ? (
         <>
           <IconAlert size={18} className="mt-0.5 shrink-0 text-foreground" aria-hidden="true" />
           <span>{words}</span>
@@ -215,7 +215,7 @@ export function DoubtNote({ text, className }: { readonly text: string; readonly
  */
 export function SharedFacts({ title, items, className, plain, foot }: { readonly title: ReactNode; readonly items: readonly { readonly key: string; readonly text: ReactNode; /** An item shown at some widths only (`md:hidden`: what a column head's "?" says from md, on a phone with no heads). */ readonly className?: string }[]; readonly className?: string; /** Each item a line of plain sentences, with no bullets (a company page, the designer's mocks). */ readonly plain?: boolean; /** After the lines: the rules behind them, as one quiet line of chips. */ readonly foot?: ReactNode }) {
   if (items.length === 0) return null;
-  if (plain)
+  if (plain === true)
     return (
       <div className={cx("rounded-lg border border-border bg-card px-4 py-3 flex flex-col gap-1 text-sm", className)}>
         <p className="font-medium">{title}</p>

@@ -107,7 +107,7 @@ export interface DiffRowProps {
 
 export function DiffRow({ name, sub, left, d, unit, diff, turn, label, onTake, kind }: DiffRowProps) {
   return (
-    <div className={cx("group relative grid items-center gap-x-2.5 min-h-[44px] md:min-h-9 px-1.5 py-0.5 text-sm hover:bg-accent", turn ? "border-t-2 border-chart-axis" : "border-t border-border", COLS)}>
+    <div className={cx("group relative grid items-center gap-x-2.5 min-h-[44px] md:min-h-9 px-1.5 py-0.5 text-sm hover:bg-accent", turn === true ? "border-t-2 border-chart-axis" : "border-t border-border", COLS)}>
       <button type="button" aria-label={label} onClick={onTake} className="absolute inset-0 w-full cursor-pointer rounded-none" />
       <span className="pointer-events-none relative z-10 flex min-w-0 flex-col max-md:col-start-1 max-md:row-start-1 [&_.num]:pointer-events-auto">
         {kind}

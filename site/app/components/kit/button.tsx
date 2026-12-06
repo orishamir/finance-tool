@@ -52,13 +52,13 @@ const OFF = "disabled:opacity-50 disabled:cursor-not-allowed";
 export function Button({ variant = "secondary", flush, size, gap, wide, bold, className, children, type = "button", ...rest }: ButtonProps) {
   if (variant === "inline")
     return (
-      <button type={type} className={cx("relative rounded-md text-start text-link underline-offset-[3px] transition-colors duration-(--duration-fast) before:absolute before:inset-x-0 before:top-1/2 before:h-[max(calc(100%+1.5rem),var(--target))] before:-translate-y-1/2 disabled:text-muted-foreground disabled:no-underline", bold ? "font-semibold enabled:hover:underline" : "underline enabled:hover:no-underline", className)} {...rest}>
+      <button type={type} className={cx("relative rounded-md text-start text-link underline-offset-[3px] transition-colors duration-(--duration-fast) before:absolute before:inset-x-0 before:top-1/2 before:h-[max(calc(100%+1.5rem),var(--target))] before:-translate-y-1/2 disabled:text-muted-foreground disabled:no-underline", bold === true ? "font-semibold enabled:hover:underline" : "underline enabled:hover:no-underline", className)} {...rest}>
         {children}
       </button>
     );
-  const side = flush ? "px-0" : "px-2";
+  const side = flush === true ? "px-0" : "px-2";
   // a text action's height: the 44 px target, in a line of small text the line's own height with the target as its tap area, or among chips the target on a phone and a low button with a tap area from lg
-  const textHeight = wide
+  const textHeight = wide === true
     ? { sm: "text-xs tap-wide", compact: "min-h-target lg:min-h-7 tap-wide", none: "min-h-target tap-wide" }[size === "sm" || size === "compact" ? size : "none"]
     : { sm: "text-xs tap-area", compact: "min-h-target lg:min-h-7 lg:tap-area", none: "min-h-target" }[size === "sm" || size === "compact" ? size : "none"];
   // a disabled text action is muted and not underlined under the pointer

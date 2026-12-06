@@ -115,7 +115,7 @@ function laneOf(l: Lane, saved: boolean): AmountLane {
     ...(l.price ? { price: <PriceWords price={l.price} kind={l.fee.ref.kind} saved={saved} ofSaid /> } : {}),
     ...(per ? { per: `${w.action.lanePer}${copy.price.per[per] ?? ""}` } : {}),
     ...(l.group ? { group: l.group } : {}),
-    ...(l.parts?.some((p) => p.perSecurity) ? { help: <HelpMark about={copy.panel.parts.perSecurity} text={w.held.perSecurity} /> } : {}),
+    ...((l.parts?.some((p) => p.perSecurity)) === true ? { help: <HelpMark about={copy.panel.parts.perSecurity} text={w.held.perSecurity} /> } : {}),
   };
 }
 
@@ -244,7 +244,7 @@ const leftBut = (left: LeftOut | undefined, view: UnpricedView): LeftOut | undef
 
 /** The choice of period where a chart differs by period: "היום" for the one today is in, the others by their first month. */
 function PeriodChoice({ periods, reading, value, onChange }: { periods: MonthKey[]; reading: Reading; value: number; onChange: (k: number) => void }) {
-  const label = (m: MonthKey) => (reading.periods.find((p) => p.from === m)?.current ? w.held.today : fromText(m));
+  const label = (m: MonthKey) => ((reading.periods.find((p) => p.from === m)?.current) === true ? w.held.today : fromText(m));
   return <SegmentedControl fit="always" label={w.held.periodsName} options={periods.map((m, k) => ({ value: String(k), label: label(m) }))} value={String(value)} onChange={(v) => onChange(Number(v))} />;
 }
 
@@ -265,7 +265,7 @@ function ActionHeadline({ view, tab }: { view: ActionView; tab: ActionTab }) {
         <Fig value={small.total} />
         {a.below.which}
         <Num value={small.share} />
-        {a.male[tab.action] ? a.below.of.m : a.below.of.f}
+        {a.male[tab.action] === true ? a.below.of.m : a.below.of.f}
         <FigAfter value={h.below} lead={a.below.only} />
         <NumAfter value={h.rate} lead={a.below.falls} display={fmt.pctPrinted} />
       </>
@@ -524,7 +524,7 @@ function ActionChart({ view, tab, stated, fx, left }: { view: ActionView; tab: A
             range={range}
             points={points}
             top={top}
-            {...(over ? { over } : {})}
+            {...(over !== undefined && over !== "" ? { over } : {})}
             zones={view.zones.map((z) => ({ from: z.from, to: z.to, label: w.action.zones[z.kind] ?? "" }))}
             marks={marks}
             point={{ at, tag: `${fmt.nisWhole(at)} · ${fmt.pct(share)}` }}
@@ -895,7 +895,7 @@ function StopHead({ period }: { period: PeriodCard }) {
       <h4 className="flex flex-wrap items-center gap-2 font-semibold">
         {period.current ? p.today : <When iso={period.from} lead={p.from} />}
         {period.current && <Tag tone="primary">{p.here}</Tag>}
-        {!period.current && !period.to && <Tag tone="neutral">{w.timeline.noEnd}</Tag>}
+        {!period.current && !(period.to !== null && period.to !== "") && <Tag tone="neutral">{w.timeline.noEnd}</Tag>}
       </h4>
       {period.to && (
         <p className="text-sm text-muted-foreground">

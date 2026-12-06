@@ -189,7 +189,7 @@ export function useFlip<E extends HTMLElement = HTMLOListElement>(order: string 
     const top = list.getBoundingClientRect().top;
     const next = new Map(rows.map((r) => [r.key, r.el.getBoundingClientRect().top - top]));
     const anchor = heldNow();
-    const shift = anchor ? (before.get(anchor) ?? next.get(anchor) ?? 0) - (next.get(anchor) ?? 0) : 0;
+    const shift = anchor !== null && anchor !== undefined && anchor !== "" ? (before.get(anchor) ?? next.get(anchor) ?? 0) - (next.get(anchor) ?? 0) : 0;
     const screen = window.innerHeight;
     const timing = { duration: ms, easing: "cubic-bezier(0.2, 0, 0, 1)" };
     for (const r of rows) {

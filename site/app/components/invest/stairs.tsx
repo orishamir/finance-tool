@@ -69,7 +69,7 @@ export function useStairs({ view, bundle, plan, startHouse, startFund, example }
   const t = c.stairs;
   const g = useMemo(() => (view ? gridOf(view, bundle.snapshots) : null), [view, bundle.snapshots]);
   const ways = useMemo(() => new Map<string, FundWay>(view ? allFunds(view).map((f) => [f.rec.id, f]) : []), [view]);
-  const base: Pos | null = useMemo(() => (!g ? null : startHouse && startFund && g.cell(startHouse, startFund) ? { a: startHouse, f: startFund } : middleStart(g)), [g, startHouse, startFund]);
+  const base: Pos | null = useMemo(() => (!g ? null : startHouse !== null && startHouse !== "" && startFund !== null && startFund !== "" && g.cell(startHouse, startFund) ? { a: startHouse, f: startFund } : middleStart(g)), [g, startHouse, startFund]);
   const baseKey = base && view ? `${view.index.id}|${base.a}|${base.f}` : "";
   // what the person did on these stairs: it ends when the start (their pick) or the index changes
   const [done, setDone] = useState<{ key: string; start: Pos | null; taken: Taken[] }>({ key: "", start: null, taken: [] });
@@ -324,7 +324,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     for (const { name, told } of each) {
       const p = defined(told.parts[0], "told.parts has a first item");
       const same = parts.find((x) => x.text === p.text && x.doc?.href === p.doc?.href);
-      if (same) same.head = `${same.head}, ${name}`;
+      if (same) same.head = `${String(same.head)}, ${name}`;
       else parts.push({ ...p, head: name });
     }
     const rules = each.every((x) => x.told.rules.length > 0) ? [...new Set(each.flatMap((x) => x.told.rules))] : [];

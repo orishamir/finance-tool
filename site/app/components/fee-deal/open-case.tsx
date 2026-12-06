@@ -42,10 +42,10 @@ function partPlace(fee: Fee, caseId: string | undefined, side: Side, stage: Open
   ) : null;
   return {
     fee,
-    ...(caseId ? { caseId } : {}),
+    ...(caseId !== undefined && caseId !== "" ? { caseId } : {}),
     side,
     k,
-    ...(until ? { until } : {}),
+    ...(until !== undefined && until !== "" ? { until } : {}),
     stages,
     price,
     deal,
@@ -59,7 +59,7 @@ function partPlace(fee: Fee, caseId: string | undefined, side: Side, stage: Open
         fee={fee}
         side={side}
         k={k}
-        {...(caseId ? { caseId } : {})}
+        {...(caseId !== undefined && caseId !== "" ? { caseId } : {})}
         figure={f.figure}
         value={f.value}
         sign={f.sign}
@@ -129,7 +129,7 @@ function PriceParts({
   const { k } = stage;
   const at = partPlace(fee, caseId, side, stage, name, deal, onFee);
   const remove = (p: OpenPart) => {
-    if (p.remove === "part") return () => onFee(setPart(fee, p.id, false, { side, k, ...(caseId ? { caseId } : {}) }));
+    if (p.remove === "part") return () => onFee(setPart(fee, p.id, false, { side, k, ...(caseId !== undefined && caseId !== "" ? { caseId } : {}) }));
     if (p.remove === "charge") return onRemoveCharge;
     return undefined;
   };
@@ -151,7 +151,7 @@ function PriceParts({
       )}
       {ask &&
         (ask.lands && landing ? (
-          <PendingLanding key={`${ask.pending.part}-landing`} fee={fee} {...(caseId ? { caseId } : {})} pending={ask.pending} deal={deal} name={name} landing={landing.mark} />
+          <PendingLanding key={`${ask.pending.part}-landing`} fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={ask.pending} deal={deal} name={name} landing={landing.mark} />
         ) : (
           <AskPart key={ask.pending.part} fee={fee} caseId={caseId} pending={ask.pending} deal={deal} name={name} onFee={onFee} hands={pendingHands} />
         ))}
@@ -185,14 +185,14 @@ export interface PlaceHands {
  * over the place; else the held card's button, where the place takes that.
  */
 function PlaceZone({ place, hands, label, children }: { readonly place: Place; readonly hands: PlaceHands; readonly label: string; readonly children: (land: Land | null) => ReactNode }) {
-  const held = hands.held?.places.some((p) => samePlace(p, place)) ? hands.held : null;
+  const held = (hands.held?.places.some((p) => samePlace(p, place))) === true ? hands.held : null;
   // while a card is carried, the places show the carried card's copy alone, never the held card's (the page lets the held card go)
   const carried = useCarried();
   return (
     <DropZone accepts={(it) => hands.takes(it, place)} onDrop={(it) => hands.onDrop(it, place)}>
       {({ takes, over }) => {
         const item = takes ? carried : held && carried === null ? held.card : null;
-        const landed = item ? hands.lands(item, place) : null;
+        const landed = item !== null && item !== "" ? hands.lands(item, place) : null;
         return children(landed && { ...landed, mark: takes ? { over } : { label, onAdd: () => hands.onPlace(place) } });
       }}
     </DropZone>
@@ -246,12 +246,12 @@ export function OpenParts({
     if (w.lands && land) return <AskLanding key={`${w.pending.part}-landing`} fee={fee} caseId={caseId} pending={w.pending} deal={deal} name={name} landing={land.mark} />;
     return <AskPart key={w.pending.part} fee={fee} caseId={caseId} pending={w.pending} deal={deal} name={name} onFee={onFee} hands={pendingHands} />;
   };
-  const addLabel = (place: Place) => copy.cases.addHere.replace("{card}", places.held?.words ?? "").replace("{place}", placeWords(priced, place, !open.case));
+  const addLabel = (place: Place) => copy.cases.addHere.replace("{card}", places.held?.words ?? "").replace("{place}", placeWords(priced, place, !(open.case !== null && open.case !== "")));
   const side = (s: Side, stages: readonly OpenStage[], sideLand: Land | null = null) => (
     <>
       {stages.map((st, j) => {
         const from = j > 0 ? defined(stages[j - 1], "j - 1 is inside stages").until : undefined;
-        const stageName = from ? `${name}, ${monthText(from)}` : name;
+        const stageName = from !== undefined && from !== "" ? `${name}, ${monthText(from)}` : name;
         const place: Place = { on: "price", side: s, k: st.k };
         return (
           <div key={`${s}-${st.k}`} className="flex flex-col gap-2">
@@ -267,9 +267,9 @@ export function OpenParts({
               {(land) => (
                 // a price keeps at least its height at rest while a card is carried or held (`holdFloors`): a landing copy shorter than what it takes
                 // away stands at its top, where the part will, and leaves room at its foot
-                <div data-carry-floor="" className="flex items-start gap-3" {...(from ? { "data-stage-from": `${s}:${from}` } : {})}>
+                <div data-carry-floor="" className="flex items-start gap-3" {...(from !== undefined && from !== "" ? { "data-stage-from": `${s}:${from}` } : {})}>
                   <div className="flex min-w-0 flex-col gap-2">
-                    <PriceParts fee={fee} {...(caseId ? { caseId } : {})} side={s} stage={st} price={{ side: s, from: from ?? null }} name={stageName} deal={deal} pending={waitingAt(place)} onFee={onFee} onRemoveCharge={() => onRemoveCharge(s, st.k, caseId)} pendingHands={pendingHands} {...(lift ? { lift } : {})} landing={land} />
+                    <PriceParts fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} side={s} stage={st} price={{ side: s, from: from ?? null }} name={stageName} deal={deal} pending={waitingAt(place)} onFee={onFee} onRemoveCharge={() => onRemoveCharge(s, st.k, caseId)} pendingHands={pendingHands} {...(lift ? { lift } : {})} landing={land} />
                   </div>
                 </div>
               )}
@@ -326,13 +326,13 @@ export function OpenParts({
  */
 function AskPart({ fee, caseId, pending, deal, name, onFee, hands }: { readonly fee: Fee; readonly caseId: string | undefined; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }) {
   if (pending.ask === "month") return <AskChange fee={fee} caseId={caseId} pending={pending} name={name} onFee={onFee} hands={hands} />;
-  return <PendingEdit fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onFee={onFee} hands={hands} />;
+  return <PendingEdit fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} onFee={onFee} hands={hands} />;
 }
 
 /** The landing copy of a part a toolbox card would leave asking at the foot of a side's prices or of the case (`AskPart`, before it is there). */
 function AskLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId: string | undefined; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }) {
   if (pending.ask === "month") return <ChangeAsk fee={fee} caseId={caseId} side={partAt(pending.place, caseId).side ?? "buy"} name={name} onAdd={() => undefined} onCancel={() => undefined} landing={landing} />;
-  return <PendingLanding fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} landing={landing} />;
+  return <PendingLanding fee={fee} {...(caseId !== undefined && caseId !== "" ? { caseId } : {})} pending={pending} deal={deal} name={name} landing={landing} />;
 }
 
 /**
@@ -392,7 +392,7 @@ function AskChange({ fee, caseId, pending, name, onFee, hands }: { readonly fee:
  */
 function ChangeAsk({ fee, caseId, side = "buy", name, onAdd, onCancel, landing }: { readonly fee: Fee; readonly caseId: string | undefined; readonly side?: Side; readonly name: string; readonly onAdd: (month: string) => void; readonly onCancel: () => void; readonly landing?: Landing }) {
   const c = copy.panel.change;
-  const taken = pricesOn(fee, side, caseId).flatMap((s) => (s.until ? [s.until] : []));
+  const taken = pricesOn(fee, side, caseId).flatMap((s) => (s.until !== undefined && s.until !== "" ? [s.until] : []));
   return (
     <ChangeDivider
       lead={c.from}
@@ -427,7 +427,7 @@ export function SlotMenu({ edit, fee, caseId, t, top, onFee }: { readonly edit: 
     const add = () => {
       const name = typing?.name.trim();
       // a name the list has already, by its id or its words, is refused (the form says so)
-      if (!typing || !name || nameTaken(edit.options.flatMap((o) => [o.id, o.words]), name)) return;
+      if (!typing || !(name !== undefined && name !== "") || nameTaken(edit.options.flatMap((o) => [o.id, o.words]), name)) return;
       const withOwn = place ? addOwnPlace(fee, t, { name, place: typing.place, currency: typing.currency }) : fee;
       const now = ticked.filter((x) => x !== "any");
       onFee(setWhen(withOwn, caseId, t, [...now.filter((x) => x !== name), name]));

@@ -42,7 +42,7 @@ export function ClaimCheck({ entry, className }: { readonly entry: AdvertisingEn
           lead={entry.verdict === "not_found" ? copy.notFound : copy.binding}
           words={entry.binding_he}
           href={sourceHref(b)}
-          title={b.page && isPdfUrl(b.url) ? copy.atPage(b.title, b.page) : b.title}
+          title={b.page !== undefined && b.page !== 0 && !Number.isNaN(b.page) && isPdfUrl(b.url) ? copy.atPage(b.title, b.page) : b.title}
           when={copy.dated(fmt.date(b.dated))}
         />
       </div>

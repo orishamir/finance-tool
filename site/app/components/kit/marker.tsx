@@ -65,7 +65,7 @@ export function Marker({ min, max, step, value, onChange, label, valueText, left
   const at = (clientX: number) => {
     const r = ref.current?.getBoundingClientRect();
     if (!r || r.width === 0) return value;
-    if (bands) {
+    if (bands === true) {
       const n = Math.round((max - min) / step) + 1;
       return min + clamp(Math.floor(((clientX - r.left) / r.width) * n), 0, n - 1) * step;
     }

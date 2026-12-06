@@ -78,7 +78,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
     const rate = pick ? Number(pick.rate_offered.value) : null;
     const figure = rate !== null ? fmt.number(rate) : undefined;
     const note = bank ?? (gap ? gapWords(gap, kind, amount) : "");
-    return { id: x, label: t.terms[x], short: t.termsShort[x], tiny: t.termsTiny[x], value: rate, figure, unit: "%", note, spoken: `${t.terms[x]}: ${rate !== null ? `${figure}%${t.chart.atBank}${bank}` : t.chart.none}` };
+    return { id: x, label: t.terms[x], short: t.termsShort[x], tiny: t.termsTiny[x], value: rate, figure, unit: "%", note, spoken: `${t.terms[x]}: ${rate !== null ? `${String(figure)}%${t.chart.atBank}${String(bank)}` : t.chart.none}` };
   });
 
   const best = periodBest(data, term, kind, amount).pick;

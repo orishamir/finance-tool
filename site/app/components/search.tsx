@@ -200,7 +200,7 @@ export function SearchCombo({ inputId, variant, ready, onSheet }: { inputId: str
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+      if (!((wrap.current?.contains(e.target as Node)) === true)) setOpen(false);
     };
     document.addEventListener("pointerdown", down);
     return () => document.removeEventListener("pointerdown", down);

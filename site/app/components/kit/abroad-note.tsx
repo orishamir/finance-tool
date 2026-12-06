@@ -74,14 +74,14 @@ export function AbroadNote({ places, start, heads }: { readonly places: readonly
     places.map((p) => [
       p.id,
       <>
-        {p.name} <span className="opacity-70">{p.product ? <bdi dir="ltr">{p.product}</bdi> : copy.notFound}</span>
+        {p.name} <span className="opacity-70">{p.product !== undefined && p.product !== "" ? <bdi dir="ltr">{p.product}</bdi> : copy.notFound}</span>
       </>,
     ]),
   );
   return (
     <Card as="aside" pad="snug" edge="info" aria-label={copy.tag} className="@container flex min-w-0 flex-col gap-3">
       <Tag tone="info">{copy.tag}</Tag>
-      <ChoiceChips ids={places.map((p) => p.id)} labels={labels} value={shown.id} onChange={setAt} ariaLabel={copy.chipsLabel} look={Object.fromEntries(places.flatMap((p) => (p.product ? [] : [[p.id, "missing" as const]])))} wrap />
+      <ChoiceChips ids={places.map((p) => p.id)} labels={labels} value={shown.id} onChange={setAt} ariaLabel={copy.chipsLabel} look={Object.fromEntries(places.flatMap((p) => (p.product !== undefined && p.product !== "" ? [] : [[p.id, "missing" as const]])))} wrap />
       <LongestCase cases={places.map((p) => <PlaceNote key={p.id} place={p} heads={heads} />)}>
         <div ref={fade}>
           <PlaceNote place={shown} heads={heads} />

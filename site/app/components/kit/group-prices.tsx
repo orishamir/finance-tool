@@ -78,10 +78,10 @@ function SourceLinks({ entries }: { entries: readonly GroupEntry[] }) {
   const links = urls.flatMap((url) => {
     const here = all.filter((s) => s.url === url);
     const title = defined(here[0], "here has a first item").title;
-    const rows = [...new Set(here.flatMap((s) => (s.row ? [s.row] : [])))].toSorted((x, y) => x - y);
+    const rows = [...new Set(here.flatMap((s) => (s.row !== undefined && s.row !== 0 && !Number.isNaN(s.row) ? [s.row] : [])))].toSorted((x, y) => x - y);
     if (rows.length) return [{ href: sourceHref({ url }), title, word: `${title}, ${copy.atRows(rows)}` }];
     const pdf = isPdfUrl(url);
-    const pages = pdf ? [...new Set(here.flatMap((s) => (s.page ? [s.page] : [])))].toSorted((x, y) => x - y) : [];
+    const pages = pdf ? [...new Set(here.flatMap((s) => (s.page !== undefined && s.page !== 0 && !Number.isNaN(s.page) ? [s.page] : [])))].toSorted((x, y) => x - y) : [];
     // a web page is linked once, opening at the first quoted words found on it
     if (pages.length === 0) return [{ href: sourceHref(here.find((s) => (s as CitedPlace).fragment) ?? { url }), title, word: title }];
     return pages.map((n) => ({ href: sourceHref({ url, page: n }), title, word: `${title}, ${copy.atPage(n)}` }));
@@ -107,7 +107,7 @@ export const fullWords = (e: GroupEntry): SheetPart[] => [
 /** Who a group is, in its short words; on a house's own page the words open the entry's full words, conditions and dates among them. */
 function Who({ e, full }: { e: GroupEntry; full?: boolean }) {
   const short = e.who_short_he ?? e.name_he;
-  if (!full) return <MixedName>{short}</MixedName>;
+  if (!(full === true)) return <MixedName>{short}</MixedName>;
   return (
     <Term id={[]} name={short} parts={fullWords(e)}>
       <MixedName>{short}</MixedName>
@@ -133,7 +133,7 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
           <tr>
             <th scope="col">{copy.colWho}</th>
             <th scope="col">
-              {marked && headHelp ? (
+              {marked && headHelp === true ? (
                 <span className="inline-flex items-center gap-1">
                   {copy.colCheaper}
                   <HelpMark about={copy.colCheaper} text={copy.noFundNote} />
@@ -150,7 +150,7 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
             <Fragment key={b.cheaper}>
               {b.entries.map((e, i) => {
                 // the lines of one sub-row are ruled once, under the last; a cell that spans them keeps its own rule
-                const own = cx(i < b.entries.length - 1 || sources ? "border-b-0 pb-1" : undefined, i > 0 && "pt-1");
+                const own = cx(i < b.entries.length - 1 || sources === true ? "border-b-0 pb-1" : undefined, i > 0 && "pt-1");
                 return (
                   <tr key={e.name_he}>
                     {/* a group's words wrap in the narrow column, opening its full words or not */}
@@ -183,7 +183,7 @@ export function GroupPriceRows({ entries, sources, className, headHelp }: { entr
           ))}
         </tbody>
       </table>
-      {marked && !headHelp && <p className="text-xs text-muted-foreground max-w-measure">{copy.noFundNote}</p>}
+      {marked && !(headHelp === true) && <p className="text-xs text-muted-foreground max-w-measure">{copy.noFundNote}</p>}
     </div>
   );
 }

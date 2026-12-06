@@ -77,7 +77,7 @@ export function CompanyList({
             </GroupHead>
             <RowList>
               {list.map((c) => {
-                const on = state.product
+                const on = state.product !== null && state.product !== ""
                   ? c.products.find((p) => p.id === state.product)
                   : undefined;
                 return (

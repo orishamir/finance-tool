@@ -281,10 +281,10 @@ function AccountRefs({ view, bundle, pick }: { view: InvestView; bundle: Indices
  */
 export function fundDocName(doc: { url: string; title: string; publisher: string; document?: FundDocument | undefined }, companies: Record<string, CompanyLink> | undefined, publishersHe: Record<string, string> | undefined): string {
   const host = hostOf(doc.url);
-  const publisher = (host ? publishersHe?.[host] : undefined) ?? doc.publisher;
+  const publisher = (host !== null && host !== "" ? publishersHe?.[host] : undefined) ?? doc.publisher;
   if (doc.document === "web-page") return c.chosen.fundDocBy["web-page"](publisher);
   const owners = Object.values(companies ?? {}).filter((co) => !!co.docs && isOwnDocument(doc, co.docs));
-  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!host && filingHosts.has(host);
+  const own = owners.length > 0 ? owners.some((co) => co.managesFunds) : !!(host !== null && host !== "") && filingHosts.has(host);
   if (!own) return c.chosen.fundDocBy.other(publisher);
   return doc.document ? c.chosen.fundDoc[doc.document] : c.chosen.fundDocOther;
 }
@@ -414,7 +414,7 @@ function accountLineSub(l: AccountLine, at: { pc: PairCosts; plan: WorkbenchInpu
           {bound && said && (
             <span className="block text-xs text-muted-foreground">
               {said.before} <Num value={ownBy({ ...bound.figure }, at.pc.priced.house)} /> {bound.all ? said.all : said.some(bound.count, bound.of)}
-              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${feeDeal.cases.parts.notes.capRead}.`}
+              {bound.kind === "cap" && bound.line.cap_over_min === "unstated" && ` ${String(feeDeal.cases.parts.notes.capRead)}.`}
             </span>
           )}
         </>

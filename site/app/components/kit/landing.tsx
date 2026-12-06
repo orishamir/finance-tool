@@ -31,7 +31,7 @@ const RAISED = "outline-solid outline-primary";
 
 /** The outline over a landing copy: the button that adds it, or a carried card's mark. Drawn first, so the contents after it rise with it (`peer`). */
 export function LandingCover({ landing }: { readonly landing: Landing }) {
-  if (!landing.onAdd) return <span aria-hidden style={OVER} className={cx(OUTLINE, landing.over ? RAISED : QUIET)} />;
+  if (!landing.onAdd) return <span aria-hidden style={OVER} className={cx(OUTLINE, landing.over === true ? RAISED : QUIET)} />;
   return (
     <button
       type="button"
@@ -52,5 +52,5 @@ export function LandingCover({ landing }: { readonly landing: Landing }) {
 export const landingBody = (landing: Landing): string =>
   cx(
     "transition-opacity duration-(--duration-fast) [&_[data-box]]:bg-transparent [&_button]:bg-transparent [&_button]:outline-1 [&_button]:outline-dashed [&_button]:-outline-offset-1 [&_button]:outline-input",
-    landing.over ? "opacity-70" : "opacity-40 peer-hover:opacity-70 peer-focus-visible:opacity-70",
+    landing.over === true ? "opacity-70" : "opacity-40 peer-hover:opacity-70 peer-focus-visible:opacity-70",
   );

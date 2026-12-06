@@ -155,8 +155,8 @@ const PICKER_WORDS: TemplateListWords = { search: w.search, clear: w.clear, none
  * stand apart.
  */
 const lineText = (l: { line: string; name?: string; channel?: string; house?: string }): string => {
-  const channel = l.channel ? copy.cases.values.channel[l.channel] : undefined;
-  return `${gershayim(l.name ?? l.line)}${channel ? `${copy.cases.sep}${channel}` : ""}${l.house ? `${dealCases.copyFee.houseSep}${gershayim(l.house)}` : ""}`;
+  const channel = l.channel !== undefined && l.channel !== "" ? copy.cases.values.channel[l.channel] : undefined;
+  return `${gershayim(l.name ?? l.line)}${channel !== undefined && channel !== "" ? `${copy.cases.sep}${channel}` : ""}${l.house !== undefined && l.house !== "" ? `${dealCases.copyFee.houseSep}${gershayim(l.house)}` : ""}`;
 };
 
 /** The sheet of what a template left out: a track's fee with why, then a price list's lines, each by its name under why (a group). */
