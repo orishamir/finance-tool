@@ -2963,7 +2963,7 @@
    "site/app/lib/search.test.ts": 2,
    "site/app/lib/search.ts": 4,
    "site/app/lib/stairs.ts": 3,
-   "site/app/lib/track-browser.test.ts": 2,
+   "site/app/lib/track-browser.test.ts": 5,
    "site/app/lib/track-browser.ts": 2,
    "site/app/lib/track-exposure.test.ts": 13,
    "site/app/lib/track-names.ts": 2,

@@ -129,8 +129,8 @@ describe("sorting by a column head", () => {
     expect(ascending(s)).toBe(false);
     s = pressSort(s, "stock");
     expect(ascending(s)).toBe(true);
-    const up = sortTracks(all, s, "company").map((x) => defined(x.stock, "x.stock is there"));
-    expect(defined(up[0], "up[0] is there")).toBeLessThanOrEqual(defined(up[1], "up[1] is there"));
+    const up = sortTracks(all, s, "company").map((x) => x.stock!);
+    expect(up[0]!).toBeLessThanOrEqual(up[1]!);
 
     const fees = sortTracks(all, { id: "fee", dir: 1 }, "company").map((x) => x.fee.value as number);
     expect(defined(fees[0], "fees[0] is there")).toBeLessThanOrEqual(defined(fees[1], "fees[1] is there"));
