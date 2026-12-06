@@ -102,7 +102,7 @@ export const proofs = {
     when: ["הרווח הצפוי מההשקעה לא תלוי במה שקרה למחיר לפני כן.", "הכסף שמחכה מרוויח ריבית קבועה.", "לוח ההשקעות נקבע מראש ולא משתנה לפי המחירים."],
     notCovered: "זה נכון לממוצע של כל התוצאות האפשריות, לא לכל מקרה: לפעמים השקעה בחלקים יוצאת טובה יותר. השקעה בחלקים גם מצמצמת את טווח התוצאות, כך שלמי שחשוב לו להימנע מסיכון זו בחירה בין שני דברים. דמי ניהול, עמלות ומס לא נכללים.",
   },
-} as const satisfies Record<string, Proof>;
+} as const satisfies Readonly<Record<string, Proof>>;
 
 /** The id of a statement the site has words for (`M-01`). */
 export type ProofId = keyof typeof proofs;

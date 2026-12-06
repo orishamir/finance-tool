@@ -18,7 +18,7 @@ import { content as savingsPlan } from "./savings-plan";
  * One prose module per wrapper record under data/instruments/wrappers/. A record without prose still renders its data. A module of the
  * beginner shape (D122) makes its page a beginner guide; the others keep the product guide's sections.
  */
-export const guideContent: Record<string, GuideContent | BeginnerGuideContent | undefined> = {
+export const guideContent: Readonly<Record<string, GuideContent | BeginnerGuideContent | undefined>> = {
   "bank-deposit": bankDeposit,
   "brokerage-account": brokerageAccount,
   "child-savings-bank": childSavingsBank,

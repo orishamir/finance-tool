@@ -10,7 +10,7 @@
 // state.ts reads this file on every page, so it takes invest.ts and providers.ts for their types only; of the engine it runs only the
 // fund-country table F-20 reads (`distributionTaxKnown`, `countryTaxesInFee`), F-92 (a)'s own gap functions and the yearly gap
 // (`gapOverPeriod`, `gapToIndex`).
-import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject } from "@finance-tool/schema";
+import { assertNever, fundExchange, groupPrice, isShekel, isUnitPriceUnit, unitPriceUnits, valueObject, type ExposureRecord, type FundExchange, type FundRecord, type UnitPriceUnit, type ValueObject, defined } from "@finance-tool/schema";
 import { countryTaxesInFee, distributionTaxKnown, gapOverPeriod, gapToIndex, type CountryTax, type GapYear, type ProviderInput } from "@finance-tool/engine";
 import { invest as copy } from "../copy";
 import type { CustomIndex, OptionId } from "./invest";
@@ -31,29 +31,29 @@ const c = copy.customEntries;
  * F-101) it means "as the base": the house's price list, with the group's prices over it where the account started from a group.
  */
 export interface CustomBroker {
-  id: string;
-  name: string;
-  added: string;
+  readonly id: string;
+  readonly name: string;
+  readonly added: string;
   /** Percent of each trade, buy and sell alike. */
-  tradePct: ValueObject | null;
+  readonly tradePct: ValueObject | null;
   /** Shekels per trade. */
-  tradeMin: ValueObject | null;
+  readonly tradeMin: ValueObject | null;
   /** Percent of the balance a year. */
-  custodyPct: ValueObject | null;
+  readonly custodyPct: ValueObject | null;
   /** Shekels a month. */
-  custodyMin: ValueObject | null;
+  readonly custodyMin: ValueObject | null;
   /** Percent of each conversion. */
-  fxPct: ValueObject | null;
+  readonly fxPct: ValueObject | null;
   /** Shekels a month. */
-  monthlyFee: ValueObject | null;
-  sells: { israeli: boolean; abroad: boolean };
+  readonly monthlyFee: ValueObject | null;
+  readonly sells: { readonly israeli: boolean; readonly abroad: boolean };
   /**
    * the house this account is built on and, when it started from one, the group or offer whose prices were copied in. Absent in an
    * entry typed from scratch, which is read exactly as before.
    */
-  base?: BrokerBase;
+  readonly base?: BrokerBase;
   /** With a `base` that has a group: how many years the group's prices hold, then the house's price list follows; null or absent: the whole plan. */
-  untilYears?: number | null;
+  readonly untilYears?: number | null;
 }
 
 /**
@@ -61,33 +61,33 @@ export interface CustomBroker {
  * charge, held in `fixed`.
  */
 export interface CustomFund {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** As typed: shown, never linked (the site cannot say it exists). */
-  number: string | null;
+  readonly number: string | null;
   /** The index it was added on: an exposure id, or a custom index's id. */
-  indexId: string;
-  kind: OptionId;
-  fixed: ValueObject;
-  variable: ValueObject | null;
-  trustee: ValueObject | null;
-  hedged: boolean;
+  readonly indexId: string;
+  readonly kind: OptionId;
+  readonly fixed: ValueObject;
+  readonly variable: ValueObject | null;
+  readonly trustee: ValueObject | null;
+  readonly hedged: boolean;
   /** What it does with dividends and interest, as the person said. */
-  payout: FundPayout;
+  readonly payout: FundPayout;
   /** A distributing fund's yield, percent a year, and the payments a year; null: not typed. */
-  yield: ValueObject | null;
-  perYear: PerYear | null;
+  readonly yield: ValueObject | null;
+  readonly perYear: PerYear | null;
   /** Where it is registered (`CountryAnswer`): Israel for an Israeli kind. */
-  country: CountryAnswer;
+  readonly country: CountryAnswer;
   /** What its cost beyond its fees is measured by (`FundMeasure`). */
-  measure: FundMeasure;
+  readonly measure: FundMeasure;
   /** A fund bought abroad: the exchange of the line it is bought on (`BUY_AT`). */
-  exchange?: FundExchange;
+  readonly exchange?: FundExchange;
   /** The currency it is bought in, from where the person said they buy it (`BUY_AT`): the shekel from its manager and in Tel Aviv, the line's abroad. */
-  tradesIn: TradingCurrency;
+  readonly tradesIn: TradingCurrency;
   /** A fund bought on an exchange: the price of one unit in the unit its place takes (`unitPriceUnit`), dated the day it was typed; absent: not typed (F-109). */
-  unitPrice?: ValueObject & { unit: UnitPriceUnit };
-  added: string;
+  readonly unitPrice?: ValueObject & { readonly unit: UnitPriceUnit };
+  readonly added: string;
 }
 
 /**
@@ -97,33 +97,33 @@ export interface CustomFund {
  * it lacks its years until they are given.
  */
 export interface IncompleteFund {
-  incomplete: true;
-  id: string;
-  name: string;
-  number: string | null;
-  indexId: string;
-  buyAt: BuyAt | null;
-  country: CountryAnswer | null;
-  fixed: ValueObject | null;
-  variable: ValueObject | null;
-  trustee: ValueObject | null;
-  hedged: boolean;
-  payout: FundPayout | null;
-  yield: ValueObject | null;
-  perYear: PerYear | null;
-  tracking: FundTracking | null;
-  indexVersion?: IndexVersion;
-  gap?: EnteredGapAnswer;
+  readonly incomplete: true;
+  readonly id: string;
+  readonly name: string;
+  readonly number: string | null;
+  readonly indexId: string;
+  readonly buyAt: BuyAt | null;
+  readonly country: CountryAnswer | null;
+  readonly fixed: ValueObject | null;
+  readonly variable: ValueObject | null;
+  readonly trustee: ValueObject | null;
+  readonly hedged: boolean;
+  readonly payout: FundPayout | null;
+  readonly yield: ValueObject | null;
+  readonly perYear: PerYear | null;
+  readonly tracking: FundTracking | null;
+  readonly indexVersion?: IndexVersion;
+  readonly gap?: EnteredGapAnswer;
   /**
    * On an index the person added: the years given and the currency they were typed in, which measure no gap against the index's years as
    * they stand (fewer than four, not its years, another currency, a gap beyond `GAP_MAX`, or index years changed since); none on a
    * collected index.
    */
-  years?: readonly FundYear[];
-  yearsCurrency?: FundYearsCurrency;
-  launched?: CalendarYear;
-  unitPrice?: ValueObject & { unit: UnitPriceUnit };
-  added: string;
+  readonly years?: readonly FundYear[];
+  readonly yearsCurrency?: FundYearsCurrency;
+  readonly launched?: CalendarYear;
+  readonly unitPrice?: ValueObject & { readonly unit: UnitPriceUnit };
+  readonly added: string;
 }
 
 /** A fund the state holds: one with its answers, which the page prices, or one that lacks some (`IncompleteFund`). */
@@ -136,7 +136,7 @@ export const isIncomplete = (f: SavedFund): f is IncompleteFund => "incomplete" 
  * index's (`sameIndexYears`), so a fund is never priced against years its index no longer holds (`waitingFunds`). A hedged fund on an index the person added, which its panel no longer saves (`blockOf`), is kept: it is listed with its
  * reason and no price (`customFundGaps`).
  */
-export function answeredFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[]): CustomFund[] {
+export function answeredFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[]): readonly CustomFund[] {
   return funds.filter((f): f is CustomFund => {
     if (isIncomplete(f)) return false;
     const m = f.measure;
@@ -159,7 +159,7 @@ export function answeredFunds(funds: readonly SavedFund[], indices: readonly Cus
  * against the index's gross return in each (F-92 (a)'s mean of the yearly gaps, F-133 (c)): its tax and every cost beyond its fees are in
  * those returns, so how it follows the index is not asked.
  */
-export type FundMeasure = { kind: "answers"; tracking: FundTracking; indexVersion?: IndexVersion; gap?: EnteredGapAnswer } | YearsMeasure;
+export type FundMeasure = { readonly kind: "answers"; readonly tracking: FundTracking; readonly indexVersion?: IndexVersion; readonly gap?: EnteredGapAnswer } | YearsMeasure;
 
 /**
  * A fund measured by its years (F-92 (a), F-133 (c)): the index's years it was measured against (`against`), whose table's currency its own
@@ -167,17 +167,17 @@ export type FundMeasure = { kind: "answers"; tracking: FundTracking; indexVersio
  * they give, made only by `measureYears`.
  */
 interface YearsMeasure {
-  kind: "years";
-  against: IndexYears;
-  years: readonly FundYear[];
-  launched: CalendarYear;
-  gap: ValueObject;
+  readonly kind: "years";
+  readonly against: IndexYears;
+  readonly years: readonly FundYear[];
+  readonly launched: CalendarYear;
+  readonly gap: ValueObject;
 }
 
 /** One calendar year of a fund on an index the person added: the year and the fund's return that year, percent, in its index's table's currency. */
 interface FundYear {
-  year: CalendarYear;
-  fund: ValueObject;
+  readonly year: CalendarYear;
+  readonly fund: ValueObject;
 }
 
 /** Whether a fund measured by its years is measured against its index's years as they stand: else it waits (`waitingFunds`). */
@@ -189,7 +189,7 @@ const measuredOnIndex = (m: YearsMeasure, index: IndexYears | null): boolean => 
  * fund's are not the index's years, one each (`not-its-years`), it was launched in or after the first of them, so it has no four full years
  * (`young`), or the gap is beyond `GAP_MAX` either way (`beyond`).
  */
-type YearsMeasured = { kind: "measured"; measure: YearsMeasure } | { kind: "not-its-years" } | { kind: "young" } | { kind: "beyond" };
+type YearsMeasured = { readonly kind: "measured"; readonly measure: YearsMeasure } | { readonly kind: "not-its-years" } | { readonly kind: "young" } | { readonly kind: "beyond" };
 function measureYears(against: IndexYears, years: readonly FundYear[], launched: CalendarYear, today: string): YearsMeasured {
   const first = against.rows.at(-1)?.year;
   if (first === undefined || launched >= first) return { kind: "young" };
@@ -211,12 +211,12 @@ function measureYears(against: IndexYears, years: readonly FundYear[], launched:
  * Why a saved fund on the page's index is not priced and waits for the person to open it: it lacks an answer a save asks for
  * (`incomplete`), or its index's years changed since it was measured against them, so its years must be checked again (`index-changed`).
  */
-export type FundWait = { kind: "incomplete" } | { kind: "index-changed" };
+export type FundWait = { readonly kind: "incomplete" } | { readonly kind: "index-changed" };
 
 /** The saved funds on an index that are not priced (`answeredFunds`), each with why it waits, in the order they were saved. */
-export function waitingFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[], indexId: string): { fund: SavedFund; why: FundWait }[] {
+export function waitingFunds(funds: readonly SavedFund[], indices: readonly CustomIndex[], indexId: string): readonly { readonly fund: SavedFund; readonly why: FundWait }[] {
   const years = indices.find((i) => i.id === indexId)?.years ?? null;
-  return funds.flatMap((fund): { fund: SavedFund; why: FundWait }[] => {
+  return funds.flatMap((fund): readonly { readonly fund: SavedFund; readonly why: FundWait }[] => {
     if (fund.indexId !== indexId) return [];
     if (isIncomplete(fund)) return [{ fund, why: { kind: "incomplete" } }];
     return fund.measure.kind === "years" && !measuredOnIndex(fund.measure, years) ? [{ fund, why: { kind: "index-changed" } }] : [];
@@ -226,7 +226,7 @@ export function waitingFunds(funds: readonly SavedFund[], indices: readonly Cust
 export type FundPayout = "accumulating" | "distributing";
 /** Where a kind of fund is registered, as far as the answers say: in Israel, outside it, or, in a draft before they say it, not known. */
 export type Registered = "israel" | "abroad" | "not-known";
-const REGISTERED = { "il-tracking": "israel", "il-etf": "israel", "tase-foreign": "abroad", abroad: "abroad" } as const satisfies Record<OptionId, Registered>;
+const REGISTERED = { "il-tracking": "israel", "il-etf": "israel", "tase-foreign": "abroad", abroad: "abroad" } as const satisfies Readonly<Record<OptionId, Registered>>;
 /** Where a kind of fund is registered (`REGISTERED`); before the answers make a kind, not known. */
 export const registeredOf = (k: OptionId | null): Registered => (k ? REGISTERED[k] : "not-known");
 /** The country question's answers: a country the site has rules for, or another country. */
@@ -246,9 +246,9 @@ export type IndexVersion = "net" | "gross" | "unsure";
 export const INDEX_VERSIONS: readonly IndexVersion[] = ["net", "gross", "unsure"];
 /** One calendar year of a fund's own table of yearly returns: the year, the fund's return and its index's, percent. */
 interface GapRow {
-  year: number;
-  fund: ValueObject;
-  index: ValueObject;
+  readonly year: number;
+  readonly fund: ValueObject;
+  readonly index: ValueObject;
 }
 /**
  * A gap to its index the person entered for a fund (F-92 (a)), as its own document prints it: the tracking difference itself (`difference`,
@@ -256,7 +256,7 @@ interface GapRow {
  * returns over one period, percent, with the period's length in years (`returns`); or the fund's and its index's returns year by year
  * (`years`).
  */
-type EnteredGapAnswer = { kind: "difference"; value: ValueObject } | { kind: "returns"; fund: ValueObject; index: ValueObject; years: ValueObject } | { kind: "years"; rows: readonly GapRow[] };
+type EnteredGapAnswer = { readonly kind: "difference"; readonly value: ValueObject } | { readonly kind: "returns"; readonly fund: ValueObject; readonly index: ValueObject; readonly years: ValueObject } | { readonly kind: "years"; readonly rows: readonly GapRow[] };
 /** The three ways a fund's document prints its gap, in the panel's order. */
 export type GapForm = EnteredGapAnswer["kind"];
 const GAP_FORMS: readonly GapForm[] = ["difference", "returns", "years"];
@@ -302,7 +302,7 @@ const ABROAD_COUNTRIES: readonly CountryAnswer[] = ["IE", "LU", "US", "other"];
  * in), the country answers it leaves open, the exchange abroad and the currency it is bought in. The site works out a fund from its manager
  * as an Israeli tracking fund, and one bought abroad as a foreign fund.
  */
-const BUY_AT: Record<BuyAt, { kinds: { israeli: OptionId | null; foreign: OptionId | null }; countries: readonly CountryAnswer[]; exchange: FundExchange | null; tradesIn: TradingCurrency }> = {
+const BUY_AT: Readonly<Record<BuyAt, { readonly kinds: { readonly israeli: OptionId | null; readonly foreign: OptionId | null }; readonly countries: readonly CountryAnswer[]; readonly exchange: FundExchange | null; readonly tradesIn: TradingCurrency }>> = {
   manager: { kinds: { israeli: "il-tracking", foreign: null }, countries: ["IL"], exchange: null, tradesIn: "ILS" },
   tase: { kinds: { israeli: "il-etf", foreign: "tase-foreign" }, countries: COUNTRIES, exchange: null, tradesIn: "ILS" },
   "us-usd": { kinds: { israeli: null, foreign: "abroad" }, countries: ABROAD_COUNTRIES, exchange: "us", tradesIn: "USD" },
@@ -317,7 +317,7 @@ export const tradedOnExchange = (at: BuyAt): boolean => at !== "manager";
 export const countriesAt = (at: BuyAt | null): readonly CountryAnswer[] => (at ? BUY_AT[at].countries : COUNTRIES);
 
 /** Where a typed fund's record says it is registered: the country named, or another country the site has no rules for. */
-const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: "other" } as const satisfies Record<CountryAnswer, string>;
+const DOMICILE_OF = { IL: "IL", IE: "IE", LU: "LU", US: "US", other: "other" } as const satisfies Readonly<Record<CountryAnswer, string>>;
 
 /** The taxes the country answered charges the fund itself that the yearly fee the panel asks for already holds (F-20, `countryTaxesInFee`). */
 export const taxesInFeeAt = (country: CountryAnswer): readonly CountryTax[] => countryTaxesInFee(DOMICILE_OF[country]);
@@ -361,13 +361,13 @@ const FUND_ID = /^custom-fund-[a-z0-9-]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const NAME_MAX = 60;
-export const isCustomFund = (rec: Pick<FundRecord, "id">) => rec.id.startsWith("custom-fund-");
+export const isCustomFund = (rec: Pick<FundRecord, "id">): boolean => rec.id.startsWith("custom-fund-");
 /** An Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge. */
-const threeFees = (k: OptionId) => REGISTERED[k] === "israel";
+const threeFees = (k: OptionId): boolean => REGISTERED[k] === "israel";
 /** The one yearly charge's word: a foreign fund's, else an Israeli fund's fixed fee. */
 const feeWord = (k: OptionId) => (REGISTERED[k] === "abroad" ? c.fields.yearly : c.fields.fixed);
 
-export const newFundId = () => newId("custom-fund-");
+export const newFundId = (): string => newId("custom-fund-");
 
 /**
  * The currency of a typed fund's record (F-65): an Israeli one the shekel; one bought abroad the currency of the line the person named
@@ -379,7 +379,7 @@ function fundCurrencyOf(kind: OptionId, tradesIn: TradingCurrency, currencyOfInd
   const bought = foreignOf(tradesIn);
   if (bought) return bought;
   if (REGISTERED[kind] === "israel") return "NIS";
-  return currencyOfIndex && !isShekel(currencyOfIndex) ? currencyOfIndex : "USD";
+  return currencyOfIndex !== null && currencyOfIndex !== "" && !isShekel(currencyOfIndex) ? currencyOfIndex : "USD";
 }
 
 /**
@@ -399,7 +399,7 @@ export const asksCountry = (at: BuyAt | null): boolean => at === null || countri
 
 // ---------------------------------------------------------------- reading it back
 
-const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const isObj = (x: unknown): x is Readonly<Record<string, unknown>> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 /** `undefined`: the field is not a figure of this shape, so the entry is left out. `min`: the least it may be, 0 unless it may be below zero. */
 function figure(raw: unknown, unit: ValueObject["unit"], max: number, min = 0): ValueObject | null | undefined {
@@ -410,7 +410,7 @@ function figure(raw: unknown, unit: ValueObject["unit"], max: number, min = 0): 
   if (typeof v !== "number" || !Number.isFinite(v) || v < min || v > max) return undefined;
   // the schema knows no `about`: kept, so the sheet of a figure still says what it is after a reload
   const about = isObj(raw) && typeof raw.about === "string" ? raw.about : undefined;
-  return about ? ({ ...r.data, about } as ValueObject) : r.data;
+  return about !== undefined && about !== "" ? ({ ...r.data, about } as ValueObject) : r.data;
 }
 
 const ANY_SUM = Number.MAX_SAFE_INTEGER;
@@ -428,9 +428,9 @@ function baseFrom(raw: unknown): BrokerBase | null | undefined {
     if (!isObj(g) || typeof g.name !== "string" || !g.name.trim() || !GROUP_KINDS.includes(g.kind as never) || typeof g.snapshot !== "string" || !DATE.test(g.snapshot) || !Array.isArray(g.prices) || g.prices.length === 0) return undefined;
     const prices = g.prices.map((p) => groupPrice.safeParse(p));
     if (prices.some((p) => !p.success)) return undefined;
-    const kept = prices.map((p) => (p as { data: GroupCopy["prices"][number] }).data);
+    const kept = prices.map((p) => (p as { readonly data: GroupCopy["prices"][number] }).data);
     // the fees whose price the person chose to use (own-account.ts, `GroupCopy.adopted`): only fees of the group's own prices count; an older entry has none
-    const wanted = Array.isArray(g.adopted) ? (g.adopted as unknown[]) : [];
+    const wanted = Array.isArray(g.adopted) ? (g.adopted as readonly unknown[]) : [];
     const adopted = kept.map((p) => p.fee).filter((f, i, all) => wanted.includes(f) && all.indexOf(f) === i);
     // the group's own current-account price (F-102): a whole number of months, or none
     const ca = isObj(g.currentAccount) && Number.isInteger(g.currentAccount.exemptMonths) && (g.currentAccount.exemptMonths as number) > 0 ? { exemptMonths: g.currentAccount.exemptMonths as number, ...caSource(g.currentAccount.source) } : null;
@@ -440,7 +440,7 @@ function baseFrom(raw: unknown): BrokerBase | null | undefined {
 }
 
 /** Where the group's current-account price is printed (F-102), kept for the row's sources; a copy without it, or with a malformed one, has none. */
-function caSource(raw: unknown): { source?: { url: string; title: string; page?: number } } {
+function caSource(raw: unknown): { readonly source?: { readonly url: string; readonly title: string; readonly page?: number } } {
   if (!isObj(raw) || typeof raw.url !== "string" || !raw.url || typeof raw.title !== "string" || !raw.title) return {};
   const page = Number.isInteger(raw.page) && (raw.page as number) > 0 ? { page: raw.page as number } : {};
   return { source: { url: raw.url, title: raw.title, ...page } };
@@ -526,7 +526,7 @@ export function validCustomFunds(list: unknown[]): SavedFund[] {
  * shape the panel saves is not read, and the fund is kept, as one saved before the question; so is a hedged fund's single figure, which
  * leaves its hedging cost out (`gapFormsFor`).
  */
-function measureFrom(f: Record<string, unknown>, indexId: string, added: string): { measure: FundMeasure | null; incomplete: Pick<IncompleteFund, "tracking" | "indexVersion" | "gap" | "years" | "yearsCurrency" | "launched"> } | undefined {
+function measureFrom(f: Readonly<Record<string, unknown>>, indexId: string, added: string): { readonly measure: FundMeasure | null; readonly incomplete: Pick<IncompleteFund, "tracking" | "indexVersion" | "gap" | "years" | "yearsCurrency" | "launched"> } | undefined {
   const m = isObj(f.measure) ? f.measure : null;
   if (isAddedIndexId(indexId)) {
     const years = m?.kind === "years" ? fundYearsFrom(m.years) : [];
@@ -549,7 +549,7 @@ function measureFrom(f: Record<string, unknown>, indexId: string, added: string)
 }
 
 /** A saved fund's years: each a calendar year once with an entered return (`enteredReturn`), up to the index's four; undefined where they are not that shape. */
-function fundYearsFrom(raw: unknown): FundYear[] | undefined {
+function fundYearsFrom(raw: unknown): readonly FundYear[] | undefined {
   if (!Array.isArray(raw) || raw.length > YEARS_COUNT) return undefined;
   const out: FundYear[] = [];
   for (const r of raw) {
@@ -568,7 +568,7 @@ function fundYearsFrom(raw: unknown): FundYear[] | undefined {
  * country was not said (kind `tase-unknown`), whose place stands and whose kind waits on its country. Undefined: no answer's shape, so the
  * entry is left out.
  */
-function placeAnswerOf(f: Record<string, unknown>): { at: BuyAt | null; kind: OptionId | null } | undefined {
+function placeAnswerOf(f: Readonly<Record<string, unknown>>): { readonly at: BuyAt | null; readonly kind: OptionId | null } | undefined {
   if (f.incomplete === true) return f.buyAt === null ? { at: null, kind: null } : BUY_AT_IDS.includes(f.buyAt as BuyAt) ? { at: f.buyAt as BuyAt, kind: null } : undefined;
   if (f.kind === "abroad" && f.exchange === undefined && f.tradesIn === null) return { at: null, kind: "abroad" };
   if (f.kind === "tase-unknown") return f.exchange === undefined && f.tradesIn === "ILS" ? { at: "tase", kind: null } : undefined;
@@ -584,7 +584,7 @@ const OPTION_KINDS: readonly OptionId[] = ["il-tracking", "il-etf", "tase-foreig
  * null, and "unsure", the answer a fund saved before every answer was asked may hold, which abroad stood for another country too and is
  * read as not given either way. Undefined: no answer, so the entry is left out.
  */
-function countryAnswerOf(raw: unknown, place: { at: BuyAt | null; kind: OptionId | null }): CountryAnswer | null | undefined {
+function countryAnswerOf(raw: unknown, place: { readonly at: BuyAt | null; readonly kind: OptionId | null }): CountryAnswer | null | undefined {
   if (raw === null || raw === "unsure") return place.at && countriesAt(place.at).length === 1 ? countriesAt(place.at)[0] : null;
   const open = place.at ? countriesAt(place.at) : place.kind === "abroad" ? ABROAD_COUNTRIES : COUNTRIES;
   return open.find((x) => x === raw);
@@ -615,7 +615,7 @@ function gapFrom(raw: unknown): EnteredGapAnswer | null {
   }
   if (raw.kind !== "years" || !Array.isArray(raw.rows) || raw.rows.length === 0 || raw.rows.length > GAP_ROWS_MAX) return null;
   const rows: GapRow[] = [];
-  for (const r of raw.rows as unknown[]) {
+  for (const r of raw.rows as readonly unknown[]) {
     if (!isObj(r) || !Number.isInteger(r.year) || (r.year as number) < GAP_ROW_FIRST_YEAR || rows.some((x) => x.year === r.year)) return null;
     const fund = figure(r.fund, "pct", PERIOD_RETURN_MAX, RETURN_MIN);
     const index = figure(r.index, "pct", PERIOD_RETURN_MAX, RETURN_MIN);
@@ -686,70 +686,70 @@ function unitPriceFrom(at: BuyAt | null, raw: unknown): CustomFund["unitPrice"] 
 // ---------------------------------------------------------------- what a person typed
 
 export interface FundDraft {
-  name: string;
-  number: string;
+  readonly name: string;
+  readonly number: string;
   /** Null: not answered yet; saving asks for it. */
-  buyAt: BuyAt | null;
+  readonly buyAt: BuyAt | null;
   /** Where the answer to `buyAt` leaves one country (`countriesAt`), that one; null: not answered yet, and saving asks for it. */
-  country: CountryAnswer | null;
+  readonly country: CountryAnswer | null;
   /** The fees as typed; null: not typed yet, and saving asks for each the kind has (`answered`). */
-  fixed: number | null;
-  variable: number | null;
-  trustee: number | null;
+  readonly fixed: number | null;
+  readonly variable: number | null;
+  readonly trustee: number | null;
   /** Null: not chosen yet, on a foreign index; saving asks for it. On an Israeli index it is false and never asked. */
-  hedged: boolean | null;
+  readonly hedged: boolean | null;
   /** Null: not answered yet; saving asks for it. */
-  payout: FundPayout | null;
-  yield: number | null;
-  perYear: PerYear | null;
+  readonly payout: FundPayout | null;
+  readonly yield: number | null;
+  readonly perYear: PerYear | null;
   /** Null: not answered yet; saving asks for it. */
-  tracking: FundTracking | null;
+  readonly tracking: FundTracking | null;
   /** How the index it measures itself against counts dividends; null: not answered. */
-  indexVersion: IndexVersion | null;
+  readonly indexVersion: IndexVersion | null;
   /** How the fund's document prints its gap, which the panel asks it as; a new draft starts with the tracking difference. */
-  gapForm: GapForm;
+  readonly gapForm: GapForm;
   /** The tracking difference as typed, percent a year; null: not typed. */
-  gap: number | null;
+  readonly gap: number | null;
   /** The fund's and its index's cumulative returns over one period, percent, and its length in years, as typed; null: not typed. */
-  gapReturns: { fund: number | null; index: number | null; years: number | null };
+  readonly gapReturns: { readonly fund: number | null; readonly index: number | null; readonly years: number | null };
   /** The yearly rows as typed, the year and the two returns of each, percent; null: not typed. A new draft starts with one empty row. */
-  gapRows: readonly DraftGapRow[];
+  readonly gapRows: readonly DraftGapRow[];
   /** On an index the person added: the fund's return in each of the index's years, as typed; null: not typed. One row a year the index holds. */
-  years: readonly DraftYear[];
+  readonly years: readonly DraftYear[];
   /** The currency the fund's years are typed in, an answer a save asks for on an index the person added; null: not answered. */
-  yearsCurrency: FundYearsCurrency | null;
+  readonly yearsCurrency: FundYearsCurrency | null;
   /**
    * The year it was launched, an answer a save asks for on an index the person added: typed, or read from its justETF page's Inception/
    * Listing Date in a paste (justetf-paste.ts); as typed, a year only once `launchedYear` reads one.
    */
-  launched: string;
+  readonly launched: string;
   /** As typed, with the unit it was typed in (`unitPriceUnit` of the kind it was typed for); null: not typed. */
-  unitPrice: DraftUnitPrice | null;
+  readonly unitPrice: DraftUnitPrice | null;
   /**
    * The answer the fund's number filled, which the panel says so beside (fund-number.ts `draftWithNumber`): the country from an ISIN's
    * letters. A choice the person makes clears it.
    */
-  fromNumber: { country: boolean };
+  readonly fromNumber: { readonly country: boolean };
 }
 
 export interface DraftGapRow {
-  year: number | null;
-  fund: number | null;
-  index: number | null;
+  readonly year: number | null;
+  readonly fund: number | null;
+  readonly index: number | null;
 }
 
 /** One of the index's years in a fund's draft: the year, and the fund's return that year as typed, percent; null: not typed. */
 interface DraftYear {
-  year: CalendarYear;
-  fund: number | null;
+  readonly year: CalendarYear;
+  readonly fund: number | null;
 }
 
 interface DraftUnitPrice {
-  value: number;
-  unit: UnitPriceUnit;
+  readonly value: number;
+  readonly unit: UnitPriceUnit;
 }
 
-const norm = (s: string) => s.trim().replace(/\s+/g, " ");
+const norm = (s: string): string => s.trim().replace(/\s+/g, " ");
 
 /**
  * A saved fund's draft, or a new one: `start` the first question's two answers it opens with (the panel's "save and add another" keeps
@@ -757,7 +757,7 @@ const norm = (s: string) => s.trim().replace(/\s+/g, " ");
  * unhedged; `years`: the years of the index the person added it is on, a row each, its saved return in a year kept (null on a collected
  * index, or one whose years are not given). An incomplete fund opens with what it has, its missing answers unanswered (`incompletePlaceOf`).
  */
-export function fundDraftOf(f: SavedFund | null, on: { start: { buyAt: BuyAt | null; country: CountryAnswer | null }; israeliIndex: boolean; years: IndexYears | null }): FundDraft {
+export function fundDraftOf(f: SavedFund | null, on: { readonly start: { readonly buyAt: BuyAt | null; readonly country: CountryAnswer | null }; readonly israeliIndex: boolean; readonly years: IndexYears | null }): FundDraft {
   const saved = f ? savedYearsOf(f) : [];
   const years = (on.years?.rows ?? []).map((r) => ({ year: r.year, fund: numberOf(saved.find((y) => y.year === r.year)?.fund ?? null) }));
   if (!f) return { name: "", number: "", ...on.start, fixed: null, variable: null, trustee: null, hedged: on.israeliIndex ? false : null, payout: null, yield: null, perYear: null, tracking: null, indexVersion: null, ...draftGapOf(undefined), years, yearsCurrency: null, launched: "", unitPrice: null, fromNumber: NOT_FROM_NUMBER };
@@ -788,7 +788,7 @@ const savedYearsOf = (f: SavedFund): readonly FundYear[] => (isIncomplete(f) ? (
  * An incomplete fund's two place answers as its draft opens with them. On an Israeli index the panel offers Israel as the only country, as
  * a new fund there starts with it: so its draft does too, and keeps where it is bought only where that answer leaves Israel open.
  */
-function incompletePlaceOf(f: IncompleteFund, israeliIndex: boolean): { buyAt: BuyAt | null; country: CountryAnswer | null } {
+function incompletePlaceOf(f: IncompleteFund, israeliIndex: boolean): { readonly buyAt: BuyAt | null; readonly country: CountryAnswer | null } {
   if (!israeliIndex) return { buyAt: f.buyAt, country: f.country };
   return { buyAt: f.buyAt && countriesAt(f.buyAt).includes("IL") ? f.buyAt : null, country: "IL" };
 }
@@ -816,7 +816,7 @@ function draftGapOf(g: EnteredGapAnswer | undefined): Pick<FundDraft, "gapForm" 
 }
 
 /** Whether a yearly row is wholly typed. */
-const rowTyped = (r: DraftGapRow): r is DraftGapRow & { year: number; fund: number; index: number } => r.year !== null && r.fund !== null && r.index !== null;
+const rowTyped = (r: DraftGapRow): r is DraftGapRow & { readonly year: number; readonly fund: number; readonly index: number } => r.year !== null && r.fund !== null && r.index !== null;
 
 /** Whether a draft's yearly rows each name a different year, as one fund's table does. */
 export const gapRowsDistinct = (rows: readonly DraftGapRow[]): boolean => new Set(rows.map((r) => r.year).filter((y) => y !== null)).size === rows.filter((r) => r.year !== null).length;
@@ -872,7 +872,7 @@ export function draftGapBeyond(d: FundDraft, today: string): boolean {
 export type GapProblem = "partial" | "twice" | "beyond";
 export function gapProblemOf(d: FundDraft, today: string): GapProblem | null {
   const form = gapFormOf(d);
-  const some = (xs: readonly (number | null)[]) => xs.some((x) => x !== null) && xs.some((x) => x === null);
+  const some = (xs: readonly (number | null)[]): boolean => xs.some((x) => x !== null) && xs.some((x) => x === null);
   if (form === "returns" && some([d.gapReturns.fund, d.gapReturns.index, d.gapReturns.years])) return "partial";
   if (form === "years") {
     if (d.gapRows.some((r) => some([r.year, r.fund, r.index]))) return "partial";
@@ -897,7 +897,7 @@ function draftPriceOf(v: CustomFund["unitPrice"]): DraftUnitPrice | null {
  * leaves (Israel from the manager), or to none; a unit price typed in another unit than the new one's is not a price in it, and is cleared
  * (F-109).
  */
-export function draftWithPlace(d: FundDraft, place: { buyAt: BuyAt; country: CountryAnswer | null }): FundDraft {
+export function draftWithPlace(d: FundDraft, place: { readonly buyAt: BuyAt; readonly country: CountryAnswer | null }): FundDraft {
   const open = countriesAt(place.buyAt);
   const [only] = open;
   const country = place.country && open.includes(place.country) ? place.country : open.length === 1 && only ? only : null;
@@ -924,7 +924,7 @@ export type EntryError = "name-empty" | "name-taken" | "number-none" | "hedged-n
  * What the fund is measured by, from the index it is added on: the answers a collected index asks (`answers`), or the years of an index the
  * person added (`years`), null where that index's years are not given yet.
  */
-export type MeasureOn = { kind: "answers" } | { kind: "years"; index: IndexYears | null };
+export type MeasureOn = { readonly kind: "answers" } | { readonly kind: "years"; readonly index: IndexYears | null };
 
 /**
  * Why a fund can't be added at all, whatever else is typed: each its own shape, with what the reason names and no figure.
@@ -937,27 +937,27 @@ export type MeasureOn = { kind: "answers" } | { kind: "years"; index: IndexYears
  *   enter its gap as a cost or a lead (method F-92 (a)), and the method holds no conversion of a year's return from one to the other.
  * - `years-beyond`: its years against the index's work out to a yearly gap beyond `GAP_MAX` either way, no gap a fund has.
  */
-export type FundBlock = { kind: "hedged" } | { kind: "young"; launched: CalendarYear } | { kind: "currency-differs"; fund: FundYearsCurrency; index: IndexYears["currency"] } | { kind: "other-payout" } | { kind: "years-beyond" };
+export type FundBlock = { readonly kind: "hedged" } | { readonly kind: "young"; readonly launched: CalendarYear } | { readonly kind: "currency-differs"; readonly fund: FundYearsCurrency; readonly index: IndexYears["currency"] } | { readonly kind: "other-payout" } | { readonly kind: "years-beyond" };
 
 /** What the panel offers to save: the fund, complete; what is still missing; or why it can't be added (`FundBlock`), with what is missing beside. */
-export type FundParse = { kind: "complete"; fund: CustomFund } | { kind: "missing"; missing: readonly EntryError[] } | { kind: "blocked"; why: FundBlock; missing: readonly EntryError[] };
+export type FundParse = { readonly kind: "complete"; readonly fund: CustomFund } | { readonly kind: "missing"; readonly missing: readonly EntryError[] } | { readonly kind: "blocked"; readonly why: FundBlock; readonly missing: readonly EntryError[] };
 
 /** What a draft is parsed against: the index's other funds, whose names it may not take, its measure, and the fund as saved. */
 export interface FundContext {
-  others: readonly { id: string; name: string }[];
+  readonly others: readonly { readonly id: string; readonly name: string }[];
   /** The id the fund saves with: the saved one's, or a new one. */
-  id: string;
-  indexId: string;
-  on: MeasureOn;
+  readonly id: string;
+  readonly indexId: string;
+  readonly on: MeasureOn;
   /** Whether the currency answer is asked: on any index but an Israeli one. */
-  asksHedge: boolean;
-  today: string;
+  readonly asksHedge: boolean;
+  readonly today: string;
   /** The fund as saved, whose unit price keeps its date where its value is the same (F-65: dated the day it was typed); null for a new one. */
-  before: SavedFund | null;
+  readonly before: SavedFund | null;
 }
 
 /** A draft's years each typed and a return (`returnPct`), against the index's: null where one is not, or the index holds none. */
-function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): { year: CalendarYear; fund: number; index: number }[] | null {
+function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): readonly { readonly year: CalendarYear; readonly fund: number; readonly index: number }[] | null {
   if (!index) return null;
   const out = index.rows.map((r) => {
     const typed = d.years.find((y) => y.year === r.year)?.fund ?? null;
@@ -973,7 +973,7 @@ function draftYearsOf(d: Pick<FundDraft, "years">, index: IndexYears | null): { 
  * currency, the year the fund was launched. Empty: given. The checklist's years item reads it, so it says only what the years lack.
  */
 export type YearsLack = "returns" | "currency" | "launched";
-export const yearsLack = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null, today: string): YearsLack[] => [
+export const yearsLack = (d: Pick<FundDraft, "years" | "yearsCurrency" | "launched">, index: IndexYears | null, today: string): readonly YearsLack[] => [
   ...(draftYearsOf(d, index) === null ? (["returns"] as const) : []),
   ...(d.yearsCurrency === null ? (["currency"] as const) : []),
   ...(launchedYear(d.launched, today) === null ? (["launched"] as const) : []),
@@ -997,7 +997,7 @@ export function blockOf(d: FundDraft, on: MeasureOn, today: string): FundBlock |
 }
 
 /** What a draft still lacks for a save (`EntryError`), in the panel's order. */
-export function missingOf(d: FundDraft, ctx: Pick<FundContext, "others" | "id" | "on" | "asksHedge" | "today">): EntryError[] {
+export function missingOf(d: FundDraft, ctx: Pick<FundContext, "others" | "id" | "on" | "asksHedge" | "today">): readonly EntryError[] {
   const out: EntryError[] = [];
   const name = norm(d.name);
   if (name === "") out.push("name-empty");
@@ -1105,24 +1105,24 @@ function measureOfDraft(d: FundDraft, ctx: Pick<FundContext, "on" | "today">): F
 const vo = (v: number | null, unit: ValueObject["unit"], today: string, about: string): ValueObject | null => (v === null ? null : entered(v, unit, today, about));
 
 /** The benchmark of a typed fund's record (`entered_tracking.benchmark`) from the answer on its index's version: "not sure" is unstated. */
-const BENCHMARK_OF = { net: "net", gross: "gross", unsure: "unstated" } as const satisfies Record<IndexVersion, NonNullable<FundRecord["entered_tracking"]>["benchmark"]>;
+const BENCHMARK_OF = { net: "net", gross: "gross", unsure: "unstated" } as const satisfies Readonly<Record<IndexVersion, NonNullable<FundRecord["entered_tracking"]>["benchmark"]>>;
 
 // ---------------------------------------------------------------- what the row says
 
 /** A term of a fund: the figures typed of it. */
 export interface EntryTerm {
-  id: string;
-  word: string;
+  readonly id: string;
+  readonly word: string;
   /** The figures of the term that were typed, with the word before each. */
-  figures: { before: string | null; value: SiteValue }[];
+  readonly figures: readonly { readonly before: string | null; readonly value: SiteValue }[];
 }
 
 const asSite = (v: ValueObject) => v as SiteValue;
 
 /** A fund's terms as typed: its fees, and what else the person entered that the run reads. `index`: the years of the index the person added it is on. */
-export function fundTerms(f: CustomFund): EntryTerm[] {
+export function fundTerms(f: CustomFund): readonly EntryTerm[] {
   const w = c.fields;
-  const fees: [string, string, ValueObject | null][] = threeFees(f.kind) ? [["fixed", w.fixed, f.fixed], ["variable", w.variable, f.variable], ["trustee", w.trustee, f.trustee]] : [["fixed", feeWord(f.kind), f.fixed]];
+  const fees: readonly (readonly [string, string, ValueObject | null])[] = threeFees(f.kind) ? [["fixed", w.fixed, f.fixed], ["variable", w.variable, f.variable], ["trustee", w.trustee, f.trustee]] : [["fixed", feeWord(f.kind), f.fixed]];
   const shown: EntryTerm[] = fees.flatMap(([id, word, v]) => (v ? [{ id, word, figures: [{ before: null, value: asSite(v) }] }] : []));
   // a yield left empty is not zero: the fund then has no price, and its row says why
   if (f.payout === "distributing" && f.yield) shown.push({ id: "yield", word: w.yield, figures: [{ before: null, value: asSite(f.yield) }] });
@@ -1178,7 +1178,7 @@ export function recordOfFund(f: CustomFund, currencyOfIndex: string | null): Fun
     // another country is no country a rule reads (`DOMICILE_OF`)
     domicile: DOMICILE_OF[f.country],
     // instrumentClassOf reads the two Israeli kinds from these words
-    legal_form: israeli ? copy.typeTags[f.kind]! : c.kinds[f.kind]!,
+    legal_form: israeli ? defined(copy.typeTags[f.kind], "copy.typeTags[f.kind] is there") : defined(c.kinds[f.kind], "c.kinds[f.kind] is there"),
     exposure_id: f.indexId,
     currency: fundCurrencyOf(f.kind, f.tradesIn, currencyOfIndex),
     trading_currency_on_tase: f.kind === "abroad" ? null : "NIS",
@@ -1228,7 +1228,7 @@ export const unitPriceMissing = (rec: FundRecord, option: OptionId): boolean => 
  * page names the first (its row says one); none: nothing they left out stops it. The page and the panel's checklist both read it.
  */
 export type CustomFundGap = "hedged-on-added" | "unit-price-unknown" | "need-yield" | "domicile-unknown" | "no-hedge-entered";
-export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap[] {
+export function customFundGaps(rec: FundRecord, option: OptionId): readonly CustomFundGap[] {
   const out: CustomFundGap[] = [];
   // a hedged fund on an index the person added: its years move with the exchange rate as well as its costs, against index years that are
   // not hedged, so they measure no gap (F-92 (a)); its panel no longer saves one, and one saved before is listed with this reason
@@ -1250,7 +1250,7 @@ export function customFundGaps(rec: FundRecord, option: OptionId): CustomFundGap
 }
 
 /** The figures a run on an entry rests on, for its provenance sheet: only what was typed. */
-function inputsOf(terms: readonly EntryTerm[], owner: string): Record<string, SiteValue> {
+function inputsOf(terms: readonly EntryTerm[], owner: string): Readonly<Record<string, SiteValue>> {
   const out: Record<string, SiteValue> = {};
   for (const t of terms) for (const x of t.figures) out[`${owner}: ${x.value.about ?? t.word}`] = x.value;
   return out;
@@ -1262,21 +1262,21 @@ export interface EnteredInBundle {
    * No page fills it: the move tests price a typed account through it, their oracle for what it left before its move into a deal
    * (deal-account/move-fixtures.ts). `bases` likewise.
    */
-  layered: Record<string, NonNullable<ProviderInput["layered"]>>;
+  readonly layered: Readonly<Record<string, NonNullable<ProviderInput["layered"]>>>;
   /** By account id: the house such an account stands on. It is priced where that house is, on that house's own reading of its price list, and nowhere else. */
-  bases?: Record<string, string>;
+  readonly bases?: Readonly<Record<string, string>>;
   /** By account or fund id: what its run's provenance sheet lists. */
-  inputs: Record<string, Record<string, SiteValue>>;
+  readonly inputs: Readonly<Record<string, Readonly<Record<string, SiteValue>>>>;
   /**
    * What a fund on a custom index needs of its index: no exposure record exists for one (F-65). Its currency is not known: a foreign one
    * stands in, which a fund bought in a foreign currency replaces with its own (invest.ts `exposureOf`).
    */
-  exposures: Record<string, Pick<ExposureRecord, "id" | "cash_like" | "currency">>;
+  readonly exposures: Readonly<Record<string, Pick<ExposureRecord, "id" | "cash_like" | "currency">>>;
   /**
    * By fund id: the foreign currency the person said a fund is bought in (`foreignOf` its `tradesIn`). On an index they added, whose currency the site
    * does not know, the fund's run moves with it and its label names it (invest.ts `exposureOf`, `indexSeenBy`).
    */
-  boughtIn: Record<string, string>;
+  readonly boughtIn: Readonly<Record<string, string>>;
 }
 
 // an index the person added gives its run no currency: a foreign one in dollars, as the page's generic fund abroad; its years' table is
@@ -1288,9 +1288,9 @@ const customExposures = (indices: readonly CustomIndex[]): EnteredInBundle["expo
  * the foreign currency they said the fund is bought in; else the stand-in of `customExposures`. The page's
  * run (invest.ts `exposureOf`), its labels (`indexSeenBy`) and the panel's preview each read it here.
  */
-export type AddedIndexCurrency = { kind: "bought-in"; currency: string } | { kind: "stand-in" };
-export function addedIndexCurrency(fund: { boughtIn: string | null }): AddedIndexCurrency {
-  return fund.boughtIn ? { kind: "bought-in", currency: fund.boughtIn } : { kind: "stand-in" };
+export type AddedIndexCurrency = { readonly kind: "bought-in"; readonly currency: string } | { readonly kind: "stand-in" };
+export function addedIndexCurrency(fund: { readonly boughtIn: string | null }): AddedIndexCurrency {
+  return fund.boughtIn !== null && fund.boughtIn !== "" ? { kind: "bought-in", currency: fund.boughtIn } : { kind: "stand-in" };
 }
 
 /** The currency of the index a typed fund is on: a collected index's, else a custom one's (`customExposures`); null where neither holds it. */
@@ -1302,7 +1302,7 @@ export function withCustomEntries(bundle: IndicesBundle, saved: readonly SavedFu
   const funds = answeredFunds(saved, indices);
   if (funds.length === 0) return bundle;
   const exposures = customExposures(indices);
-  const currencyOf = (f: CustomFund) => indexCurrencyOf(bundle, exposures, f);
+  const currencyOf = (f: CustomFund): string | null => indexCurrencyOf(bundle, exposures, f);
   const held = bundle.entered;
   return {
     ...bundle,

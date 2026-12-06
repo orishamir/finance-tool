@@ -1,3 +1,5 @@
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, useLocation, useNavigationType, useRouteError } from "react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import "./app.css";
@@ -35,7 +37,7 @@ export async function loader() {
  * it. An address a route matches but finds nothing at (`/guide/nonexistent`, `/companies/999999999`) ends at this route's boundary, whose
  * head is this: the not-found page's title, as its heading says.
  */
-export function meta({ location, error }: MetaPlace & { readonly error?: unknown }) {
+export function meta({ location, error }: MetaPlace & { readonly error?: unknown }): readonly MetaDescriptor[] {
   if (isNotFound(error)) return pageMeta({ title: system.notFound.title, description: pagePreview.notFound, location });
   return pageMeta({ title: null, description: site.tagline, location });
 }
@@ -58,7 +60,7 @@ const keptText = andThen(storeOf("session"), (s) => s.get(SCROLL_KEY));
 const keptJson = keptText.ok ? parseJson(keptText.value ?? "{}") : null;
 const kept = keptJson?.ok === true ? keptPositions.safeParse(keptJson.value) : null;
 if (kept?.success === true) Object.assign(positions, kept.data);
-const persist = () => {
+const persist = (): void => {
   const keys = Object.keys(positions);
   for (const k of keys.slice(0, Math.max(0, keys.length - 60))) delete positions[k];
   // as above: a tab that keeps nothing keeps the positions until reload
@@ -70,7 +72,7 @@ const persist = () => {
  * address, a bookmark, a reload) has the entry key "default", so the key alone brought one page's position to another
  * page (found by tools/jump-check.mjs: a guide page typed after scrolling another opened 2, 900 px down).
  */
-const entryKey = (l: { readonly key: string; readonly pathname: string; readonly search: string }) => `${l.key}:${l.pathname}${l.search}`;
+const entryKey = (l: { readonly key: string; readonly pathname: string; readonly search: string }): string => `${l.key}:${l.pathname}${l.search}`;
 
 /**
  * Scroll position per history entry. Back and forward bring the page to where it was, waiting for
@@ -79,13 +81,13 @@ const entryKey = (l: { readonly key: string; readonly pathname: string; readonly
  * same page (a filter or a switch that keeps its state in the address, passing `preventScrollReset`) keeps the place, so
  * pressing such a control never moves the page under the pointer (tools/jump-check.mjs).
  */
-function RestoreScroll() {
+function RestoreScroll(): null {
   const location = useLocation();
   const type = useNavigationType();
   const lastPath = useRef<string | null>(null);
   useEffect(() => {
     window.history.scrollRestoration = "manual";
-    const save = () => persist();
+    const save = (): void => persist();
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
   }, []);
@@ -94,7 +96,7 @@ function RestoreScroll() {
   // its top then came back by Forward at the place of the page Back had restored)
   const current = useRef("");
   useEffect(() => {
-    const on = () => {
+    const on = (): void => {
       if (current.current) positions[current.current] = window.scrollY;
     };
     window.addEventListener("scroll", on, { passive: true });
@@ -120,14 +122,14 @@ function RestoreScroll() {
     html.style.scrollBehavior = "auto";
     let frame = 0;
     const started = performance.now();
-    const stop = () => {
+    const stop = (): void => {
       window.cancelAnimationFrame(frame);
       html.style.scrollBehavior = "";
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchstart", stop);
       window.removeEventListener("keydown", stop);
     };
-    const tick = () => {
+    const tick = (): void => {
       window.scrollTo(0, target);
       const reached = Math.abs(window.scrollY - target) < 2;
       if (reached || performance.now() - started > 1500) return stop();
@@ -142,7 +144,7 @@ function RestoreScroll() {
   return null;
 }
 
-export function Layout({ children }: { readonly children: ReactNode }) {
+export function Layout({ children }: { readonly children: ReactNode }): ReactElement {
   return (
     <html lang="he" dir="rtl">
       <head>
@@ -165,7 +167,7 @@ export function Layout({ children }: { readonly children: ReactNode }) {
   );
 }
 
-export default function App() {
+export default function App(): ReactElement {
   return (
     <InputsProvider>
       <Outlet />
@@ -185,7 +187,7 @@ function isNotFound(error: unknown): boolean {
   return (isRouteErrorResponse(error) && error.status === 404) || isMissingData(error);
 }
 
-export function ErrorBoundary() {
+export function ErrorBoundary(): ReactElement {
   const error = useRouteError();
   if (isNotFound(error)) return <NotFound />;
   return (

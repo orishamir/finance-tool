@@ -35,7 +35,7 @@ export interface AbroadWords {
   /** What was looked for in a country where nothing like the product was found, said of that country. */
   readonly none?: (country: string) => string;
   /** Every country the record found a product in. */
-  readonly countries: Partial<Record<string, AbroadCountryWords>>;
+  readonly countries: Partial<Readonly<Record<string, AbroadCountryWords>>>;
 }
 
 /**

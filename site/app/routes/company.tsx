@@ -2,6 +2,9 @@
 // runs, grouped by the regulator's product type, same-name tracks grouped, the fee-pending note, the paste card.
 // What the company offers is the tracks page's list over
 // this company alone (components/tracks/company-browser.tsx): its products, funds and securities account are chips, "כל המוצרים" first.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useHash } from "../lib/address";
 import { hashId } from "../lib/address-hash";
@@ -36,7 +39,7 @@ import type { RuleRecord } from "@finance-tool/schema";
 import type { PointedShipment } from "../lib/data.server";
 
 /** The rules a page holds in full and what it ships of those their cards point at (`pointedShipment`). */
-type HeldRules = { readonly rules: Record<string, RuleRecord> } & PointedShipment;
+type HeldRules = { readonly rules: Readonly<Record<string, RuleRecord>> } & PointedShipment;
 
 /**
  * The order of a company page's products, by how often a reader comes for them: its tracks' products in
@@ -86,7 +89,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { buildTrackBrowser, shortCompanyName, templateRuleIds } = await import("../lib/track-browser.server");
   const brand = brandOfPage(params.id) ?? null;
   const companyId = brand ? brand.cmaId : params.id;
-  const company = companyId ? cma.companies.find((c) => c.id === companyId) : undefined;
+  const company = companyId !== null && companyId !== "" ? cma.companies.find((c) => c.id === companyId) : undefined;
   if (!company && !brand) {
     // the id is not a managing company: a bank or broker of the fee snapshots or deposit records (flows 15.4)
     const { buildInstitution } = await import("../lib/institutions.server");
@@ -107,10 +110,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   // every track the company runs: the tracks page's data over this company, its products in the founder's order
   const tracks = cma.tracks.filter((x) => x.companyId === company?.id);
   // a self-directed (IRA) product stands after its regulator type's product (the sort keeps the browser's order between the two)
-  const rank = (id: string) => classificationOrder.indexOf(tracks.find((x) => x.selfDirected === id || (x.wrapperId === id && !x.selfDirected) || (!x.wrapperId && x.classification === id))?.classification ?? "") + 1 || 99;
+  const rank = (id: string): number => classificationOrder.indexOf(tracks.find((x) => x.selfDirected === id || (x.wrapperId === id && !x.selfDirected) || (!x.wrapperId && x.classification === id))?.classification ?? "") + 1 || 99;
   const tb = company ? buildTrackBrowser(company.id) : null;
   // a brand with no managing company (funds and an account only) has no tracks: its list holds those alone
-  const browser: TbData = tb ? { ...tb, products: [...tb.products].sort((a, b) => rank(a.id) - rank(b.id)) } : { today: t, reportPeriod: String(cma.periodValue.value), feeYear: null, period: cma.periodValue, companies: [], products: [] };
+  const browser: TbData = tb ? { ...tb, products: [...tb.products].toSorted((a, b) => rank(a.id) - rank(b.id)) } : { today: t, reportPeriod: String(cma.periodValue.value), feeYear: null, period: cma.periodValue, companies: [], products: [] };
   // the product's legal caps (its wrapper record's fee_caps, sourced to the regulations), for the line under its list
   // and, where they bind only from an age, that age as its rule's figure (CAPS_FROM_AGE)
   const capsRules = loadRules();
@@ -135,7 +138,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { loadChecklistRows, pointedShipment } = await import("../lib/data.server");
   const { topicName } = await import("../copy");
   const allRules = loadRules();
-  const pageId = brand?.page ?? company!.id;
+  const pageId = brand?.page ?? defined(company, "company is there").id;
   const registryIds = registryIdsOfPage(pageId);
   const termGroups = companyTermGroups(registryIds, allRules, topicName);
   const brokerage = brand?.brokerId ? brokeragePart(brand.brokerId) : null;
@@ -151,9 +154,9 @@ export async function loader({ params }: Route.LoaderArgs) {
   const browserRuleIds = ["PF-06", "PF-10", ...templateRuleIds(browser), ...browser.products.flatMap((p) => capsFromAge(allRules, p.id, t)?.rule ?? [])].filter((id) => allRules[id]);
   // and the rules the figures of the track list, the caps and the fund lists name (their sheets' chips)
   const valueIds = valueRuleIds([browser, caps, funds]).filter((id) => allRules[id]);
-  const termRules = { ...brokerage?.rules, ...Object.fromEntries([...termGroups.flatMap((g) => g.ids), ...labelRuleIds, ...helpRuleIds, ...browserRuleIds, ...valueIds].map((id) => [id, allRules[id]!])) };
+  const termRules = { ...brokerage?.rules, ...Object.fromEntries([...termGroups.flatMap((g) => g.ids), ...labelRuleIds, ...helpRuleIds, ...browserRuleIds, ...valueIds].map((id) => [id, defined(allRules[id], "allRules[id] is there")])) };
   const { loadInstitutionRegistry } = await import("../lib/institutions.server");
-  const name = brand?.name ?? shortCompanyName(company!.id, company!.name);
+  const name = brand?.name ?? shortCompanyName(defined(company, "company is there").id, defined(company, "company is there").name);
   const shortName = brand?.name ?? loadInstitutionRegistry().find((r) => r.id === registryIds[0])?.name_he ?? name;
   const { pageRuleUses } = await import("../lib/rule-uses.server");
   const shipped = { rules: termRules, ...pointedShipment(termRules, allRules) };
@@ -161,7 +164,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const held = house?.page ?? shipped;
   const companyTerms = { groups: termGroups, rules: held.rules, pointed: held.pointed, heads: held.heads, ruleUses: pageRuleUses(held.rules, held.pointed), company: registryIds[0] ?? null, pageCompanies: registryIds, helpTerms, name: shortName, dimensions: termGroups.length ? Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) : {} };
   // the legal companies the page stands for, as their own data writes them (the CMA, the tariff, the fund records)
-  const members = brand ? [...new Set([company?.name, brokerage?.tariff.providerName, ...brand.fundManagers].filter((x): x is string => !!x))] : [];
+  const members = brand ? [...new Set([company?.name, brokerage?.tariff.providerName, ...brand.fundManagers].filter((x): x is string => Boolean(x)))] : [];
   const brokerageCard = brokerage && house && brand?.brokerId ? { id: brand.brokerId, kind: brokerage.kind, ...house.account, ...(await houseNotes(brand.brokerId)) } : null;
   return { kind: "company" as const, pageId, name, company: company ?? null, browser, caps, funds, brokerage: brokerageCard, members, period: cma.periodValue, defaultIds, unassigned, today: t, companyTerms };
 }
@@ -169,13 +172,13 @@ export async function loader({ params }: Route.LoaderArgs) {
 /** The product, the kind and the order are in the query: changing them keeps the page's data (it is all loaded). */
 export const shouldRevalidate = keepDataOnSamePath;
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const name = data?.kind === "institution" ? data.institution.name : data?.name;
   if (!name) return pageMeta({ title: companiesCopy.title, description: pagePreview.companies, location });
   return pageMeta({ title: gershayim(name), description: pagePreview.company(w.whatsIn(name)), location });
 }
 
-export default function Company() {
+export default function Company(): ReactElement {
   const data = useLoaderData<typeof loader>();
   useMovedEntry(data.kind === "institution" ? null : data.pageId);
   // a page about one company: its own figures carry no "לפי החברה"
@@ -187,7 +190,7 @@ function useMovedEntry(pageId: string | null): void {
   const location = useLocation();
   const navigate = useNavigate();
   const asked = hashId(location.hash);
-  const now = pageId ? currentEntry(pageId, asked) : asked;
+  const now = pageId !== null && pageId !== "" ? currentEntry(pageId, asked) : asked;
   const search = location.search;
   useEffect(() => {
     if (now !== asked) inBackground(navigate({ search, hash: `#${now}` }, { replace: true, preventScrollReset: true }));
@@ -196,14 +199,14 @@ function useMovedEntry(pageId: string | null): void {
 
 type CompanyData = Extract<ReturnType<typeof useLoaderData<typeof loader>>, { readonly kind: "company" }>;
 
-function ManagerCompany({ data }: { readonly data: CompanyData }) {
+function ManagerCompany({ data }: { readonly data: CompanyData }): ReactElement {
   const company = data.company;
   const browser = data.browser;
-  const views = useMemo(() => browser.products.map((p) => buildProductView(browser, p.id)!), [browser]);
+  const views = useMemo(() => browser.products.map((p) => defined(buildProductView(browser, p.id), "buildProductView(browser, p.id) is there")), [browser]);
   const fundIds = data.funds.map((g) => `funds-${g.kind}`);
   const docs = splitDocGroups(data.companyTerms.groups, [...views.map((v) => v.id), ...fundIds, ...(data.brokerage ? ["brokerage"] : [])]);
   const b = data.brokerage;
-  const sections = b && !b.tariff.missing ? accountSections({ fees: hasFees(b.fees), canBuy: b.tariff.availability.length > 0, claims: b.advertising.length > 0, groups: !!b.groups }) : [];
+  const sections = b && !b.tariff.missing ? accountSections({ fees: hasFees(b.fees), canBuy: b.tariff.availability.length > 0, claims: b.advertising.length > 0, groups: Boolean(b.groups) }) : [];
   const many = views.length + data.funds.length + (b ? 1 : 0) > 4;
   const tracksPart = (v: ProductView): CompanyPart => ({
     id: addressId(v.id),
@@ -213,7 +216,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     anchors: entryIds(docs.byProduct[v.id]),
     body: (
       <>
-        <StaleSaid on={!!data.period.stale}>
+        <StaleSaid on={Boolean(data.period.stale)}>
           <CompanyTracks data={browser} product={v.id} defaults={data.defaultIds} caps={data.caps[v.id] ?? null} foot={(depositCapAbove) => <FeeFoot caps={data.caps[v.id] ?? null} depositCapAbove={depositCapAbove} />} />
         </StaleSaid>
         <ProductDocs product={v.name} groups={docs.byProduct[v.id] ?? []} />
@@ -221,7 +224,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     ),
   });
   // the funds and the securities account come after the tracks, in the founder's order (extraOrder)
-  const fundParts: CompanyPart[] = data.funds.map((g) => {
+  const fundParts: readonly CompanyPart[] = data.funds.map((g) => {
     const id = `funds-${g.kind}`;
     const name = brandsCopy.funds.groups[g.kind];
     return {
@@ -242,8 +245,8 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
       ),
     };
   });
-  const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => !!data.companyTerms.rules[x]);
-  const brokeragePart: CompanyPart[] = b
+  const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => Boolean(data.companyTerms.rules[x]));
+  const brokeragePart: readonly CompanyPart[] = b
     ? [
         {
           id: "brokerage",
@@ -259,16 +262,16 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     : [];
   const extraParts = [...fundParts, ...brokeragePart]
     .map((e, i) => ({ e, i, rank: extraOrder.indexOf(e.id) === -1 ? extraOrder.length : extraOrder.indexOf(e.id) }))
-    .sort((a, c) => a.rank - c.rank || a.i - c.i)
+    .toSorted((a, c) => a.rank - c.rank || a.i - c.i)
     .map((x) => x.e);
   // grouped, the list stands in its groups' order, and the overview in the list's
-  const groupRank = (p: CompanyPart) => ["savings", "funds", "trade"].indexOf(p.group ?? "savings");
-  const parts = [...views.map(tracksPart), ...extraParts].map((p, i) => ({ p, i })).sort((a, c) => groupRank(a.p) - groupRank(c.p) || a.i - c.i).map((x) => x.p);
+  const groupRank = (p: CompanyPart): number => ["savings", "funds", "trade"].indexOf(p.group ?? "savings");
+  const parts = [...views.map(tracksPart), ...extraParts].map((p, i) => ({ p, i })).toSorted((a, c) => groupRank(a.p) - groupRank(c.p) || a.i - c.i).map((x) => x.p);
 
   // the overview's table: a provident product's tracks, managed money and its fee range; a group of funds' count; the securities account's
   // price list; under the list's groups when it has them
-  const assetsOf = (v: ProductView) => v.companies[0]?.assets ?? null;
-  const to = (id: string) => companyPath(data.pageId, { product: id });
+  const assetsOf = (v: ProductView): SiteValue | null => v.companies[0]?.assets ?? null;
+  const to = (id: string): string => companyPath(data.pageId, { product: id });
   const tableRow = (p: CompanyPart): OverviewTableRow => {
     const v = views.find((x) => addressId(x.id) === p.id);
     const base = { id: p.id, title: p.label, to: to(p.id) };
@@ -313,7 +316,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
           <span className="text-muted-foreground">
             {w.overviewTable.tariff}
             {", "}
-            <TariffDate dated={b.tariff.dated} checked={false} {...(b.tariff.published ? { date: (lead: string) => <NumAfter lead={lead} value={b.tariff.published!} /> } : {})} />
+            <TariffDate dated={b.tariff.dated} checked={false} {...(b.tariff.published ? { date: (lead: string) => <NumAfter lead={lead} value={defined(b.tariff.published, "b.tariff.published is there")} /> } : {})} />
           </span>
         ) : (
           <span className="text-muted-foreground">{r4catalogue.missingTariff}</span>
@@ -347,7 +350,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
     </>
   );
   return (
-    <PageShell current="decoder" data={{ rules: data.companyTerms.rules, pointed: data.companyTerms.pointed, heads: data.companyTerms.heads, ruleUses: data.companyTerms.ruleUses, terms: data.companyTerms.helpTerms, dimensions: data.companyTerms.dimensions, today: data.today, ...(data.companyTerms.company ? { company: data.companyTerms.company } : {}), pageCompanies: data.companyTerms.pageCompanies }}>
+    <PageShell current="decoder" data={{ rules: data.companyTerms.rules, pointed: data.companyTerms.pointed, heads: data.companyTerms.heads, ruleUses: data.companyTerms.ruleUses, terms: data.companyTerms.helpTerms, dimensions: data.companyTerms.dimensions, today: data.today, ...(data.companyTerms.company !== null && data.companyTerms.company !== "" ? { company: data.companyTerms.company } : {}), pageCompanies: data.companyTerms.pageCompanies }}>
       <CompanyTemplate
         pageId={data.pageId}
         name={data.name}
@@ -383,7 +386,7 @@ function ManagerCompany({ data }: { readonly data: CompanyData }) {
 }
 
 /** The names a company uses that are not yet matched to a track, folded; open when the address names them. */
-function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }) {
+function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }): ReactElement {
   // a router navigation fires no event: reading the location renders this again on one, and `useHash` reads the new address then
   useLocation();
   const hash = useHash();
@@ -421,7 +424,7 @@ function Unassigned({ rows }: { readonly rows: CompanyData["unassigned"] }) {
 /** Under each track table on a phone, whose rows have no heads (D36): the product's legal caps. From md they are the captions over the fee
  *  heads; that the direct expenses come on top (PF-10) is the phone's "?" over the list and the savings fee's "?" from md; a deposit fee's
  *  cap with no column under it is the line over the list's, at every width, and not repeated here. */
-function FeeFoot({ caps: all, depositCapAbove }: { readonly caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ readonly depositCapAbove: boolean }) {
+function FeeFoot({ caps: all, depositCapAbove }: { readonly caps: ProductCaps | null; /** The line over the list says the deposit fee's cap: the foot leaves it out. */ readonly depositCapAbove: boolean }): ReactElement {
   const caps = all && depositCapAbove ? { ...all, deposit: null } : all;
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground">

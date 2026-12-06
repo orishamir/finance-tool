@@ -3,6 +3,9 @@
 // Every kind of document and every kind of data starts folded, its head with its count. A folded group draws nothing, and the documents'
 // cards are not in the page's first HTML: they come from /documents-data.json when a kind of document is opened, or when the address
 // names a document (a rule's card, the search), which opens its group, and the fold of the short rows if it is one of them, and scrolls to it.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLoaderData, useLocation } from "react-router";
 import { documents as copy } from "../copy";
@@ -27,7 +30,7 @@ export async function loader() {
   // cards of what the documents of companies with no page of their own say, and of what the site keeps that is not a rule
   const all = loadRules();
   const noPage = noPageCompanyTerms(all);
-  const rules = Object.fromEntries([...noPage.companies.flatMap((c) => c.ids), ...noPage.none].map((id) => [id, all[id]!]));
+  const rules = Object.fromEntries([...noPage.companies.flatMap((c) => c.ids), ...noPage.none].map((id) => [id, defined(all[id], "all[id] is there")]));
   return { sections: documentSections(loadDocuments()), data: await loadDocumentData(), today: today(), noPage, rules, ...pointedShipment(rules, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
@@ -36,7 +39,7 @@ let docsOnce: Promise<readonly DocumentCard[]> | null = null;
 function fetchDocs(): Promise<readonly DocumentCard[]> {
   docsOnce ??= fetch(`${import.meta.env.BASE_URL}documents-data.json`).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
-    return r.json() as Promise<DocumentCard[]>;
+    return r.json() as Promise<readonly DocumentCard[]>;
   });
   docsOnce.catch(() => (docsOnce = null));
   return docsOnce;
@@ -62,18 +65,18 @@ function useDocs(wanted: boolean): readonly DocumentCard[] | null | "failed" {
 /** The data groups' anchors: a group's own id, and the cards inside it a link may name. */
 const dataGroups = ["data-tariffs", "data-funds", "data-deposits", "data-series", "data-datasets"] as const;
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
 const firstRules = 6;
 
-function Latin({ text, english }: { readonly text: string; readonly english: boolean }) {
+function Latin({ text, english }: { readonly text: string; readonly english: boolean }): ReactElement {
   return english ? <bdi dir="ltr">{text}</bdi> : <MixedName>{text}</MixedName>;
 }
 
 /** A rule that rests on a document: its title is the link to the rule; the code stays in the rule's card. */
-function RuleLink({ rule }: { readonly rule: DocumentCard["rules"][number] }) {
+function RuleLink({ rule }: { readonly rule: DocumentCard["rules"][number] }): ReactElement {
   return (
     <TextLink look="line" to={rule.href}>
       <MixedName>{rule.title}</MixedName>
@@ -81,10 +84,10 @@ function RuleLink({ rule }: { readonly rule: DocumentCard["rules"][number] }) {
   );
 }
 
-function DocCard({ doc }: { readonly doc: DocumentCard }) {
+function DocCard({ doc }: { readonly doc: DocumentCard }): ReactElement {
   const shown = doc.rules.slice(0, firstRules);
   const rest = doc.rules.slice(firstRules);
-  const chip = (r: DocumentCard["rules"][number]) => (
+  const chip = (r: DocumentCard["rules"][number]): ReactElement => (
     <li key={r.id} className="min-w-0">
       <RuleLink rule={r} />
     </li>
@@ -130,7 +133,7 @@ function DocCard({ doc }: { readonly doc: DocumentCard }) {
 }
 
 /** A kind of document or of data, folded until opened, its head with its count; a folded group draws nothing. */
-function Group({ id, title, count, level, open, onOpen, children }: { readonly id: string; readonly title: string; readonly count?: number; readonly level: 2 | 3; readonly open: boolean; readonly onOpen: (open: boolean) => void; readonly children: () => ReactNode }) {
+function Group({ id, title, count, level, open, onOpen, children }: { readonly id: string; readonly title: string; readonly count?: number; readonly level: 2 | 3; readonly open: boolean; readonly onOpen: (open: boolean) => void; readonly children: () => ReactNode }): ReactElement {
   return (
     <FoldGroup id={id} variant="section" level={level} title={title} count={count} open={open} onOpenChange={onOpen} className="anchor-target">
       {open && children()}
@@ -138,8 +141,8 @@ function Group({ id, title, count, level, open, onOpen, children }: { readonly i
   );
 }
 
-function DataLink({ href }: { readonly href: string | null }) {
-  if (!href) return null;
+function DataLink({ href }: { readonly href: string | null }): ReactElement | null {
+  if (!(href !== null && href !== "")) return null;
   return (
     <TextLink look="line" to={href}>
       {copy.data.toPage}
@@ -149,7 +152,7 @@ function DataLink({ href }: { readonly href: string | null }) {
 
 
 /** The rows of a kind of document that only one or two rules rest on, under the group's second fold. */
-function DocRows({ rows }: { readonly rows: readonly DocumentCard[] }) {
+function DocRows({ rows }: { readonly rows: readonly DocumentCard[] }): ReactElement {
   return (
     <ul className="flex flex-col">
       {rows.map((doc) => (
@@ -177,7 +180,7 @@ function DocRows({ rows }: { readonly rows: readonly DocumentCard[] }) {
 }
 
 /** An open kind of document: its cards, then the fold of its short rows; a line while the cards load, or if they could not. */
-function DocSection({ docs, section, moreOpen, onMore }: { readonly docs: readonly DocumentCard[] | null | "failed"; readonly section: DocumentSection; readonly moreOpen: boolean; readonly onMore: (open: boolean) => void }) {
+function DocSection({ docs, section, moreOpen, onMore }: { readonly docs: readonly DocumentCard[] | null | "failed"; readonly section: DocumentSection; readonly moreOpen: boolean; readonly onMore: (open: boolean) => void }): ReactElement {
   if (docs === null) return <p className="text-sm text-muted-foreground py-3">{copy.loading}</p>;
   if (docs === "failed") return <p className="text-sm text-muted-foreground py-3">{copy.failed}</p>;
   const list = docs.filter((x) => x.section === section.id);
@@ -212,7 +215,7 @@ function groupOf(id: string, sections: readonly DocumentSection[]): { readonly g
   return null;
 }
 
-export default function Documents() {
+export default function Documents(): ReactElement {
   const { sections, data, today, noPage, rules, pointed, heads, dimensions } = useLoaderData<typeof loader>();
   const pd = { rules, pointed, heads, terms: {}, dimensions, today };
   const d = copy.data;
@@ -237,7 +240,7 @@ export default function Documents() {
     setHashBefore(hash);
     const at = groupOf(hash, sections);
     if (at && !open.has(at.group)) setOpen(new Set(open).add(at.group));
-    if (at?.more && !more.has(at.group)) setMore(new Set(more).add(at.group));
+    if (at?.more === true && !more.has(at.group)) setMore(new Set(more).add(at.group));
   }
   const target = useRef<string | null>(null);
   useEffect(() => {
@@ -254,7 +257,7 @@ export default function Documents() {
     const later = window.setTimeout(() => el.scrollIntoView({ block: "start" }), fold + 60);
     return () => window.clearTimeout(later);
   }, [open, more, docs]);
-  const dataGroup = (id: (typeof dataGroups)[number], title: string, count: number | undefined, body: () => ReactNode) => (
+  const dataGroup = (id: (typeof dataGroups)[number], title: string, count: number | undefined, body: () => ReactNode): ReactElement => (
     <Group id={id} title={title} count={count} level={3} open={open.has(id)} onOpen={toggle(setOpen, id)}>
       {body}
     </Group>
@@ -283,8 +286,8 @@ export default function Documents() {
                   <Card as="li" key={t.key} id={`tariff-${t.key}`} className="anchor-target flex flex-col gap-1 min-w-0">
                     <h4 className="text-lg font-semibold">{d.tariffLine.replace("{provider}", t.title)}</h4>
                     <p className="text-sm text-muted-foreground">
-                      {t.missing ? d.missing : <TariffDate dated={t.dated} titled />}
-                      {!t.missing && !!t.lines && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
+                      {t.missing === true ? d.missing : <TariffDate dated={t.dated} titled />}
+                      {!(t.missing === true) && Boolean(t.lines) && <> · <bdi dir="ltr" className="tabular-nums">{fmt.number(t.lines ?? 0)}</bdi>{d.linesAfter}</>}
                     </p>
                     <DataLink href={t.href} />
                   </Card>

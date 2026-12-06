@@ -1,6 +1,7 @@
 // The investment provident fund's beginner guide (D122): its explanation, its facts, the pages that go deeper and the note on other
 // countries. Every sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows the data,
 // and a figure the records do not hold fails the build (the beginner guide's `figure`).
+import type { ReactElement } from "react";
 import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
@@ -10,7 +11,7 @@ import { GuidePart } from "../../components/guide/sections";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
 
-const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
 
 /** The tax year a yearly figure is for, which its sentence names: a figure with none fails the build rather than print a sentence with a gap. */
 const yearOf = (v: SiteValue, what: string): number => {
@@ -134,7 +135,7 @@ export const content: BeginnerGuideContent = {
             {reportedFee && (
               <>
                 {" "}
-                {year ? <>ב־<bdi>{year}</bdi>, הממוצע</> : "הממוצע"} בכל מסלול היה בין <Num value={reportedFee.low} /> <Num value={reportedFee.high} prefix="ל־" /> בשנה מהכסף שנצבר.
+                {year !== null && year !== "" ? <>ב־<bdi>{year}</bdi>, הממוצע</> : "הממוצע"} בכל מסלול היה בין <Num value={reportedFee.low} /> <Num value={reportedFee.high} prefix="ל־" /> בשנה מהכסף שנצבר.
               </>
             )}{" "}
             מי שקיבל הנחה עלול <Ruled id="PF-14">לאבד אותה</Ruled> כשהוא מושך, עובר מסלול או מעביר כסף.

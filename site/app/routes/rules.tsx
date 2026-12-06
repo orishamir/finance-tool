@@ -5,6 +5,9 @@
 // its own below 1280 px, with a way back to where the list was. The address holds the state (?product=&shelf=&changing=1&q=, and the
 // open rule as #ID), so a link presets it. The page ships a light list of every rule (what a row shows); the full records and their uses
 // come per shelf from /rules-data/<shelf>.json, fetched for the rule that is open and the search's top match.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { rulesFront as copy, scopeWords, sourceBlock, system, topicName } from "../copy";
@@ -57,7 +60,7 @@ export async function loader() {
   // a text's figure slots are written as the figures the card shows
   const slots: SlotSource = { rules, today: now };
 
-  const light: LightRule[] = all
+  const light: readonly LightRule[] = all
     .map((r) => {
       const src = rowSource(r, publishersHe);
       return {
@@ -77,7 +80,7 @@ export async function loader() {
         sources: src.count,
       };
     })
-    .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+    .toSorted((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 
   const has = new Set(light.flatMap((r) => r.products));
   const productNames = [
@@ -100,7 +103,7 @@ export async function loader() {
     const source = pickSources(rules[f.id] as unknown as SourcedRule)[0];
     return { id: f.id, text: f.text_he, source: source?.publisher_he ?? source?.publisher ?? "" };
   });
-  const factRules = Object.fromEntries(pinned.facts.filter((f) => f.text_he.includes("{")).map((f) => [f.id, rules[f.id]!]));
+  const factRules = Object.fromEntries(pinned.facts.filter((f) => f.text_he.includes("{")).map((f) => [f.id, defined(rules[f.id], "rules[f.id] is there")]));
 
   const companyDocs: CompanyDoc[] = loadCompanyDocRows().map((d) => ({ id: d.id, company: d.publisher_he, title: d.title_he, version: d.version ?? null, url: d.official_url, group: docGroup(d.publisher_he, d.doc_kind), topics: d.topics }));
 
@@ -116,17 +119,17 @@ export async function loader() {
   };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
 // ---------------------------------------------------------------- record files (module-level cache)
 
 interface ShelfBundle {
-  readonly rules: Record<string, RuleRecord>;
+  readonly rules: Readonly<Record<string, RuleRecord>>;
   /** The heads of the rules its cards point at that it does not hold in full: a chip names its rule from them, and its card is fetched when tapped. */
-  readonly heads: Record<string, RuleHead>;
-  readonly ruleUses: Record<string, RuleUses>;
+  readonly heads: Readonly<Record<string, RuleHead>>;
+  readonly ruleUses: Readonly<Record<string, RuleUses>>;
 }
 
 /** A shelf of general rules, or the file of the companies' terms. */
@@ -150,7 +153,7 @@ function fetchShelf(shelf: BundleId): Promise<ShelfBundle> {
 // ---------------------------------------------------------------- small parts
 
 /** A text with "{n}" slots: each number isolated. */
-function WithNumber({ text, n }: { readonly text: string; readonly n: number }) {
+function WithNumber({ text, n }: { readonly text: string; readonly n: number }): ReactElement {
   return (
     <>
       {text.split(/(\{n\})/).map((part, i) =>
@@ -169,7 +172,7 @@ function WithNumber({ text, n }: { readonly text: string; readonly n: number }) 
 const countWords = (n: number) => (n === 1 ? copy.nav.countOne : <WithNumber text={copy.nav.count} n={n} />);
 
 /** While a record file is on its way, or if it failed. */
-const RecordsStatus = ({ broken }: { readonly broken: boolean }) => (
+const RecordsStatus = ({ broken }: { readonly broken: boolean }): ReactElement => (
   <p className="text-sm text-muted-foreground py-2" role="status">
     {broken ? system.wentWrong.title : system.loading}
   </p>
@@ -183,16 +186,16 @@ const companyFirst = 6;
  * Writes the filters into the address, the open rule's fragment kept. Not a router navigation: one here would scroll to the open rule's
  * fragment and reload the page's data on every search.
  */
-const writeFilters = (f: Filters) => moveAddress(`${window.location.pathname}${filtersToSearch(f)}${window.location.hash}`, "replace");
+const writeFilters = (f: Filters): void => moveAddress(`${window.location.pathname}${filtersToSearch(f)}${window.location.hash}`, "replace");
 
 /** The field's text reaches the search when the hand rests this long. */
 const claimRest = 150;
 const DETAIL = "rule-detail";
 const DETAIL_HEAD = "rule-detail-head";
-const rowId = (id: string) => `row-${id}`;
+const rowId = (id: string): string => `row-${id}`;
 
 /** One rule as a row: its title, its first sentence, its own numbers, its first source and how many, when it will be checked again, its id. */
-export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readonly selected: boolean; readonly onOpen: (id: string) => void }) {
+export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readonly selected: boolean; readonly onOpen: (id: string) => void }): ReactElement {
   const pills = r.pills.slice(0, 2);
   const more = r.pills.length - pills.length;
   const chips =
@@ -224,7 +227,7 @@ export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readon
           {gershayim(r.authority)}
           {r.sources > 0 && <span className="max-md:hidden"> · {r.sources === 1 ? copy.row.sourceOne : <WithNumber text={copy.row.sources} n={r.sources} />}</span>}
           {/* a rule settled in its first sentence whose text goes on to an open question: the row's one sentence would read as settled */}
-          {r.openPart && (
+          {r.openPart === true && (
             <span className="text-blocked-foreground">
               {" · "}
               <IconLock size={14} className="inline align-[-2px]" /> {copy.row.openPart}
@@ -245,7 +248,7 @@ export function RuleRow({ r, selected, onOpen }: { readonly r: LightRule; readon
 }
 
 /** A question's rules, by the rule-base file they come from: each group's name and count, then its rows in one box. */
-function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly rules: readonly LightRule[]; readonly shelf: ShelfId; readonly lightById: ReadonlyMap<string, LightRule>; readonly selected: string; readonly onOpen: (id: string) => void }) {
+function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly rules: readonly LightRule[]; readonly shelf: ShelfId; readonly lightById: ReadonlyMap<string, LightRule>; readonly selected: string; readonly onOpen: (id: string) => void }): ReactElement {
   const groups = shelfGroups(rules, shelf);
   return (
     <div className="flex flex-col gap-6">
@@ -256,7 +259,7 @@ function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly ru
             <GroupHead count={fmt.number(g.ids.length)}>{name}</GroupHead>
             <RowList>
               {g.ids.map((id) => (
-                <RuleRow key={id} r={lightById.get(id)!} selected={selected === id} onOpen={onOpen} />
+                <RuleRow key={id} r={defined(lightById.get(id), "lightById.get(id) is there")} selected={selected === id} onOpen={onOpen} />
               ))}
             </RowList>
           </section>
@@ -267,11 +270,11 @@ function RuleGroups({ rules, shelf, lightById, selected, onOpen }: { readonly ru
 }
 
 /** The products by group: "כל המוצרים" first, marked apart by an icon, each line with how many rules it holds; the chosen one filled and bold with a bar at its start. */
-function ProductList({ names, counts, total, current, onPick }: { readonly names: ReadonlyMap<string, string>; readonly counts: ReadonlyMap<string, number>; readonly total: number; readonly current: string | null; readonly onPick: (id: string | null) => void }) {
+function ProductList({ names, counts, total, current, onPick }: { readonly names: ReadonlyMap<string, string>; readonly counts: ReadonlyMap<string, number>; readonly total: number; readonly current: string | null; readonly onPick: (id: string | null) => void }): ReactElement {
   // the list stands twice on the page (beside the rules from xl, in the phone's sheet below it): its group heads' ids are its own
   const uid = useId();
   const groups = groupProducts([...names.keys()]);
-  const line = (id: string | null, name: string, n: number, all = false) => (
+  const line = (id: string | null, name: string, n: number, all = false): ReactElement => (
     <button
       key={id ?? "all"}
       type="button"
@@ -310,7 +313,7 @@ function ProductList({ names, counts, total, current, onPick }: { readonly names
 
 // ---------------------------------------------------------------- page
 
-export default function Rules() {
+export default function Rules(): ReactElement {
   const data = useLoaderData<typeof loader>();
   // a router navigation to this page (a link with a query or a fragment) fires no event: reading the location renders the page again on
   // one, and the address hooks below read the new address then
@@ -329,7 +332,7 @@ export default function Rules() {
   const [claimTab, setClaimTab] = useState<"law" | "companies">("law");
   const [picker, setPicker] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
-  const [loaded, setLoaded] = useState<Partial<Record<BundleId, ShelfBundle>>>({});
+  const [loaded, setLoaded] = useState<Partial<Readonly<Record<BundleId, ShelfBundle>>>>({});
   const [failed, setFailed] = useState<ReadonlySet<BundleId>>(() => new Set());
   const requested = useRef(new Set<BundleId>());
   const typing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -363,7 +366,7 @@ export default function Rules() {
   // a hash that names a company's term, which this page no longer lists (D30): on to where it is listed
   useEffect(() => {
     const to = target ? data.elsewhere[target] : undefined;
-    if (to) void navigate(to, { replace: true });
+    if (to !== undefined && to !== "") void navigate(to, { replace: true });
   }, [target, data.elsewhere, navigate]);
 
   const setFilters = useCallback((patch: Partial<Filters>) => writeFilters({ ...parseFilters(window.location.search), ...patch }), []);
@@ -375,7 +378,7 @@ export default function Rules() {
       setDraft({ value, over: parseFilters(window.location.search).q });
       setLawAll(false);
       clearTimeout(typing.current);
-      const commit = () => {
+      const commit = (): void => {
         const cur = parseFilters(window.location.search);
         const was = cur.q;
         setClaimTab("law");
@@ -396,7 +399,7 @@ export default function Rules() {
 
   // ---- what a search found
   const claim = filters.q.trim();
-  const { index: indexLoad, texts: textsLoad, retry: retrySearch } = useSearchIndex(focused || !!claim, claim);
+  const { index: indexLoad, texts: textsLoad, retry: retrySearch } = useSearchIndex(focused || Boolean(claim), claim);
   const index = readyValue(indexLoad);
   const texts = readyValue(textsLoad);
   const found = useMemo(() => {
@@ -414,12 +417,12 @@ export default function Rules() {
   // a rule's id typed is its own closest match
   const idHit = useMemo(() => {
     const id = idInField(claim);
-    return id && lightById.has(id) ? id : null;
+    return id !== null && id !== "" && lightById.has(id) ? id : null;
   }, [claim, lightById]);
   const pool = useMemo(() => {
     if (!claim) return data.light;
-    const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => !!r);
-    return idHit ? [lightById.get(idHit)!, ...law.filter((r) => r.id !== idHit)] : law;
+    const law = (found?.law ?? []).map((id) => lightById.get(id)).filter((r): r is LightRule => Boolean(r));
+    return idHit !== null && idHit !== "" ? [defined(lightById.get(idHit), "lightById.get(idHit) is there"), ...law.filter((r) => r.id !== idHit)] : law;
   }, [claim, found, idHit, lightById, data.light]);
 
   // ---- browse: the product, the "changing only" chip, the question
@@ -451,7 +454,7 @@ export default function Rules() {
   }, [selected, top, lightById, claim, found]);
   const wantedKey = wanted.join(",");
   useEffect(() => {
-    for (const shelf of wantedKey ? (wantedKey.split(",") as BundleId[]) : []) {
+    for (const shelf of wantedKey ? (wantedKey.split(",") as readonly BundleId[]) : []) {
       if (requested.current.has(shelf)) continue;
       requested.current.add(shelf);
       fetchShelf(shelf).then(
@@ -463,13 +466,13 @@ export default function Rules() {
       );
     }
   }, [wantedKey]);
-  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.rules)) as Record<string, RuleRecord>, [loaded]);
-  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.ruleUses)) as Record<string, RuleUses>, [loaded]);
-  const heads = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b?.heads)) as Record<string, RuleHead>, [loaded]);
+  const rules = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.rules)) as Readonly<Record<string, RuleRecord>>, [loaded]);
+  const ruleUses = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b.ruleUses)) as Readonly<Record<string, RuleUses>>, [loaded]);
+  const heads = useMemo(() => Object.assign({}, ...Object.values(loaded).map((b) => b?.heads)) as Readonly<Record<string, RuleHead>>, [loaded]);
   const pd = { rules, heads, terms: {}, dimensions: data.dimensions, today: data.today, ruleUses };
 
   // ---- opening and closing a rule
-  const url = (hash: string) => `${window.location.pathname}${window.location.search}${hash ? `#${encodeURIComponent(hash)}` : ""}`;
+  const url = (hash: string): string => `${window.location.pathname}${window.location.search}${hash ? `#${encodeURIComponent(hash)}` : ""}`;
   const openRule = useCallback((id: string) => {
     landing.current = "";
     // pressing the rule already open leaves the address as it is, so nothing would clear the mark: a later landing on it read as a press
@@ -495,7 +498,7 @@ export default function Rules() {
     requestAnimationFrame(() => document.getElementById(DETAIL_HEAD)?.focus({ preventScroll: wide }));
   }, [target, rules, wide]);
   const closeRule = useCallback(() => {
-    if (back.current?.pushed) {
+    if (back.current?.pushed === true) {
       window.history.back();
       return;
     }
@@ -524,8 +527,8 @@ export default function Rules() {
     if (!r) return;
     if (!claim) {
       const patch: Partial<Filters> = {};
-      if (filters.product && !r.products.includes(filters.product)) patch.product = null;
-      if (filters.changing && !r.recheck_date) patch.changing = false;
+      if (filters.product !== null && filters.product !== "" && !r.products.includes(filters.product)) patch.product = null;
+      if (filters.changing && !(r.recheck_date !== null && r.recheck_date !== undefined && r.recheck_date !== "")) patch.changing = false;
       if (tab !== r.shelf) patch.shelf = r.shelf;
       if (Object.keys(patch).length > 0) {
         setFilters(patch);
@@ -538,7 +541,7 @@ export default function Rules() {
   }, [target, lightById, claim, filters.product, filters.changing, tab, setFilters, wide]);
 
   // Escape inside the rule: on a narrow screen it closes; on a computer focus goes back to its row
-  const onDetailKey = (e: KeyboardEvent) => {
+  const onDetailKey = (e: KeyboardEvent): void => {
     if (e.key !== "Escape" || !selected) return;
     if (wide) document.getElementById(rowId(selected))?.focus();
     else if (target) closeRule();
@@ -546,13 +549,13 @@ export default function Rules() {
 
   // ---- the facts
   const facts = useMemo(() => {
-    const fits = (id: string) => {
+    const fits = (id: string): boolean => {
       const r = lightById.get(id);
       return !!r && passesFilters(r, browseFilters);
     };
     return [...data.facts.filter((f) => fits(f.id)), ...data.facts.filter((f) => !fits(f.id))];
   }, [data.facts, browseFilters, lightById]);
-  const factItems: FactItem[] = facts.map((f) => ({
+  const factItems: readonly FactItem[] = facts.map((f) => ({
     id: f.id,
     // the fact is its rule's: a figure in it opens no chip of that rule (`opensAround`)
     body: (
@@ -569,10 +572,10 @@ export default function Rules() {
     ),
   }));
 
-  const open = !!target;
+  const open = Boolean(target);
   const hideWhenOpen = open && "max-xl:hidden";
-  const productName = filters.product ? (names.get(filters.product) ?? filters.product) : copy.products.all;
-  const nothing = !!claim && !!found && !idHit && found.law.length + found.company.length + found.docs.length === 0;
+  const productName = filters.product !== null && filters.product !== "" ? (names.get(filters.product) ?? filters.product) : copy.products.all;
+  const nothing = !!claim && !!found && !(idHit !== null && idHit !== "") && found.law.length + found.company.length + found.docs.length === 0;
 
   const examples = (
     <p className="text-sm text-muted-foreground flex items-center gap-x-4 max-lg:overflow-x-auto max-lg:whitespace-nowrap scrollbar-none max-lg:-mx-gutter max-lg:px-gutter lg:flex-wrap">
@@ -622,7 +625,7 @@ export default function Rules() {
           }
         />
       ) : (
-        <RecordsStatus broken={failed.has(lightById.get(selected)!.shelf)} />
+        <RecordsStatus broken={failed.has(defined(lightById.get(selected), "lightById.get(selected) is there").shelf)} />
       )}
       </Card>
     </div>
@@ -663,11 +666,11 @@ export default function Rules() {
                     <>
                       <span className="max-md:hidden flex items-center gap-3">
                         <InlineSelect label={copy.claim.product} all={copy.claim.all} value={filters.product} onChange={(v) => setFilters({ product: v })} options={data.productNames.filter((p) => (claimCounts.product.get(p.id) ?? 0) > 0 || p.id === filters.product).map((p) => ({ id: p.id, name: gershayim(p.name) }))} />
-                        <InlineSelect label={copy.claim.question} all={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: copy.shelves[s]!.name }))} />
+                        <InlineSelect label={copy.claim.question} all={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: defined(copy.shelves[s], "copy.shelves[s] is there").name }))} />
                       </span>
                       <Button variant="quiet" flush className="md:hidden" onClick={() => setFilterSheet(true)} aria-haspopup="dialog">
                         {copy.claim.filter}
-                        {(filters.product || filters.shelf) && <span aria-hidden="true">·</span>}
+                        {(filters.product !== null && filters.product !== "" || filters.shelf) && <span aria-hidden="true">·</span>}
                       </Button>
                     </>
                   )
@@ -675,7 +678,7 @@ export default function Rules() {
               />
               <div id={panelId("claim")} role="tabpanel" aria-labelledby={tabId("claim", claimTab)} className="flex flex-col gap-4 min-w-0">
                 {claim && textsLoad.kind === "failed" && <SearchFailed which="texts" retry={retrySearch} />}
-                {!found && !idHit ? (
+                {!found && !(idHit !== null && idHit !== "") ? (
                   indexLoad.kind === "failed" ? <SearchFailed which="index" retry={retrySearch} /> : <RecordsStatus broken={false} />
                 ) : nothing ? (
                   <div className="flex flex-col gap-2">
@@ -684,13 +687,13 @@ export default function Rules() {
                   </div>
                 ) : claimTab === "law" ? (
                   <>
-                    {found?.near && <p className="text-sm text-muted-foreground">{copy.claim.near}</p>}
+                    {found?.near === true && <p className="text-sm text-muted-foreground">{copy.claim.near}</p>}
                     {results.length === 0 ? (
                       <p className="text-sm text-muted-foreground">{copy.claim.lawNone}</p>
                     ) : rules[top] ? (
-                      <TopMatch id={top} data={pd} label={copy.claim.top} lead={gershayim(lightById.get(top)!.lead)} onOpen={() => openRule(top)} />
+                      <TopMatch id={top} data={pd} label={copy.claim.top} lead={gershayim(defined(lightById.get(top), "lightById.get(top) is there").lead)} onOpen={() => openRule(top)} />
                     ) : (
-                      <RecordsStatus broken={failed.has(lightById.get(top)!.shelf)} />
+                      <RecordsStatus broken={failed.has(defined(lightById.get(top), "lightById.get(top) is there").shelf)} />
                     )}
                     {results.length > 1 && (
                       <section className="flex flex-col gap-2" aria-label={copy.claim.tabs.law}>
@@ -744,7 +747,7 @@ export default function Rules() {
                 {tab ? (
                   <>
                     {/* a question narrows the product's rules: chips with counts (design-system 11, "Which choice control") */}
-                    <ChoiceChips ariaLabel={copy.questions} ids={shelfIds.filter((s) => (counts.shelf.get(s) ?? 0) > 0)} labels={Object.fromEntries(shelfIds.map((s) => [s, copy.shelves[s]!.name]))} value={tab} counts={Object.fromEntries(shelfIds.map((s) => [s, counts.shelf.get(s) ?? 0]))} onChange={(k) => setFilters({ shelf: k })} />
+                    <ChoiceChips ariaLabel={copy.questions} ids={shelfIds.filter((s) => (counts.shelf.get(s) ?? 0) > 0)} labels={Object.fromEntries(shelfIds.map((s) => [s, defined(copy.shelves[s], "copy.shelves[s] is there").name]))} value={tab} counts={Object.fromEntries(shelfIds.map((s) => [s, counts.shelf.get(s) ?? 0]))} onChange={(k) => setFilters({ shelf: k })} />
                     <div className="pt-1">
                       <RuleGroups rules={matches} shelf={tab} lightById={lightById} selected={selected} onOpen={openRule} />
                     </div>
@@ -787,7 +790,7 @@ export default function Rules() {
         <div className="flex flex-col gap-4 pb-4">
           <h2 id="filter-sheet-head" className="text-lg font-semibold">{copy.claim.filter}</h2>
           <SelectField wide label={copy.claim.product} none={copy.claim.all} value={filters.product} onChange={(v) => setFilters({ product: v })} options={data.productNames.filter((p) => (claimCounts.product.get(p.id) ?? 0) > 0 || p.id === filters.product).map((p) => ({ id: p.id, name: gershayim(p.name) }))} />
-          <SelectField wide label={copy.claim.question} none={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: copy.shelves[s]!.name }))} />
+          <SelectField wide label={copy.claim.question} none={copy.claim.all} value={filters.shelf} onChange={(v) => setFilters({ shelf: v as ShelfId | null })} options={shelfIds.filter((s) => (claimCounts.shelf.get(s) ?? 0) > 0 || s === filters.shelf).map((s) => ({ id: s, name: defined(copy.shelves[s], "copy.shelves[s] is there").name }))} />
         </div>
       </Sheet>
     </PageShell>
@@ -797,10 +800,10 @@ export default function Rules() {
 type PageData = Parameters<typeof RuleCard>[0]["data"];
 
 /** What each company wrote: the documents where the subject appears, by kind of company, then each company's own terms the site read (D30). */
-function CompanyResults({ company, names, docs, pd, failed }: { readonly company: readonly string[]; readonly names: ReadonlyMap<string, string>; readonly docs: ReturnType<typeof docsForTopics>; readonly pd: PageData; readonly failed: ReadonlySet<BundleId> }) {
+function CompanyResults({ company, names, docs, pd, failed }: { readonly company: readonly string[]; readonly names: ReadonlyMap<string, string>; readonly docs: ReturnType<typeof docsForTopics>; readonly pd: PageData; readonly failed: ReadonlySet<BundleId> }): ReactElement {
   const words = copy.claim;
   const [picked, setPicked] = useState<DocGroup>("bank");
-  const countOf = (g: DocGroup) => docs.filter((d) => d.group === g).length;
+  const countOf = (g: DocGroup): number => docs.filter((d) => d.group === g).length;
   const group = countOf(picked) > 0 ? picked : (docGroups.find((g) => countOf(g) > 0) ?? picked);
   const shown: ReactNode = docs.length === 0 ? (
     <p className="text-sm text-muted-foreground">{words.companiesNone}</p>

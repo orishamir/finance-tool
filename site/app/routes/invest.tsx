@@ -1,6 +1,9 @@
 // "השקעה במדד" (D28, spec 8dd1f013:research/specs/2026-10-25-invest-page/spec.md): for an index the person chooses (or adds), the options
 // for owning it, the cheapest broker for each, and the cheapest complete way for the plan. `/indices` chooses nothing (D27);
 // `/indices/<x>` opens the known index `index-<x>` (pre-rendered); a custom index lives on the device and opens at `/indices?custom=<id>`.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { gershayim } from "../lib/format";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useLocation, useNavigate, useParams } from "react-router";
@@ -54,7 +57,7 @@ export const links = () => bundleLinks("indices-bundle.json");
 
 /** Every index is one route (`indices/:slug?`) whose data is the same for each: moving between indices, or to a custom one,
  * keeps the loaded data and fetches nothing, so a click on a phone does not wait for the network. The index comes from the address. */
-export function shouldRevalidate() {
+export function shouldRevalidate(): boolean {
   // asked only when this route stays on screen; its data is fixed at build
   return false;
 }
@@ -65,8 +68,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   const indices = loadExposures()
     .filter((e) => e.kind === "equity_index")
     .map((e) => ({ id: e.id, name: gershayim(e.names.he[0] ?? e.id), israeli: e.constituents_israeli === true }));
-  const id = params.slug ? exposureIdOfSlug(params.slug) : null;
-  if (id && !indices.some((i) => i.id === id)) throw new Response("Not found", { status: 404 });
+  const id = params.slug !== undefined && params.slug !== "" ? exposureIdOfSlug(params.slug) : null;
+  if (id !== null && id !== "" && !indices.some((i) => i.id === id)) throw new Response("Not found", { status: 404 });
   // the glossary cards behind the fund list's fees "?", with the rules they cite
   const { loadChecklistRows, loadTerms, namedShipment } = await import("../lib/data.server");
   const names = new Set<string>(brands.funds.feeTerms);
@@ -80,19 +83,19 @@ export async function loader({ params }: Route.LoaderArgs) {
 
 /** The known index the address names (`/indices/<x>` is `index-<x>`), or null. */
 const exposureIdOf = (slug: string | undefined, indices: readonly { readonly id: string }[]): string | null => {
-  const id = slug ? exposureIdOfSlug(slug) : null;
-  return id && indices.some((i) => i.id === id) ? id : null;
+  const id = slug !== undefined && slug !== "" ? exposureIdOfSlug(slug) : null;
+  return id !== null && id !== "" && indices.some((i) => i.id === id) ? id : null;
 };
 
-export function meta({ loaderData: data, params, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, params, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const id = data ? exposureIdOf(params.slug, data.indices) : null;
-  const name = id ? data?.indices.find((i) => i.id === id)?.name : null;
-  return pageMeta({ title: `${c.metaTitle}${name ? ` · ${name}` : ""}`, description: c.sub, location });
+  const name = id !== null && id !== "" ? data?.indices.find((i) => i.id === id)?.name : null;
+  return pageMeta({ title: `${c.metaTitle}${name !== null && name !== undefined && name !== "" ? ` · ${name}` : ""}`, description: c.sub, location });
 }
 
 type Data = Awaited<ReturnType<typeof loader>>;
 
-export default function Invest() {
+export default function Invest(): ReactElement {
   const data = useLoaderData<typeof loader>();
   // another index tries the page's tool again after a failure
   const { pathname } = useLocation();
@@ -102,7 +105,7 @@ export default function Invest() {
     loadIndicesBundle().then(setWb, () => setFailed(true));
   }, []);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r]));
+    const rules: Readonly<Record<string, RuleRecord>> = Object.fromEntries((wb?.rules ?? []).map((r) => [r.id, r]));
     return { rules, pointed: recordsById(wb?.pointed), heads: { ...data.feeHeads, ...wb?.heads }, terms: data.feeTerms, dimensions: data.dimensions, today: data.today };
   }, [wb, data.today, data.feeHeads, data.feeTerms, data.dimensions]);
   return (
@@ -119,14 +122,14 @@ const knownOf = (data: Data): readonly IndexRef[] => data.indices.map((i) => ({ 
 
 /** The page's frame: the title row (a `PageHead`, which carries the page's top padding), then what is below it, a little tighter than a
  *  page's sections (the sliders and what they move stay in one view). */
-const Frame = ({ title, children }: { readonly title: React.ReactNode; readonly children: React.ReactNode }) => (
+const Frame = ({ title, children }: { readonly title: React.ReactNode; readonly children: React.ReactNode }): ReactElement => (
   <div className="flex flex-col gap-5 lg:gap-6">
     {title}
     {children}
   </div>
 );
 
-function Page({ wb, failed, data }: { readonly wb: IndicesBundle | null; readonly failed: boolean; readonly data: Data }) {
+function Page({ wb, failed, data }: { readonly wb: IndicesBundle | null; readonly failed: boolean; readonly data: Data }): ReactElement {
   const { ready } = useInputs();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -136,7 +139,7 @@ function Page({ wb, failed, data }: { readonly wb: IndicesBundle | null; readonl
   // while the data loads, the title already names the index the address names, and its picker leads to the others
   const known = knownOf(data);
   const id = exposureIdOf(slug, data.indices);
-  const frame = (body: React.ReactNode) => (
+  const frame = (body: React.ReactNode): ReactElement => (
     <Frame title={<TitleRow known={known} customs={[]} index={known.find((i) => i.id === id) ?? null} others={[]} bundle={null} writable onRemove={() => undefined} onRename={() => undefined} onSave={() => undefined} onGo={(p) => navigate(p)} />}>{body}</Frame>
   );
   if (!mounted || (!failed && (!wb || !ready))) return frame(<p className="text-muted-foreground">{c.loading}</p>);
@@ -149,7 +152,7 @@ type BodyProps = { readonly wb: IndicesBundle; readonly data: Data; readonly sea
 /** The body on the values the person entered, deferred (code.md, "Slow work never delays the field"): a key or a slider's move answers in
  *  its own field at once, as the knobs read the entered values themselves, and the plan, the pair, the lists and the receipt follow in a
  *  render behind it, the last result staying on screen until then. Mounted once the saved values are read, so its first render has them. */
-function Body(props: BodyProps) {
+function Body(props: BodyProps): ReactElement {
   const inputs = useDeferredValue(useInputs().state);
   const invest = useInvestParts();
   const fees = useFeesData(props.wb);
@@ -198,7 +201,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   // account and fund (in the page's worker, below) and wait until the slider rests.
   const restingPlan = useSettled(livePlan, 250);
 
-  const customs: CustomIndex[] = invest.customIndices;
+  const customs: readonly CustomIndex[] = invest.customIndices;
   // the funds the person typed join the data here and nowhere else: this page alone compares them (D44)
   const typedFunds = invest.customFunds;
   const typedBundle = useMemo(() => withCustomEntries(wb, typedFunds, customs), [wb, typedFunds, customs]);
@@ -216,11 +219,11 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   const pageDeals = heldDeals.current;
   const pageBundle = useMemo(() => (feesData ? withDeals(typedBundle, pageDeals, feesData.kinds) : typedBundle), [typedBundle, pageDeals, feesData]);
   const customId = new URLSearchParams(search).get("custom");
-  const pageIndex: IndexRef | null = useMemo(() => (exposureId ? indexById(wb, exposureId) : customId ? (customs.find((x) => x.id === customId) ? refOfCustom(customs.find((x) => x.id === customId)!) : null) : null), [wb, exposureId, customId, customs]);
+  const pageIndex: IndexRef | null = useMemo(() => (exposureId !== null && exposureId !== "" ? indexById(wb, exposureId) : customId !== null && customId !== "" ? (customs.find((x) => x.id === customId) ? refOfCustom(defined(customs.find((x) => x.id === customId), "customs.find((x) => x.id === customId) is there")) : null) : null), [wb, exposureId, customId, customs]);
   const known = knownOf(data);
   // the index shown is the one the fee page's link from a deal opens next (lib/deal-account/last-index.ts)
   useEffect(() => {
-    if (exposureId && pageIndex) lastIndexStore.set(exposureId);
+    if (exposureId !== null && exposureId !== "" && pageIndex) lastIndexStore.set(exposureId);
   }, [exposureId, pageIndex]);
 
   // the person compares their own account by picking it in the account list (the separate "החשבון שלכם" field was redundant)
@@ -289,7 +292,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
   // a tap that changed the other half too: the row tapped says so, with the way back, until the next pick
   const [moved, setMoved] = useState<Moved | null>(null);
   // a pick replaces the address in place: the back button leaves the page rather than stepping through every pick, and the page keeps its scroll
-  const onPick = (p: Pick, m?: Moved) => {
+  const onPick = (p: Pick, m?: Moved): void => {
     // the way back puts back the address as it was before the tap: no pick (the page's own pair, never made the person's), or the pick before it
     const before = search;
     setMoved(
@@ -314,7 +317,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
 
   // another index replaces what lies below the title, and on a phone it may move it (D62): it dims on the tap and fades in where it lands
   const swap = useSwapGlide<HTMLDivElement>(index?.id ?? customId ?? "", pageIndex?.id ?? customId ?? "");
-  const go = (p: string) => swap.begin(() => navigate(p));
+  const go = (p: string): void => swap.begin(() => navigate(p));
   const title = (
     <TitleRow
       known={known}
@@ -352,7 +355,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
 
   // what the deal's popup prices on: the page's bundle without the person's deals, the pair, and how the account list ranks
   const dealTyped = run?.asked.typed ?? null;
-  const dealWorld = useMemo(() => (index && view && dealTyped && !held ? { bundle: dealTyped, index, plan, view, pick: pick ? { house: pick.house, fund: pick.fund } : null, kinds: hasKinds(view) && !!bundle.dollarRange } : null), [dealTyped, index, plan, view, pick?.house, pick?.fund, bundle.dollarRange, held]);
+  const dealWorld = useMemo(() => (index && view && dealTyped && !held ? { bundle: dealTyped, index, plan, view, pick: pick ? { house: pick.house, fund: pick.fund } : null, kinds: hasKinds(view) && Boolean(bundle.dollarRange) } : null), [dealTyped, index, plan, view, pick?.house, pick?.fund, bundle.dollarRange, held]);
   const [deviceDay] = useState(isoToday);
 
   return (
@@ -402,7 +405,7 @@ const PlanBody = memo(function PlanBody({ wb, data, search, inputs, invest, fees
                   share={data.form.share}
                   pick={pick}
                   chosen={picks}
-                  hedge={hasKinds(view) && !!wb.dollarRange}
+                  hedge={hasKinds(view) && Boolean(wb.dollarRange)}
                   stairs={{ view, bundle, startHouse: picks ? pick.house : null, startFund: picks ? pick.fund : null }}
                 />
               )}

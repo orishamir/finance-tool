@@ -1,4 +1,7 @@
 // The track page (flows 6.12): the fund's official record and its date, what to check, and the guide link.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { companyPath, dealPagePath, guidePath, trackBrowserPath, trackPath } from "../lib/site-paths";
 import type { Route } from "./+types/track";
@@ -45,7 +48,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   // company's, and a record that names several companies shows this one's part
   const { registryIdsOfPage } = await import("../lib/institutions.server");
   const companyIds = registryIdsOfPage(track.companyId);
-  const ours = (r: (typeof rules)[string]) => r.scope === "general" || (r.scope_institutions ?? []).some((c) => companyIds.includes(c.id));
+  const ours = (r: (typeof rules)[string]): boolean => r.scope === "general" || (r.scope_institutions ?? []).some((c) => companyIds.includes(c.id));
   // the rules the wrapper's record names anywhere in it (a key or a whole string value equal to the rule's id), in the rule base's order:
   // its strings gathered once per page (searching the serialised record for every checklist row and every rule was most of the build's
   // prerender time)
@@ -67,8 +70,8 @@ export async function loader({ params }: Route.LoaderArgs) {
         return { id: row.id, name: row.name, explanation: row.explanation, ...checklistMark(wrapper.dimensions[row.id]), rules: carrying };
       })
     : [];
-  const fees = loadCmaFees().get(track.fundId)!;
-  const file = cma.files.find((f) => f.dataset === track.dataset)!;
+  const fees = defined(loadCmaFees().get(track.fundId), "loadCmaFees().get(track.fundId) is there");
+  const file = defined(cma.files.find((f) => f.dataset === track.dataset), "cma.files.find((f) => f.dataset === track.dataset) is there");
   const t = today();
   const sourced = (value: string | number | null, unit: SiteValue["unit"], notes = ""): SiteValue => ({
     value,
@@ -101,7 +104,7 @@ export async function loader({ params }: Route.LoaderArgs) {
     .map((c) => ({ id: c.id, names: c.names.he, where: seenWhere(c), seen: seenValue(c) }));
   // the fee page fills a deal from the track where the track's product record lists a fee base (method §10.6)
   const feePage = !!wrapper && wrapper.fee_bases_allowed.length > 0;
-  const isDefault = catalog.some((c) => c.default_at_joining && c.maps_to.track_ids.includes(track.fundId) && owner.get(c.institution) === track.companyId);
+  const isDefault = catalog.some((c) => c.default_at_joining === true && c.maps_to.track_ids.includes(track.fundId) && owner.get(c.institution) === track.companyId);
   return {
     track,
     companyIds,
@@ -109,8 +112,8 @@ export async function loader({ params }: Route.LoaderArgs) {
     isDefault,
     feePage,
     others: others.map((o) => ({ fundId: o.fundId, href: trackPath(o.companyId, o.fundId) })),
-    wrapper: wrapper ? { id: wrapper.id, name: wrapper.names.he[0]! } : null,
-    listedIn: listedIn ? { id: listedIn.id, name: listedIn.names.he[0]! } : null,
+    wrapper: wrapper ? { id: wrapper.id, name: defined(wrapper.names.he[0], "wrapper.names.he[0] is there") } : null,
+    listedIn: listedIn ? { id: listedIn.id, name: defined(listedIn.names.he[0], "listedIn.names.he[0] is there") } : null,
     checklist,
     childAge,
     // of the rules, what the first view shows: each one's head; its card comes from its own file when it opens
@@ -122,19 +125,19 @@ export async function loader({ params }: Route.LoaderArgs) {
       depositFee: feeTemplate([fees.deposit], t, cmaAbout.avg_deposit_fee),
       fundId: sourced(String(track.fundId), "text"),
       period: cma.periodValue,
-      inception: track.inception ? sourced(track.inception, "text") : null,
+      inception: track.inception !== null && track.inception !== "" ? sourced(track.inception, "text") : null,
       exposure,
     },
     today: t,
   };
 }
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   if (!data) return pageMeta({ title: companiesCopy.title, description: pagePreview.companies, location });
   return pageMeta({ title: gershayim(data.track.name), description: pagePreview.track(data.track.companyName, data.wrapper?.name ?? null), location });
 }
 
-export default function TrackPage() {
+export default function TrackPage(): ReactElement {
   const data = useLoaderData<typeof loader>();
   const { track } = data;
   // pension fees belong to the fund, not to the track (CAT-39)
@@ -143,15 +146,15 @@ export default function TrackPage() {
   // what that figure is not, behind a caution "?" at the savings fee label's end
   const childHelp = child ? childFeeHelp(data.childAge) : null;
   // an exposure row's label, with the "?" of the glossary card on what the exposure counts (it can pass 100%)
-  const exposureLabel = (template: string) => {
+  const exposureLabel = (template: string): ReactElement => {
     const words = template.replace("{period}", fmt.period(track.reportPeriod));
     return <HeldMark words={words} mark={<HelpMark term={HELP_TERMS.exposure} about={words} />} />;
   };
-  const feeText = (template: string, v: SiteValue) => feeLabel(template, feeYear(v)) + (track.dataset === "pensia-net" ? ` ${copy.feeWhole}` : child ? `, ${copy.feeOver21}` : "");
+  const feeText = (template: string, v: SiteValue): string => feeLabel(template, feeYear(v)) + (track.dataset === "pensia-net" ? ` ${copy.feeWhole}` : child ? `, ${copy.feeOver21}` : "");
   // a page about one company's track: its own figures carry no "לפי החברה"
   return (
     <OwnCompanyPage>
-    <PageShell current="decoder" data={{ rules: {}, heads: data.heads, figures: data.figures, ruleUses: {}, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
+    <PageShell current="decoder" data={{ rules: {}, heads: data.heads, figures: data.figures, ruleUses: {}, terms: data.terms, dimensions: data.dimensionNames, today: data.today, ...(data.companyIds[0] !== undefined && data.companyIds[0] !== "" ? { company: data.companyIds[0], pageCompanies: data.companyIds } : {}) }}>
       <div className="flex flex-col gap-8">
         <PageHead
           crumb={<Breadcrumb parent={{ href: companyPath(track.companyId), label: gershayim(track.companyName) }} current={gershayim(track.name)} />}

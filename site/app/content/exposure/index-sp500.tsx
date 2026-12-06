@@ -13,7 +13,7 @@ export const content: ExposureContent = {
   glance: ({ figure }) => {
     const companies = figure("ETF-37", "constituent_companies");
     const coverage = figure("ETF-37", "market_cap_coverage");
-    const items: (GlanceItem | null)[] = [
+    const items: readonly (GlanceItem | null)[] = [
       companies && { id: "companies", label: "חברות במדד", value: <Num value={companies} /> },
       coverage && { id: "coverage", label: "חלק משווי השוק הזמין להשקעה", value: <Sentence as="span">בערך <Num value={coverage} /></Sentence> },
     ];

@@ -1,4 +1,7 @@
 // Screen 1: a guide page (design-spec 2): a beginner guide where the guide's content is of that shape (D122), else the product guide's sections.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { Fragment, type ReactNode } from "react";
 import type { ProductRecord, RuleRecord } from "@finance-tool/schema";
 import { companiesPath, dealPagePath, guideFolds, guidePath, rulesPath, trackBrowserPath } from "../lib/site-paths";
@@ -31,14 +34,14 @@ import { productOffered } from "../lib/fee-deal/offers/offer";
 import { keepDataOnSamePath } from "../lib/revalidate";
 
 const providentIds = ["kupat-gemel-lehashkaa", "pension-comprehensive", "pension-general", "provident-for-annuity", "child-savings-provident", "ira-provident", "ira-hishtalmut"];
-const isProvidentFamily = (id: string) => providentIds.includes(id);
+const isProvidentFamily = (id: string): boolean => providentIds.includes(id);
 
 export const shouldRevalidate = keepDataOnSamePath;
 
 export async function loader({ params }: Route.LoaderArgs) {
   // a product whose guide is part of another's (D123) has no page of its own
   // a permanent redirect: the pre-rendered page of its address sends the reader on at once (a temporary one waits two seconds)
-  if (guideFolds[params.id]) throw redirect(guidePath(params.id), 301);
+  if (guideFolds[params.id] !== undefined && guideFolds[params.id] !== "") throw redirect(guidePath(params.id), 301);
   const { buildGuidePage } = await import("../lib/guide.server");
   const content = guideContent[params.id];
   const data = buildGuidePage(params.id, content ? [...content.termIds] : [], content?.relatedIds);
@@ -84,14 +87,14 @@ export async function loader({ params }: Route.LoaderArgs) {
  * D30: a payout time that is one company's own (its rule is that company's record, sourced from its document) is shown named, never as
  * the product's: the company that publishes the document, read from the rule's sources, which the page does not ship. Null otherwise.
  */
-function payoutOnlyAt(record: ProductRecord, all: Record<string, RuleRecord>): string | null {
+function payoutOnlyAt(record: ProductRecord, all: Readonly<Record<string, RuleRecord>>): string | null {
   const days = record.lawful_exit.payout_business_days;
   const dayRule = days?.rule_ids?.[0] ? all[days.rule_ids[0]] : undefined;
   if (!days || days.source.strength !== "institution" || dayRule?.strength !== "institution") return null;
   return dayRule.sources?.find((s) => s.url === days.source.url)?.publisher_he ?? null;
 }
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const name = data?.name ? gershayim(data.name) : guideIndex.title;
   return pageMeta({ title: name, description: data?.lede ?? pagePreview.guide(name), location });
 }
@@ -99,7 +102,7 @@ export function meta({ loaderData: data, location }: Route.MetaArgs) {
 type LoaderData = Awaited<ReturnType<typeof loader>>;
 
 /** The page by the kind of content its guide has: a beginner guide (D122), or the product guide's sections. */
-export default function GuidePage() {
+export default function GuidePage(): ReactElement {
   const data = useLoaderData<typeof loader>();
   if (data.kind === "beginner") {
     const content = beginnerContent(data.id);
@@ -110,20 +113,20 @@ export default function GuidePage() {
   return <ProductGuide data={data} />;
 }
 
-function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly kind: "product" }> }) {
+function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly kind: "product" }> }): ReactElement {
   const { record, heads, figures, today } = data;
   const content = productContent(record.id);
   const current = useCurrentSection(copy.sections.map((s) => s.id));
   const { state: inputsState } = useInputs();
-  const title = (id: string) => sectionTitle(record.id, id);
-  const omitted = (id: string) => omitsSection(record.id, id);
+  const title = (id: string): string => sectionTitle(record.id, id);
+  const omitted = (id: string): boolean => omitsSection(record.id, id);
   const figure = (ruleId: string, name: string): SiteValue | null => (figures[ruleId] ? ruleFigure(figures[ruleId], name, today) : null);
   // a guide is a product context (D30): every list of rules on it holds general rules only; a company's own term is on its page
-  const gen = (ids: readonly string[]) => generalOnly(ids, heads);
+  const gen = (ids: readonly string[]): readonly string[] => generalOnly(ids, heads);
   // words of a row, a cell or a step that state the general rules behind them open those rules (D116); a figure opens its own from its sheet
-  const stated = (words: ReactNode, ids: readonly string[]) => <Ruled id={gen(ids)}>{words}</Ruled>;
-  const strengthOfRules = (ids: readonly string[]) => (ids.map((id) => heads[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => heads[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
-  const weakTag = (ids: readonly string[]) => {
+  const stated = (words: ReactNode, ids: readonly string[]): ReactElement => <Ruled id={gen(ids)}>{words}</Ruled>;
+  const strengthOfRules = (ids: readonly string[]): "institution" | "secondary" | null => (ids.map((id) => heads[id]?.strength).some((s) => s === "institution") ? "institution" : ids.map((id) => heads[id]?.strength).some((s) => s === "secondary") ? "secondary" : null);
+  const weakTag = (ids: readonly string[]): ReactElement | undefined => {
     const s = strengthOfRules(ids);
     return s ? <StrengthLabel strength={s} /> : undefined;
   };
@@ -132,7 +135,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
 
   // ---- money in and out
   const exit = record.lawful_exit;
-  const exitCopy = blocks.exit as Record<string, string | { before: string; after: string }>;
+  const exitCopy = blocks.exit as Readonly<Record<string, string | { readonly before: string; readonly after: string }>>;
   const lockUp = exit.kind === "after_years" || exit.kind === "at_age" || exit.kind === "at_child_age";
   const exitRules = (...vs: readonly (SiteValue | undefined)[]) => [...new Set(vs.flatMap((v) => v?.rule_ids ?? []))];
   // the rules the record's sentence cites join the fact's own, so its detail is read in their cards
@@ -150,13 +153,13 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
       case "trading_day":
         return stated(exitCopy.tradingDay as string, [...exitRules(days), ...exitTextRules]);
       case "at_maturity":
-        return term ? <>{(exitCopy.atMaturityTerm as { before: string }).before} <Num value={term} display={fmt.months(term.value as number)} /></> : stated(exitCopy.atMaturity as string, exitTextRules);
+        return term ? <>{(exitCopy.atMaturityTerm as { readonly before: string }).before} <Num value={term} display={fmt.months(term.value as number)} /></> : stated(exitCopy.atMaturity as string, exitTextRules);
       case "after_years":
-        return years ? <>{(exitCopy.afterYears as { before: string }).before} <Num value={years} display={fmt.years(years.value as number)} /></> : other;
+        return years ? <>{(exitCopy.afterYears as { readonly before: string }).before} <Num value={years} display={fmt.years(years.value as number)} /></> : other;
       case "at_age":
-        return age ? <>{(exitCopy.atAge as { before: string }).before} <Num value={age} /></> : other;
+        return age ? <>{(exitCopy.atAge as { readonly before: string }).before} <Num value={age} /></> : other;
       case "at_child_age":
-        return age ? <>{(exitCopy.atChildAge as { before: string }).before} <Num value={age} /></> : other;
+        return age ? <>{(exitCopy.atChildAge as { readonly before: string }).before} <Num value={age} /></> : other;
       default:
         return other;
     }
@@ -167,7 +170,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     value: exitValue(),
   });
   const inout: RuleRowItem[] = [];
-  if (lockUp && !content?.omitFreeRow) inout.push(exitItem());
+  if (lockUp && !(content?.omitFreeRow === true)) inout.push(exitItem());
   if (record.ceiling) {
     const amount = record.ceiling.amount as SiteValue;
     inout.push({
@@ -178,7 +181,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
           <Num value={amount} /> {blocks.ceiling.per[record.ceiling.per] ?? <bdi dir="ltr">{record.ceiling.per}</bdi>}
         </>
       ),
-      lead: amount.tax_year ? (
+      lead: amount.tax_year !== null && amount.tax_year !== undefined && amount.tax_year !== 0 && !Number.isNaN(amount.tax_year) ? (
         <span>
           {blocks.ceiling.taxYear} <bdi dir="ltr">{amount.tax_year}</bdi>
         </span>
@@ -198,7 +201,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
           {blocks.exit.upTo} <Num value={days} /> {blocks.exit.businessDays}
         </>
       ),
-      lead: onlyAt ? <span>{blocks.exit.onlyAt.before} {onlyAt}{blocks.exit.onlyAt.after}</span> : undefined,
+      lead: onlyAt !== null && onlyAt !== "" ? <span>{blocks.exit.onlyAt.before} {onlyAt}{blocks.exit.onlyAt.after}</span> : undefined,
     });
   }
   // the same three rows on every guide they apply to
@@ -208,15 +211,15 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   if (messageCeiling) inout.push({ id: "unlawful", label: blocks.withdrawal.unlawful.label, value: <>{blocks.withdrawal.unlawful.before} <Num value={messageCeiling} display={fmt.nisWhole(Number(messageCeiling.value))} />{blocks.withdrawal.unlawful.after}</> });
   const lowOne = withdrawalRules(record.id).includes("TXP-18") ? figure("TXP-18", "low_income_one") : null;
   const lowDouble = lowOne ? figure("TXP-18", "low_income_double") : null;
-  if (lowOne && lowDouble) inout.push({ id: "low-income", label: blocks.withdrawal.lowIncome.label, value: <>{blocks.withdrawal.lowIncome.before} <Num value={lowOne} /> {blocks.withdrawal.lowIncome.one} <Num value={lowDouble} /> {blocks.withdrawal.lowIncome.after} {blocks.withdrawal.lowIncome.wageBefore}{lowOne.effective_from ? <> <When iso={lowOne.effective_from.slice(0, 7)} lead={blocks.withdrawal.lowIncome.wageFrom} /></> : null}{blocks.withdrawal.lowIncome.wageAfter}</> });
+  if (lowOne && lowDouble) inout.push({ id: "low-income", label: blocks.withdrawal.lowIncome.label, value: <>{blocks.withdrawal.lowIncome.before} <Num value={lowOne} /> {blocks.withdrawal.lowIncome.one} <Num value={lowDouble} /> {blocks.withdrawal.lowIncome.after} {blocks.withdrawal.lowIncome.wageBefore}{lowOne.effective_from !== null && lowOne.effective_from !== "" ? <> <When iso={lowOne.effective_from.slice(0, 7)} lead={blocks.withdrawal.lowIncome.wageFrom} /></> : null}{blocks.withdrawal.lowIncome.wageAfter}</> });
   if (content?.switchLine && record.switch_is_tax_event.value === false) {
     inout.push({ id: "switch", label: blocks.exit.labelSwitch, value: typeof content.switchLine === "function" ? content.switchLine(cp) : content.switchLine });
   }
   inout.push(...(content?.inoutRows?.(cp) ?? []));
 
   // where each company sets a fee, the record's company_terms name the companies' own terms under the checklist dimension of that fee
-  const feeDimension: Record<string, string> = { balance: "fee-management-balance", deposit: "fee-deposit", trade: "fee-trade", custody: "fee-custody", fx: "fee-fx", fixed_period: "fee-account", exit: "fee-exit" };
-  const feeVaries = (base: string) => {
+  const feeDimension: Readonly<Record<string, string>> = { balance: "fee-management-balance", deposit: "fee-deposit", trade: "fee-trade", custody: "fee-custody", fx: "fee-fx", fixed_period: "fee-account", exit: "fee-exit" };
+  const feeVaries = (base: string): ReactElement | undefined => {
     const ids = record.company_terms?.[feeDimension[base] ?? ""] ?? [];
     return ids.length > 0 ? <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> : undefined;
   };
@@ -224,7 +227,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   // ---- what each company sets for itself (D30): the fee table says it for its own fees; the rest, with the general rules on the same property, sit under "who offers it" (D49)
   const companyTerms = (): readonly RuleRowItem[] =>
     Object.entries(record.company_terms ?? {})
-      .filter(([dim, ids]) => ids.length > 0 && !content?.omitCompanyTerms?.includes(dim) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
+      .filter(([dim, ids]) => ids.length > 0 && !(content?.omitCompanyTerms?.includes(dim) === true) && !(!omitted("cost") && fees.some((f) => feeDimension[f.id] === dim)))
       .map(([dim, ids]) => ({ id: dim, label: data.dimensionNames[dim] ?? feeCopy[Object.keys(feeDimension).find((b) => feeDimension[b] === dim) ?? ""]?.name ?? dim, value: <VariesByCompany ids={ids} lead={scopeWords.variesExamples} size="xs" /> }));
 
   // F-105: on a provident guide with several managers' lists collected, each fee says how many write only the cap (under the cap), and the
@@ -268,10 +271,10 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
               <span key={base}>
                 {i > 0 && " "}
                 <Num value={r.low} prefix={i > 0 ? n.and : undefined} /> {n[base]}
-                {oneKind === null && n.kind[r.lowKind] ? ` ${n.kind[r.lowKind]}` : ""}
+                {oneKind === null && n.kind[r.lowKind] !== undefined && n.kind[r.lowKind] !== "" ? ` ${String(n.kind[r.lowKind])}` : ""}
               </span>
             ))}
-            {oneKind ? `, ${oneKind}.` : "."}
+            {oneKind !== null && oneKind !== undefined && oneKind !== "" ? `, ${oneKind}.` : "."}
             {discount && (
               <>
                 {" "}
@@ -298,11 +301,11 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     const kind = feeRowKind(record, base);
     if (!kind) continue;
     // a fund's own fee is the manager's percentage inside the unit price (MF-16), not a provident fund's fee on savings (glossary)
-    const c = base === "balance" && (record as { held_as?: string }).held_as === "fund_units" ? feeCopy.balanceFund : feeCopy[base];
+    const c = base === "balance" && (record as { readonly held_as?: string }).held_as === "fund_units" ? feeCopy.balanceFund : feeCopy[base];
     if (!c) continue;
     // whom the cap binds and the case it holds in (the record's `binds` and `caveat`, data-schema 3.3): the cell names the bank it binds,
     // and the line under it says what holds elsewhere
-    const { binds, caveat } = (cap ?? {}) as { binds?: string; caveat?: string };
+    const { binds, caveat } = (cap ?? {}) as { readonly binds?: string; readonly caveat?: string };
     const openTransfer = caveat === "closing_account" ? figure("SW-33", "same_client_transfer_cap") : null;
     const capNote = [
       caveat === "closing_account" ? (
@@ -315,10 +318,10 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
             </>
           )}
         </span>
-      ) : caveat ? (
+      ) : caveat !== undefined && caveat !== "" ? (
         <span key="c">{feeCopy.caveat[caveat]}</span>
       ) : null,
-      binds ? <span key="b">{feeCopy.bindsOthers[binds]}</span> : null,
+      binds !== undefined && binds !== "" ? <span key="b">{feeCopy.bindsOthers[binds]}</span> : null,
       feeCopy.capNote[record.id]?.[base] ? <span key="n">{feeCopy.capNote[record.id][base]}</span> : null,
     ].filter(Boolean);
     const capCore =
@@ -337,7 +340,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
       id: base,
       name: c.name,
       base: c.base,
-      cap: binds ? (
+      cap: binds !== undefined && binds !== "" ? (
         <span>
           {feeCopy.bindsLead[binds]} {capCore}
         </span>
@@ -382,7 +385,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   const plainStep = (id: string, when: string, step: { readonly formula: string; readonly rule_ids: readonly string[] }): TaxStep => ({
     id,
     when,
-    headline: stepCopy(step.formula)?.headline ? stated(stepCopy(step.formula)!.headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
+    headline: stepCopy(step.formula)?.headline ? stated(defined(stepCopy(step.formula), "stepCopy(step.formula) is there").headline, step.rule_ids) : formulaHeadline(step.formula, step.rule_ids),
     // a line that says moving is not taxed shows only where the record knows it (child savings' bank route does not, TXK OQ1)
     text: pendingLine(step.formula) ?? (record.switch_is_tax_event?.value !== false ? stepCopy(step.formula)?.textSwitchOpen : undefined) ?? stepCopy(step.formula)?.text ?? "",
   });
@@ -390,8 +393,8 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   const citedExit = new Set(record.tax_at_exit.rule_ids);
   const rateLines = exitRateLines(record.tax_at_exit.formula)
     .map((group) => group.find((c) => citedExit.has(c.rule) && figure(c.rule, c.figure)))
-    .filter((c): c is ExitRate => !!c)
-    .map((c) => ({ ...c, value: figure(c.rule, c.figure)! }));
+    .filter((c): c is ExitRate => Boolean(c))
+    .map((c) => ({ ...c, value: defined(figure(c.rule, c.figure), "figure(c.rule, c.figure) is there") }));
   const exitStepCopy = stepCopy(record.tax_at_exit.formula);
   const exitFormula = record.tax_at_exit.formula;
   const exitFigure = exitFormula === "F-44" ? figure("TXK-06", "rate") : exitFormula === "F-46" ? figure("TXH-09", "lock_years") : null;
@@ -432,7 +435,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
     };
   };
   const byEmployment = record.id === "ira-hishtalmut" && record.deposit_side_tax.formula === "F-33" && ["TXH-04", "TXH-01", "TXH-03", "TXH-05"].every((r) => heads[r]);
-  const steps: TaxStep[] = [
+  const steps: readonly TaxStep[] = [
     byEmployment ? hishtalmutDeposit(inputsState.employment) : plainStep("deposit", copy.taxSteps.deposit, record.deposit_side_tax),
     plainStep("during", copy.taxSteps.during, record.tax_during),
     {
@@ -454,7 +457,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
         rateLines.length > 0 ? (
           <span className="flex flex-col gap-0.5">
             {rateLines.map((r) => {
-              const c = (blocks.exitRates as Record<string, { before: string; after: string }>)[r.copyKey]!;
+              const c = defined((blocks.exitRates as Readonly<Record<string, { readonly before: string; readonly after: string }>>)[r.copyKey], "(blocks.exitRates as Readonly<Record<string, { rea is there");
               return (
                 <span key={r.rule + r.figure}>
                   {c.before} <Num value={r.value} /> {c.after}
@@ -499,7 +502,7 @@ function ProductGuide({ data }: { readonly data: Extract<LoaderData, { readonly 
   return (
     <PageShell current="guide" data={provenance}>
       <GuideFrame
-        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || data.worth.length > 0 || worthFacts.length > 0 || !!abroad) && ((x.id as string) !== "different" || !!signature)).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
+        sections={copy.sections.filter((x) => !omitted(x.id) && ((x.id as string) !== "worth" || data.worth.length > 0 || worthFacts.length > 0 || Boolean(abroad)) && ((x.id as string) !== "different" || Boolean(signature))).map((x) => ({ ...x, title: title(x.id) }))} current={current}>
         <GuideHeader title={gershayim(data.name)} lede={data.lede && gershayim(data.lede)} glance={glance}>
           {data.heldIn && (
             <div className="flex flex-col gap-1 max-w-measure">

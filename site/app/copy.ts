@@ -1,5 +1,6 @@
 // Every Hebrew string the site shows, from docs/copy.md.
 // Figures never appear here: a `{…}` place in copy.md is filled by a Num on the page.
+import { defined } from "@finance-tool/schema";
 import { countPhrase } from "./lib/count";
 import type { EmptyBecause, FeeCap, FundDocument, SourceStanding } from "@finance-tool/schema";
 import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestmentFundStatement, FundStatement, HeldKind, InsideTaxParts, NotKnown, TaxIndexStatement } from "@finance-tool/engine";
@@ -62,7 +63,7 @@ const insideTaxLine = (parts: InsideTaxParts): string =>
  * The index provider whose own rule a net version's deduction is, before the sentence that says it (D30: an institution's rule is said only
  * in a sentence that names it; labels.ts `netRuleProvider`); nothing where the rule is general.
  */
-const netByProvider = (provider: string | null): string => (provider ? `לפי ${provider}, ` : "");
+const netByProvider = (provider: string | null): string => (provider !== null && provider !== "" ? `לפי ${provider}, ` : "");
 
 /**
  * What a net version deducts, in the net labels' words (method F-133, (e)): each publisher whose net deduction the site reads deducts from
@@ -72,7 +73,7 @@ const netByProvider = (provider: string | null): string => (provider ? `לפי $
 const netDeducts = "גרסת הנטו של המדד מנכה מכל דיבידנד רגיל את מלוא המס שמדינת החברה גובה ממי שלא נהנה מאמנה.";
 
 /** Why the site reads a swap fund with no years as paying its net index (labels.ts `NetReadingWhy`, F-133 (a)), in the reading's label. */
-const netReadingBecause: Record<NetReadingWhy, string> = {
+const netReadingBecause: Readonly<Record<NetReadingWhy, string>> = {
   "no-document": "על הקרן הזו אין באתר מסמך שאומר מול איזו גרסה של המדד היא נמדדת.",
   "not-said": "לא הזנתם מול איזו גרסה של המדד הקרן נמדדת.",
   "said-gross": "הזנתם שהקרן נמדדת מול גרסת הברוטו של המדד, אבל לא הגרסה הזו קובעת מה העסקה משלמת.",
@@ -109,7 +110,7 @@ const denominationDoubt = {
     line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
     index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
-} as const satisfies Record<"law" | "documents", Record<"line" | "index", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>;
+} as const satisfies Readonly<Record<"law" | "documents", Readonly<Record<"line" | "index", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>>>;
 
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
@@ -193,7 +194,7 @@ export const numbers = {
   readingDoubt: {
     "TXF-04": { documents: taxIndexUnknownDoubt },
     "TXS-14": { status: taxIndexUnknownDoubt, documents: taxIndexUnknownDoubt },
-  } as Record<string, Partial<Record<NotKnown, { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>>,
+  } as Readonly<Record<string, Partial<Readonly<Record<NotKnown, { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>>>>,
   /** The doubt of TXF OQ34's cautious reading, by why the site holds no reading of its own (the engine's `DenominationCautiousLabel`). */
   denominationDoubt,
   /**
@@ -208,7 +209,7 @@ export const numbers = {
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
     "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
     "country-no-row": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה, ולאתר אין שיעורים למדינה שבחרתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת.` },
-  } satisfies Record<CautiousWay, { readonly kind: DoubtKind; readonly line: (parts: InsideTaxParts) => string; readonly text: (low: string, high: string, parts: InsideTaxParts) => string }>,
+  } satisfies Readonly<Record<CautiousWay, { readonly kind: DoubtKind; readonly line: (parts: InsideTaxParts) => string; readonly text: (low: string, high: string, parts: InsideTaxParts) => string }>>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
    * `GapVersionCautiousLabel`): a record's years whose documents do not state it, or a typed fund's gap whose version the person did not
@@ -217,13 +218,13 @@ export const numbers = {
   gapVersionDoubt: {
     years: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. המסמכים של הקרן לא אומרים מול איזו גרסה של המדד היא נמדדת, ולכן החישוב קורא את הפער שלה בשנים שהדוחות שלה מראים מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר." },
     entered: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. לא בחרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב קורא אותו מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר. אפשר לבחור את הגרסה בעריכת הקרן." },
-  } satisfies Record<"years" | "entered", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>,
+  } satisfies Readonly<Record<"years" | "entered", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>,
   yes: "כן",
   no: "לא",
   /** values the rule records write as English words, shown in Hebrew */
   // and the deposit records' linkage and tax bucket, and a parameter's wrapper: a sheet with no word of its own
-  enums: { unlinked: "לא צמוד", cpi: "צמוד למדד", none: "אין", free: "חינם", unlinked_15: "ריבית לא צמודה", linked_25: "ריבית צמודה", makam: "מק״מ" } as Record<string, string>,
-  monthsHe: { January: "בינואר", February: "בפברואר", March: "במרץ", April: "באפריל", May: "במאי", June: "ביוני", July: "ביולי", August: "באוגוסט", September: "בספטמבר", October: "באוקטובר", November: "בנובמבר", December: "בדצמבר" } as Record<string, string>,
+  enums: { unlinked: "לא צמוד", cpi: "צמוד למדד", none: "אין", free: "חינם", unlinked_15: "ריבית לא צמודה", linked_25: "ריבית צמודה", makam: "מק״מ" } as Readonly<Record<string, string>>,
+  monthsHe: { January: "בינואר", February: "בפברואר", March: "במרץ", April: "באפריל", May: "במאי", June: "ביוני", July: "ביולי", August: "באוגוסט", September: "בספטמבר", October: "באוקטובר", November: "בנובמבר", December: "בדצמבר" } as Readonly<Record<string, string>>,
 } as const;
 
 export const strength = {
@@ -417,7 +418,7 @@ export const guide = {
   /** A section whose usual title does not fit this guide. */
   sectionTitles: {
     "current-account": { use: "כמה כסף להחזיק בעו״ש" },
-  } as Record<string, Record<string, string>>,
+  } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   exposuresRow: "במה אפשר להשקיע:",
   // D6: on a wrapper's page, the securities bought inside it that have a page of their own (makam, bonds, money-market funds)
   securitiesRow: "מה קונים בתוכו, ולכל אחד עמוד משלו:",
@@ -485,7 +486,7 @@ export const guide = {
       balance: "מחיסכון",
       deposit: "מהפקדה",
       and: "ו־",
-      kind: { discount: "בתקופת ההנחה", offer: "בהצעה מותנית, לא במחיר מחייב", plain: "" } as Record<string, string>,
+      kind: { discount: "בתקופת ההנחה", offer: "בהצעה מותנית, לא במחיר מחייב", plain: "" } as Readonly<Record<string, string>>,
       discountFor: "רשות שוק ההון מחייבת שהנחה כזו תימשך לפחות",
       // "at least 5 years" beside "it can end earlier" read as a contradiction, so the exceptions are part of the same sentence
       // `except` is the words that state PF-14, when the discount can end earlier (D116)
@@ -673,7 +674,7 @@ export const provenance = {
       "not-collected": "הנתון הזה עוד לא נאסף.",
       "not-applicable": "אין נתון כזה במוצר הזה מטבעו.",
       unknown: "הנתון הזה חסר במקור, ולא ידוע למה.",
-    } satisfies Record<EmptyBecause, string | null>,
+    } satisfies Readonly<Record<EmptyBecause, string | null>>,
     notYetInForce: "עד אז הנתון הזה עוד לא חל. הוא מוצג כפי שפורסם.",
   },
   /** A glossary card's other names; each is drawn with its gershayim (copy 10.4). */
@@ -694,7 +695,7 @@ export const provenance = {
       "tax-index": taxIndexStated,
       /** TXS-14, D119: the fund's document naming it a foreign-investment fund, and the principal currency the site's reading runs it on. */
       "foreign-investment-fund": foreignInvestmentFundStated,
-    } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { readonly term: T }>) => string },
+    } satisfies { readonly [T in FundStatement["term"]]: (st: Extract<FundStatement, { readonly term: T }>) => string },
     /** A fund statement's document, linked at its page, named by what it is (`statementDocName`), never its full citation. */
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
     /** What a statement's document is: the fund's report, else its document. */
@@ -717,9 +718,9 @@ export const provenance = {
       // F-04: a typed Israeli fund run on the exempt track; a taxable fund's own tax and its holder's differ, and no rule read sets them
       // against each other, so no direction
       "TXS-24": "אם הקרן חייבת במס, המס עליה ועל הרווח שלכם יכול להיות שונה מזה שבחישוב.",
-    } as Partial<Record<string, string>>,
+    } as Partial<Readonly<Record<string, string>>>,
     /** In the sheet a list's or a view's mark opens, over the catches every calculated figure there carries. */
-    listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Record<"column" | "list", string>,
+    listCatch: { column: "נכון לכל המספרים שהאתר חישב בעמודה הזו.", list: "נכון לכל המספרים שהאתר חישב כאן." } as Readonly<Record<"column" | "list", string>>,
     /** The same, over the catches only some of them carry: what those figures are, by their names there, never their values. */
     listCatchOf: (names: string) => `חל על ${names}.`,
     /** The same, where the figures that carry it have no name there to say. */
@@ -736,7 +737,7 @@ export const provenance = {
       institution: "המספר נשען על מספר לפי החברה.",
       secondary: "המספר נשען על מקור משני.",
       stale: "המספר נשען על נתון שלא עודכן.",
-    } satisfies Partial<Record<ReaderKind, string>>,
+    } satisfies Partial<Readonly<Record<ReaderKind, string>>>,
     /** In the sheet of a calculated figure whose sources' terms require a line beside it (the ECB's rates): over its sources, and the date of the figures it was calculated from. */
     obliged: { sources: "מחושב מהנתונים של", dated: "הנתונים מיום" },
   },
@@ -752,7 +753,7 @@ export const provenance = {
     status: "מצב",
     blocks: "מה היא עוצרת",
     // the status line, from data/open-questions.json (an answered question is deleted from the rule base)
-    statuses: { open: "פתוחה", narrowed: "פתוחה בחלקה: חלק ממנה כבר נענה" } as Record<string, string>,
+    statuses: { open: "פתוחה", narrowed: "פתוחה בחלקה: חלק ממנה כבר נענה" } as Readonly<Record<string, string>>,
   },
   // what math proves (docs/method.md section 14): the chip says a word, never the code; several make one chip with their count
   // ("הוכחות · 2"). The sheet's own words are in content/proofs.ts.
@@ -838,7 +839,7 @@ export const rulesPage = {
     "savings-policies-and-executive-insurance.md": "פוליסות חיסכון וביטוח מנהלים",
     "tax-insurance-and-amendment-190.md": "מס: ביטוח ותיקון 190",
     "tax-tier2-other.md": "מס: מט״ח, אג״ח קונצרניות, ריט, זהב ותיקים מנוהלים",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** Topic name when a file is not in the map above: never a file name. */
   topicOther: "נושא נוסף במאגר החוקים והכללים",
 } as const;
@@ -861,7 +862,7 @@ export const parametersPage = {
     "P-10": "סוגי החיסכון שבעמוד הראשון",
     "P-11": "הסכומים שאפשר לבחור בעמוד הפיקדונות",
     "P-12": "שנה רחוקה מהמדד",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** The pages a parameter is used on, each a link (lib/parameter-pages.ts). */
   pages: {
     home: "העמוד הראשי",
@@ -869,7 +870,7 @@ export const parametersPage = {
     rules: "עמוד החוקים והכללים",
     indices: "עמוד המדדים",
     deposits: "עמוד הפיקדונות",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** Over the kinds of saving the first page names (P-10), each its guide's name. */
   homeKinds: "בעמוד הראשון, לפי הסדר:",
   noCeiling: "ללא תקרה",
@@ -927,7 +928,7 @@ export const parametersPage = {
     "P-11.steps.3": "סכום 4",
     "P-11.steps.4": "סכום 5",
     "P-11.steps.5": "סכום 6",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** Names of the assumptions a P-02 bound moves (method.md 2.2), in words only. */
   boundNames: {
     "A-01": "תשואה שנתית ברוטו",
@@ -936,7 +937,7 @@ export const parametersPage = {
     "A-06": "עלות בתוך הקרן",
     fee_rates: "מכפיל של כל עמלה",
     horizon: "שינוי באופק, בשנים",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   yearsWord: "שנים",
 } as const;
 
@@ -964,7 +965,7 @@ export const companyFocus = {
     "520019688": "מבטחים",
     "512245812": "מנורה",
     "mizrahi-tefahot": "מזרחי",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** A group head's count while a filter or a search is on: "9 מ־13". */
   of: (shown: string, total: string) => `${shown} מ־${total}`,
   companies: { one: "חברה אחת", two: "שתי חברות", many: "חברות" },
@@ -1010,7 +1011,7 @@ export const company = {
     direct: { stated: "בנוסף לדמי הניהול יורדות מהקופה הוצאות ישירות", after: "(עמלות מסחר, משמורת ועוד), שלא מופיעות כאן: הן נראות בתשואה, לא כשורה בחשבון." },
   },
   /** The labels beside a track's name (lib/track-labels.ts): facts about this track only (D35). */
-  labels: { new: "חדש" } as Record<string, string>,
+  labels: { new: "חדש" } as Readonly<Record<string, string>>,
   /** A track whose readings leave open whether new members may join (`joining_open`, CAT OQ36): the tag beside its name in a list, and the
    *  sentence on its page, each with the question's chip. */
   joiningOpen: { tag: "הצטרפות: שאלה פתוחה", sentence: "אם אפשר להצטרף היום למסלול הזה, זו שאלה פתוחה" },
@@ -1048,7 +1049,7 @@ export const cmaAbout = {
   foreign_currency_exposure: (period: string) => `החשיפה של המסלול למטבע חוץ בסוף ${period}`,
   avg_annual_yield_3y: (period: string) => `התשואה השנתית הממוצעת ל־3 שנים, בדיווח של המסלול ל${period}`,
   avg_annual_yield_5y: (period: string) => `התשואה השנתית הממוצעת ל־5 שנים, בדיווח של המסלול ל${period}`,
-} as const satisfies Record<string, (when: string) => string>;
+} as const satisfies Readonly<Record<string, (when: string) => string>>;
 
 export const track = {
   fundLine: "קופה",
@@ -1086,7 +1087,7 @@ export const notCovered = {
   openMany: "{n} שאלות עוד פתוחות",
   /** No question left open: what is still missing. */
   remaining: "לכל השאלות יש תשובה. נותר: {list}",
-  remainingItems: { record: "נתונים עם מקור", formula: "שיטת חישוב" } as Record<string, string>,
+  remainingItems: { record: "נתונים עם מקור", formula: "שיטת חישוב" } as Readonly<Record<string, string>>,
   /** The fold under each row: the rest of what is known. */
   known: "מה כבר ידוע",
   openHeading: "השאלות שעוד פתוחות",
@@ -1111,7 +1112,7 @@ export const notCovered = {
       "TXA-30": "המקור לתקרות הגיל ולתנאים של גיל 60 ושל שלושה תלושי שכר בהיוון קצבה מוכרת",
       "TXA-19": "האם תקרת ההיוון הפטור כוללת גם היוון של קצבה מוכרת",
     },
-  } as Record<string, Record<string, string>>,
+  } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   sourceLead: "המקור של ההגדרה:",
   checked: "נבדק ב־{date}",
   rulesLead: "הכללים שנאספו עד עכשיו:",
@@ -1164,7 +1165,7 @@ export const pagePreview = {
   company: (whatsIn: string) => `${whatsIn}: המוצרים, התנאים והעמלות, עם מקור לכל מספר.`,
   /** A track's page: whose track it is, and in which product when the site knows it. */
   track: (company: string, product: string | null) =>
-    `מסלול${product ? ` ${inName(product)}` : ""} של ${company}: ממוצע דמי הניהול ובמה הכסף מושקע, מנתוני רשות שוק ההון.`,
+    `מסלול${product !== null && product !== "" ? ` ${inName(product)}` : ""} של ${company}: ממוצע דמי הניהול ובמה הכסף מושקע, מנתוני רשות שוק ההון.`,
   /** One of the rules page's five questions, with its line (rulesFront.shelves). */
   shelf: (line: string) => `חוקים וכללים: ${line}.`,
   /** A guide or an exposure page whose record has no line of its own. */
@@ -1172,7 +1173,7 @@ export const pagePreview = {
 } as const;
 
 /** Hebrew names of the formulas a sheet names (method.md F-IDs); copy.md 3.8. */
-export const formulaNames: Record<string, string> = {
+export const formulaNames: Readonly<Record<string, string>> = {
   "A-06": "העלות בתוך הקרן: סכום כל מרכיביה",
   // a method assumption with a formula of its own: half of the spread a fund publishes, the cost of one exchange trade
   "A-08": "חצי ממרווח הקנייה והמכירה",
@@ -1282,7 +1283,7 @@ export const formulaNames: Record<string, string> = {
  * every formula docs/method.md writes as math ($`…`$), what each symbol stands for, its TeX as in the formula; and, when the entry has more
  * than one formula, a name for each, in the entry's order. `lib/formula-tex.test.ts` keeps this and method.md in step.
  */
-export const formulaKeys: Record<string, { readonly lines?: readonly string[]; readonly symbols: readonly [tex: string, words: string][] }> = {
+export const formulaKeys: Readonly<Record<string, { readonly lines?: readonly string[]; readonly symbols: readonly (readonly [tex: string, words: string])[] }>> = {
   "F-05": {
     lines: ["כשההפקדה עולה עם האינפלציה, כך שבהתחשב בה היא קבועה", "כשההפקדה קבועה בשקלים"],
     symbols: [
@@ -1452,7 +1453,7 @@ export type FlagWords = (
    * `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line unless `formLines` gives
    * the wording a line of its own (G-23's `tax`, which says the other way from its own).
    */
-  | { readonly kind: FlagKind; readonly line: string; readonly text: string; readonly forms?: Partial<Record<FlagForm, string>>; readonly formLines?: Partial<Record<FlagForm, string>> }
+  | { readonly kind: FlagKind; readonly line: string; readonly text: string; readonly forms?: Partial<Readonly<Record<FlagForm, string>>>; readonly formLines?: Partial<Readonly<Record<FlagForm, string>>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
   | { readonly kind: "date"; readonly on: RuleFigureRef; readonly line: string; readonly text: string; readonly left?: string; readonly leftLine?: string; readonly forms?: undefined }
 ) &
@@ -1466,7 +1467,7 @@ export type FlagWords = (
 export type FlagPlace = { readonly said?: "steps" | "kept"; readonly step?: string };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
-export const flags: Record<string, FlagWords> = {
+export const flags: Readonly<Record<string, FlagWords>> = {
   // F-107 at TXF-16's rate, which a fund obtains only if it passes the treaty's limitation-on-benefits article (TXF OQ7, method G-33)
   // F-51, F-20: a US fund's dividends inside an IRA, withheld at the 30% with no treaty (TXF-13), since whether an exempt Israeli provident
   // fund is a resident the treaty's 25% reaches is open (TXK OQ7, TXK-18)
@@ -1607,7 +1608,7 @@ export const flags: Record<string, FlagWords> = {
  * A flag whose card is another flag's, by its code: the engine raises both, each named by the method, and the reader sees the one card
  * wherever either is raised, once where both are (design.md, "Each thing is said once on a page"; `flagCard`).
  */
-export const flagSaidBy: Record<string, string> = {
+export const flagSaidBy: Readonly<Record<string, string>> = {
   "PEN-OQ7": "G-03",
   "KGL-OQ15": "TXG-OQ17",
   "TXF-OQ10": "TXS-OQ26",
@@ -1668,7 +1669,7 @@ export const computedInputs = {
     periodsPerYear: "תקופות בשנה",
   },
   /** Values the engine writes in English (the `statistic` input, a fee level): shown in Hebrew. */
-  valueWords: { mean: "ממוצע", median: "חציון", list: "תעריפון", average: "ממוצע הרשות", entered: "שהזנתם" } as Record<string, string>,
+  valueWords: { mean: "ממוצע", median: "חציון", list: "תעריפון", average: "ממוצע הרשות", entered: "שהזנתם" } as Readonly<Record<string, string>>,
   amountNow: "סכום היום",
   monthly: "הפקדה חודשית",
   years: "שנים",
@@ -1723,7 +1724,7 @@ export const guideBlocks = {
       // the regulation caps the index-tracking money, the pension or savings test's and a new account's, less capital money (IRA-07 (ב))
       person_total_across_all_ira_accounts: "בסך הכול, לכל אדם בכל חשבונות הניהול האישי יחד, על חלק מסוגי הכסף",
       person_total_across_all_study_fund_accounts: "בסך הכול, לכל אדם בכל חשבונות קרן ההשתלמות יחד",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     labelTotal: "תקרה על הסכום הכולל",
   },
   exit: {
@@ -1775,25 +1776,25 @@ export const guideBlocks = {
     // a record's empty cap: no cap was found in the law and the rules read, which is as sure as the rule base is (MF-20: "No cap found")
     noCap: "לא נמצאה תקרה בחוק",
     // a cap that binds some providers only (the record's `binds`): the cell names them, and the line under it says what holds elsewhere
-    bindsLead: { banks: "בבנק:", banks_and_fund_distributors: "בבנק:" } as Record<string, string>,
+    bindsLead: { banks: "בבנק:", banks_and_fund_distributors: "בבנק:" } as Readonly<Record<string, string>>,
     bindsOthers: {
       banks: "בבית השקעות לא נמצאה תקרה בחוק.",
       banks_and_fund_distributors: "גם מפיץ של הקרן שהוא לא משווק השקעות, ויש לו הסכם הפצה איתה, לא רשאי לגבות. בבית השקעות שהוא משווק השקעות, כמו רוב בתי ההשקעות, לא נמצאה תקרה בחוק.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     // the case a cap holds in alone (the record's `caveat`)
     caveat: {
       closing_account: "כשסוגרים את החשבון ומעבירים את ניירות הערך לחשבון שלכם בגוף אחר, ועוד הוצאות צד שלישי.",
       distribution_agreement: "בנק, או מפיץ אחר של הקרן שהוא לא משווק השקעות, לא רשאי לגבות מכם על קנייה, החזקה או פדיון של היחידות כשיש לו הסכם הפצה עם הקרן.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     // SW-33: while the account stays open, the supervised price
     openTransfer: { before: "כשהחשבון נשאר פתוח: עד", after: "ועוד מה שהבנק שילם לצד שלישי." },
     // a line under a cap that its record states in its notes only, by guide and fee base
     capNote: {
       "brokerage-account": { custody: "בבנק לא גובים אותם על מק״מ ועל יחידות של קרן כספית." },
-    } as Record<string, Record<string, string>>,
+    } as Readonly<Record<string, Readonly<Record<string, string>>>>,
     tariffSet: "לפי התעריפון של הגורם המציע",
-    unitAfter: { pct_per_year: "בשנה", pct_of_deposit: "מכל הפקדה", pct_of_trade: "מכל פעולה", pct_of_balance_per_period: "בכל תקופה", nis_per_month: "בחודש", nis_per_trade: "לכל פעולה", nis: "", pct: "" } as Record<string, string>,
-  } as Record<string, any>,
+    unitAfter: { pct_per_year: "בשנה", pct_of_deposit: "מכל הפקדה", pct_of_trade: "מכל פעולה", pct_of_balance_per_period: "בכל תקופה", nis_per_month: "בחודש", nis_per_trade: "לכל פעולה", nis: "", pct: "" } as Readonly<Record<string, string>>,
+  } as Readonly<Record<string, any>>,
   taxSteps: {
     "F-33": { headline: "ההפקדה לא מקטינה את המס", text: "אין עליה ניכוי ואין זיכוי." },
     "F-27": { headline: "אין מס על הרווחים", text: "גם מעבר בין מסלולים לא ממוסה.", textSwitchOpen: "המס משולם רק כשמושכים את הכסף." },
@@ -1823,7 +1824,7 @@ export const guideBlocks = {
     "F-52": { headline: "כסף שהמעסיק מפקיד" },
     "F-53": { headline: "דמי הביטוח בקרן הפנסיה" },
     "F-54": { headline: "חיסכון לכל ילד: ההפקדות של המדינה", text: "הביטוח הלאומי מפקיד סכום חודשי עד שהילד מגיע לגיל שבו ההפקדות נפסקות, והסכום מתעדכן פעם בשנה." },
-  } as Record<string, Record<string, string>>,
+  } as Readonly<Record<string, Readonly<Record<string, string>>>>,
   /** The rate line under a tax-at-exit step, one per rate its record cites; the rate itself is a Num between `before` and `after`. */
   exitRates: {
     realBasis: { before: "", after: "מהרווח הריאלי" },
@@ -1837,10 +1838,10 @@ export const guideBlocks = {
     childProvident: { before: "במסלול קופת גמל: עד", after: "מהרווח הריאלי" },
     childBankLinked: { before: "בבנק, פיקדון צמוד למדד: עד", after: "מהרווח הריאלי" },
     childBankUnlinked: { before: "בבנק, פיקדון לא צמוד:", after: "מהרווח הנומינלי" },
-  } as Record<string, { readonly before: string; readonly after: string }>,
+  } as Readonly<Record<string, { readonly before: string; readonly after: string }>>,
   /** Shown on a tax step whose formula the site does not compute yet. */
   notComputed: { text: "האתר עוד לא מחשב את זה", releaseBefore: "יתווסף בגרסה", releaseAfter: "" },
-  regulatorNames: { CMA: "רשות שוק ההון, ביטוח וחיסכון", BoI: "בנק ישראל", ISA: "רשות ניירות ערך", MoF: "משרד האוצר" } as Record<string, string>,
+  regulatorNames: { CMA: "רשות שוק ההון, ביטוח וחיסכון", BoI: "בנק ישראל", ISA: "רשות ניירות ערך", MoF: "משרד האוצר" } as Readonly<Record<string, string>>,
   /** What each figure of a provident guide's list-fee range is (F-105), for its number sheet. */
   listRange: {
     about: {
@@ -1868,7 +1869,7 @@ export const guideBlocks = {
     // a deposit's own term, in place of the label "תקופה", which on the same card names the years the chart runs
     depositTerm: "תקופת הפיקדון",
     // after a custody rate or bound charged per period, by the months in the period: "0.03% ברבעון", never a bare "0.03%"
-    perPeriod: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Record<number, string>,
+    perPeriod: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Readonly<Record<number, string>>,
     // F-80, F-86: the example rests on the site's pick over every collected institution, never on one bank as the general case
     pick: {
       accountCount: "כמה בנקים ובתי השקעות שהתעריפון שלהם נאסף ושהאתר מחשב בשבילם את הדוגמה",
@@ -1944,8 +1945,8 @@ export const guideBlocks = {
       // the regulator's own words for the figure in members' reports (CAT-37, which the value's sheet cites)
       regBalance: "ממוצע דמי הניהול מחיסכון שנגבו בפועל בשנת {year} (לא תעריפון)",
       regDeposit: "ממוצע דמי הניהול מהפקדה שנגבו בפועל בשנת {year} (לא תעריפון)",
-    } as Record<string, string>,
-    linkage: { unlinked: "לא צמוד", cpi: "צמוד למדד", prime: "צמוד לפריים" } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
+    linkage: { unlinked: "לא צמוד", cpi: "צמוד למדד", prime: "צמוד לפריים" } as Readonly<Record<string, string>>,
   },
 } as const;
 
@@ -1957,7 +1958,7 @@ export const exposurePage = {
     { id: "risk", title: "סיכונים" },
   ] as const,
   openDetails: "יש שאלות פתוחות",
-  kinds: { equity_index: "מדד מניות", bond_index: "מדד אג״ח", cash_like: "מזומן ודומיו", mixed: "תמהיל של כמה סוגי נכסים", commodity: "סחורות", other: "אחר" } as Record<string, string>,
+  kinds: { equity_index: "מדד מניות", bond_index: "מדד אג״ח", cash_like: "מזומן ודומיו", mixed: "תמהיל של כמה סוגי נכסים", commodity: "סחורות", other: "אחר" } as Readonly<Record<string, string>>,
   kindLabel: "סוג",
   currencyLabel: "מטבע",
   holdLine: "המוצרים שבהם אפשר להחזיק את החשיפה הזו.",
@@ -1994,7 +1995,7 @@ export const help = {
   catchLabel: "מה צריך לדעת על {about}",
   /** The chip that heads each part of a catch's sheet, by the catch's kind for the reader (kit KindChip): a weak source's is its strength's
    *  one word (docs/copy.md 1); a dated kind's chip is its date, after `aheadFrom` or `provenance.stale.before`. */
-  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע", institution: strength.institution.label, secondary: strength.secondary.label } satisfies Record<Exclude<ReaderKind, DatedKind>, string>,
+  kindChip: { assumption: "בהנחה ש…", reading: "קריאה של האתר", "not-known": "לא ידוע", institution: strength.institution.label, secondary: strength.secondary.label } satisfies Readonly<Record<Exclude<ReaderKind, DatedKind>, string>>,
   /** A date chip's lead before the day a figure comes into force: "מ־01.01.2028". */
   aheadFrom: "מ־",
 };
@@ -2007,7 +2008,7 @@ export const trackBrowser = {
   pageHelp: {
     about: "איך לקרוא את הרשימה",
     own: "מנתוני רשות שוק ההון. החברות מסודרות מהגדולה לקטנה לפי הכסף המנוהל.",
-    dates: (year: string | null, period: string) => `${year ? `דמי הניהול הם הממוצע שנגבה ב־${year}. ` : ""}החשיפה, התשואה והכסף המנוהל נכונים לסוף ${period}.`,
+    dates: (year: string | null, period: string) => `${year !== null && year !== "" ? `דמי הניהול הם הממוצע שנגבה ב־${year}. ` : ""}החשיפה, התשואה והכסף המנוהל נכונים לסוף ${period}.`,
   },
   controls: {
     product: "מוצר",
@@ -2221,11 +2222,11 @@ export const feeDeal = {
   title: "העמלות בעסקה שלכם",
   lede: "מזינים עסקה אחת בדיוק כמו שהיא: כל עמלה, ממה היא נגבית, המינימום והתקרה שלה, ואיך היא משתנה עם השנים. האתר מראה מה העסקה גובה, על מה, ומתי.",
   /** The word the header and the menu call the page by. */
-  crumb: site.menuItems.find((m) => m.href === "/deal")!.label,
+  crumb: defined(site.menuItems.find((m) => m.href === "/deal"), "site.menuItems.find((m) => m.href === /deal) is there").label,
   loading: "טוען…",
   failed: "הנתונים של העמוד לא נטענו. אפשר לרענן את הדף ולנסות שוב.",
   /** The four fees the records' bases do not list (shapes.ts), and the name of a fee of the person's own before they name it. */
-  names: { fund_management: "דמי הניהול של הקרן", fx_spread: "הפרש שער בהמרה", current_account: "חשבון עובר ושב בבנק", own: "עמלה משלכם" } as Record<string, string>,
+  names: { fund_management: "דמי הניהול של הקרן", fx_spread: "הפרש שער בהמרה", current_account: "חשבון עובר ושב בבנק", own: "עמלה משלכם" } as Readonly<Record<string, string>>,
   /**
    * The grammar of each fee's name (the guide's names and the four above), by its kind, for a word that agrees with it: its gender and
    * number (`m`, `f`, `mp`, `fp`), and for a fee that can be a sum on the account its name with the article ("דמי החשבון הקבועים"). A fee
@@ -2253,16 +2254,16 @@ export const feeDeal = {
     fund_management: { g: "mp" },
     fx_spread: { g: "m" },
     current_account: { g: "m", the: "החשבון העובר ושב בבנק" },
-  } satisfies Record<Exclude<FeeKindId, "own">, { readonly g: NameForm; readonly the?: string }>,
+  } satisfies Readonly<Record<Exclude<FeeKindId, "own">, { readonly g: NameForm; readonly the?: string }>>,
   /** "Larger than", after a name that is the subject, agreeing with it ("דמי החשבון הקבועים גדולים מדמי ניהול הפיקדון"). */
-  larger: { m: " גדול מ", f: " גדולה מ", mp: " גדולים מ", fp: " גדולות מ" } satisfies Record<NameForm, string>,
+  larger: { m: " גדול מ", f: " גדולה מ", mp: " גדולים מ", fp: " גדולות מ" } satisfies Readonly<Record<NameForm, string>>,
   /** The rate a cost curve converts a bound in another currency at (F-84), by the currencies a bound may be typed in, as a value's input. */
-  rateNames: { USD: "שער הדולר בשקלים", EUR: "שער האירו בשקלים", GBP: "שער הלירה שטרלינג בשקלים" } as Record<string, string>,
+  rateNames: { USD: "שער הדולר בשקלים", EUR: "שער האירו בשקלים", GBP: "שער הלירה שטרלינג בשקלים" } as Readonly<Record<string, string>>,
   /** The bar under the page's head: the deal's name and where it is kept. */
   bar: {
     label: "העסקה",
     /** The name a deal shows before the person gives one: its kind's, or a new deal's before a kind is chosen. */
-    namePlaceholder: (kind: string | null) => (kind ? `${kind} שלי` : "עסקה חדשה"),
+    namePlaceholder: (kind: string | null) => (kind !== null && kind !== "" ? `${kind} שלי` : "עסקה חדשה"),
     saved: "נשמרת במכשיר הזה",
     unsaved: "המכשיר הזה לא שומר אותה",
   },
@@ -2280,14 +2281,14 @@ export const feeDeal = {
     account: "על החשבון, בלי קשר לסכום",
     cover: "על הכיסוי הביטוחי",
     unsaid: "בלי לומר על מה",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   /** A side of a trade, where a sale is priced apart from a purchase or a fee is charged on one of them alone. */
-  sides: { buy: "בקנייה", sell: "במכירה" } as Record<string, string>,
+  sides: { buy: "בקנייה", sell: "במכירה" } as Readonly<Record<string, string>>,
   /** A price in words around its figures. */
   price: {
     free: "חינם",
     /** After an action's rate: what it is a share of, by the fee; `default` for the rest. */
-    of: { default: "מהפעולה", fx: "מההמרה", fx_spread: "מההמרה", deposit: "מההפקדה", distribution_handling: "מכל תשלום", transfer_out: "מההעברה", exit: "מהמשיכה", insurance_premium: "מההפקדה" } as Record<string, string>,
+    of: { default: "מהפעולה", fx: "מההמרה", fx_spread: "מההמרה", deposit: "מההפקדה", distribution_handling: "מכל תשלום", transfer_out: "מההעברה", exit: "מהמשיכה", insurance_premium: "מההפקדה" } as Readonly<Record<string, string>>,
     /** Before a bound, after a comma. */
     min: "מינימום ",
     max: "מקסימום ",
@@ -2295,11 +2296,11 @@ export const feeDeal = {
     held: "ממה שמוחזק",
     heldSaved: "ממה שנצבר",
     /** The months a rate is for, or a sum's period. */
-    per: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Record<number, string>,
+    per: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Readonly<Record<number, string>>,
     /** How often a share of what is held is charged, where it is charged more often than its rate's period. */
-    charged: { 1: "נגבה כל חודש", 3: "נגבה כל רבעון", 6: "נגבה כל חצי שנה", 12: "נגבה פעם בשנה" } as Record<number, string>,
+    charged: { 1: "נגבה כל חודש", 3: "נגבה כל רבעון", 6: "נגבה כל חצי שנה", 12: "נגבה פעם בשנה" } as Readonly<Record<number, string>>,
     /** After a sum on each action, or a builder row's rate, by the fee. */
-    perAction: { default: "לכל פעולה", fx: "לכל המרה", fx_spread: "לכל המרה", deposit: "לכל הפקדה", insurance_premium: "לכל הפקדה", exit: "לכל משיכה", transfer_out: "לכל העברה", corporate_event: "לכל אירוע", distribution_handling: "לכל תשלום" } as Record<string, string>,
+    perAction: { default: "לכל פעולה", fx: "לכל המרה", fx_spread: "לכל המרה", deposit: "לכל הפקדה", insurance_premium: "לכל הפקדה", exit: "לכל משיכה", transfer_out: "לכל העברה", corporate_event: "לכל אירוע", distribution_handling: "לכל תשלום" } as Readonly<Record<string, string>>,
     insideFund: "בתוך הקרן",
     /** After a sum for each unit traded (a price per unit, F-12). */
     perUnit: "לכל יחידה",
@@ -2339,7 +2340,7 @@ export const feeDeal = {
   },
   /** A price against its legal cap (F-113). */
   standing: {
-    tag: { below: "מתחת לתקרה", at: "בתקרה", above: "מעל התקרה", none: "לא נמצאה תקרה בחוק" } as Record<string, string>,
+    tag: { below: "מתחת לתקרה", at: "בתקרה", above: "מעל התקרה", none: "לא נמצאה תקרה בחוק" } as Readonly<Record<string, string>>,
     /** "{price}, שהם {share} מהתקרה." */
     share: { before: ", שהם ", after: " מהתקרה." },
     /** In a builder row's line: "{share} מהתקרה". */
@@ -2350,7 +2351,7 @@ export const feeDeal = {
     otherForm: "המחיר הוזן בצורה שהתקרה לא מודדת, ולכן הוא לא נבדק מולה.",
     notSourced: "לתקרה אין מקור שנבדק, ולכן המחיר לא נבדק מולה.",
     /** Whom a cap binds where it binds some providers only (its record's `binds`), and why the price is then not judged. */
-    binds: { banks: "התקרה חלה רק על בנקים.", banks_and_fund_distributors: "התקרה חלה על בנקים, ועל מפיץ של הקרן שהוא לא משווק השקעות ויש לו הסכם הפצה עם הקרן." } as Record<string, string>,
+    binds: { banks: "התקרה חלה רק על בנקים.", banks_and_fund_distributors: "התקרה חלה על בנקים, ועל מפיץ של הקרן שהוא לא משווק השקעות ויש לו הסכם הפצה עם הקרן." } as Readonly<Record<string, string>>,
     bindsUnjudged: " העסקה לא אומרת שהיא בבנק, ולכן המחיר לא נבדק מולה.",
     /**
      * A cap that holds only in a case the deal does not state (its record's `caveat`, F-113): what it says, after the cap's figure, or after
@@ -2359,9 +2360,9 @@ export const feeDeal = {
     caveat: {
       closing_account: "התקרה חלה בבנק, כשסוגרים את החשבון ומעבירים את הניירות לחשבון שלכם בגוף אחר. הכללים מזכירים לצידה גם הוצאות צד שלישי. כשהחשבון נשאר פתוח חל מחיר אחר, בפיקוח. לכן המחיר לא נבדק מולה.",
       distribution_agreement: "בנק, או מפיץ אחר של הקרן שהוא לא משווק השקעות, לא רשאי לגבות מכם על קנייה או פדיון של יחידות הקרן כשיש לו הסכם הפצה עם הקרן.",
-    } satisfies Record<NonNullable<FeeCap["caveat"]>, string>,
+    } satisfies Readonly<Record<NonNullable<FeeCap["caveat"]>, string>>,
     /** A cap that holds only in a case the deal does not state (F-113): its standing's tag, by the caveat, and the title of the "?" after it, which opens the caveat's words. */
-    caveatTag: { closing_account: "לא נבדק: רק בסגירת חשבון", distribution_agreement: "לא נבדק: תלוי בהסכם הפצה" } satisfies Record<NonNullable<FeeCap["caveat"]>, string>,
+    caveatTag: { closing_account: "לא נבדק: רק בסגירת חשבון", distribution_agreement: "לא נבדק: תלוי בהסכם הפצה" } satisfies Readonly<Record<NonNullable<FeeCap["caveat"]>, string>>,
     caveatAbout: "מתי התקרה חלה",
     /** The cap's line: its figure, with its unit's words after it. */
     capLine: "התקרה: ",
@@ -2430,18 +2431,18 @@ export const feeDeal = {
    */
   unpriced: {
     /** The note's lead, agreeing with the fee's name (`nameForms`; a fee of the person's own takes `m`): "לא מחושבת: חסר מחיר בניירות ערך בתל אביב, באינטרנט ובאפליקציה." */
-    label: { m: "לא מחושב", f: "לא מחושבת", mp: "לא מחושבים", fp: "לא מחושבות" } as Record<string, string>,
+    label: { m: "לא מחושב", f: "לא מחושבת", mp: "לא מחושבים", fp: "לא מחושבות" } as Readonly<Record<string, string>>,
     /** After it, the cases named inside a sentence (`casesWhere`; none for a fee whose price changes by nothing). */
-    noPrice: (where: string | null) => (where ? `חסר מחיר ${where}.` : "חסר מחיר."),
+    noPrice: (where: string | null) => (where !== null && where !== "" ? `חסר מחיר ${where}.` : "חסר מחיר."),
     /** The link after the note: to the case whose price is missing, or to the price of a fee whose price changes by nothing. */
     toCase: "למקרה הזה",
     toPrice: "למחיר",
     /** What a price is missing, by the figure (`Missing`): the cell's line ("חסר הסכום ליחידה."), and the reading's line about the fee. */
-    missing: { rate: "חסר האחוז", unit: "חסר הסכום ליחידה", sum: "חסר הסכום", price: "חסר מחיר" } as Record<string, string>,
+    missing: { rate: "חסר האחוז", unit: "חסר הסכום ליחידה", sum: "חסר הסכום", price: "חסר מחיר" } as Readonly<Record<string, string>>,
     /** What is missing as the cell's line says it, a sentence of its own. */
     line: (missing: string) => `${missing}.`,
     /** The reading's button that opens where it is missing, by the figure. */
-    enter: { rate: "להזין את האחוז", unit: "להזין את הסכום", sum: "להזין את הסכום", price: "להזין את המחיר" } as Record<string, string>,
+    enter: { rate: "להזין את האחוז", unit: "להזין את הסכום", sum: "להזין את הסכום", price: "להזין את המחיר" } as Readonly<Record<string, string>>,
     /** The reading's tab whose every fee is so, in place of its chart: "קנייה או מכירה עוד לא מחושבת" (`male`: "מחושב"). */
     tab: (noun: string, male: boolean) => `${noun} עוד לא ${male ? "מחושב" : "מחושבת"}`,
     /**
@@ -2449,12 +2450,12 @@ export const feeDeal = {
      * lead `feeIn`, and `missing`, the figure (`missing`).
      */
     feeIn: "ב־",
-    feeLine: (fee: string, missing: string, where: string | null) => (where ? `${fee} ${missing}, ${where}.` : `${fee} ${missing}.`),
+    feeLine: (fee: string, missing: string, where: string | null) => (where !== null && where !== "" ? `${fee} ${missing}, ${where}.` : `${fee} ${missing}.`),
     /**
      * A case named inside a sentence: the lead a named value takes by its thing, where its words say no place of their own ("ניירות ערך
      * בתל אביב" is said "בניירות ערך בתל אביב"; "בסניף" as it is); between its things; and between two cases.
      */
-    inSentence: { what: "ב־", held: "ב־", track: "ב־" } as Record<string, string>,
+    inSentence: { what: "ב־", held: "ב־", track: "ב־" } as Readonly<Record<string, string>>,
     thingSep: ", ",
     caseSep: "; ",
   },
@@ -2462,7 +2463,7 @@ export const feeDeal = {
   panel: {
     title: "העמלה שבחרתם",
     ownName: "שם העמלה",
-    forms: { free: "חינם", action: "אחוז מכל פעולה", held: "אחוז ממה שמוחזק", sum: "סכום קבוע", perAction: "סכום לכל פעולה", perUnit: "סכום לכל יחידה", perDollar: "אגורות לכל דולר" } as Record<string, string>,
+    forms: { free: "חינם", action: "אחוז מכל פעולה", held: "אחוז ממה שמוחזק", sum: "סכום קבוע", perAction: "סכום לכל פעולה", perUnit: "סכום לכל יחידה", perDollar: "אגורות לכל דולר" } as Readonly<Record<string, string>>,
     /** The price parts beyond a rate and its bounds, by the name the reading's sheets give them (values.ts `inputKey`; reading.ts `UNIT_PRICE_KEY`). */
     parts: { cap: "המקסימום באחוזים", flat: "המחיר הקבוע לפעולה קטנה", upTo: "עד כמה חל המחיר הקבוע", discount: "ההנחה", third: "העמלה של הצד השלישי", thirdMin: "המינימום של הצד השלישי", thirdMax: "המקסימום של הצד השלישי", refund: "ההחזר", perSecurity: "המקסימום לכל נייר ערך", unitPrice: "מחיר יחידה" },
     howMuch: "כמה",
@@ -2472,21 +2473,21 @@ export const feeDeal = {
     empty: "—",
     /** The spoken name of the price's currency, the choice in a box of it (the sum per unit's, else the minimum's), for all its sums. */
     currency: "המטבע של הסכומים",
-    currencies: { ILS: "שקלים", USD: "דולרים", EUR: "אירו", GBP: "לירות שטרלינג" } as Record<string, string>,
-    signs: { ILS: "₪", USD: "$", EUR: "€", GBP: "£" } as Record<string, string>,
+    currencies: { ILS: "שקלים", USD: "דולרים", EUR: "אירו", GBP: "לירות שטרלינג" } as Readonly<Record<string, string>>,
+    signs: { ILS: "₪", USD: "$", EUR: "€", GBP: "£" } as Readonly<Record<string, string>>,
     per: "לכל",
-    perOptions: { 1: "לחודש", 3: "לרבעון", 6: "לחצי שנה", 12: "לשנה" } as Record<number, string>,
+    perOptions: { 1: "לחודש", 3: "לרבעון", 6: "לחצי שנה", 12: "לשנה" } as Readonly<Record<number, string>>,
     every: "נגבה כל",
-    everyOptions: { 1: "חודש", 3: "רבעון", 6: "חצי שנה", 12: "שנה" } as Record<number, string>,
+    everyOptions: { 1: "חודש", 3: "רבעון", 6: "חצי שנה", 12: "שנה" } as Readonly<Record<number, string>>,
     sumEvery: "כל כמה זמן",
-    sumEveryOptions: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Record<number, string>,
+    sumEveryOptions: { 1: "בחודש", 3: "ברבעון", 6: "בחצי שנה", 12: "בשנה" } as Readonly<Record<number, string>>,
     /** A sum past what a deal keeps (model.ts, `SUM_MAX`). */
     tooLarge: "הזינו סכום עד מיליארד ₪.",
     perCharge: "לכל חיוב",
     /** The percent maximum (a share of the action that the fee never passes, F-12), after its box the action it is a share of. */
     cap: "מקסימום באחוזים",
     /** Before the sum the flat price holds up to, by the fee: "[2.85 $] לכל המרה, עד המרה של [50 $]". */
-    upTo: { default: "עד פעולה של", fx: "עד המרה של" } as Record<string, string>,
+    upTo: { default: "עד פעולה של", fx: "עד המרה של" } as Readonly<Record<string, string>>,
     /** The last price, which holds on with no end. */
     noEnd: "מכאן והלאה",
     /**
@@ -2506,7 +2507,7 @@ export const feeDeal = {
     buyPrices: "המחיר בקנייה",
     /** The bin beside it: the sale priced as the purchase again. */
     saleRemove: "להסיר את המחיר הנפרד למכירה",
-    oneSide: { buy: "נגבית רק בקנייה", sell: "נגבית רק במכירה" } as Record<string, string>,
+    oneSide: { buy: "נגבית רק בקנייה", sell: "נגבית רק במכירה" } as Readonly<Record<string, string>>,
     remove: "להסיר את העמלה",
     /** Opens the site's explanation of the fee (its glossary card). */
     whatIs: "מה זה",
@@ -2523,26 +2524,26 @@ export const feeDeal = {
     /** The head of a fee's cases, before the things it changes by. */
     changesBy: "המחיר משתנה לפי",
     /** Each thing a price may change by, as a chip and as a part in the toolbox (shapes.ts, `ByKind`). */
-    things: { what: "מה קונים", held: "מה מחזיקים", channel: "הערוץ", track: "המסלול", currency: "המטבע", actionSize: "גודל הפעולה", portfolioSize: "גודל התיק", volume: "היקף המסחר בחודש", count: "מספר הפעולות בחודש", own: "תנאי משלכם" } as Record<string, string>,
+    things: { what: "מה קונים", held: "מה מחזיקים", channel: "הערוץ", track: "המסלול", currency: "המטבע", actionSize: "גודל הפעולה", portfolioSize: "גודל התיק", volume: "היקף המסחר בחודש", count: "מספר הפעולות בחודש", own: "תנאי משלכם" } as Readonly<Record<string, string>>,
     /** The size of the action, by the fee: its own action's size ("גודל ההמרה"); `default` for a fee on a purchase or a sale. */
-    actionSize: { default: "גודל הפעולה", fx: "גודל ההמרה", fx_spread: "גודל ההמרה", deposit: "גודל ההפקדה", insurance_premium: "גודל ההפקדה", exit: "גודל המשיכה", transfer_out: "גודל ההעברה", distribution_handling: "גודל התשלום" } as Record<string, string>,
+    actionSize: { default: "גודל הפעולה", fx: "גודל ההמרה", fx_spread: "גודל ההמרה", deposit: "גודל ההפקדה", insurance_premium: "גודל ההפקדה", exit: "גודל המשיכה", transfer_out: "גודל ההעברה", distribution_handling: "גודל התשלום" } as Readonly<Record<string, string>>,
     /** The values the site names, by thing (shapes.ts, `LIST_IDS`). */
     values: {
-      what: { tase: "ניירות ערך בתל אביב", mutualFunds: "קרנות נאמנות", moneyMarket: "קרנות כספיות", makam: "מק״מ", us: "ניירות ערך בחו״ל, בארה״ב", europe: "ניירות ערך בחו״ל, באירופה", world: "ניירות ערך בחו״ל, בשאר העולם" } as Record<string, string>,
-      channel: { branch: "בסניף", phone: "בטלפון", direct: "באינטרנט ובאפליקציה" } as Record<string, string>,
-      currency: { USD: "מדולר או לדולר", EUR: "מאירו או לאירו", GBP: "מלירה שטרלינג או ללירה שטרלינג", other: "ממטבע אחר או למטבע אחר" } as Record<string, string>,
+      what: { tase: "ניירות ערך בתל אביב", mutualFunds: "קרנות נאמנות", moneyMarket: "קרנות כספיות", makam: "מק״מ", us: "ניירות ערך בחו״ל, בארה״ב", europe: "ניירות ערך בחו״ל, באירופה", world: "ניירות ערך בחו״ל, בשאר העולם" } as Readonly<Record<string, string>>,
+      channel: { branch: "בסניף", phone: "בטלפון", direct: "באינטרנט ובאפליקציה" } as Readonly<Record<string, string>>,
+      currency: { USD: "מדולר או לדולר", EUR: "מאירו או לאירו", GBP: "מלירה שטרלינג או ללירה שטרלינג", other: "ממטבע אחר או למטבע אחר" } as Readonly<Record<string, string>>,
     },
     /**
      * A case naming every value abroad but those another case names: "מחוץ ל" and theirs ("בחו״ל, מחוץ לארה״ב"); several joined by "ול"
      * ("מחוץ לארה״ב ולאירופה").
      */
-    outside: { lead: "מחוץ ל", and: " ול", names: { us: "ארה״ב", europe: "אירופה", world: "שאר העולם" } as Record<string, string> },
+    outside: { lead: "מחוץ ל", and: " ול", names: { us: "ארה״ב", europe: "אירופה", world: "שאר העולם" } as Readonly<Record<string, string>> },
     /** A case's value that is any value of its thing, said fainter than a named one. */
-    any: { what: "בכל מה שקונים", held: "בכל מה שמוחזק", channel: "בכל ערוץ", track: "בכל מסלול", currency: "בכל מטבע", actionSize: "בכל גודל", portfolioSize: "בכל גודל תיק", volume: "בכל היקף", count: "בכל מספר", own: "בכל ערך" } as Record<string, string>,
+    any: { what: "בכל מה שקונים", held: "בכל מה שמוחזק", channel: "בכל ערוץ", track: "בכל מסלול", currency: "בכל מטבע", actionSize: "בכל גודל", portfolioSize: "בכל גודל תיק", volume: "בכל היקף", count: "בכל מספר", own: "בכל ערך" } as Readonly<Record<string, string>>,
     /** A range's step: up to its top, or above the last top; the unit after a count of units or of actions. */
     upTo: "עד ",
     over: "מעל ",
-    units: { units: "יחידות", actions: "פעולות" } as Record<string, string>,
+    units: { units: "יחידות", actions: "פעולות" } as Readonly<Record<string, string>>,
     /** Between a case's values for two things. */
     sep: " · ",
     /** A case's row, spoken: the button that opens it, before its values. */
@@ -2558,7 +2559,7 @@ export const feeDeal = {
     rowAdd: { strip: "חלק לכל השורה", allCases: "חלק לכל המקרים" },
     /** The parts every case holds alike, said once over the cases' band: the row's spoken name, and where a cell of it stands, for its bin. */
     everyCase: { parts: "החלקים שבכל המקרים", where: "בכל המקרים" },
-    rowHeads: { rate: "שיעור", sum: "סכום", price: "מחיר", min: "מינימום", max: "מקסימום", cap: "מקסימום באחוזים", flat: "מחיר קבוע לפעולה קטנה", maxPerSecurity: "מקסימום לכל נייר ערך", discount: "הנחה", third: "צד שלישי", until: "שינוי במחיר", offset: "קיזוז", refund: "החזר", notes: "עוד על המחיר" } as Record<string, string>,
+    rowHeads: { rate: "שיעור", sum: "סכום", price: "מחיר", min: "מינימום", max: "מקסימום", cap: "מקסימום באחוזים", flat: "מחיר קבוע לפעולה קטנה", maxPerSecurity: "מקסימום לכל נייר ערך", discount: "הנחה", third: "צד שלישי", until: "שינוי במחיר", offset: "קיזוז", refund: "החזר", notes: "עוד על המחיר" } as Readonly<Record<string, string>>,
     /** Read as rows, the line of the parts one cell holds for every case, led by the thing's any-words ("בכל מסלול:") where every value has a case, else by `everyCase.where` (case-words.ts, `onceLead`). */
     onceLead: "{any}:",
     stepBetween: " עד ",
@@ -2578,7 +2579,7 @@ export const feeDeal = {
     addKnob: {
       case: "הוספת מקרה",
       step: "הוספת מדרגה",
-      value: { what: "הוספת סוג של מה שקונים", held: "הוספת סוג של מה שמחזיקים", channel: "הוספת ערוץ", track: "הוספת מסלול", currency: "הוספת מטבע", own: "הוספת ערך" } as Record<string, string>,
+      value: { what: "הוספת סוג של מה שקונים", held: "הוספת סוג של מה שמחזיקים", channel: "הוספת ערוץ", track: "הוספת מסלול", currency: "הוספת מטבע", own: "הוספת ערך" } as Readonly<Record<string, string>>,
       between: "{add} בין ״{a}״ ל״{b}״",
     },
     insertMenu: { before: "הוספה לפני", after: "הוספה אחרי" },
@@ -2631,8 +2632,8 @@ export const feeDeal = {
        * price that keeps a sum in another does not take it ("המקסימום בשקלים והמינימום כאן בדולרים."); a head names each case it left out.
        */
       currency: {
-        sumIn: { ILS: "בשקלים", USD: "בדולרים", EUR: "באירו", GBP: "בלירות שטרלינג", trade: "במטבע העסקה" } as Record<string, string>,
-        sumOf: { amount: "המחיר", min: "המינימום", max: "המקסימום", flat: "המחיר הקבוע לפעולה קטנה", upTo: "הסכום שעד אליו המחיר קבוע", refund: "ההחזר" } as Record<string, string>,
+        sumIn: { ILS: "בשקלים", USD: "בדולרים", EUR: "באירו", GBP: "בלירות שטרלינג", trade: "במטבע העסקה" } as Readonly<Record<string, string>>,
+        sumOf: { amount: "המחיר", min: "המינימום", max: "המקסימום", flat: "המחיר הקבוע לפעולה קטנה", upTo: "הסכום שעד אליו המחיר קבוע", refund: "ההחזר" } as Readonly<Record<string, string>>,
         clash: "{moved} {from} ו{other} כאן {here}",
         shekelsOnly: "{moved} {from}, וכל הסכומים כאן בשקלים",
         leftOut: "{where}: לא השתנה, כי {why}.",
@@ -2650,7 +2651,7 @@ export const feeDeal = {
       /** A figure at rest, which a tap turns into its box: "לשנות: מינימום". */
       edit: "לשנות: ",
       reach: "חל על {k} מתוך {n} {things}",
-      things: { what: "סוגים", held: "סוגים", channel: "ערוצים", track: "מסלולים", currency: "מטבעות", actionSize: "גדלים", portfolioSize: "גדלים", volume: "היקפים", count: "מספרים", own: "ערכים" } as Record<string, string>,
+      things: { what: "סוגים", held: "סוגים", channel: "ערוצים", track: "מסלולים", currency: "מטבעות", actionSize: "גדלים", portfolioSize: "גדלים", volume: "היקפים", count: "מספרים", own: "ערכים" } as Readonly<Record<string, string>>,
       splitNote: "רק המקרה הזה יתפצל: כל ערך שתסמנו יתחיל במחיר שלו, ושאר המקרים יחולו בכל ערך.",
       splitRefused: "אי אפשר לפצל רק את המקרה הזה: מקרה אחר היה נקרא אז במחיר אחר. אפשר להוסיף את התנאי לכל העמלה.",
     },
@@ -2744,7 +2745,7 @@ export const feeDeal = {
      * מינואר 2027" (`sides` only where the sale is priced apart; a price's months where its side has several), or the case or a slim fee
      * as a whole.
      */
-    place: { price: "למחיר", sides: { buy: "בקנייה", sell: "במכירה" } as Record<string, string>, from: "מ־", until: "עד ", case: "למקרה", fee: "לעמלה" },
+    place: { price: "למחיר", sides: { buy: "בקנייה", sell: "במכירה" } as Readonly<Record<string, string>>, from: "מ־", until: "עד ", case: "למקרה", fee: "לעמלה" },
     /** The landing copy of a held card at a place it can go, spoken: "להוסיף ״הנחה % מהמחיר״ למחיר מינואר 2027". */
     addHere: "להוסיף ״{card}״ {place}",
     /**
@@ -2764,7 +2765,7 @@ export const feeDeal = {
     charging: "כל המחירים כבר גובים בדרך אחרת. כדי לגבות בדרך הזו, מסירים קודם את מה שגובים במחיר.",
     /** Why the card "חינם" is off: no price of the case charges anything. */
     allFree: "כל המחירים כאן כבר חינם.",
-    groups: { charge: "כמה גובים", off: "מה יורד מהמחיר", bound: "מינימום ומקסימום", by: "המחיר משתנה לפי", rule: "כללי הגבייה" } as Record<string, string>,
+    groups: { charge: "כמה גובים", off: "מה יורד מהמחיר", bound: "מינימום ומקסימום", by: "המחיר משתנה לפי", rule: "כללי הגבייה" } as Readonly<Record<string, string>>,
     /** The toolbox's line under "המחיר משתנה לפי" that splits the price at a month: "+ התאריך". */
     dateLine: "התאריך",
     /** The toolbox's rows of what the price changes by: what is bought and where, a size or an amount. */
@@ -2788,14 +2789,14 @@ export const feeDeal = {
       /** A held share's maximum on each security, after its sum: "מקסימום 7,500 ₪ לכל נייר ערך בכל חיוב" (§10.6's stated parts). */
       perSecurity: { each: " לכל נייר ערך", charge: " בכל חיוב" },
       /** After a bound's sum: on each action, by the fee (`price.perAction` names the action). */
-      boundPer: { default: "לפעולה", fx: "להמרה", fx_spread: "להמרה" } as Record<string, string>,
+      boundPer: { default: "לפעולה", fx: "להמרה", fx_spread: "להמרה" } as Readonly<Record<string, string>>,
       offset: "מתקזזת מול עמלה אחרת",
       /** An offset against a named fee: "מתקזזת מול {fee} של אותו חודש". */
       offsetOf: { lead: "מתקזזת מול ", tail: " של אותו חודש" },
       /** Sums in the trade's currency that the list prints for some currencies only (data-schema §3.6a item 1): a trade in another has no bound. */
       inTradeFor: (currencies: readonly string[]) => `הסכומים במטבע של העסקה, רק לעסקאות ב${andList(currencies)}`,
       refund: "החזר ",
-      notes: { unfilled: "גם על הוראה שלא בוצעה", unfilledClerk: "במינימום על הוראה דרך פקיד שלא בוצעה, לא בקרנות נאמנות", unfilledClerkAbroad: "במינימום על הוראה דרך פקיד שלא בוצעה", capRead: "המקסימום באחוזים גובר על המינימום, לפי קריאת האתר", partial: "כל ביצוע חלקי בנפרד", inTrade: "הסכומים במטבע של העסקה", sale: "מכירה במחיר אחר" } as Record<string, string>,
+      notes: { unfilled: "גם על הוראה שלא בוצעה", unfilledClerk: "במינימום על הוראה דרך פקיד שלא בוצעה, לא בקרנות נאמנות", unfilledClerkAbroad: "במינימום על הוראה דרך פקיד שלא בוצעה", capRead: "המקסימום באחוזים גובר על המינימום, לפי קריאת האתר", partial: "כל ביצוע חלקי בנפרד", inTrade: "הסכומים במטבע של העסקה", sale: "מכירה במחיר אחר" } as Readonly<Record<string, string>>,
       flat: { lead: "מחיר קבוע ", tail: " עד " },
       /** The toolbox's card of a flat price for a small action, by the fee: "מחיר קבוע לפעולה קטנה, עד ☐", a conversion's "להמרה קטנה". */
       /** In a discount in edit: the switch that takes it off the minimum too. */
@@ -2817,14 +2818,14 @@ export const feeDeal = {
       track: "לפי המסלול: אילו מסלולים יש בתעריפון שלכם?",
       own: "תנאי משלכם: מה התנאי, ומה הערכים שלו?",
       range: "{thing}: עד כמה חל המחיר הראשון?",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     /** Each copied case, by the thing: "כל מקרה יועתק לכל ערוץ שסימנתם, עם המחיר שלו." */
     copies: { lead: "כל מקרה יועתק לכל ", tail: " שסימנתם, עם המחיר שלו.", range: "כל מקרה יועתק ל״עד״ ול״מעל״, עם המחיר שלו.", count: "{from} מקרים יהיו {to}." },
     /** The noun a copy is made for, by the thing. */
-    copyNoun: { what: "סוג", held: "סוג", channel: "ערוץ", currency: "מטבע", track: "מסלול", own: "ערך" } as Record<string, string>,
+    copyNoun: { what: "סוג", held: "סוג", channel: "ערוץ", currency: "מטבע", track: "מסלול", own: "ערך" } as Readonly<Record<string, string>>,
     /** The line for a value in the person's own words under a list's values, by the thing where it has its own, else the general one. */
     otherValue: "משהו אחר, בשם משלכם",
-    otherBy: { channel: "ערוץ אחר" } as Partial<Record<string, string>>,
+    otherBy: { channel: "ערוץ אחר" } as Partial<Readonly<Record<string, string>>>,
     /** Adds a value typed in the person's words to the values asked, ticked. */
     addValue: "להוסיף לרשימה",
     /** A condition of the person's own, its name asked first. */
@@ -2841,7 +2842,7 @@ export const feeDeal = {
       /** A value of the person's own, typed under a list: its name, and for what is bought or held, where it is bought and its currency. */
       ownName: "השם, כמו שהוא כתוב אצלכם",
       /** A typed value's name, by the thing where it has its own words (a track's). */
-      nameBy: { track: "שם המסלול, כמו שהוא כתוב אצלכם" } as Partial<Record<string, string>>,
+      nameBy: { track: "שם המסלול, כמו שהוא כתוב אצלכם" } as Partial<Readonly<Record<string, string>>>,
       ownPlace: "איפה זה נקנה",
       israel: "בארץ",
       abroad: "בחו״ל",
@@ -2923,14 +2924,14 @@ export const feeDeal = {
         rises: { m: " עולה ל־", f: " עולה ל־", mp: " עולים ל־", fp: " עולות ל־" },
         falls: { m: " יורד ל־", f: " יורדת ל־", mp: " יורדים ל־", fp: " יורדות ל־" },
         changes: { m: " משתנה: ", f: " משתנה: ", mp: " משתנים: ", fp: " משתנות: " },
-      } satisfies Record<Exclude<ChangeKind, "ends">, Record<NameForm, string>>,
-      stops: { m: " מפסיק להיגבות.", f: " מפסיקה להיגבות.", mp: " מפסיקים להיגבות.", fp: " מפסיקות להיגבות." } satisfies Record<NameForm, string>,
+      } satisfies Readonly<Record<Exclude<ChangeKind, "ends">, Readonly<Record<NameForm, string>>>>,
+      stops: { m: " מפסיק להיגבות.", f: " מפסיקה להיגבות.", mp: " מפסיקים להיגבות.", fp: " מפסיקות להיגבות." } satisfies Readonly<Record<NameForm, string>>,
       /** After a changed price, and between two changes. */
       changeEnd: ". ",
       /** The headline: one change, after its month ("בינואר 2027 …"), with the fee's name. */
-      one: { starts: "נגמר הפטור מ{name}", ends: "המחיר של {name} יורד לאפס", rises: "המחיר של {name} עולה", falls: "המחיר של {name} יורד", changes: "המחיר של {name} משתנה" } as Record<string, string>,
+      one: { starts: "נגמר הפטור מ{name}", ends: "המחיר של {name} יורד לאפס", rises: "המחיר של {name} עולה", falls: "המחיר של {name} יורד", changes: "המחיר של {name} משתנה" } as Readonly<Record<string, string>>,
       /** After a rise to or past the cap. */
-      toCap: { at: " עד התקרה", above: " אל מעל התקרה" } as Record<string, string>,
+      toCap: { at: " עד התקרה", above: " אל מעל התקרה" } as Readonly<Record<string, string>>,
       /** Several fees that all start after a free time. */
       starts: { one: "עמלה אחת מתחילה אחרי תקופת פטור", two: "שתי עמלות מתחילות אחרי תקופת פטור", many: "{n} עמלות מתחילות אחרי תקופת פטור" },
       /** Several changes at one month: the month's lead, then how many prices change. */
@@ -2941,12 +2942,12 @@ export const feeDeal = {
     /** What one action costs by its size (F-112, F-123): a tab per action and side the deal prices, by the key `{action}:{side}`. */
     action: {
       kicker: "מה עולה פעולה, לפי הגודל",
-      tabs: { "trade:all": "קנייה או מכירה", "trade:buy": "קנייה", "trade:sell": "מכירה", "conversion:all": "המרה", "conversion:buy": "המרה בקנייה", "conversion:sell": "המרה במכירה", "deposit:all": "הפקדה", "distribution:all": "תשלום של ריבית או דיבידנד", "transfer_out:all": "העברה החוצה" } as Record<string, string>,
+      tabs: { "trade:all": "קנייה או מכירה", "trade:buy": "קנייה", "trade:sell": "מכירה", "conversion:all": "המרה", "conversion:buy": "המרה בקנייה", "conversion:sell": "המרה במכירה", "deposit:all": "הפקדה", "distribution:all": "תשלום של ריבית או דיבידנד", "transfer_out:all": "העברה החוצה" } as Readonly<Record<string, string>>,
       /** The tabs' spoken name. */
       tabsName: "הפעולה",
       /** The action in a sentence, by its tab's key or its action, and the gender the words after it take (`f` where not listed). */
-      noun: { trade: "קנייה", "trade:sell": "מכירה", conversion: "המרה", deposit: "הפקדה", distribution: "תשלום", transfer_out: "העברה", none: "פעולה" } as Record<string, string>,
-      male: { distribution: true } as Record<string, boolean>,
+      noun: { trade: "קנייה", "trade:sell": "מכירה", conversion: "המרה", deposit: "הפקדה", distribution: "תשלום", transfer_out: "העברה", none: "פעולה" } as Readonly<Record<string, string>>,
+      male: { distribution: true } as Readonly<Record<string, boolean>>,
       /**
        * The headline where a minimum, a cap or a flat price decides below a sum, by an action at the axis's start: "קנייה של 1,000 ₪ עולה
        * 39 ₪, שהם 3.9% ממנה. רק מ־13,000 ₪ המחיר יורד ל־0.3%". The gender is the noun's.
@@ -2958,7 +2959,7 @@ export const feeDeal = {
        */
       max: { before: "מעל ", after: " המקסימום קובע", of: " המחיר של ", stops: " נעצר על " },
       marks: { one: "העלות משנה התנהגות בסכום אחד", two: "העלות משנה התנהגות בשני סכומים", many: "העלות משנה התנהגות ב־{n} סכומים" },
-      part: { min: "המינימום", cap: "המקסימום באחוזים", flat: "המחיר הקבוע", sum: "המחיר", free: "הפטור", max: "המקסימום", rate: "האחוז" } as Record<string, string>,
+      part: { min: "המינימום", cap: "המקסימום באחוזים", flat: "המחיר הקבוע", sum: "המחיר", free: "הפטור", max: "המקסימום", rate: "האחוז" } as Readonly<Record<string, string>>,
       /** The sub, where several fees add to the headline's rate: "ה־0.45% הם {fee} 0.25% ועוד {fee} 0.2%." */
       above: { lead: "ה־", are: " הם ", and: " ועוד ", end: "." },
       /**
@@ -2968,16 +2969,16 @@ export const feeDeal = {
       maxAt: { lead: "מעל ", stops: " המחיר נעצר על ", falls: ", ובאחוזים הוא יורד עוד", of: " המחיר של ", feeStops: " נעצר על ", end: "." },
       sameSale: "מכירה עולה אותו דבר.",
       /** The amount under the chart, by the tab's key or its action. */
-      x: { trade: "גודל הקנייה (₪)", "trade:sell": "גודל המכירה (₪)", conversion: "גודל ההמרה (₪)", deposit: "גודל ההפקדה (₪)", distribution: "גודל התשלום (₪)", transfer_out: "גודל ההעברה (₪)" } as Record<string, string>,
+      x: { trade: "גודל הקנייה (₪)", "trade:sell": "גודל המכירה (₪)", conversion: "גודל ההמרה (₪)", deposit: "גודל ההפקדה (₪)", distribution: "גודל התשלום (₪)", transfer_out: "גודל ההעברה (₪)" } as Readonly<Record<string, string>>,
       /** The zones over the chart: which part decides there. */
-      zones: { min: "מינימום", cap: "מקסימום באחוזים", flat: "מחיר קבוע", sum: "סכום קבוע", rate: "אחוז", max: "מקסימום" } as Record<string, string>,
+      zones: { min: "מינימום", cap: "מקסימום באחוזים", flat: "מחיר קבוע", sum: "סכום קבוע", rate: "אחוז", max: "מקסימום" } as Readonly<Record<string, string>>,
       /** Over the value axis where the curve leaves its top: its value at the axis's start, an amount in shekels. */
       over: (share: string, at: string) => `↑ ${share} ב־${at}`,
       /** The reader's point, as a control's spoken name. */
       point: "גודל הפעולה בגרף",
       /** The reading beside the chart: "{noun} של {amount}", and the share's words after it, by the tab's key or its action. */
       of: " של ",
-      share: { trade: "מהקנייה", "trade:sell": "מהמכירה", conversion: "מההמרה", deposit: "מההפקדה", distribution: "מהתשלום", transfer_out: "מההעברה" } as Record<string, string>,
+      share: { trade: "מהקנייה", "trade:sell": "מהמכירה", conversion: "מההמרה", deposit: "מההפקדה", distribution: "מהתשלום", transfer_out: "מההעברה" } as Readonly<Record<string, string>>,
       /**
        * Why a part costs what it does, by how far it is from its rate alone: "המקסימום חוסך 7,500 ₪: לפי 0.3% זה היה 14,400 ₪." or
        * "המינימום מוסיף 9 ₪: לפי 0.3% זה היה 30 ₪."; where that is not known, "המינימום, 39 $, קובע". Every part's name is masculine.
@@ -2993,7 +2994,7 @@ export const feeDeal = {
       lanes: "מה קובע את המחיר",
       lanesEach: "מה קובע את המחיר של כל עמלה",
       /** A part's words on its lane, before its figure; a part free of charge. */
-      lane: { min: "מינימום ", max: "מקסימום ", cap: "עד ", flat: "", sum: "", rate: "", free: "חינם" } as Record<string, string>,
+      lane: { min: "מינימום ", max: "מקסימום ", cap: "עד ", flat: "", sum: "", rate: "", free: "חינם" } as Readonly<Record<string, string>>,
       /** On a phone, between a lane's name and the period its parts are per: "דמי ניהול פיקדון ניירות ערך · ברבעון". */
       lanePer: " · ",
       /** The reading at the point on one line, over the chart where the card stands under it: "קנייה של 18,650 ₪ (5,714 $): 144 ₪, 0.77% מהקנייה". */
@@ -3001,7 +3002,7 @@ export const feeDeal = {
       /** Where nothing varies: one number, a share or a sum, in every size. */
       one: { share: " מכל {noun}, בכל גודל", sum: " לכל {noun}, בכל גודל" },
       /** The action in the one number's words, by its tab's key, where it is not the noun: a tab of both sides costs the same on each. */
-      oneNoun: { "trade:all": "קנייה או מכירה" } as Record<string, string>,
+      oneNoun: { "trade:all": "קנייה או מכירה" } as Readonly<Record<string, string>>,
     },
     /** What a year of holding costs by the amount held (F-112, F-123, F-124, F-125). */
     held: {
@@ -3032,7 +3033,7 @@ export const feeDeal = {
       xShort: "הסכום שמוחזק (₪)",
       xShortSaved: "הסכום שנצבר (₪)",
       /** The layers' groups, named on the chart. */
-      groups: { share: "אחוזים", sum: "סכומים קבועים" } satisfies Record<HeldKind, string>,
+      groups: { share: "אחוזים", sum: "סכומים קבועים" } satisfies Readonly<Record<HeldKind, string>>,
       lanes: "מה קובע את המחיר של כל עמלה, לפי הסכום",
       /** The "?" after the name of a lane whose maximum is on each security held: the chart charges it on one security (F-14). */
       perSecurity: "האתר מחשב כאילו מחזיקים נייר ערך אחד: אם מחזיקים כמה ניירות ערך, העמלה יכולה להיות גבוהה יותר ממה שמוצג.",
@@ -3041,7 +3042,7 @@ export const feeDeal = {
        * Over the crossover's point, by how the two kinds meet there (F-124): costing the same, or at a cut past which the shares cost more,
        * the sums still more at the cut itself.
        */
-      crossMark: { same: "כאן הקבועים שווים לאחוזים", past: "מעל זה האחוזים עולים יותר" } satisfies Record<"same" | "past", string>,
+      crossMark: { same: "כאן הקבועים שווים לאחוזים", past: "מעל זה האחוזים עולים יותר" } satisfies Readonly<Record<"same" | "past", string>>,
       /**
        * At a drop, by what the fee whose step ends there does over it (F-125), then the two years: "האחוז החדש חל על כל הסכום:", "מעל
        * הסכום הזה המחיר של {name} יורד:" or "מעל הסכום הזה לא גובים {name}:", and "101,000 ₪ עולים 935 ₪ בשנה, ו־99,000 ₪ עולים 1,115 ₪".
@@ -3057,7 +3058,7 @@ export const feeDeal = {
     /** Around a chart: the rate a sum in another currency enters it at, a chart that cannot be drawn, and the unit's price a sum per unit needs. */
     chart: {
       /** The rate a sum in another currency is worked out at: on a chart (`before`), or in one number with no chart (`one`). */
-      rate: { before: (plural: string) => `סכום ב${plural} נכנס לגרף בשקלים: `, one: (plural: string) => `סכום ב${plural} מחושב בשקלים: `, per: { USD: " לדולר", EUR: " לאירו", GBP: " ללירה שטרלינג" } as Record<string, string>, date: ", לפי השער של " },
+      rate: { before: (plural: string) => `סכום ב${plural} נכנס לגרף בשקלים: `, one: (plural: string) => `סכום ב${plural} מחושב בשקלים: `, per: { USD: " לדולר", EUR: " לאירו", GBP: " ללירה שטרלינג" } as Readonly<Record<string, string>>, date: ", לפי השער של " },
       undrawn: (plural: string) => `אין כאן גרף: מינימום או מקסימום בעסקה הוא ב${plural}, ולאתר אין עכשיו שער שלו.`,
       unitPrice: "מחיר יחידה",
       unitWhy: "{name} היא לפי יחידות, ולכן הגרף צריך את מחיר היחידה.",
@@ -3079,8 +3080,8 @@ export const feeDeal = {
         f: { offsets: " מתקזזת מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותה.", any: " מכסה אותה." },
         mp: { offsets: " מתקזזים מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותם.", any: " מכסה אותם." },
         fp: { offsets: " מתקזזות מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותן.", any: " מכסה אותן." },
-      } as Record<string, { readonly offsets: string; readonly own: string; readonly from: string; readonly any: string }>,
-      theirs: { m: "שלו: ", f: "שלה: ", mp: "שלהם: ", fp: "שלהן: " } as Record<string, string>,
+      } as Readonly<Record<string, { readonly offsets: string; readonly own: string; readonly from: string; readonly any: string }>>,
+      theirs: { m: "שלו: ", f: "שלה: ", mp: "שלהם: ", fp: "שלהן: " } as Readonly<Record<string, string>>,
       /**
        * Beside a month with nothing in it where the deal's provider is a bank (method F-126): directive 415's bound on a deposit account
        * with no activity, stated, and that the rules do not say whether it reaches such a month.
@@ -3090,7 +3091,7 @@ export const feeDeal = {
       coverOf: " של ",
       any: "כל ",
       /** The action in the cover's sentence, by the action and side. */
-      coverNoun: { "trade:all": "קנייה או מכירה", "trade:buy": "קנייה", "trade:sell": "מכירה", "conversion:all": "המרה", "deposit:all": "הפקדה", "transfer_out:all": "העברה", "distribution:all": "תשלום" } as Record<string, string>,
+      coverNoun: { "trade:all": "קנייה או מכירה", "trade:buy": "קנייה", "trade:sell": "מכירה", "conversion:all": "המרה", "deposit:all": "הפקדה", "transfer_out:all": "העברה", "distribution:all": "תשלום" } as Readonly<Record<string, string>>,
     },
     /** The law rows of F-113. */
     law: {
@@ -3143,7 +3144,7 @@ export const feeDeal = {
       version: "הוא נכתב בגרסה של האתר שהעמוד לא קורא.",
       wrapper: "סוג המוצר שבו לא קיים באתר.",
       track: "המסלול שבו לא נמצא בנתונים של האתר.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     /** Fees of a link's deal that did not open, each named with why (`FeeLeftOut`); the rest of the deal opened. */
     left: {
       one: (what: string) => `עמלה אחת מהקישור לא נכנסה לעסקה: ${what}. שאר העסקה נפתחה.`,
@@ -3167,7 +3168,7 @@ export const feeDeal = {
     values: (n: number) => `לא נוסף: אפשר עד ${n} ערכים במה שהמחיר משתנה לפיו.`,
     fees: (n: number) => `לא נוספה: בעסקה אחת אפשר עד ${n} עמלות.`,
     picks: (n: number) => `לא נבחר: אפשר עד ${n} בחירות לקריאת העסקה.`,
-  } as Record<string, (n: number) => string>,
+  } as Readonly<Record<string, (n: number) => string>>,
   /** The template picker (a sheet). */
   picker: {
     house: { title: "לבחור תבנית", lede: "העמלות מהתעריפון האחרון של כל בית.", group: "בתי השקעות ובנקים" },
@@ -3222,7 +3223,7 @@ export const feeDeal = {
       "no-holding": "בתעריפון אין שורות למה שהעסקה מחזיקה, ולכן לא נכנסה ממנו אף עמלה.",
       "none-by-rule": "בתקנות דמי הניהול אין למוצר הזה דמי ניהול מההפקדה, רק מהחיסכון.",
       "track-no-value": "בנתונים של רשות שוק ההון אין מספר כזה למסלול הזה.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
   },
 } as const;
 
@@ -3230,13 +3231,13 @@ export const feeDeal = {
  *  yearly figure, by the fee's name. A second fee of one kind, and any after it, is numbered in its key (`deal:custody 2.min`); the sheet
  *  names it from these, the number after the fee's name (provenance-sheets.tsx, `inputName`). Added to the sheet's names here, where the
  *  fee names above and the guide's are both defined. */
-function dealInputNames(): Record<string, string> {
+function dealInputNames(): Readonly<Record<string, string>> {
   const out: Record<string, string> = { cap: "התקרה", account_sums: "הסכומים הקבועים בשנה", custody_rate: "האחוז ממה שמוחזק בשנה" };
   // the rate a curve converts a bound in another currency at (reading.ts, `rateKey`)
   for (const [code, name] of Object.entries(feeDeal.rateNames)) out[`deal:rate:${code}`] = name;
   const kinds = [...Object.keys(guideBlocks.fees).filter((k) => typeof guideBlocks.fees[k] === "object" && guideBlocks.fees[k].name), ...Object.keys(feeDeal.names)];
   for (const k of kinds) {
-    const name: string = guideBlocks.fees[k]?.name ?? feeDeal.names[k]!;
+    const name: string = guideBlocks.fees[k]?.name ?? defined(feeDeal.names[k], "feeDeal.names[k] is there");
     out[`deal:${k}`] = name;
     out[`deal:${k}.min`] = `${name}: המינימום`;
     out[`deal:${k}.max`] = `${name}: המקסימום`;
@@ -3403,7 +3404,7 @@ export const companyPage = {
     /** The range's label: its periods, and the linkage of its records where it names one (a linked rate is not ranged with an unlinked). */
     rate: (period: string | null, linkage: string | null = null) => ["ריבית בשנה", linkage, period].filter(Boolean).join(", "),
     /** The linkage the label names: the records of the range are of this one, while the product holds others too, or a linked one alone. */
-    linkage: { none: "לא צמודה", cpi: "צמודה למדד", fx: "צמודה למט״ח" } as Record<string, string>,
+    linkage: { none: "לא צמודה", cpi: "צמודה למדד", fx: "צמודה למט״ח" } as Readonly<Record<string, string>>,
     /** A current account's rate, where the bank pays it only on its conditions (the product's part spells them out). */
     current: (conditional: boolean) => (conditional ? "ריבית בשנה על יתרת זכות, בתנאים" : "ריבית בשנה על יתרת זכות"),
     /** A current account's rate of 0: the bank pays no interest on it (BANK-09), the figure's word in place of "0%". */
@@ -3419,9 +3420,9 @@ export const companyPage = {
     tariff: "לפי התעריפון",
     /** Where the table holds tracks, the heads say what their figures are: the fee range's words and the money's date as muted lines under
      *  the heads. */
-    heads: { fees: (year: string | null) => (year ? `הממוצע שנגבה ב־${year}, מהחיסכון: מהזול ליקר` : "במסלולים: מהחיסכון, מהזול ליקר"), assets: (period: string) => `נכון לסוף ${period}` },
+    heads: { fees: (year: string | null) => (year !== null && year !== "" ? `הממוצע שנגבה ב־${year}, מהחיסכון: מהזול ליקר` : "במסלולים: מהחיסכון, מהזול ליקר"), assets: (period: string) => `נכון לסוף ${period}` },
     /** On a phone, whose rows have no heads, the same in a note under the table; the date of managed money comes before `end`. */
-    note: { fees: (year: string | null) => (year ? `דמי הניהול במסלולים הם הממוצע שנגבה ב־${year}, מהחיסכון, מהמסלול הזול ליקר.` : "דמי הניהול במסלולים הם מהחיסכון, מהמסלול הזול ליקר."), assets: "הכסף המנוהל נכון לסוף ", end: "." },
+    note: { fees: (year: string | null) => (year !== null && year !== "" ? `דמי הניהול במסלולים הם הממוצע שנגבה ב־${year}, מהחיסכון, מהמסלול הזול ליקר.` : "דמי הניהול במסלולים הם מהחיסכון, מהמסלול הזול ליקר."), assets: "הכסף המנוהל נכון לסוף ", end: "." },
   },
   deposits: {
     /** The date of the table's records: one day, or the oldest and the newest. */
@@ -3614,9 +3615,9 @@ export const r4catalogue = {
     priceFor: "למי המחירים כאן",
     /** the two-way switch over the fee table, where the price list prices a fee by channel */
     channelPick: "איפה נותנים את ההוראה",
-    whereTariff: (page?: number) => (page ? `בתעריפון, עמוד ${page}` : "בתעריפון"),
+    whereTariff: (page?: number) => (page !== undefined && page !== 0 && !Number.isNaN(page) ? `בתעריפון, עמוד ${page}` : "בתעריפון"),
     // a document whose name already says its page is not given the page twice
-    whereOther: (title: string, page?: number) => (page && !/עמ'|עמוד/.test(title) ? `${title}, עמוד ${page}` : title),
+    whereOther: (title: string, page?: number) => (page !== undefined && page !== 0 && !Number.isNaN(page) && !/עמ'|עמוד/.test(title) ? `${title}, עמוד ${page}` : title),
     /** a conversion spread the binding documents do not limit is never shown as zero (D56) */
     spreadNotLimited: "מרווח ההמרה: המסמכים לא קובעים לו תקרה",
     spreadUpTo: "מרווח ההמרה: עד",
@@ -3629,7 +3630,7 @@ export const r4catalogue = {
     canBuyFrom: "לפי",
     canBuy: {
       title: "מה אפשר לקנות כאן",
-      state: { yes: "אפשר", no: "אי אפשר", unknown: "לא ברור" } as Record<"yes" | "no" | "unknown", string>,
+      state: { yes: "אפשר", no: "אי אפשר", unknown: "לא ברור" } as Readonly<Record<"yes" | "no" | "unknown", string>>,
       source: "איפה זה כתוב",
     },
     claims: {
@@ -3672,23 +3673,23 @@ export const groupPrices = {
   colEnds: "עד מתי",
   noFund: "המסמך לא מזכיר קרנות",
   fundsOnly: (fees: readonly string[]) => `המסמך מזכיר קרנות רק לגבי ${andList(fees)}`,
-  fees: { trade: "קנייה ומכירה", custody: "דמי הניהול", trade_israel: "קנייה ומכירה בארץ", trade_abroad: "קנייה ומכירה בחוץ לארץ", custody_israel: "דמי הניהול בארץ", custody_abroad: "דמי הניהול בחוץ לארץ" } as Record<string, string>,
+  fees: { trade: "קנייה ומכירה", custody: "דמי הניהול", trade_israel: "קנייה ומכירה בארץ", trade_abroad: "קנייה ומכירה בחוץ לארץ", custody_israel: "דמי הניהול בארץ", custody_abroad: "דמי הניהול בחוץ לארץ" } as Readonly<Record<string, string>>,
   noFundNote: "כשהמסמך לא מזכיר קרנות, לא ידוע אם המחיר חל גם על קרן מחקה או על קרן סל.",
   sources: "איפה זה כתוב:",
   atPage: (n: number) => `עמוד ${n}`,
-  atRows: (rows: readonly number[]) => (rows.length === 1 ? `שורה ${rows[0]}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${rows[rows.length - 1]}`),
+  atRows: (rows: readonly number[]) => (rows.length === 1 ? `שורה ${String(rows[0])}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${String(rows[rows.length - 1])}`),
   /** a house with no group price on securities says why */
   states: {
     none_on_securities: "יש נספח לקבוצות, אבל אין בו מחיר לניירות ערך.",
     no_mention: "במסמכים שנקראו לא מוזכרת קבוצה עם מחיר אחר.",
     not_read: "האתר לא הצליח לקרוא את המחירים לקבוצות.",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
 };
 
 /** A claim of a house's advertising set against its binding documents (D57; kit/claim-check.tsx). */
 export const claims = {
-  verdict: { contradicted: "המסמך אומר אחרת", offer: "רק בתנאים", not_found: "לא כתוב במסמכים" } as Record<string, string>,
-  fee: { custody: "דמי משמרת", account: "דמי טיפול", trade: "קנייה ומכירה", conversion: "המרת מטבע", standing_order: "הוראת קבע" } as Record<string, string>,
+  verdict: { contradicted: "המסמך אומר אחרת", offer: "רק בתנאים", not_found: "לא כתוב במסמכים" } as Readonly<Record<string, string>>,
+  fee: { custody: "דמי משמרת", account: "דמי טיפול", trade: "קנייה ומכירה", conversion: "המרת מטבע", standing_order: "הוראת קבע" } as Readonly<Record<string, string>>,
   ad: "בפרסום",
   binding: "במסמך המחייב",
   notFound: "במסמכים המחייבים זה לא כתוב. המסמך שנבדק:",
@@ -3704,7 +3705,7 @@ export const claims = {
 export const r4workbench = {
   // ---- 8.0 everywhere
   levels: { list: "תעריפון", average: "ממוצע שפורסם", entered: "ההצעה שלכם" },
-  regulators: { BoI: "בנק ישראל", ISA: "רשות ניירות ערך", CMA: "רשות שוק ההון, ביטוח וחיסכון" } as Record<string, string>,
+  regulators: { BoI: "בנק ישראל", ISA: "רשות ניירות ערך", CMA: "רשות שוק ההון, ביטוח וחיסכון" } as Readonly<Record<string, string>>,
   notComparable: {
     dataMissing: "התעריפון לא נאסף.",
     noLine: (cls: string) => `בתעריפון אין שורה ל${cls}.`,
@@ -3736,8 +3737,8 @@ export const r4workbench = {
     tase_foreign_fund_units: "קרן חוץ הנסחרת בבורסה",
     makam: "מק״מ",
     money_market_units: "קרן כספית",
-  } as Record<string, string>,
-  domicile: { IL: "ישראל", IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב" } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
+  domicile: { IL: "ישראל", IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב" } as Readonly<Record<string, string>>,
   links: {
     /** the index page, where every house is priced */
     providersCompare: "להשוואת הבנקים ובתי ההשקעות",
@@ -3764,7 +3765,7 @@ export const sourceBlock = {
   pdfTag: "PDF",
   more: { one: "עוד מקור אחד", two: "עוד שני מקורות", many: "עוד {n} מקורות" },
   /** The word after "נבדק {date} ·" when the source is not the law or an official body's own text: a study, a company's document, an article. */
-  weak: { research: "מחקר", institution: "לפי החברה", secondary: "מקור משני" } as Record<string, string>,
+  weak: { research: "מחקר", institution: "לפי החברה", secondary: "מקור משני" } as Readonly<Record<string, string>>,
   /** A place cited in a document that has no locator of its own: its page, or the passage its quoted words open at. */
   page: "עמוד {n}",
   passage: "המקום במסמך",
@@ -3777,7 +3778,7 @@ export const sourceBlock = {
     translation: "תרגום",
     "foreign-view": "מקור מחו״ל",
     "does-not-answer": "לא קובע את הכלל בעצמו",
-  } satisfies Record<SourceStanding, string>,
+  } satisfies Readonly<Record<SourceStanding, string>>,
   /** The one-line citation the copy button writes: "{claim} — {publisher}, {document}, {locator}. {url} (נבדק {date})" */
   citation: { checked: "נבדק", copied: "הועתק" }, // was "ההפניה הועתקה."; the box's own label turns into it
   /** The lede sentence of the rules pages' legend: where a text comes from and what a date is. */
@@ -3890,7 +3891,7 @@ export const rulesFront = {
   nav: {
     label: "מוצר",
     title: "בחירת מוצר",
-    groups: { bank: "בבנק", market: "בשוק ההון", provident: "גמל והשתלמות", pension: "פנסיה", other: "אחר" } as Record<string, string>,
+    groups: { bank: "בבנק", market: "בשוק ההון", provident: "גמל והשתלמות", pension: "פנסיה", other: "אחר" } as Readonly<Record<string, string>>,
     count: "{n} חוקים וכללים",
     countOne: "חוק או כלל אחד",
   },
@@ -3932,7 +3933,7 @@ export const rulesFront = {
     access: { name: "מה אפשר לעשות עם הכסף", line: "מתי אפשר למשוך, איך עוברים, מי רשאי להצטרף, תקרות הפקדה" },
     protection: { name: "מי מפקח ומה מוגן", line: "מי מפקח, מה קורה אם החברה קורסת, מה מבוטח" },
     structure: { name: "איך המוצר בנוי", line: "מטבע, חלוקה, מדדים, מה כתוב בדוח ואיך קוראים לדברים" },
-  } as Record<string, { readonly name: string; readonly line: string }>,
+  } as Readonly<Record<string, { readonly name: string; readonly line: string }>>,
   /** Sub-group names per rule-base file, the reader's words (no "מס:" prefix); a file not listed keeps rulesPage.groups. */
   subgroups: {
     "tax-securities-israeli.md": "מניות, קרנות ואג״ח בבורסה בישראל",
@@ -3944,7 +3945,7 @@ export const rulesFront = {
     "tax-general.md": "מדרגות המס, מס יסף וביטוח לאומי",
     "tax-insurance-and-amendment-190.md": "פוליסות חיסכון ותיקון 190 (עוד לא באתר)",
     "tax-tier2-other.md": "מט״ח, אג״ח קונצרניות, ריט, זהב ותיקים מנוהלים (עוד לא באתר)",
-  } as Record<string, string>,
+  } as Readonly<Record<string, string>>,
   products: { all: "כל המוצרים", common: "משותף לכל הקופות", tier2: "עוד לא באתר" },
   /** `/rules/<shelf>`, the old addresses of the five questions: the line that leads on to the page, opened on that question. */
   presetAll: "לחוקים והכללים על השאלה הזו",
@@ -3955,7 +3956,7 @@ export const documents = {
   title: "מסמכים",
   lede: "המסמכים שמאגר החוקים והכללים נקרא מהם: חוקים, תקנות, חוזרים ומדריכים של הרשויות, ומסמכים של בנקים וחברות. לכל מסמך, מה שנשען עליו.",
   sections: { laws: "חוקים ותקנות", regulators: "רשויות ומפקחים", exchange: "הבורסה", institutions: "מסמכים של בנקים וחברות", research: "מחקרים" },
-  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", study: "מחקר", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Record<string, string>,
+  kinds: { law: "חוק", regulation: "תקנות", circular: "חוזר", regulator_page: "עמוד באתר הרשות", official_pdf: "מסמך רשמי", exchange_rules: "הנחיות הבורסה", institution_doc: "מסמך של החברה", study: "מחקר", article: "כתבה", dataset: "מאגר נתונים", form: "טופס", other: "מסמך" } as Readonly<Record<string, string>>,
   rulesLead: "מה שנשען על המסמך:",
   more: { one: "עוד מסמך אחד", many: "עוד {n} מסמכים", line: "מסמכים שרק חוק או כלל אחד או שניים נשענים עליהם: עמודים של חברות ומקורות נוספים." },
   rulesMore: "עוד {n}",
@@ -4003,7 +4004,7 @@ export const guideSignature = {
     "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "", altId: "", altLine: "" },
     "pension-comprehensive": { name: "קרן חדשה מקיפה", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "provident-for-annuity": { name: "תגמולים ואישית לפיצויים", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לקיים כאן את החובה במקום קרן מקיפה, אם יש לו כיסוי למקרה מוות או נכות, באותה קופה או במקום אחר." },
-  } as Record<string, { readonly name: string; readonly question: string; readonly alt: string; readonly altId: string; readonly altLine: string }>,
+  } as Readonly<Record<string, { readonly name: string; readonly question: string; readonly alt: string; readonly altId: string; readonly altLine: string }>>,
   altBefore: "הכי קרוב לזה, באותה החזקה:",
   altLinkBefore: "לעמוד של",
   timeline: { summary: "שחקו עם המספרים שלכם", hide: "הסתרת המספרים", lead: "גרף לדוגמה של כסף שנכנס, גדל לפי הנחה ויוצא אחרי עלויות ומס. אפשר לשנות כל הנחה." },
@@ -4038,7 +4039,7 @@ export const guideSignature = {
       depositBreak: "הבנק מתאר שבירה בתנאים שהאתר עוד לא מחשב.",
       accountBanks: "הריביות שהבנקים מפרסמים על יתרה בעו״ש עוד לא נאספו.",
       depositBanks: "הריביות שהבנקים מפרסמים על פיקדון לשנה עוד לא נאספו.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     gapFallback: "הנתונים לזה עוד לא נאספו.",
   },
   account: {
@@ -4140,8 +4141,8 @@ export const guideSignature = {
     // an icon and a word (no made-up unit), the rate a bar with its figure; the notes are a list under it
     columns: { product: "מוצר", when: "מתי הכסף אצלכם", rate: "ריבית שנתית" },
     caption: "ארבעה מוצרים לפי כמה מהר הכסף חוזר, וריבית כל אחד",
-    rows: { "current-account": "עו״ש", "money-market-fund-daily": "קרן כספית יומית", "money-market-fund-renewable": "קרן כספית מתחדשת", "bank-deposit": "פיקדון לשנה" } as Record<string, string>,
-    when: { "any-time": "בכל רגע", "trading-day": "תוך יום מסחר", "fixed-dates": "במועדים קבועים", "at-maturity": "בסוף התקופה" } as Record<string, string>,
+    rows: { "current-account": "עו״ש", "money-market-fund-daily": "קרן כספית יומית", "money-market-fund-renewable": "קרן כספית מתחדשת", "bank-deposit": "פיקדון לשנה" } as Readonly<Record<string, string>>,
+    when: { "any-time": "בכל רגע", "trading-day": "תוך יום מסחר", "fixed-dates": "במועדים קבועים", "at-maturity": "בסוף התקופה" } as Readonly<Record<string, string>>,
     // `hour` is the designated hour's glossary term, first met on the money-market fund's page here
     tradingDay: { before: "הוראה עד", hour: "השעה היעודה", mid: ", הכסף", stated: "באותו יום", after: "או ביום המסחר הבא" },
     interval: { before: "עד", unit: "חודשים", stated: "בין מועדים" },
@@ -4226,13 +4227,13 @@ export const guideSignature = {
     holdLine: {
       before: "בפדיון מקבלים בחזרה",
       middle: "ובדרך משולמים קופונים של",
-      after: { unlinked: "בסך הכול, כל עוד מחזיקים עד הסוף.", cpi: "בסך הכול, לפני השינוי במדד: באיגרת צמודה השווי הנקוב והקופונים עולים או יורדים עם המדד," } as Record<string, string>,
+      after: { unlinked: "בסך הכול, כל עוד מחזיקים עד הסוף.", cpi: "בסך הכול, לפני השינוי במדד: באיגרת צמודה השווי הנקוב והקופונים עולים או יורדים עם המדד," } as Readonly<Record<string, string>>,
       // a linked series only: `stated` is the words that state GOV-12 and TXI-14, no floor at face value (D116)
       noFloor: { lead: "ויכולים", stated: "לרדת", end: "גם מתחת לסכום הזה." },
     },
     // `stated` is the words that state BND-04, the longer the duration the more the price moves (D116)
     note: { lead: "מחיר האג״ח זז בכיוון הפוך לריבית, והשינוי", stated: "גדול יותר", rest: "ככל שמשך החיים הממוצע שלה ארוך יותר", before: ". המחיר כאן לפני", term: "עמלה", after: "ומס." },
-    linkage: { cpi: "צמודה למדד", unlinked: "לא צמודה" } as Record<string, string>,
+    linkage: { cpi: "צמודה למדד", unlinked: "לא צמודה" } as Readonly<Record<string, string>>,
     termsLine: { before: "בדוגמה: איגרת ממשלתית", middle: ", וקופון משולם כל" },
     couponLine: { before: "הקופון כאן הוא ההנחה של האתר,", after: "בשנה." },
     about: { price: "המחיר ל־100 אחרי שינוי הריבית: הערך הנוכחי של הקופונים והשווי הנקוב שנשארו", change: "השינוי במחיר ביחס ל־100", sale: "מה שמקבלים ממכירה היום, לפני עמלה ומס", redeem: "השווי הנקוב שחוזר בפדיון", coupons: "סכום הקופונים עד הפדיון", makam: "השינוי במחיר מק״מ בשנה באותו שינוי ריבית", diff: "ההפרש בין מכירה היום להחזקה עד הפדיון" },
@@ -4246,7 +4247,7 @@ export const guideSignature = {
       lump: "החישוב לא הצליח עם הערכים שנבחרו.",
       annuityFactors: "גובה הקצבה החודשית תלוי במקדמי ההמרה של הקרן. האתר עוד לא אסף אותם, ולכן אין כאן קצבה חודשית. שאלה פתוחה PEN OQ7",
       pensionTrack: "הפרמטרים של האתר עוד לא קובעים מסלול מייצג לקרן הזו, ולכן אין חישוב של דמי הניהול ושל מה שנצבר.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
   },
   hishtalmut: {
     story: {
@@ -4357,12 +4358,12 @@ export const guideSignature = {
     perYearAvg: "בשנה, הממוצע שהרשות מפרסמת.",
     fund: "קרן",
     employmentLabel: "סוג ההעסקה",
-    income: { employee: "משכורת ברוטו בחודש", "self-employed": "הכנסה חייבת בחודש" } as Record<string, string>,
+    income: { employee: "משכורת ברוטו בחודש", "self-employed": "הכנסה חייבת בחודש" } as Readonly<Record<string, string>>,
     incomeAnnual: "ההכנסה השנתית בתרחיש לדוגמה",
     incomeAbout: "ההכנסה החודשית שהחישוב מניח",
     gaps: {
       blocked: "המס על המשיכה הזו תלוי בשאלה פתוחה, ולכן אין כאן מספר.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     // the pension visual's assumptions, in the short form of the indices page's plan line (DotLine)
     assumption: { site: "הנחות של האתר, לא תחזית", ret: "תשואה", inflation: "אינפלציה", perYear: "בשנה" },
     inputNames: {
@@ -4403,7 +4404,7 @@ export const guideSignature = {
     // the run holds the net outlay fixed in shekels; from 2028 the credit's caps grow (F-119), so the same outlay can buy a larger gross deposit
     assume: { flat: "מה שיוצא מהכיס שלכם, אחרי הזיכוי, באותו סכום בשקלים בכל השנים, בלי עליית שכר", grossRises: "מ־2028 תקרות הזיכוי עולות עם המחירים, ולכן ההפקדה עצמה יכולה לגדול מעל הסכום החודשי שלמעלה", noInsurance: "בלי דמי הביטוח, כי לא הוזנו" },
     figures: { net: "בפועל יוצא מהכיס שלכם, אחרי הזיכוי", insurance: "דמי הביטוח בקרן הפנסיה", depositFee: "דמי ניהול מההפקדה", balance: "מה שנצבר בקרן אחרי" },
-    balanceGap: { "no-fees": "אין חישוב: הסיבה למטה", "no-run": "החישוב לא הצליח עם הערכים האלה" } as Record<string, string>,
+    balanceGap: { "no-fees": "אין חישוב: הסיבה למטה", "no-run": "החישוב לא הצליח עם הערכים האלה" } as Readonly<Record<string, string>>,
     // `stated`: PEN-01 and PEN-03, the extension order's minimum rates
     ratesLine: { before: "ההפקדות הן", stated: "המינימום", by: "לפי צו ההרחבה:", middle: "מכם,", severance: "מהמעסיק לתגמולים, ועוד", wage: "מהמעסיק לפיצויים, על שכר של עד", after: "בחודש (השכר הממוצע במשק). בהסכם העבודה שיעורי ההפקדה יכולים להיות גבוהים יותר." },
     // `capped`: TXP-02 and TXP-04, the credit's ceiling from income
@@ -4465,7 +4466,7 @@ export const abroad = {
   /** The row of countries, for a screen reader. */
   chipsLabel: "מדינה",
   /** The four countries, in the one order every guide keeps (D114). */
-  countries: { gb: "בריטניה", us: "ארצות הברית", fr: "צרפת", it: "איטליה" } as Record<string, string>,
+  countries: { gb: "בריטניה", us: "ארצות הברית", fr: "צרפת", it: "איטליה" } as Readonly<Record<string, string>>,
   /** A country's chip where no product like the guide's was found, after its name. */
   notFound: "לא נמצא",
   /** Between the two calendar years of a tax year that spans them ("2026 עד 2027"). */
@@ -4478,7 +4479,7 @@ export const abroad = {
   /** The link to the first page, by its publisher's name. */
   link: (publisher: string) => `לעמוד ב${publisher}`,
   /** An amount's word after its figure, in its own currency (never converted). */
-  currency: { gbp: "ליש״ט", usd: "דולר", eur: "אירו" } as Record<string, string>,
+  currency: { gbp: "ליש״ט", usd: "דולר", eur: "אירו" } as Readonly<Record<string, string>>,
 } as const;
 
 /** Search additions (synthesis §3.6): the three new groups, their row lines and the empty states by query type. */
@@ -4513,17 +4514,17 @@ export const knowledgeEntry = {
  * The labels are defined in lib/labels.ts (id, icon, tone, rules); their words are here.
  */
 /** A span of years in a sentence (copy.md §1): "שנה", "שנתיים", "10 שנים"; never "1 שנים". */
-const yearsSpan = (n: number) => countPhrase(n, numbers.yearWords);
+const yearsSpan = (n: number): string => countPhrase(n, numbers.yearWords);
 /** "ל" before a Hebrew name, "ל־" before a Latin one: "לפסגות", "ל־IBI". */
-const toName = (name: string) => `${/^[A-Za-z]/.test(name) ? "ל־" : "ל"}${name}`;
+const toName = (name: string): string => `${/^[A-Za-z]/.test(name) ? "ל־" : "ל"}${name}`;
 /** "ב" before a Hebrew name, "ב־" before a Latin one: "בפסגות", "ב־IBI". */
-const inName = (name: string) => `${/^[A-Za-z]/.test(name) ? "ב־" : "ב"}${name}`;
+const inName = (name: string): string => `${/^[A-Za-z]/.test(name) ? "ב־" : "ב"}${name}`;
 /** "מ" joined to a Hebrew name, "מ־" before a Latin one or a number (copy.md 10.4): "מהראל", "מ־MTF". The prefix only: the name follows. */
 const fromPrefix = (name: string) => (/^[A-Za-z0-9]/.test(name.replace(/^[\u2066-\u2069\u200e\u200f]+/, "")) ? "מ־" : "מ");
 /** The words after a fund's gap, in its row and in its sheet's head alike (copy 10.4): the year when it rests on one, else the yearly mean. */
-const gapUnit = (n: number, year?: number) => (n === 1 && year ? `ב־${year}` : "בשנה");
+const gapUnit = (n: number, year?: number): string => (n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? `ב־${year}` : "בשנה");
 /** "בשנה אחת", "בשנתיים", "ב־10 שנים". */
-const inYears = (n: number) => countPhrase(n, { one: "בשנה אחת", two: "בשנתיים", many: "ב־{n} שנים" });
+const inYears = (n: number): string => countPhrase(n, { one: "בשנה אחת", two: "בשנתיים", many: "ב־{n} שנים" });
 
 /**
  * The pair the receipt shows, named by whether the person picked it. Picked, it is the chosen pair. Before any pick it is the page's own:
@@ -4564,7 +4565,7 @@ export const houseAverage = {
   periodLine: (from: string, to: string) => `בתקופה ${from} עד ${to}, לפי גודל התיק.`,
   linkTitle: "מחשבון העמלות של הבורסה",
   /** On /deal, where the line names the house's whole price list: each column's short name before its figures. */
-  columns: { trade_il_shares_bonds: "מניות ואג״ח בבורסה", trade_il_makam: "מק״מ", trade_foreign: "קנייה ומכירה בחו״ל", custody_il: "דמי משמרת בארץ", custody_foreign: "דמי משמרת בחו״ל" } as Record<string, string>,
+  columns: { trade_il_shares_bonds: "מניות ואג״ח בבורסה", trade_il_makam: "מק״מ", trade_foreign: "קנייה ומכירה בחו״ל", custody_il: "דמי משמרת בארץ", custody_foreign: "דמי משמרת בחו״ל" } as Readonly<Record<string, string>>,
 };
 
 export const invest = {
@@ -4671,13 +4672,13 @@ export const invest = {
       generic: "factsheet gross",
     } satisfies Readonly<Record<IndexProvider, string>>,
     currency: "המטבע שבטבלה",
-    currencyNames: { EUR: "יורו", USD: "דולר" } satisfies Record<YearsCurrency, string>,
+    currencyNames: { EUR: "יורו", USD: "דולר" } satisfies Readonly<Record<YearsCurrency, string>>,
     errors: {
       "name-empty": "הזינו שם.",
       "name-taken": "יש כבר מדד בשם הזה.",
       "currency-none": "בחרו את המטבע שבטבלה.",
       "years-none": "הזינו את ארבע השנים.",
-    } satisfies Record<IndexError, string>,
+    } satisfies Readonly<Record<IndexError, string>>,
     /** Beside the form (a phone's bar opens it): what a fund on the index still needs of it. */
     reach: {
       title: "מה אפשר לחשב בקרנות על המדד",
@@ -4758,12 +4759,12 @@ export const invest = {
 
   /** A fee's rate in words as the price list prints it, under the receipt's account lines (lib/rate-words). */
   rate: {
-    per: { trade: "מכל פעולה", eachTrade: "לפעולה", share: "למניה", conversion: "מכל המרה", month: "לחודש", quarter: "לרבעון", year: "לשנה" } as Record<string, string>,
+    per: { trade: "מכל פעולה", eachTrade: "לפעולה", share: "למניה", conversion: "מכל המרה", month: "לחודש", quarter: "לרבעון", year: "לשנה" } as Readonly<Record<string, string>>,
     min: "מינימום",
     max: "מקסימום",
     cap: { before: "עד", after: "מסכום הפעולה" },
     /** a flat price for a small order or conversion, after its amount and before the sum it holds up to, as the company's card says it (r4catalogue.card.flatUpTo) */
-    flat: { conversion: "להמרה של עד", eachTrade: "לפעולה של עד" } as Record<string, string>,
+    flat: { conversion: "להמרה של עד", eachTrade: "לפעולה של עד" } as Readonly<Record<string, string>>,
     spread: "מרווח המרה עד",
     standing: "בהוראת קבע:",
     regular: "בפעולה אחרת:",
@@ -4784,7 +4785,7 @@ export const invest = {
     /** The price list's link in the account's part: the words before the day it was collected (the kit's `When` lead). */
     collected: "התעריפון נאסף ב־",
     /** The fund's own document by what it is (`source.document`), where the fund's manager published it. */
-    fundDoc: { "annual-report": "הדוח השנתי של הקרן", prospectus: "התשקיף של הקרן", "prospectus-annex": "הנספח לתשקיף של הקרן", factsheet: "דף המידע של הקרן", "key-information": "מסמך המידע המרכזי של הקרן" } satisfies Record<Exclude<FundDocument, "web-page">, string>,
+    fundDoc: { "annual-report": "הדוח השנתי של הקרן", prospectus: "התשקיף של הקרן", "prospectus-annex": "הנספח לתשקיף של הקרן", factsheet: "דף המידע של הקרן", "key-information": "מסמך המידע המרכזי של הקרן" } satisfies Readonly<Record<Exclude<FundDocument, "web-page">, string>>,
     /** The same where it is a web page, or one that another company published (a bank's table of the funds it sells): by its publisher. */
     fundDocBy: { "web-page": (publisher: string) => `העמוד של ${publisher}`, other: (publisher: string) => `הפרסום של ${publisher}` },
     /** A document that says nothing of what it is. */
@@ -4834,7 +4835,7 @@ export const invest = {
         "other-venue": "לא ניתן לקנות",
         "rule-open": "המס לא ידוע",
         "deal-unpriced": "חסר מחיר בעסקה",
-      } as Record<string, string>,
+      } as Readonly<Record<string, string>>,
     },
     /** The head, first among what a house's terms say can change its price, over a standing order's price its price list prints and the
      *  figure leaves out (D41, D56), its reason and their documents. */
@@ -4866,7 +4867,7 @@ export const invest = {
       atPlanHead: (w: string) => `בתוכנית שלכם ${w}.`,
       similar: "ומה לגבי תוכניות דומות?",
       /** The card: the accounts first somewhere on the map ("פסגות או אי.בי.אי"), or one first all over it; its line, the plan's account. */
-      orList: (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${names[names.length - 1]}` : (names[0] ?? "")),
+      orList: (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${String(names[names.length - 1])}` : (names[0] ?? "")),
       wholeMap: (w: string) => `${w}, בכל המפה`,
       atPlanNote: (w: string) => `בתוכנית שלכם: ${w}`,
       /** The card of a plan with nothing in it. */
@@ -4964,7 +4965,7 @@ export const invest = {
       rate: "אין לאתר שער חליפין להמרת סכום מהתעריפון לשקלים",
       deal: "יש בו נתון גדול ממה שאפשר לשמור בעסקה",
       error: "תקלה באתר",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     /** In the popup, where the price lists the editor reads did not load, and its retry. */
     feesFailed: "התעריפונים לא נטענו.",
     retry: "לנסות שוב",
@@ -4976,7 +4977,7 @@ export const invest = {
       order: (fee: string) => `המחירים של ${fee} לא לפי הסדר, ולכן לא מדורג.`,
       case: (fee: string) => `ב${fee} אין מקרה לקרן כזאת, ולכן לא מדורג.`,
       step: (fee: string) => `ב${fee} עוד לא נבחר מספר הפעולות בחודש, ולכן לא מדורג.`,
-    } as Record<string, (fee: string) => string>,
+    } as Readonly<Record<string, (fee: string) => string>>,
     complete: "להשלים",
     /** The popup's head. */
     head: {
@@ -5021,7 +5022,7 @@ export const invest = {
     /** The plan the deal is read on, under the tiles. */
     plan: (amount: string, monthly: string, years: number, rate: string, fund: string, where: string) =>
       `על התוכנית שבעמוד: ${amount} היום, ${monthly} בחודש, ${countPhrase(years, { one: "שנה אחת", two: "שנתיים", many: "שנים" })}, ${rate} בשנה · ${fund}, נקנית ${where}`,
-    where: { tase: "בתל אביב", us: "בארצות הברית", europe: "באירופה", world: "בחו״ל", manager: "ממנהל הקרן דרך חבר בורסה" } as Record<string, string>,
+    where: { tase: "בתל אביב", us: "בארצות הברית", europe: "באירופה", world: "בחו״ל", manager: "ממנהל הקרן דרך חבר בורסה" } as Readonly<Record<string, string>>,
     /** Under a fee's block: what the plan charges, or why it charges nothing (lib/deal-account/plan.ts, `OffPlan`). */
     onPlan: "בתוכנית",
     /**
@@ -5031,8 +5032,8 @@ export const invest = {
     planCase: (years: readonly { readonly from: number; readonly to: number }[] | null) =>
       years === null
         ? "בתוכנית"
-        : years.length === 1 && years[0]!.from === years[0]!.to
-          ? `בתוכנית: שנה ${years[0]!.from}`
+        : years.length === 1 && defined(years[0], "years[0] is there").from === defined(years[0], "years[0] is there").to
+          ? `בתוכנית: שנה ${defined(years[0], "years[0] is there").from}`
           : `בתוכנית: שנים ${years.map((y) => (y.from === y.to ? `${y.from}` : `⁦${y.from}–${y.to}⁩`)).join(", ")}`,
     offPlan: "לא בתוכנית",
     off: {
@@ -5045,7 +5046,7 @@ export const invest = {
       "own-words": "עמלה במילים שלכם על פעולה: החישוב לא יודע על איזו פעולה בתוכנית לגבות אותה.",
       "no-current-account": "בעמוד הזה לא סופרים חשבון עובר ושב.",
       banned: "לפי הכללים, עמלה כזאת לא נגבית כאן.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     /** What a fee took on the plan, as its figure's sheet says (F-128): the fee's name first, so no name ("עלות לכל אירוע חברה") doubles a word around it. */
     feeCostAbout: (fee: string) => `${fee}: כמה זה עולה בתוכנית, בהתחשב באינפלציה`,
     /** The pick bar: what only the person knows (a track, a condition of their own), then what the plan sets itself. */
@@ -5160,7 +5161,7 @@ export const invest = {
       edit: "עריכת המדד",
     },
     /** The table's currency, after "ב". */
-    yearsCurrency: { EUR: "יורו", USD: "דולר", ILS: "שקלים" } satisfies Record<FundYearsCurrency, string>,
+    yearsCurrency: { EUR: "יורו", USD: "דולר", ILS: "שקלים" } satisfies Readonly<Record<FundYearsCurrency, string>>,
     /** Over the fund's years: the currency they are typed in, an answer (method F-92 (a)). */
     yearsCurrencyAsk: "באיזה מטבע התשואות שהזנתם?",
     /** Over the fund's years: the year it was launched, an answer on an index the person added (custom-entries.ts `launchedYear`), and its "?". */
@@ -5270,7 +5271,7 @@ export const invest = {
       about: "הפער מהמדד בקרן מנוטרלת",
       text: "בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. הפרש העקיבה שהקרן מפרסמת לא מראה את מה שהנטרול עולה: בקרן ישראלית הוא מחושב בלי עלויות נטרול המטבע. בקרן חוץ שנמדדת מול גרסה מנוטרלת של המדד, הנטרול כבר בתוך המדד: זו קריאה של האתר. לכן כאן לא מזינים הפרש עקיבה. מזינים את התשואה המצטברת של הקרן ושל המדד הרגיל, לא המנוטרל, על אותה תקופה (Cumulative), ולא תשואה שנתית ממוצעת (Annualised); או את התשואות לפי שנה. הפער בשנה מחושב מהן.",
     },
-    indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Record<string, string>,
+    indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Readonly<Record<string, string>>,
     /** How the fund's document prints its gap: the figure itself, the two returns over one period, or their returns by year; "Performance" names the factsheet's or key information document's section that prints them. */
     gapFormAsk: "מה מופיע במסמך של הקרן? (Performance)",
     /** Under the period's length when it is under a year, as F-92 (a) takes full years only, or longer than the form takes (custom-entries.ts `PERIOD_YEARS_MIN`, `PERIOD_YEARS_MAX`). */
@@ -5279,7 +5280,7 @@ export const invest = {
     gapBeyond: "מהתשואות האלה יוצא פער של יותר מ־100% בשנה, מעבר לגבול שהאתר מקבל. תקנו אותן כדי לשמור.",
     /** Under a gap's returns typed in part (custom-entries.ts `gapProblemOf`): a period's return or its length missing, or a yearly row's year or return, which holds a save. */
     gapPartial: { returns: "חסרה תשואה או אורך התקופה. השלימו, או מחקו את מה שהזנתם, כדי לשמור.", years: "בשורה חסרה שנה או תשואה. השלימו אותה או הסירו אותה כדי לשמור." },
-    gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Record<string, string>,
+    gapFormNames: { difference: "הפרש עקיבה", returns: "תשואות על תקופה", years: "תשואות לפי שנה" } as Readonly<Record<string, string>>,
     /** The yearly rows: the line that adds one, the bin of one, the first choice of a row's year, and under rows that name a year twice, which holds a save. */
     gapRowsLead: "עוד שנה מהטבלה",
     gapRowAdd: "הוספת שנה",
@@ -5293,7 +5294,7 @@ export const invest = {
      */
     feeHolds: {
       "subscription-tax": { before: "לפי קריאה של האתר,", stated: "ה־\u2068TER\u2069 של קרן מלוקסמבורג כולל את מס המנוי שהיא משלמת שם", after: ", אם היא משלמת אותו." },
-    } satisfies Record<CountryTaxName, { readonly before: string; readonly stated: string; readonly after: string }>,
+    } satisfies Readonly<Record<CountryTaxName, { readonly before: string; readonly stated: string; readonly after: string }>>,
     ask: {
       buyAt: "איפה קונים אותה? (Stock exchange)",
       country: "באיזו מדינה הקרן רשומה? (Fund domicile)",
@@ -5305,8 +5306,8 @@ export const invest = {
     },
     buyGroups: { israel: "בישראל", abroad: "בחו״ל" },
     /** Where the fund is bought (F-65): the exchange and the currency it is bought in. */
-    buyAtNames: { manager: "מנהל הקרן · דרך חבר בורסה", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר" } as Record<string, string>,
-    countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת" } as Record<string, string>,
+    buyAtNames: { manager: "מנהל הקרן · דרך חבר בורסה", tase: "בורסה בתל אביב · שקל", "us-usd": "ארה״ב · דולר", "europe-eur": "אירופה · אירו", "europe-usd": "אירופה · דולר" } as Readonly<Record<string, string>>,
+    countryNames: { IL: "ישראל (IL)", IE: "אירלנד (IE)", LU: "לוקסמבורג (LU)", US: "ארה״ב (US)", other: "אחרת" } as Readonly<Record<string, string>>,
     /** Under the country the fund's number filled (fund-number.ts `draftWithNumber`), from an ISIN. */
     numberFilled: { country: "מולא לפי ה־ISIN." },
     /** Under the fund's number (fund-number.ts `numberNoteOf`): an ISIN of another country than the one chosen, the tap that chooses its, and a text that is no ISIN. */
@@ -5317,7 +5318,7 @@ export const invest = {
       notIsin: { before: "ה־ISIN לא נראה שלם או תקין:", stated: "ב־ISIN יש 12 תווים, שתי אותיות בהתחלה וספרה בסוף", after: "." },
     },
     /** A country by its name alone, in the line under the fund's number. */
-    countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת" } as Record<string, string>,
+    countryPlain: { IE: "אירלנד", LU: "לוקסמבורג", US: "ארה״ב", IL: "ישראל", other: "מדינה אחרת" } as Readonly<Record<string, string>>,
     /** Under the fund's number, where it is a collected fund's: its name, its index, and the way to its row there. */
     onSite: { lead: "הקרן כבר באתר:", index: (name: string) => `, ב${name}.`, go: "לקרן בעמוד המדד" },
     /** Why a country is the only one, for where the fund is bought or the index: what the site works out, not a rule. */
@@ -5325,10 +5326,10 @@ export const invest = {
       manager: "קרן שקונים ממנהל הקרן דרך חבר בורסה מחושבת כאן כקרן מחקה ישראלית, כלומר כקרן הרשומה בישראל.",
       israeliIndex: "על מדד של חברות ישראליות מחושבות כאן רק קרנות ישראליות, כלומר קרנות הרשומות בישראל.",
     },
-    payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Record<string, string>,
-    trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Record<string, string>,
-    hedgedNames: { no: "לא", yes: "כן, מנוטרלת" } satisfies Record<"no" | "yes", string>,
-    perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Record<string, string>,
+    payoutNames: { accumulating: "צוברת אותם (Acc)", distributing: "מחלקת דיבידנד (Dist)" } as Readonly<Record<string, string>>,
+    trackingNames: { physical: "מחזיקה את המניות (Physical)", swap: "עסקת החלף (Synthetic)", futures: "חוזים עתידיים (Futures)", mixed: "שילוב (Mixed)" } as Readonly<Record<string, string>>,
+    hedgedNames: { no: "לא", yes: "כן, מנוטרלת" } satisfies Readonly<Record<"no" | "yes", string>>,
+    perYearNames: { "1": "פעם בשנה", "2": "פעמיים", "4": "4 פעמים", "12": "כל חודש" } as Readonly<Record<string, string>>,
     preview: "כך תיראה השורה של הקרן",
     /** The checklist beside the form: every item the calculation reads, and what each state leaves. */
     needs: {
@@ -5361,13 +5362,13 @@ export const invest = {
         "tax-fund-dividend-range": "החישוב לפי הקצה שמשאיר לכם פחות.",
         "tax-fund-dividend-us-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לארה״ב, אם הקרן מחזיקה כאלה.",
         "tax-fund-dividend-il-fund": "מס שעשוי להיות מנוכה מדיבידנדים של חברות מחוץ לישראל, אם הקרן מחזיקה כאלה.",
-      } as Partial<Record<string, string>>,
+      } as Partial<Readonly<Record<string, string>>>,
       /** Under the dividend tax where the site reads a swap fund's net index, by why (labels.ts `NetReadingWhy`): the person did not say its version, or said the gross one. */
       dividendTaxReading: {
         "no-document": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "not-said": "החישוב לפי גרסת הנטו של המדד, בקריאה של האתר.",
         "said-gross": "הזנתם ברוטו, אבל החישוב לפי גרסת הנטו, בקריאה של האתר: מה שעסקת החלף משלמת נקבע בתנאים שלה.",
-      } satisfies Record<NetReadingWhy, string>,
+      } satisfies Readonly<Record<NetReadingWhy, string>>,
       /** Under the gap when the fund is hedged and none is entered: its cost is mostly its gap, from its returns against the plain index (F-92 (c)). */
       gap: "בקרן מנוטרלת רוב העלות היא הפער מהמדד. הזינו את התשואות של הקרן ושל המדד הרגיל, לא המנוטרל, כדי לחשב אותה.",
       /** Under a gap entered where the index's version is not said: read at the net version, which charges at least what the gross would (F-92 (d)). */
@@ -5388,8 +5389,8 @@ export const invest = {
     notTyped: "לא הוזן",
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
-    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
-    listWords: (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`),
+    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Readonly<Record<string, string>>,
+    listWords: (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${String(xs[xs.length - 1])}`),
     errors: {
       "name-empty": "הזינו שם.",
       "name-taken": "השם הזה כבר תפוס.",
@@ -5407,7 +5408,7 @@ export const invest = {
       "index-years-none": "הזינו קודם את ארבע השנים של המדד.",
       "years-currency-none": "בחרו באיזה מטבע התשואות של הקרן.",
       "launched-none": "הזינו את שנת ההשקה של הקרן, ארבע ספרות, עד השנה הנוכחית.",
-    } satisfies Record<EntryError, string>,
+    } satisfies Readonly<Record<EntryError, string>>,
     /** Above the button that adds a fund: funds saved on the index that lack an answer a save asks for, which no list draws, each opening its panel. */
     incomplete: { lead: "חסרים פרטים בקרנות ששמרתם, ולכן הן לא ברשימה" },
     /** Over the funds whose index's years changed since they were saved (custom-entries.ts `waitingFunds`), each opening its panel. */
@@ -5453,7 +5454,7 @@ export const invest = {
         ifUp: "אם תגדילו כל מספר ב־",
         ifDown: "אם תקטינו כל מספר ב־",
         most: "הכי ישנה",
-        nouns: { amount: "הסכום של היום", monthly: "ההפקדה החודשית", years: "מספר השנים", ret: "התשואה" } as Record<string, string>,
+        nouns: { amount: "הסכום של היום", monthly: "ההפקדה החודשית", years: "מספר השנים", ret: "התשואה" } as Readonly<Record<string, string>>,
         atEnd: "בסוף",
         planHead: "לפי התוכנית שלכם יישארו לכם בסוף",
         more: "יותר",
@@ -5482,8 +5483,8 @@ export const invest = {
   options: {
     foldLabel: "קרן סל או קרן מחקה: מה ההבדל",
     foldSub: "כל אחת היא דרך אחרת להחזיק את אותו מדד: איך קונים אותה, איך היא מתומחרת ואיך היא ממוסה.",
-    titles: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בת״א", abroad: "בחו״ל" } as Record<string, string>,
-    titlesIn: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "דרך בחו״ל" } as Record<string, string>,
+    titles: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בת״א", abroad: "בחו״ל" } as Readonly<Record<string, string>>,
+    titlesIn: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "דרך בחו״ל" } as Readonly<Record<string, string>>,
     funds: (n: number) => (n === 0 ? "אין קרנות שנאספו" : n === 1 ? "קרן אחת שנאספה" : `${n} קרנות שנאספו`),
     bestBroker: "חשבון ניירות הערך הזול",
     bestFund: "הקרן הטובה",
@@ -5524,7 +5525,7 @@ export const invest = {
     /** An exchange rate a run is priced at (F-84), among a figure's inputs: the currency the fund is bought in, or a price-list line set in it. */
     rateInput: (code: string): string => {
       const word = invest.currencies[code];
-      return word ? `שער ה${word}` : `שער ⁦${code}⁩`;
+      return word !== undefined && word !== "" ? `שער ה${word}` : `שער ⁦${code}⁩`;
     },
     /** F-91's X, the deposits grown at the plan's return alone: what the receipt and a pair's figures start from. */
     baseInput: "ההפקדות עם התשואה בלבד",
@@ -5556,7 +5557,7 @@ export const invest = {
     input: (who: string, what: string) => `${who}: ${what}`,
     moreIfCheapest: "יותר אם עוברים לזוג הזול",
     who: { account: "החשבון:", fund: "הקרן:", state: "המדינה:" },
-    lines: { trade: "עמלות קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fx: "המרת מטבע", other: "עמלות אחרות", account: "חשבון עובר ושב בבנק" } as Record<string, string>,
+    lines: { trade: "עמלות קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fx: "המרת מטבע", other: "עמלות אחרות", account: "חשבון עובר ושב בבנק" } as Readonly<Record<string, string>>,
     lineAbout: (line: string) => `מה החשבון גובה: ${line}`,
     /** The inputs of an account line with its share of what no single fee explains (F-91, `jointLines`): the line alone, the fees, the lines alone. */
     joint: { line: "העמלה בשורה לבדה", fees: "מה שהחשבון גובה", lines: "כל עמלות החשבון, כל אחת לבדה" },
@@ -5581,7 +5582,7 @@ export const invest = {
        * The same at the net index's deduction (F-133 (a)), naming the index provider whose own rule sets it (D30: an institution's rule is
        * shown only in a sentence that names it); null where the rule is general.
        */
-      insideTaxNetAbout: (provider: string | null) => `המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, כמו שגרסת הנטו של המדד מנכה${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהקרן בשנה`,
+      insideTaxNetAbout: (provider: string | null) => `המס שמנוכה מהדיבידנדים של המניות במדד בתוך הקרן, כמו שגרסת הנטו של המדד מנכה${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהקרן בשנה`,
       /** A rule's rate, by the rule card's own name for it. */
       rate: (name: string) => `שיעור: ${name}`,
       usYield: "תשואת הדיבידנד של המניות האמריקניות במדד",
@@ -5592,17 +5593,17 @@ export const invest = {
        * else on its shares.
        */
       netDeduction: "המדד: מה שגרסת הנטו מנכה מהדיבידנדים, בשנה",
-      netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
+      netDeductionAbout: (provider: string | null, us: boolean) => `מה שגרסת הנטו של המדד מנכה מהדיבידנדים של המניות ${us ? "האמריקניות " : ""}בו${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}, באחוזים מהמדד בשנה`,
       /** F-92 (b): a year whose report prints no fees charged is measured against the fees listed today: a foreign fund's one figure is its TER. */
       listedFixed: "דמי ניהול קבועים שהקרן גובה היום",
       listedTer: "דמי הניהול השנתיים (TER) שהקרן גובה היום",
       listedVariable: "דמי ניהול משתנים שהקרן גובה היום",
       listedTrustee: "שכר נאמן שהקרן גובה היום",
       /** `israeli`: an Israeli fund, whose fees are its management fees and its trustee's; else a foreign fund's TER (`beyondFees`). */
-      beyond: (years: readonly number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
+      beyond: (years: readonly number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${String(years[0])}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
       beyondAbout: (years: readonly number[], israeli: boolean, fees: YearFees) =>
         years.length === 1
-          ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
+          ? `הפיגור של הקרן אחרי המדד ב־${String(years[0])}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
       /**
        * F-133 (b): the shortfall against a net index, raised by what that index deducts, the fund's whole cost beyond its fees with its tax
@@ -5611,11 +5612,11 @@ export const invest = {
        * index, read as the net version.
        */
       beyondNetAbout: (years: readonly number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
-        const by = provider ? ` לפי הכללים של ${provider}` : "";
+        const by = provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : "";
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
         return years.length === 1
-          ? `הפיגור של הקרן אחרי ${index} ב־${years[0]}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`
+          ? `הפיגור של הקרן אחרי ${index} ב־${String(years[0])}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי ${index}${read}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${by}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`;
       },
       /** F-92 (a): the gap the person entered for a typed fund, and A-07 worked out from it (F-92 (b), F-133 (b)). */
@@ -5624,7 +5625,7 @@ export const invest = {
       yearsGap: "הפער מהמדד לפי השנים שהזנתם, בשנה",
       beyondYearsAbout: (israeli: boolean) => `הפיגור של הקרן אחרי גרסת הברוטו של המדד לפי השנים שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. המס על הדיבידנדים בתוך הקרן כבר בפיגור הזה. הקדמה על המדד נספרת כאפס`,
       beyondEnteredAbout: (israeli: boolean) => `הפיגור של הקרן אחרי המדד לפי הפרש העקיבה שהזנתם, מעבר ${beyondFees(israeli)} שהקרן גובה היום. הקדמה על המדד נספרת כאפס`,
-      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
+      beyondNetEnteredAbout: (provider: string | null, israeli: boolean, said = true) => `הפיגור של הקרן אחרי ${said ? "גרסת הנטו של המדד" : "המדד"} לפי הפרש העקיבה שהזנתם${said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו"}, מעבר ${beyondFees(israeli)} שהקרן גובה היום, ועוד מה שגרסת הנטו מנכה מהדיבידנדים${provider !== null && provider !== "" ? ` לפי הכללים של ${provider}` : ""}. זה כל מה שהקרן עולה מעבר ${beyondFees(israeli)}, כולל המס על הדיבידנדים בתוכה. תוצאה מתחת לאפס נספרת כאפס`,
       chargedFixed: (year: number) => `דמי ניהול קבועים שנגבו ב־${year}`,
       chargedVariable: (year: number) => `דמי ניהול משתנים שנגבו ב־${year}`,
       chargedTrustee: (year: number) => `שכר נאמן שנגבה ב־${year}`,
@@ -5700,7 +5701,7 @@ export const invest = {
     moreFunds: (n: number) => (n === 1 ? "עוד קרן אחת" : `עוד ${n} קרנות`),
   },
 
-  typeTags: { "il-etf": "קרן סל", "il-tracking": "קרן מחקה", "tase-foreign": "קרן חוץ בת״א", abroad: "בחו״ל" } as Record<string, string>,
+  typeTags: { "il-etf": "קרן סל", "il-tracking": "קרן מחקה", "tase-foreign": "קרן חוץ בת״א", abroad: "בחו״ל" } as Readonly<Record<string, string>>,
 
   folds: { worth: "מה כל בחירה שווה, בפירוט" },
 
@@ -5774,8 +5775,8 @@ export const invest = {
 
   /** Hedged or not: the fund list's two groups and rows (F-94). */
   kinds: {
-    name: { unhedged: "בלי נטרול מט״ח", hedged: "עם נטרול מט״ח" } as Record<"unhedged" | "hedged", string>,
-    nameMany: (ccy: string) => ({ unhedged: "בלי נטרול", hedged: `עם נטרול ה${ccy}` }) as Record<"unhedged" | "hedged", string>,
+    name: { unhedged: "בלי נטרול מט״ח", hedged: "עם נטרול מט״ח" } as Readonly<Record<"unhedged" | "hedged", string>>,
+    nameMany: (ccy: string) => ({ unhedged: "בלי נטרול", hedged: `עם נטרול ה${ccy}` }) as Readonly<Record<"unhedged" | "hedged", string>>,
     hedgedMany: "המטבעות האחרים שבמדד עדיין משפיעים, מול הדולר.",
     between: "בין",
     and: "ל־",
@@ -5786,26 +5787,26 @@ export const invest = {
      * the row's words under the gap, and the gap sheet's head in full (not "בשנה" alone): one year names it
      * ("בשנה · שנה אחת" reads as a yearly figure resting on nothing); more years, the yearly mean and how many
      */
-    gapYears: (n: number, year?: number) => (n === 1 && year ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`),
+    gapYears: (n: number, year?: number) => (n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`),
     gapNone: "אין שנה מלאה",
     gapNotCollected: emptyWords.notCollected,
     /** a fund the person typed: the site reads no report of it, so its gap is not something still to collect (D105) */
     gapTyped: "לא נבדק",
     /** Beside a gap the person entered for a typed fund (F-92 (a)): the index's version they said it is measured against, or that they did not say, read at the net version (F-92 (d)). */
-    gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו", unstated: "הזנתם · גרסה לא ידועה" } as Record<"net" | "gross" | "unstated", string>,
+    gapEnteredWord: { net: "הזנתם · מול נטו", gross: "הזנתם · מול ברוטו", unstated: "הזנתם · גרסה לא ידועה" } as Readonly<Record<"net" | "gross" | "unstated", string>>,
     /** F-92 (d): years against an index whose version no official document states, read at the net version, after the years they rest on */
-    gapYearsUnstated: (n: number, year?: number) => `${n === 1 && year ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`} · גרסה לא ידועה`,
+    gapYearsUnstated: (n: number, year?: number) => `${n === 1 && year !== undefined && year !== 0 && !Number.isNaN(year) ? gapUnit(1, year) : `${gapUnit(n)} · ${n === 2 ? "שנתיים" : `${n} שנים`}`} · גרסה לא ידועה`,
     /** the column's head and the gap sheet's title: the kind of index every compared gap on the list is measured against, or, on a sheet, that its version is not stated */
-    gapHead: { net: "מול מדד נטו", gross: "מול מדד ברוטו", unstated: "מול המדד, גרסה לא ידועה" } as Record<"net" | "gross" | "unstated", string>,
+    gapHead: { net: "מול מדד נטו", gross: "מול מדד ברוטו", unstated: "מול המדד, גרסה לא ידועה" } as Readonly<Record<"net" | "gross" | "unstated", string>>,
     /** the input in the gap's sheet that opens the document saying what the index is */
     gapInputKind: "סוג המדד",
-    gapKindWord: { net: "נטו", gross: "ברוטו", unstated: "לא כתוב במסמך" } as Record<"net" | "gross" | "unstated", string>,
+    gapKindWord: { net: "נטו", gross: "ברוטו", unstated: "לא כתוב במסמך" } as Readonly<Record<"net" | "gross" | "unstated", string>>,
     /** F-92 (e): the version read from the index returns the fund's own documents print, set beside a fund whose document names its net version. */
-    gapKindRead: { net: "נטו, לפי התשואות שהקרן מדווחת", gross: "ברוטו, לפי התשואות שהקרן מדווחת" } as Record<"net" | "gross", string>,
+    gapKindRead: { net: "נטו, לפי התשואות שהקרן מדווחת", gross: "ברוטו, לפי התשואות שהקרן מדווחת" } as Readonly<Record<"net" | "gross", string>>,
     /** F-92 (e): the input of a version read, the fund on the same index whose own document names its net version, its returns set beside this fund's. */
     gapInputReadFrom: "סוג המדד במסמך של קרן אחרת על אותו מדד",
     gapPage: (n: number) => `עמוד ${n}`,
-    currencyIn: { ILS: "בשקלים", NIS: "בשקלים", USD: "בדולרים", EUR: "באירו" } as Record<string, string>,
+    currencyIn: { ILS: "בשקלים", NIS: "בשקלים", USD: "בדולרים", EUR: "באירו" } as Readonly<Record<string, string>>,
     currencyInOther: "במטבע של הקרן",
     /**
      * the first lines of the gap's sheet: what the kind of index means, or that the fund's documents do not say it and the cost reads the gap
@@ -5829,7 +5830,7 @@ export const invest = {
     gapInputBenchmark: (name: string, year: number) => `תשואת \u2066${name}\u2069 ב־${year}`,
     /** the priced variable fee's sheet title: what the site prices in place of the listed rate */
     variablePricedAbout: (years: readonly number[]) =>
-      years.length === 1 ? `דמי הניהול המשתנים שנגבו ב־${years[0]}, שלפיהם האתר מחשב` : `ממוצע דמי הניהול המשתנים שנגבו בשנים ${Math.min(...years)} עד ${Math.max(...years)}, שלפיו האתר מחשב`,
+      years.length === 1 ? `דמי הניהול המשתנים שנגבו ב־${String(years[0])}, שלפיהם האתר מחשב` : `ממוצע דמי הניהול המשתנים שנגבו בשנים ${Math.min(...years)} עד ${Math.max(...years)}, שלפיו האתר מחשב`,
     /** At the head of the funds whose difference from the pair runs over the dollar's range (F-94): what it runs over. */
     crossLine: (lo: string, hi: string) => `ההפרש תלוי בדולר: מירידה של ${lo} בשנה עד עלייה של ${hi}.`,
     /** The dollar's yearly change a run is at (A-03, P-02's bound), among the inputs of what a pair leaves (F-94). */
@@ -5882,7 +5883,7 @@ export const invest = {
       kind: { word: "סוג קרן אחר", title: "סוג קרן אחר, אותו חשבון", head: "סוג הקרן" },
       fund: { word: "קרן אחרת", title: "קרן אחרת מאותו סוג, אותו חשבון", head: "הקרן" },
     },
-    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
+    kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Readonly<Record<string, string>>,
     why: { u: "לא נמכרת שם", n: "אין מחיר", d: "יש ספק אם נמכרת שם" },
     /** the account lane's grey lines name the fund they are about ("יש ספק אם נמכרת שם: וואן זירו" read as the list's own pick) */
     whyFund: {
@@ -6034,17 +6035,17 @@ export const invest = {
       "TXF-04": "אי אפשר לחשב את מס רווחי הון בלי קרן מסוימת: לא ידוע אם המס על רווח בקרן חוץ שנסחרת בתל אביב מחושב לפי שער המטבע של הקרן או לפי מדד המחירים לצרכן, וכדי לחשב לפי שתי הדרכים האתר צריך לדעת את המטבע של הקרן.",
       // F-119 at a falling CPI (TXG OQ17), its readings giving the run different results (method §13)
       "TXG-09": "אי אפשר לחשב את המס במכירה אחרי 2027 כשהאינפלציה שלילית: החוק מעדכן את מדרגות המס ואת הסף של המס הנוסף לפי עליית המדד, ולא אומר מה קורה כשהמדד יורד. כאן כל אחת מהאפשרויות נותנת מס אחר, ולכן אין כאן חישוב ודירוג.",
-    } as Record<string, string>,
+    } as Readonly<Record<string, string>>,
     ruleOpenOther: "אי אפשר לחשב: המס על הקרן תלוי בכלל שעוד לא ידוע, ולכן הקרן לא מדורגת.",
   },
 
 
   /** The word for an option inside a sentence ("ב…"). */
-  optionIn: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "דרך בחו״ל" } as Record<string, string>,
+  optionIn: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "דרך בחו״ל" } as Readonly<Record<string, string>>,
 
   /** The currency of an index the person added, which the site does not know, where a label names "שער ה…". */
   indexCurrency: "מטבע של המדד",
-  currencies: { USD: "דולר", EUR: "אירו", GBP: "פאונד", JPY: "ין", CHF: "פרנק שוויצרי", CAD: "דולר קנדי", AUD: "דולר אוסטרלי", CNY: "יואן", HKD: "דולר הונג קונג", NIS: "שקל", ILS: "שקל" } as Record<string, string>,
+  currencies: { USD: "דולר", EUR: "אירו", GBP: "פאונד", JPY: "ין", CHF: "פרנק שוויצרי", CAD: "דולר קנדי", AUD: "דולר אוסטרלי", CNY: "יואן", HKD: "דולר הונג קונג", NIS: "שקל", ILS: "שקל" } as Readonly<Record<string, string>>,
 
   labelFamilies: { held: "איפה הקרן מוחזקת", trade: "איך היא נסחרת", follow: "איך היא עוקבת אחרי המדד", currency: "מטבע", payout: "חלוקה", tax: "מס", asks: "מה היא דורשת מכם, וסיכון" },
   labelsSheet: { rules: "מקורות", doc: "מסמך הקרן", close: "סגירה", forPlan: "" },
@@ -6621,7 +6622,7 @@ export const kit = {
       },
       /** AbroadNote: three made-up countries, two with a product and one without. */
       abroad: {
-        places: { a: "מדינה א׳", b: "מדינה ב׳", c: "מדינה ג׳" } as Record<string, string>,
+        places: { a: "מדינה א׳", b: "מדינה ב׳", c: "מדינה ג׳" } as Readonly<Record<string, string>>,
         title: "במדינה א׳: תוכנית לדוגמה",
         titleB: "במדינה ב׳: חשבון לדוגמה",
         body: "משפט או שניים על המוצר, ועל ההבדל מהמוצר של העמוד.",
@@ -6688,7 +6689,7 @@ export const kit = {
       receipt: { title: "קבלה לדוגמה", stubNames: "חשבון לדוגמה + קרן לדוגמה", paid: "הפקדתם", added: "צמיחה לדוגמה", tax: "מס רווחי הון לדוגמה", account: "החשבון: חשבון לדוגמה", accountLine: "עמלה לדוגמה", rate: "0.1% מכל פעולה (דוגמה)", fund: "הקרן: קרן לדוגמה", fundFee: "דמי ניהול לדוגמה", factTag: "תווית לדוגמה", factLink: "מסמך לדוגמה", factLine: "מנהל הקרן: חברה לדוגמה", inflation: "אינפלציה לדוגמה", left: "נשאר לכם", catch: "בהתחשב באינפלציה, אם הדולר לא זז מול השקל.", bar: "מה ירד בדרך, לדוגמה", underOne: "פחות מ־⁦1%⁩" },
       stretch: { accounts: "חשבונות לדוגמה", funds: "קרנות לדוגמה", upTo: "עד", less: "פחות", chosen: "נבחר", years: "10 שנים לדוגמה", none: "עוד אין קרן" },
       tile: { account: "החשבון", fund: "הקרן", name: "בית השקעות לדוגמה" },
-      cost: { trade: "קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fund: "דמי ניהול הקרן", tax: "מס רווחי הון", remainder: "תוספת משילוב עמלות החשבון", remainderAbout: "החלק הזה לא שייך לעמלה אחת: גם בלי אחת מעמלות החשבון הוא עדיין היה נגבה. שאר עמלות החשבון היו גובות אותו מהכסף שאותה עמלה כבר לא הייתה לוקחת, ומהצמיחה של הכסף הזה.", fromComputed: "חישוב של האתר", fromList: "מהתעריפון של בית השקעות לדוגמה", fromGroup: "מהמסמך של קבוצה לדוגמה", fromYours: "מה שהזנתם", states: { list: "התעריפון", group: "קבוצה", yours: "שלכם" } as Record<string, string>, stateLabel: "מחירים לדוגמה" },
+      cost: { trade: "קנייה ומכירה", custody: "דמי משמרת", fixed: "דמי ניהול חשבון", fund: "דמי ניהול הקרן", tax: "מס רווחי הון", remainder: "תוספת משילוב עמלות החשבון", remainderAbout: "החלק הזה לא שייך לעמלה אחת: גם בלי אחת מעמלות החשבון הוא עדיין היה נגבה. שאר עמלות החשבון היו גובות אותו מהכסף שאותה עמלה כבר לא הייתה לוקחת, ומהצמיחה של הכסף הזה.", fromComputed: "חישוב של האתר", fromList: "מהתעריפון של בית השקעות לדוגמה", fromGroup: "מהמסמך של קבוצה לדוגמה", fromYours: "מה שהזנתם", states: { list: "התעריפון", group: "קבוצה", yours: "שלכם" } as Readonly<Record<string, string>>, stateLabel: "מחירים לדוגמה" },
       periods: ["יום", "שבוע", "חודש", "3 חודשים", "6 חודשים", "שנה", "שנתיים", "3 שנים"],
       periodsShort: ["יום", "שבוע", "חודש", "3 ח׳", "6 ח׳", "שנה", "שנתיים", "3 שנים"],
       periodsTiny: ["יום", "שבוע", "חודש", "3 ח׳", "6 ח׳", "שנה", "2 ש׳", "3 ש׳"],

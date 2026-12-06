@@ -1,4 +1,6 @@
 // The guide list (D123): six groups of guides by what the reader wants to do, the well-known indices as chips, and the not-covered card.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router";
 import { guideIndex as copy, site } from "../copy";
@@ -21,23 +23,23 @@ export async function loader() {
   return { indices, today: today() };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
 /** A group's guides: rows of one box on a phone (`RowList`), cards two and three across from `md`. */
-function GuideCards({ children }: { readonly children: ReactNode }) {
+function GuideCards({ children }: { readonly children: ReactNode }): ReactElement {
   return <RowList className="md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:rounded-none md:border-0 md:bg-transparent md:divide-y-0 md:overflow-visible">{children}</RowList>;
 }
 
 /** A guide's card; inside a `GuideCards` on a phone it is a row of the list's box, with no frame of its own. */
 const inList = "max-md:rounded-none max-md:border-0 max-md:bg-transparent";
 
-function GuideCard({ href, name, line, quiet }: { readonly href: string; readonly name: string; readonly line: string; readonly quiet?: boolean }) {
+function GuideCard({ href, name, line, quiet }: { readonly href: string; readonly name: string; readonly line: string; readonly quiet?: boolean }): ReactElement {
   return (
     <li>
       <Link to={href} prefetch="intent" className="block h-full">
-        <Card pad="snug" className={cx("h-full flex items-start justify-between gap-4 hover:bg-accent/40 transition-colors duration-(--duration-fast)", quiet ? "bg-background" : inList)}>
+        <Card pad="snug" className={cx("h-full flex items-start justify-between gap-4 hover:bg-accent/40 transition-colors duration-(--duration-fast)", quiet === true ? "bg-background" : inList)}>
           <span className="flex flex-col gap-1 min-w-0">
             <span className="font-semibold md:text-lg">{gershayim(name)}</span>
             <span className="text-sm text-muted-foreground">{gershayim(line)}</span>
@@ -49,12 +51,12 @@ function GuideCard({ href, name, line, quiet }: { readonly href: string; readonl
   );
 }
 
-function EntryCard({ entry }: { readonly entry: GuideEntry }) {
+function EntryCard({ entry }: { readonly entry: GuideEntry }): ReactElement {
   const { name, line } = copy.entries[entry.key];
   return <GuideCard href={entry.page} name={name} line={line} />;
 }
 
-function GroupBlock({ group, indices }: { readonly group: GuideGroup; readonly indices: readonly { readonly id: string; readonly label: string; readonly href: string }[] }) {
+function GroupBlock({ group, indices }: { readonly group: GuideGroup; readonly indices: readonly { readonly id: string; readonly label: string; readonly href: string }[] }): ReactElement | null {
   switch (group.kind) {
     case "cards":
       return (
@@ -78,7 +80,7 @@ function GroupBlock({ group, indices }: { readonly group: GuideGroup; readonly i
   }
 }
 
-export default function GuideIndex() {
+export default function GuideIndex(): ReactElement {
   const data = useLoaderData<typeof loader>();
   return (
     <PageShell current="guide" data={{ rules: {}, terms: {}, dimensions: {}, today: data.today }}>

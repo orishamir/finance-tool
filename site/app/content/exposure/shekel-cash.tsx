@@ -10,7 +10,7 @@ import { Sentence } from "../../components/kit";
 export const content: ExposureContent = {
   glance: ({ figure }) => {
     const unlinked = figure("TXI-03", "rate");
-    const items: (GlanceItem | null)[] = [unlinked && { id: "tax", label: (
+    const items: readonly (GlanceItem | null)[] = [unlinked && { id: "tax", label: (
           <span>
             מס הכנסה על <Term id="ריבית">ריבית</Term> לא צמודה
           </span>

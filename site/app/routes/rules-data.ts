@@ -3,7 +3,7 @@
 import type { Route } from "./+types/rules-data";
 import { shelfIds, type ShelfId } from "../lib/rule-shelves";
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params }: Route.LoaderArgs): Promise<Response> {
   const shelf = params.shelf as ShelfId | "companies";
   const { companyTermsBundle, shelfBundle } = await import("../lib/rule-uses.server");
   // the terms the site read at companies, for what a claim finds there (the rules page)
