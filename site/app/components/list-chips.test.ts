@@ -27,7 +27,7 @@ describe("a chip every fund in a list carries", () => {
     expect(chipsEveryFundCarries([[swap]])).toEqual([]);
   });
 
-  const row = (id: string, labels = [swap]): BrandFundRow => ({ id, name: `קרן ${id}`, number: null, follows: null, mayaHref: null, labels, fixed: null, variable: null, trustee: null, noVariable: true, noTrustee: true, promotions: [] });
+  const row = (id: string, labels = [swap]): BrandFundRow => ({ id, name: `קרן ${id}`, number: null, follows: null, page: null, labels, fixed: null, variable: null, trustee: null, noVariable: true, noTrustee: true, promotions: [] });
   const page = (funds: readonly BrandFundRow[]) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(BrandFundList, { funds, kind: "etf" })));
   const chips = (html: string) => html.split(`data-label="${swap.id}"`).length - 1;
   it("on a company page: one line under the table, and no row's chip", () => {

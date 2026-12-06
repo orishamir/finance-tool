@@ -19,7 +19,7 @@ import { Fees } from "./funds";
 import { reasonText } from "./parts";
 import { NoFundCall, NoFundLists } from "./no-fund";
 import { TitleRow } from "./title";
-import { GapCell, gapKindOf, gapNoteOf, gapStateOf, gapValue, whyNoFundAt, whyNoKindAt } from "./pair";
+import { fundPageOf, GapCell, gapKindOf, gapNoteOf, gapStateOf, gapValue, whyNoFundAt, whyNoKindAt } from "./pair";
 import { pickOfHeadline } from "../../lib/pair-pick";
 import { PlanCard } from "./plan-card";
 import { CatchSheet } from "../provenance-sheets";
@@ -313,6 +313,21 @@ describe("every house keeps a row in the account list (founder, 2026-10-31)", ()
     const fund = html(createElement(PairReceipt, { view, bundle, plan, pick, chosen: false, layout: "ticket" }));
     expect(fund).not.toContain("funds/etfs");
     expect(fund).toContain("maya.tase.co.il/he/funds/mutual-funds/");
+  });
+});
+
+describe("a collected Israeli fund's number opens its own page: an ETF's on the market site, a tracking fund's on Maya", () => {
+  const view = buildInvest({ bundle, index: defined(indexById(bundle, "index-sp500"), "indexById gives a value for these arguments"), plan });
+  const fundsOf = (id: string) => defined(view.options.find((o) => o.id === id), `${id} is an option on the index`).funds.flatMap((f) => { const number = f.rec.identifiers.tase_number; return number !== null && number !== "" ? [{ f, number }] : []; });
+  it("an Israeli ETF opens its ETF page on the market site, since Maya's page of an ETF shows no data", () => {
+    const etfs = fundsOf("il-etf");
+    expect(etfs.length).toBeGreaterThan(0);
+    for (const { f, number } of etfs) expect(fundPageOf(f)).toEqual({ site: "tase-market", href: `https://market.tase.co.il/he/market_data/etf/${number}/major_data` });
+  });
+  it("an Israeli tracking fund opens its page on Maya", () => {
+    const tracking = fundsOf("il-tracking");
+    expect(tracking.length).toBeGreaterThan(0);
+    for (const { f, number } of tracking) expect(fundPageOf(f)).toEqual({ site: "maya", href: `https://maya.tase.co.il/he/funds/mutual-funds/${number}` });
   });
 });
 

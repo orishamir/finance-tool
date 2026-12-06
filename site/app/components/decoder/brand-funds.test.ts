@@ -41,7 +41,7 @@ describe("a company page's fund tables say each label as the index page does", (
     // the receipt's tax line names the tax on each distribution, so the index page draws no chip of it (`LabelSay`)
     const distribution = label("tax-distribution");
     expect(isChip(distribution)).toBe(false);
-    const row = (id: string): BrandFundRow => ({ id, name: `קרן ${id}`, number: null, follows: null, mayaHref: null, labels: [label("pays-distributing"), distribution], fixed: null, variable: null, trustee: null, noVariable: true, noTrustee: true, promotions: [] });
+    const row = (id: string): BrandFundRow => ({ id, name: `קרן ${id}`, number: null, follows: null, page: null, labels: [label("pays-distributing"), distribution], fixed: null, variable: null, trustee: null, noVariable: true, noTrustee: true, promotions: [] });
     const page = html({ kind: "etf", funds: [row("a"), row("b")] });
     expect(drawn(page, distribution.id)).toBe(0);
     expect(drawn(page, "pays-distributing")).toBeGreaterThan(0);
@@ -49,5 +49,21 @@ describe("a company page's fund tables say each label as the index page does", (
   it("what every fund of a table carries is said once, under it", () => {
     const lifted = tables.filter(({ group }) => html(group).includes(invest.lists.funds.allCarry));
     for (const { name, group } of lifted) expect(html(group).split(invest.lists.funds.allCarry).length - 1, name).toBe(1);
+  });
+});
+
+describe("a company page's fund number opens the fund's own page", () => {
+  const rows = (kind: string) => tables.filter((t) => t.group.kind === kind).flatMap((t) => t.group.funds).flatMap((f) => (f.number !== null && f.number !== "" ? [{ page: f.page, number: f.number }] : []));
+  it("an ETF's opens its ETF page on the market site, and says so", () => {
+    expect(rows("etf").length).toBeGreaterThan(0);
+    for (const f of rows("etf")) expect(f.page).toEqual({ site: "tase-market", href: `https://market.tase.co.il/he/market_data/etf/${f.number}/major_data` });
+    const etf = tables.find((t) => t.group.kind === "etf" && t.group.funds.some((f) => f.page !== null));
+    const first = etf?.group.funds.find((f) => f.page !== null);
+    if (!etf || !first) throw new Error("an ETF with a page");
+    expect(html(etf.group)).toContain(`aria-label="${first.number ?? ""}, בדף הקרן באתר הבורסה"`);
+  });
+  it("a tracking fund's opens its page on Maya", () => {
+    expect(rows("tracking").length).toBeGreaterThan(0);
+    for (const f of rows("tracking")) expect(f.page).toEqual({ site: "maya", href: `https://maya.tase.co.il/he/funds/mutual-funds/${f.number}` });
   });
 });

@@ -3,7 +3,7 @@
 // how a pick moves the other half, and the pieces the lists (lists.tsx), the receipt's parts (receipt.tsx) and the custom index's lists
 // (no-fund.tsx) share: why an account prices no fund, standing-order and phone-only prices, the notes on prices abroad, and a fund's gap
 // from its index.
-import { mayaFundHref } from "../../lib/sources";
+import { israeliFundPage, type TasePage } from "../../lib/sources";
 import { type ReactNode, type ReactElement } from "react";
 import { isTie } from "@finance-tool/engine";
 import { currencyWord, invest as c } from "../../copy";
@@ -381,10 +381,23 @@ export const LONGEST_YEARS = 40;
 
 // ---------------------------------------------------------------- the fund column
 
-export const mayaHrefOf = (f: FundWay): string | null => {
-  // Maya's page of the fund exists for a fund listed in Israel
-  return !isCustomFund(f.rec) && (f.option === "il-etf" || f.option === "il-tracking") && f.rec.identifiers.tase_number !== null && f.rec.identifiers.tase_number !== "" ? mayaFundHref(f.rec.identifiers.tase_number) : null;
-};
+/** The collected fund's own page, which its number links to: an Israeli ETF's on the market site, a tracking fund's on Maya (`israeliFundPage`); none for a foreign fund. */
+export function fundPageOf(f: FundWay): TasePage | null {
+  if (isCustomFund(f.rec)) return null;
+  const number = f.rec.identifiers.tase_number;
+  if (number === null || number === "") return null;
+  switch (f.option) {
+    case "il-etf":
+      return israeliFundPage("etf", number);
+    case "il-tracking":
+      return israeliFundPage("mutual", number);
+    case "tase-foreign":
+    case "abroad":
+      return null;
+    default:
+      return assertNever(f.option);
+  }
+}
 
 /** The chips of the tax inside a fund every fund on the page's list carries alike (`chipsEveryFundCarries`): said once under the list, on no receipt. */
 export const listChipsOf = (view: InvestView, bundle: IndicesBundle): readonly Label[] => chipsEveryFundCarries(allFunds(view).map((f) => labelsOf(view, f, bundle)));
