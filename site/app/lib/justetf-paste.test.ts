@@ -65,9 +65,19 @@ describe("what a pasted page says", () => {
     // the same name again agrees: the page pasted twice
     expect(readPastedPage(`${isharesEuropeLive}\n${isharesEuropeLive}`).index).toBe("MSCI Europe");
   });
-  it("an ISIN line that is not one, or a second fund's ISIN, reads no ISIN", () => {
+  it("a second fund's ISIN reads no ISIN, and the only ISIN line not shaped as one reads none", () => {
     expect(readPastedPage(isharesEuropeLive.replace("ISIN IE00B4K48X80 ", "ISIN IE00B4K48X8")).isin).toBeNull();
     expect(readPastedPage(`${isharesEuropeLive}\nCompare with\nISIN LU1681042609`).isin).toBeNull();
+  });
+  it("a line after the word ISIN that is not shaped as one is left aside, as are the name and the ISIN beside it", () => {
+    for (const line of ["ISIN / WKN", "ISIN copied", "ISIN IE00B4K48X8"]) {
+      const p = readPastedPage(`${isharesEuropeLive}\n${line}`);
+      expect([p.isin, p.name], line).toEqual(["IE00B4K48X80", "iShares Core MSCI Europe UCITS ETF EUR (Acc)"]);
+    }
+  });
+  it("an index's name may carry the euro sign", () => {
+    const bonds = isharesEuropeLive.replaceAll("Index\t\nMSCI Europe\n", "Index\t\nMarkit iBoxx € Liquid Corporates\n").replace(" Index: MSCI Europe", " Index: Markit iBoxx € Liquid Corporates");
+    expect(readPastedPage(bonds).index).toBe("Markit iBoxx € Liquid Corporates");
   });
   it("text that is no fund's page reads nothing", () => {
     expect(readPastedPage("hello\nworld")).toEqual({ name: null, isin: null, index: null, ter: null, hedged: null, payout: null, perYear: null, yield: null, country: null, inception: null, buyAt: [], returns: [], returnsCurrency: null, quote: null });
@@ -107,10 +117,21 @@ describe("the draft with the page filled in", () => {
     expect(read).toBe(8);
     expect(draftWithPaste({ ...empty, number: "IE00B4K4" }, readPastedPage(isharesEurope), years, true).draft.number).toBe("IE00B4K48X80");
   });
-  it("keeps a Tel Aviv security number typed, which the page's ISIN does not replace, and does not count the number", () => {
+  it("keeps a Tel Aviv security number typed, which the page's ISIN does not replace, and fills no place abroad, which that number rules out", () => {
     const start = { ...draftOf(null, { buyAt: null, country: null }, false, years), number: "1159250" };
     const { draft, read } = draftWithPaste(start, readPastedPage(isharesEurope), years, true);
-    expect([draft.number, read]).toEqual(["1159250", 8]);
+    // name, fee, hedge, payout, country, launch date, and the years as one: not the number, nor the European line
+    expect([draft.number, draft.buyAt, read]).toEqual(["1159250", null, 7]);
+  });
+  it("keeps the place the person chose for a Tel Aviv number, and a country that place rules the page's out of", () => {
+    const inTelAviv = { ...draftOf(null, { buyAt: "tase", country: null }, false, years), number: "1159250" };
+    expect(draftWithPaste(inTelAviv, readPastedPage(isharesEurope), years, true).draft.buyAt).toBe("tase");
+    const manager = { ...draftOf(null, { buyAt: "manager", country: "IL" }, false, years), number: "5129275" };
+    expect(draftWithPaste(manager, readPastedPage(isharesEurope), years, true).draft).toMatchObject({ buyAt: "manager", country: "IL" });
+  });
+  it("says whether it filled the fund's years", () => {
+    const empty = draftOf(null, { buyAt: null, country: null }, false, years);
+    expect([draftWithPaste(empty, readPastedPage(isharesEurope), years, true).yearsRead, draftWithPaste(empty, readPastedPage("Total expense ratio\t0.20% p.a."), years, true).yearsRead]).toEqual([true, false]);
   });
   it("leaves where the fund is bought to the person where its listings leave two lines, and keeps what the page does not say", () => {
     const start = { ...draftOf(null, { buyAt: "europe-usd", country: null }, false, years), unitPrice: { value: 40, unit: "usd" as const } };

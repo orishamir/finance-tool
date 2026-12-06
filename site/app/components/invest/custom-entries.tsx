@@ -33,8 +33,9 @@ import { providerName } from "./sections";
 import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
 import { boxText, buyChoices, collectedOf, countryChoices, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
 import { justEtfUrl, readFundNumber, taseUrl } from "../../lib/fund-id";
-import { readPastedPage, type PastedFund } from "../../lib/justetf-paste";
-import { pasteFindings, pasteInto, saveGateOf, yearGapCutoffOf, type Pasted, type PasteContext, type PasteFinding, type SaveGate } from "../../lib/paste-findings";
+import { readPastedPage } from "../../lib/justetf-paste";
+import { confirmKeyOf, NO_PASTE, pasteFindings, pasteOnto, replaceWithRefused, saveGateOf, yearGapCutoffOf, yearsFromPage, type PasteContext, type PasteFinding, type PasteState, type SaveGate } from "../../lib/paste-findings";
+import { keysReach } from "../sheet-stack";
 import { fmt } from "../../lib/format";
 import { fundOnIndexPath } from "../../lib/site-paths";
 
@@ -655,27 +656,27 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
   const read = readFundNumber(draft.number);
   const pasteFirst = index.custom !== null;
   const pasteAsked = pasteFirst || (read.kind === "isin" && read.country !== "IL");
-  const [pasted, setPasted] = useState<Pasted | null>(null);
+  const [pasted, setPasted] = useState<PasteState>(NO_PASTE);
   const [pasteText, setPasteText] = useState("");
   // the browser refused to read the clipboard: the box to paste into by hand shows
   const [refused, setRefused] = useState(false);
-  // on an index the person added, the number's field shows once the paste fills it, the fund saved has one, or the person asks for it
-  const [numberOpen, setNumberOpen] = useState(false);
-  const numberShown = !pasteFirst || numberOpen || draft.number !== "";
+  // on an index the person added, the number's field shows once a paste fills it, the fund saved has one, or the person asks for it, and
+  // stays: emptying it to type another keeps it
+  const [numberOpen, setNumberOpen] = useState(() => draft.number !== "");
+  const numberShown = !pasteFirst || numberOpen;
   const pasteCtx: PasteContext = {
     index: index.custom ? { name: index.custom.name, years: index.custom.years } : null,
-    indexId: index.id,
+    indexId: fund?.indexId ?? index.id,
     id: fund?.id ?? null,
     funds: saved,
     indexNames: Object.fromEntries([...data.exposures.map((e): readonly [string, string] => [e.id, refOfExposure(e).name]), ...customs.map((x): readonly [string, string] => [x.id, x.name])]),
     cutoff: yearGapCutoffOf(data.p12),
   };
-  const findings = pasted === null ? [] : pasteFindings(draft, pasted, pasteCtx);
-  // the person's word that the fund is the right one, for this page on the index as it stands: another paste or a change to the index asks again
-  const indexKey = JSON.stringify([index.name, index.custom?.years ?? null]);
-  const [confirmed, setConfirmed] = useState<{ readonly reading: PastedFund; readonly index: string } | null>(null);
-  const isConfirmed = pasted !== null && confirmed !== null && confirmed.reading === pasted.reading && confirmed.index === indexKey;
-  const gate = saveGateOf(findings, isConfirmed);
+  const findings = pasteFindings(draft, pasted, pasteCtx);
+  // the person's word that the fund is the right one, given on the page, the index and the years as they stand: another of any asks again
+  const confirmOn = { name: index.name, years: index.custom?.years ?? null };
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const gate = saveGateOf(findings, confirmed === confirmKeyOf(draft, pasted, confirmOn));
   // the save that waits for that word, and which of the two saves it was
   const [asking, setAsking] = useState<{ readonly again: boolean } | null>(null);
   const confirmId = useId();
@@ -689,11 +690,21 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
   const paste = (text: string): void => {
     setPasteText(text);
     setAsking(null);
-    if (text.trim() === "") return setPasted(null);
+    // an emptied box takes nothing back: what the page filled stays, and so do its findings
+    if (text.trim() === "") return;
     const d = now.current;
-    const r = pasteInto(d, readPastedPage(text), yearsOn(index), !index.israeli && asksCountry(d.buyAt));
+    const r = pasteOnto(d, pasted, readPastedPage(text), yearsOn(index), !index.israeli && asksCountry(d.buyAt));
     setMany(r.draft);
-    setPasted(r.pasted);
+    setPasted(r.state);
+    if (r.draft.number !== "") setNumberOpen(true);
+  };
+  // the person switches to the fund of the page refused
+  const replaceWithPage = (): void => {
+    const d = now.current;
+    const r = replaceWithRefused(d, pasted, yearsOn(index), !index.israeli && asksCountry(d.buyAt));
+    setMany(r.draft);
+    setPasted(r.state);
+    setNumberOpen(true);
   };
   // the listener below reads the latest `paste`, which closes over the panel as it is now
   const pasteNow = useRef(paste);
@@ -704,6 +715,8 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
   useEffect(() => {
     if (!pasteAsked) return undefined;
     const onPaste = (e: ClipboardEvent): void => {
+      // only where the panel is the top layer: not under the index's form or a rule's sheet opened over it
+      if (!keysReach(form.current)) return;
       const into = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest("input, textarea, select") !== null);
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (into || text.trim() === "") return;
@@ -739,7 +752,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
           setHeldSave({ missing: [] });
           return;
         }
-        const g = saveGateOf(pasted === null ? [] : pasteFindings(d, pasted, pasteCtx), confirmedNow || isConfirmed);
+        const g = saveGateOf(pasteFindings(d, pasted, pasteCtx), confirmedNow || confirmed === confirmKeyOf(d, pasted, confirmOn));
         switch (g.kind) {
           case "held":
             return;
@@ -757,8 +770,8 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
     }
   };
   const confirmSave = (): void => {
-    if (pasted === null || asking === null) return;
-    setConfirmed({ reading: pasted.reading, index: indexKey });
+    if (asking === null) return;
+    setConfirmed(confirmKeyOf(now.current, pasted, confirmOn));
     setAsking(null);
     save(asking.again, true);
   };
@@ -774,7 +787,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
       text={pasteText}
       onButton={() => void readClipboard().then((r) => (r.ok ? paste(r.value) : setRefused(true)))}
       onText={paste}
-      findings={<PasteFindings findings={findings} onOpen={(id) => editors?.edit({ kind: "fund", id })} asking={asking !== null && gateAsks(gate)} confirmId={confirmId} onConfirm={confirmSave} />}
+      findings={<PasteFindings findings={findings} onOpen={(id) => editors?.edit({ kind: "fund", id })} onReplace={replaceWithPage} asking={asking !== null && gateAsks(gate)} confirmId={confirmId} onConfirm={confirmSave} />}
       numberWay={numberShown ? null : <NumberWay onOpen={openNumber} />}
       first={pasteFirst}
     />
@@ -801,7 +814,7 @@ function FundPanel({ headId, indexEditId, data, index, fund, start, others, save
       <div className="grid gap-6 border-t border-border pt-4 @4xl/fund:grid-cols-[minmax(0,1fr)_22rem] @4xl/fund:gap-8">
         <div className="flex flex-col gap-4 min-w-0">
           {index.custom && <IndexLine index={index.custom} editId={indexEditId} onEdit={onEditIndex} />}
-          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} paste={{ step: pasteStep, first: pasteFirst, filled: pastedFilled(pasted) }} number={{ shown: numberShown, id: numberId }} />
+          <FundQuestions ids={ids} draft={draft} set={set} setMany={setMany} index={index} block={block} errors={shownErrors} today={today} priceOn={unitPriceDate(fund, draft, today)} site={{ funds: data.funds, exposures: data.exposures, leave: onCancel }} paste={{ step: pasteStep, first: pasteFirst, yearsFromPage: yearsFromPage(draft, pasted) }} number={{ shown: numberShown, id: numberId }} />
           <div className="@4xl/fund:hidden">{actions("bar")}</div>
         </div>
         <aside className="hidden @4xl/fund:flex flex-col gap-5 self-start sticky top-0 min-w-0">
@@ -839,19 +852,6 @@ function IndexLine({ index, editId, onEdit }: { readonly index: CustomIndex; rea
 
 // ---------------------------------------------------------------- the page pasted
 
-/** Whether a page pasted filled the form: none pasted, or another fund's, filled nothing. */
-function pastedFilled(p: Pasted | null): boolean {
-  if (p === null) return false;
-  switch (p.kind) {
-    case "filled":
-      return true;
-    case "other-fund":
-      return false;
-    default:
-      return assertNever(p);
-  }
-}
-
 /** Whether the paste's findings hold the save: a fund with the same ISIN is on the index (`SaveGate`). */
 function gateHolds(g: SaveGate): boolean {
   switch (g.kind) {
@@ -884,8 +884,8 @@ function gateAsks(g: SaveGate): boolean {
  * the person added, `first`, with the way to type the fund's number under it (`numberWay`) until the number shows. One-off: only this panel
  * reads a fund's page.
  */
-function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings, numberWay }: { readonly n: number; readonly first: boolean; readonly pasted: Pasted | null; readonly refused: boolean; readonly text: string; readonly onButton: () => void; readonly onText: (text: string) => void; readonly findings: ReactNode; readonly numberWay: ReactNode }): ReactElement {
-  const read = pastedRead(pasted);
+function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings, numberWay }: { readonly n: number; readonly first: boolean; readonly pasted: PasteState; readonly refused: boolean; readonly text: string; readonly onButton: () => void; readonly onText: (text: string) => void; readonly findings: ReactNode; readonly numberWay: ReactNode }): ReactElement {
+  const read = pastedRead(pasted.last);
   return (
     <Step n={n} done={read !== null && read > 0} title={asked(c.steps.paste, c.pasteWhere)}>
       <div className="flex flex-col gap-2 max-w-md">
@@ -902,13 +902,13 @@ function PasteStep({ n, first, pasted, refused, text, onButton, onText, findings
   );
 }
 
-/** How many answers a page filled; none where none was pasted, or another fund's page filled nothing. */
-function pastedRead(p: Pasted | null): number | null {
+/** How many answers the last page filled; none where none was pasted, or it was refused. */
+function pastedRead(p: PasteState["last"]): number | null {
   if (p === null) return null;
   switch (p.kind) {
     case "filled":
       return p.read;
-    case "other-fund":
+    case "refused":
       return null;
     default:
       return assertNever(p);
@@ -931,22 +931,28 @@ function NumberWay({ onOpen }: { readonly onOpen: () => void }): ReactElement {
  * What a paste found (`PasteFinding`), in the order found, each in the page's words: a stop or a doubt in a callout of its tone, a match or
  * a fact in a quiet line; then, while a save waits for it (`asking`), the question whose yes saves. One-off: only a paste finds these.
  */
-function PasteFindings({ findings, onOpen, asking, confirmId, onConfirm }: { readonly findings: readonly PasteFinding[]; /** Opens a saved fund's panel. */ readonly onOpen: (id: string) => void; readonly asking: boolean; readonly confirmId: string; readonly onConfirm: () => void }): ReactElement | null {
-  if (findings.length === 0) return null;
+function PasteFindings({ findings, onOpen, onReplace, asking, confirmId, onConfirm }: { readonly findings: readonly PasteFinding[]; /** Opens a saved fund's panel. */ readonly onOpen: (id: string) => void; /** Switches the form to the refused page's fund. */ readonly onReplace: () => void; readonly asking: boolean; readonly confirmId: string; readonly onConfirm: () => void }): ReactElement | null {
   const w = c.findings;
+  const askId = useId();
+  if (findings.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 min-w-0">
       {/* the findings come in a fixed order and never move: a place among them is a stable key */}
       {findings.map((f, i) => (
         <div key={`${f.kind}-${i}`} className="contents">
-          {findingView(f, onOpen)}
+          {findingView(f, onOpen, onReplace)}
         </div>
       ))}
       {asking && (
-        <Card pad="tight" className="flex flex-col gap-2">
-          <p className="font-medium">{w.confirm.question}</p>
-          <p className="text-sm text-muted-foreground">{w.confirm.text}</p>
-          <Button id={confirmId} variant="primary" className="self-start" onClick={onConfirm}>
+        // the focus comes to the question, not its yes: an Enter held on the save never confirms what the person has not read
+        <Card id={confirmId} pad="tight" tabIndex={-1} role="group" aria-labelledby={`${askId}-q`} aria-describedby={`${askId}-t`} className="flex flex-col gap-2">
+          <p id={`${askId}-q`} className="font-medium">
+            {w.confirm.question}
+          </p>
+          <p id={`${askId}-t`} className="text-sm text-muted-foreground">
+            {w.confirm.text}
+          </p>
+          <Button variant="primary" className="self-start" aria-describedby={`${askId}-q ${askId}-t`} onClick={onConfirm}>
             {w.confirm.yes}
           </Button>
         </Card>
@@ -956,15 +962,30 @@ function PasteFindings({ findings, onOpen, asking, confirmId, onConfirm }: { rea
 }
 
 /** One finding as the panel draws it. */
-function findingView(f: PasteFinding, onOpen: (id: string) => void): ReactElement {
+function findingView(f: PasteFinding, onOpen: (id: string) => void, onReplace: () => void): ReactElement {
   const w = c.findings;
+  const replace = (
+    <Button variant="inline" onClick={onReplace}>
+      {w.replace}
+    </Button>
+  );
   switch (f.kind) {
     case "other-fund":
       return (
         <Callout tone="caution" title={w.otherFund.title}>
-          <span className="wrap-anywhere">{w.otherFund.text(f.name, f.isin, f.own)}</span>
+          <span className="wrap-anywhere">{w.otherFund.text(f.name, f.isin, f.own, f.ownName)}</span> {replace}
         </Callout>
       );
+    case "israeli-number":
+      return (
+        <Callout tone="caution" title={w.otherFund.title}>
+          <span className="wrap-anywhere">{w.israeliNumber(f.name, f.isin, c.countryPlain[f.country] ?? f.country, f.own)}</span> {replace}
+        </Callout>
+      );
+    case "added-here-elsewhere":
+      return <p className="text-sm text-muted-foreground">{w.addedHereElsewhere(f.fund.name)}</p>;
+    case "index-unread":
+      return <p className="text-sm text-muted-foreground">{w.indexUnread(f.own)}</p>;
     case "added-here":
       return (
         <Callout tone="blocked" title={w.addedHere.title}>
@@ -1108,8 +1129,8 @@ function blockText(block: FundBlock, pasted: boolean): string {
  * of the index's years. One-off: the questions are this form's own; each field is a kit field.
  */
 function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, priceOn, site, paste, number }: { /** The panel's id, which each question's id starts with (`withQuestionWay`). */ readonly ids: string; readonly draft: FundDraft; readonly set: SetDraft; readonly setMany: (p: Partial<FundDraft>) => void; readonly index: IndexRef; /** Why the fund can't be added, where it can't (`blockOf`). */ readonly block: FundBlock | null; readonly errors: readonly EntryError[]; readonly today: string; /** The day the unit price was entered (`unitPriceDate`); null where none is. */ readonly priceOn: string | null; /** The collected funds and indices a number typed may name (`collectedOf`), and the panel's close, which the way to such a fund takes first. */ readonly site: NumberSite;
-  /** The paste's step, none where it is not offered; whether it comes first (an index the person added); whether a page filled the form. */
-  readonly paste: { readonly step: ReactNode; readonly first: boolean; readonly filled: boolean };
+  /** The paste's step, none where it is not offered; whether it comes first (an index the person added); whether a page filled the years (`yearsFromPage`). */
+  readonly paste: { readonly step: ReactNode; readonly first: boolean; readonly yearsFromPage: boolean };
   /** Whether the number's field shows, and the id of its box, which the way to it focuses. */
   readonly number: { readonly shown: boolean; readonly id: string };
 }): ReactElement {
@@ -1262,7 +1283,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
               <GapQuestion id={`${ids}-gap`} draft={draft} set={set} today={today} held={errors.includes("gap")} />
             </>
           ) : (
-            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} pasted={paste.filled} />
+            <YearsQuestion id={`${ids}-years`} draft={draft} set={set} index={on.index} block={block} errors={errors} pasted={paste.yearsFromPage} />
           )}
         </div>
       </Step>

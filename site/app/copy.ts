@@ -5080,11 +5080,21 @@ export const invest = {
     findings: {
       otherFund: {
         title: "זה הדף של קרן אחרת",
-        text: (name: string | null, isin: string, own: string) => `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, ומספר הקרן כאן הוא \u2068${own}\u2069. שום שדה לא מולא. הדביקו את הדף של הקרן הזו מ־justETF.`,
+        text: (name: string | null, isin: string, own: string, ownName: string | null) =>
+          `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, ומספר הקרן כאן הוא \u2068${own}\u2069. שום שדה לא מולא. כדי להשאיר את ${ownName === null ? `הקרן שמספרה \u2068${own}\u2069` : `״\u2068${ownName}\u2069״`}, הדביקו את הדף שלה מ־justETF.`,
       },
+      /** A Tel Aviv number of a fund the person said is Israeli, and a page of a fund registered abroad. */
+      israeliNumber: (name: string | null, isin: string, country: string, own: string) =>
+        `הדף שהדבקתם הוא של ${name === null ? "קרן" : `״\u2068${name}\u2069״`} עם ה־ISIN \u2068${isin}\u2069, הרשומה ב${country}, והקרן שמספר נייר הערך שלה \u2068${own}\u2069 רשומה בישראל. שום שדה לא מולא.`,
+      /** In those two: the way to the page's fund instead. */
+      replace: "להחליף לקרן שבדף",
       addedHere: { title: "הקרן כבר שמורה על המדד", text: (name: string) => `קרן עם אותו ISIN כבר שמורה על המדד הזה, בשם ״\u2068${name}\u2069״. אי אפשר לשמור אותה פעמיים.`, open: "לפתוח אותה" },
+      /** The same ISIN on this index, bought in another place or currency: two ways of buying one fund may be compared. */
+      addedHereElsewhere: (name: string) => `קרן עם אותו ISIN כבר שמורה על המדד הזה, בשם ״\u2068${name}\u2069״, ונקנית במקום אחר או במטבע אחר. אפשר לשמור את שתיהן כדי להשוות ביניהן.`,
       addedElsewhere: (name: string, index: string) => `קרן עם אותו ISIN שמורה גם על ״\u2068${index}\u2069״, בשם ״\u2068${name}\u2069״.`,
-      indexSame: (page: string) => `עוקבת אחרי \u2068${page}\u2069 לפי justETF.`,
+      indexSame: (page: string) => `הקרן עוקבת אחרי \u2068${page}\u2069 לפי justETF.`,
+      /** The page named its fund but the site did not read its index. */
+      indexUnread: (own: string) => `האתר לא קרא מהדף אחרי איזה מדד הקרן עוקבת. בדקו ב־justETF שזה ״\u2068${own}\u2069״.`,
       indexDiffers: { title: "בדף כתוב מדד אחר", text: (page: string, own: string) => `לפי justETF הקרן עוקבת אחרי \u2068${page}\u2069, והמדד כאן הוא ״\u2068${own}\u2069״. בדקו שזו הקרן שרציתם להוסיף למדד הזה.` },
       yearsFar: {
         title: "שנים רחוקות מהמדד",

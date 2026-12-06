@@ -12,7 +12,7 @@ import { assertNever } from "@finance-tool/schema";
 import { BUY_ABROAD, type BuyAt, type CountryAnswer, type FundDraft, type FundPayout, type PerYear } from "./custom-entries";
 import { draftPriceUnit, unitOfCurrency } from "./custom-entries";
 import { isFundNumber, readFundNumber, type Isin } from "./fund-id";
-import { draftWithNumber } from "./fund-number";
+import { buyChoices, countryChoices, draftWithNumber } from "./fund-number";
 import { calendarYear, FUND_YEARS_CURRENCIES, returnPct, type CalendarYear, type FundYearsCurrency, type IndexYears, type ReturnPct } from "./index-years";
 
 /** What a pasted page says, each null where it is not read. */
@@ -137,6 +137,9 @@ function lineOf(exchange: string, currency: string): BuyAt | null {
 
 const pick = <T>(table: Readonly<Record<string, T>>, key: string | null): T | null => (key !== null && Object.hasOwn(table, key) ? (table[key] ?? null) : null);
 
+/** A line shaped as "ISIN IE00B4K48X80": the word, then twelve characters as an ISIN has them (`isinOf` reads it). */
+const ISIN_LINE = /^ISIN [A-Z]{2}[A-Z0-9]{9}\d$/;
+
 /** The ISIN of a line "ISIN IE00B4K48X80"; null where the line holds no ISIN after the word (`readFundNumber`). */
 function isinOf(text: string): Isin | null {
   const read = readFundNumber(text.slice("ISIN ".length));
@@ -156,11 +159,11 @@ function isinOf(text: string): Isin | null {
 const BASICS_LABELS = new Set(["Data", "Investment approach", "Index", "Investment focus", "Fund size", "Total expense ratio", "Replication", "Legal structure", "Sustainability", "Fund currency", "Currency hedged", "Inception/ Listing Date", "Distribution policy", "Distribution frequency", "Fund domicile", "Fund Provider", "Tax status"]);
 
 /**
- * An index's name as justETF prints it ("MSCI Europe", "S&P 500", "FTSE All-World", "NASDAQ-100®"): Latin letters, digits, spaces and the
+ * An index's name as justETF prints it ("MSCI Europe", "S&P 500", "FTSE All-World", "NASDAQ-100®", "Markit iBoxx € Liquid Corporates"): Latin letters, digits, spaces and the
  * marks names carry, with a letter, up to 100 characters; null for anything else, a label of the Basics table among them.
  */
 function indexNameOf(text: string): string | null {
-  return /^[A-Za-z0-9][A-Za-z0-9 &.,'()+\-/®™]{0,99}$/.test(text) && /[A-Za-z]/.test(text) && !BASICS_LABELS.has(text) ? text : null;
+  return /^[A-Za-z0-9][A-Za-z0-9 &.,'()+\-/®™€]{0,99}$/.test(text) && /[A-Za-z]/.test(text) && !BASICS_LABELS.has(text) ? text : null;
 }
 
 /**
@@ -181,7 +184,8 @@ export function readPastedPage(text: string): PastedFund {
   // the ISIN where every line that starts with the word holds one and they agree, the page naming one fund (a box comparing another prints
   // its own ISIN); the name is the line over it, printed twice there, its path to the page over its title: a line over the ISIN without its
   // twin over it is no name (an advertisement put there)
-  const isinLines = lines.flatMap((l, i) => (l.startsWith("ISIN ") ? [{ at: i, isin: isinOf(l) }] : []));
+  // a line after the word that is not shaped as an ISIN ("ISIN / WKN") is no reading of it, and is left aside
+  const isinLines = lines.flatMap((l, i) => (ISIN_LINE.test(l) ? [{ at: i, isin: isinOf(l) }] : []));
   const isin = isinLines.some((x) => x.isin === null) ? null : agreed(isinLines.map((x) => x.isin));
   const isinAt = isin === null ? -1 : (isinLines[0]?.at ?? -1);
   const titleAt = isinAt > 0 ? lines.slice(0, isinAt).findLastIndex((l) => l !== "") : -1;
@@ -236,16 +240,19 @@ export function readPastedPage(text: string): PastedFund {
 /**
  * The draft with what a page says filled in, and how many of its answers that is: each answer read, as typed; the number from its ISIN where
  * no fund's number is typed, as typing it would (`draftWithNumber`, `asksCountry` its question's), a Tel Aviv security number typed kept;
- * where the fund is bought where its listings leave one line abroad; its return in each of the index's years the page prints (`index`: the
- * years of the index the person added, null on a collected one), counted as one answer. A fund not paying out keeps no yield or frequency.
- * The panel pastes no page of another fund than the ISIN typed (paste-findings.ts `pasteInto`).
+ * where the fund is bought where its listings leave one line abroad and its country, each where the number and the place leave it possible
+ * (`buyChoices`, `countryChoices`: a Tel Aviv number is bought in Israel), else the answer kept; its return in each of the index's years the
+ * page prints (`index`: the years of the index the person added, null on a collected one), counted as one answer, and whether it filled
+ * them (`yearsRead`). A fund not paying out keeps no yield or frequency. The panel pastes no page of another fund than the number typed
+ * (paste-findings.ts `pasteOnto`).
  */
-export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYears | null, asksCountry: boolean): { readonly draft: FundDraft; readonly read: number } {
+export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYears | null, asksCountry: boolean): { readonly draft: FundDraft; readonly read: number; readonly yearsRead: boolean } {
   const d = p.isin !== null && !isFundNumber(readFundNumber(typed.number)) ? draftWithNumber(typed, p.isin, asksCountry) : typed;
   const numbered = p.isin !== null && d.number === p.isin ? p.isin : null;
   const take = <T>(v: T | null, fallback: T): T => (v === null ? fallback : v);
+  const number = readFundNumber(d.number);
   const [only] = p.buyAt;
-  const buyAt = p.buyAt.length === 1 && only ? only : null;
+  const buyAt = p.buyAt.length === 1 && only && buyChoices(number).includes(only) ? only : null;
   const years = d.years.map((y) => ({ year: y.year, fund: p.returns.find((r) => r.year === y.year)?.pct ?? y.fund }));
   const yearsRead = index !== null && d.years.some((y) => p.returns.some((r) => r.year === y.year));
   const payout = take(p.payout, d.payout);
@@ -253,11 +260,12 @@ export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYear
   // the answers the page filled, the years as one; a paying-out fund's yield and frequency only where it pays out
   const paysOut = payout === "distributing";
   const nextBuyAt = take(buyAt, d.buyAt);
+  const country = p.country !== null && countryChoices(nextBuyAt, number).includes(p.country) ? p.country : null;
   // the quote prices a unit where the fund is bought in its trade currency (F-109: abroad, a unit price in the currency it is bought in)
   const unit = draftPriceUnit({ buyAt: nextBuyAt });
   const quoted = p.quote !== null && unit !== null && unitOfCurrency(p.quote.currency) === unit ? { value: p.quote.value, unit } : null;
   const currency = yearsRead ? p.returnsCurrency : null;
-  const filled = [p.name, numbered, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, p.country, buyAt, launched, yearsRead ? years : null, currency, quoted];
+  const filled = [p.name, numbered, p.ter, p.hedged, p.payout, paysOut ? p.yield : null, paysOut ? p.perYear : null, country, buyAt, launched, yearsRead ? years : null, currency, quoted];
   const read = filled.filter((x) => x !== null).length;
   const next: FundDraft = {
     ...d,
@@ -267,14 +275,14 @@ export function draftWithPaste(typed: FundDraft, p: PastedFund, index: IndexYear
     payout,
     yield: paysOut ? take(p.yield, d.yield) : d.yield,
     perYear: paysOut ? take(p.perYear, d.perYear) : d.perYear,
-    country: take(p.country, d.country),
+    country: take(country, d.country),
     buyAt: nextBuyAt,
     launched: take(launched, d.launched),
     years,
     // years it fills are in the currency its switch shows over them; where the copied text has no such line, that answer is left to the
     // person (method F-92 (a)), never kept from years the paste replaced
     yearsCurrency: yearsRead ? currency : d.yearsCurrency,
-    fromNumber: { country: p.country === null ? d.fromNumber.country : false },
+    fromNumber: { country: country === null ? d.fromNumber.country : false },
   };
-  return { draft: { ...next, unitPrice: quoted ?? (next.buyAt === d.buyAt ? d.unitPrice : null) }, read };
+  return { draft: { ...next, unitPrice: quoted ?? (next.buyAt === d.buyAt ? d.unitPrice : null) }, read, yearsRead };
 }
