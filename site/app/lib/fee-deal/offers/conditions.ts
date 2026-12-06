@@ -118,7 +118,7 @@ export const PICK_KEYS: readonly string[] = [...new Set(BY_KINDS.filter((k) => d
 export const RANGE_KINDS = BY_KINDS.filter(isRangeKind);
 
 /** The units each range may count in, the first its usual one. */
-export const RANGE_UNITS = Object.fromEntries(RANGE_KINDS.map((k) => [k, (CONDITIONS[k].values as Extract<ConditionValues, { kind: "range" }>).units])) as Readonly<Record<RangeKind, readonly RangeUnit[]>>;
+export const RANGE_UNITS = Object.fromEntries(RANGE_KINDS.map((k) => [k, CONDITIONS[k].values.units])) as Readonly<Record<RangeKind, readonly RangeUnit[]>>;
 
 /** The values the site names for each list thing, in the order a list shows them. */
 export const LIST_IDS = Object.fromEntries(BY_KINDS.filter(isListKind).map((k) => [k, (CONDITIONS[k].values as Extract<ConditionValues, { kind: "list" }>).ids])) as Readonly<Record<ListKind, readonly string[]>>;

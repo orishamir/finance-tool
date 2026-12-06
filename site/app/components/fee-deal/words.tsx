@@ -176,7 +176,7 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
           )}
           {fixed ? (
             <>
-              <Fig value={f.min!} /> {perActionWord(kind)}
+              <Fig value={f.min} /> {perActionWord(kind)}
             </>
           ) : (
             <>
@@ -258,9 +258,9 @@ export function PriceWords({ price, kind, saved, insideFund, ofSaid, discount }:
       {body}
       {off && (
         <>
-          , <Fig value={f.discount!} prefix={copy.cases.parts.discount.lead} />
+          , <Fig value={f.discount} prefix={copy.cases.parts.discount.lead} />
           {copy.cases.parts.discount.tail}
-          {price.parts!.discount!.alsoMin ? copy.cases.parts.discount.alsoMin : ""}
+          {price.parts.discount.alsoMin ? copy.cases.parts.discount.alsoMin : ""}
         </>
       )}
     </span>

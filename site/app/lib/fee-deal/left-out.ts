@@ -10,13 +10,13 @@ import { engineBase, type FeeKindId } from "./shapes";
 
 export interface LeftOut {
   /** Fees left out because their prices are not in order yet. */
-  readonly unread: readonly FeeRef[];
+  readonly unread: FeeRef[];
   /** Fees left out because a price of theirs from the reading's month on is not given yet. */
-  readonly unpriced: readonly FeeRef[];
+  readonly unpriced: FeeRef[];
   /** Fees left out because the picks give them no case (F-114): the price list prints no price for what is picked. */
-  readonly unmatched: readonly (FeeRef & { readonly noCurrency?: true; readonly notPrinted?: true })[];
+  readonly unmatched: (FeeRef & { readonly noCurrency?: true; readonly notPrinted?: true })[];
   /** Fees the law bans here, read as nothing charged, with the rules that ban them (`DealRead.banned`). */
-  readonly banned: readonly (FeeRef & { readonly ban: BanSaid })[];
+  readonly banned: (FeeRef & { readonly ban: BanSaid })[];
 }
 
 /** A fee of the deal the reading leaves out as a line names it: its id, kind, the person's name for it, and the house it was copied from. */

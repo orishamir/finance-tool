@@ -349,7 +349,7 @@ export function ProductTable({ columns, groups, foot, stickyHead, foldable, dens
                 const detailRow = open
                   ? [
                       <tr key={`${r.key}-detail`} id={detailId} className="row-detail">
-                        <td colSpan={columns.length} className="tbl-start tbl-end">{r.detail!.body}</td>
+                        <td colSpan={columns.length} className="tbl-start tbl-end">{r.detail.body}</td>
                       </tr>,
                     ]
                   : [];
