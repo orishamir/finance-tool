@@ -26,7 +26,7 @@ import { accountSectionIds, feeKindName, feeKindOf, feeKinds } from "./sections"
 /** What a kind of fee is charged on, in the guides' words ("מכל המרה של שקלים למטבע זר או חזרה"). */
 const baseDesc = (b: string) => (guideBlocks.fees as Record<string, { base?: string }>)[b]?.base ?? null;
 const classWord = (c: string) => (copy.instrumentClasses as Record<string, string>)[c] ?? null;
-const classWords = (classes: readonly string[]) => classes.map(classWord).filter((x): x is string => !!x).join(", ");
+const classWords = (classes: readonly string[]) => classes.map(classWord).filter((x): x is string => Boolean(x)).join(", ");
 
 /** What a custody maximum applies to, in words, linked to the document that says it where that is not the one the maximum quotes. */
 function ScopeWords({ scope }: { readonly scope: NonNullable<TariffLineRow["maxScope"]> }) {
@@ -273,7 +273,7 @@ function FeeTable({ lines, channel, kind, average }: { readonly lines: readonly 
           const cells = [held((l) => <Covers l={l} noChannel={r.same} />), held((l) => figure("price", l.rate, priceWord(l))), held((l) => <Bound l={l} side="min" />), held((l) => <Bound l={l} side="max" />), held((l) => <WhereCell w={l.where} />)];
           // a flat price for a small order or conversion is the row's second line: its price across the price and bound columns, its own place in the documents;
           // what the house charged on average for the kind (F-122) is a quiet line under them, across the same columns
-          const flat = r.pair ? !!(r.pair.direct.flat || r.pair.branch.flat) : !!r.line.flat;
+          const flat = r.pair ? Boolean(r.pair.direct.flat || r.pair.branch.flat) : Boolean(r.line.flat);
           const averaged = (r.pair ? r.pair[channel] : r.line).average;
           const questions = (r.pair ? r.pair[channel] : r.line).questions;
           const extra = [

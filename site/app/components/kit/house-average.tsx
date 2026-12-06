@@ -63,7 +63,7 @@ export function HouseAverageTerm({ averages, house, from, to, page }: { readonly
   if (averages.length === 0) return null;
   const figures = (a: ColumnAverage) =>
     [fmt.pctNonZero(a.lo.value as number), ...(a.lo.value === a.hi.value ? [] : [copy.to, fmt.pctNonZero(a.hi.value as number)]), ...(a.column.fee === "custody" ? [copy.perYear] : [])].join(" ");
-  const parts: SheetPart[] = [
+  const parts: readonly SheetPart[] = [
     ...averages.map((a) => ({ head: copy.columns[`${a.column.fee}_${a.column.securities}`]!, text: figures(a) })),
     { text: copy.periodLine(fmt.date(from), fmt.date(to)), doc: { href: sourceHref({ url: page.url }), title: copy.linkTitle } },
   ];

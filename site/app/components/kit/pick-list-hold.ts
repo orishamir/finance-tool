@@ -15,7 +15,7 @@ export interface FoldRow {
  * and hid the row above it (170 px on a phone).
  */
 export function foldShown(rows: readonly FoldRow[], limit: number): ReadonlySet<number> {
-  const must = rows.map((r) => !!(r.keep || r.heading || r.selected));
+  const must = rows.map((r) => Boolean(r.keep || r.heading || r.selected));
   let left = limit - rows.filter((r, i) => must[i] && !r.keep).length;
   const out = new Set<number>();
   rows.forEach((_r, i) => {

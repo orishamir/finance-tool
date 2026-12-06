@@ -40,7 +40,7 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
   const [unit, setUnit] = useState<RangeUnit | null>(q.units?.[0]?.unit ?? null);
   const [refused, setRefused] = useState(false);
   const toggle = (id: string) => setChosen((x) => (x.includes(id) ? x.filter((v) => v !== id) : [...x, id]));
-  const place = !!q.typed?.place;
+  const place = Boolean(q.typed?.place);
   // a name the list has already, by its id or its words, or one typed here before, is refused (the form says so)
   const taken = (name: string) => nameTaken([...(q.values ?? []).flatMap((v) => [v.id, v.words]), ...extra], name);
   const typed = () => {
@@ -104,10 +104,10 @@ export function AskThing({ fee, kind, split, onFee, onDone }: { fee: Fee; kind: 
       options={[...(q.values ?? []).map((v) => ({ id: v.id, label: v.words })), ...extra.map((v) => ({ id: v, label: v }))]}
       chosen={chosen}
       onToggle={toggle}
-      {...(q.other ? { other: { label: q.other, open: !!typing, onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
+      {...(q.other ? { other: { label: q.other, open: Boolean(typing), onClick: () => setTyping(typing ? null : NEW_OWN) } } : {})}
       otherField={ownForm}
       note={note}
-      {...(range ? { ready: top !== null && top > 0 && !!unit } : q.label ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
+      {...(range ? { ready: top !== null && top > 0 && Boolean(unit) } : q.label ? { ready: label.trim() !== "" && chosen.length > 0 } : {})}
       onAdd={add}
       onCancel={() => onDone(false)}
     />

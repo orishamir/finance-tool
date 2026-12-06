@@ -110,7 +110,7 @@ export function ChartLegend({ items, pick }: { readonly items: readonly LegendIt
   }
   // a legend that holds controls (a pick's buttons, a "?" after an item) puts a wrapped line 44 px under the one above from md, where each
   // control's press area is 44 px around a 16 px line: closer, the lower line's areas cover the upper's (a phone's buttons are 44 px tall)
-  const controls = !!pick || items.some((it) => !!it.after);
+  const controls = Boolean(pick) || items.some((it) => Boolean(it.after));
   return (
     <ul className={cx("flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground", controls && "md:gap-y-7")} aria-label={kitCopy.legend}>
       {rows.map(({ head, it }) => (

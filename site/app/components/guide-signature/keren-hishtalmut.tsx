@@ -47,7 +47,7 @@ const partText = (sign: 1 | -1 | 0, compact: boolean) => (v: number) => {
  * deposit up to TXH-08's. A share left at its default is that limit's own figure, which opens its rule; a share the reader typed is theirs,
  * so the limit is listed beside it, and a figure measured against it still opens its rule.
  */
-export function typedShareLimits(a: { readonly employee: boolean; readonly employerTyped: boolean; readonly ownTyped: boolean; readonly employerPct: SiteValue | undefined; readonly ownPct: SiteValue | undefined }): { readonly employer: Record<string, SiteValue>; readonly own: Record<string, SiteValue> } {
+export function typedShareLimits(a: { readonly employee: boolean; readonly employerTyped: boolean; readonly ownTyped: boolean; readonly employerPct: SiteValue | undefined; readonly ownPct: SiteValue | undefined }): { readonly employer: Readonly<Record<string, SiteValue>>; readonly own: Readonly<Record<string, SiteValue>> } {
   const names = copy.hishtalmut.inputNames;
   return {
     employer: a.employee && a.employerTyped && a.employerPct ? { [names.employerLimit]: a.employerPct } : {},
@@ -111,31 +111,31 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const ownShareEntry = { [story.fields.own]: pctIn(ownPick, ownPct, ownShare, story.fields.own) };
   const employerShareEntry = { [story.fields.employer]: pctIn(employerPick, employerPct, employerShare, story.fields.employer) };
   const monthlyEntry = { [copy.common.inputNames.monthly]: monthlyIn };
-  const inflationEntry: Record<string, SiteValue> = inflationPct ? { [copy.common.inputNames.inflation]: inflationPct } : {};
-  const deposits: Record<string, SiteValue> = { ...incomeEntry, ...(isEmployee ? { ...ownShareEntry, ...employerShareEntry } : monthlyEntry) };
+  const inflationEntry: Readonly<Record<string, SiteValue>> = inflationPct ? { [copy.common.inputNames.inflation]: inflationPct } : {};
+  const deposits: Readonly<Record<string, SiteValue>> = { ...incomeEntry, ...(isEmployee ? { ...ownShareEntry, ...employerShareEntry } : monthlyEntry) };
   const { employer: employerLimitEntry, own: ownLimitEntry } = typedShareLimits({ employee: isEmployee, employerTyped: employerPick !== null, ownTyped: ownPick !== null, employerPct, ownPct });
   const yearEntry = { [story.yearName]: typed(year, "years", today, story.yearName) };
   // an employee's deposits count only up to the determining salary (TXH-02), which stays while the salary rises with prices: the runs rest on
   // it where the salary is above it today or passes it within the strip (`studyStanding`'s `grows`)
-  const capEntry: Record<string, SiteValue> = cap ? { [copy.hishtalmut.inputNames.cap]: cap } : {};
+  const capEntry: Readonly<Record<string, SiteValue>> = cap ? { [copy.hishtalmut.inputNames.cap]: cap } : {};
   const capBinds = isEmployee && !!cap && (income > Number(cap.value) || !!standing?.grows);
   // the run's inputs before the year it stops at: the deposits, the return, inflation and the balance fee
-  const runIn: Record<string, SiteValue> = {
+  const runIn: Readonly<Record<string, SiteValue>> = {
     ...deposits,
     ...(capBinds ? capEntry : {}),
     [copy.common.inputNames.ret]: returnIn,
     ...inflationEntry,
     ...(feePick !== null ? { [story.fields.fee]: typed(feePick, "pct_per_year", today, story.fields.fee) } : trackFee ? { [copy.hishtalmut.inputNames.trackFee]: trackFee } : {}),
   };
-  const common: Record<string, SiteValue> = { ...runIn, ...yearEntry };
+  const common: Readonly<Record<string, SiteValue>> = { ...runIn, ...yearEntry };
   // the same runs stopped at the end of the lock (TXH-09), or a year before it: the year is the rule's, not the one picked
-  const lockIn: Record<string, SiteValue> = { ...runIn, ...(lockYears ? { [copy.hishtalmut.inputNames.lockYears]: lockYears } : {}) };
+  const lockIn: Readonly<Record<string, SiteValue>> = { ...runIn, ...(lockYears ? { [copy.hishtalmut.inputNames.lockYears]: lockYears } : {}) };
   // what was paid in, each deposit in today's money (F-106, A-04): the monthly deposit, twelve times a year, with no return and no fee in
   // it; a self-employed person's tax back is the deduction on that deposit, at the income (reliefToday, F-96)
-  const ownIn: Record<string, SiteValue> = { ...(isEmployee ? { ...incomeEntry, ...ownShareEntry } : monthlyEntry), ...yearEntry };
-  const extraIn: Record<string, SiteValue> = { ...incomeEntry, ...(isEmployee ? employerShareEntry : monthlyEntry), ...yearEntry };
+  const ownIn: Readonly<Record<string, SiteValue>> = { ...(isEmployee ? { ...incomeEntry, ...ownShareEntry } : monthlyEntry), ...yearEntry };
+  const extraIn: Readonly<Record<string, SiteValue>> = { ...incomeEntry, ...(isEmployee ? employerShareEntry : monthlyEntry), ...yearEntry };
   // the tax paid from the salary on the employer's money above the limit: the limit stays while the salary follows prices (F-96)
-  const salaryTaxIn: Record<string, SiteValue> = { ...incomeEntry, ...(isEmployee ? { ...employerShareEntry, ...employerLimitEntry, ...capEntry } : {}), ...inflationEntry, ...yearEntry };
+  const salaryTaxIn: Readonly<Record<string, SiteValue>> = { ...incomeEntry, ...(isEmployee ? { ...employerShareEntry, ...employerLimitEntry, ...capEntry } : {}), ...inflationEntry, ...yearEntry };
   // each figure carries the rules that changed its part of the runs it comes from (method §13): the year picked, the lock's end, the year
   // before it, the strip's last year. The tax the salary pays on the employer's money is a use of the tax during the run that the run's
   // tax fields do not hold (`salaryTaxOnly`); the withdrawal's tax is the tax at the exit; what is left the whole run
@@ -143,7 +143,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const ofRuns = (runs: readonly RunResult[], parts: RunParts) => rulesOfRun(mergedRules(runs), parts);
   const salaryOf = (runs: readonly RunResult[]) => rulesOfRun(salaryTaxOnly(mergedRules(runs)), ["taxDuring"]);
   const exitOf = (runs: readonly RunResult[]) => rulesOfRun(withoutSalaryTax(mergedRules(runs)), ["taxAtExit"]);
-  const PART_RULES: Record<PileBarPart, (runs: readonly RunResult[]) => ReturnType<typeof rulesOfRun>> = {
+  const PART_RULES: Readonly<Record<PileBarPart, (runs: readonly RunResult[]) => ReturnType<typeof rulesOfRun>>> = {
     own: () => [],
     extra: (runs) => ofRuns(runs, ["relief"]),
     gain: () => [],
@@ -152,9 +152,9 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
     salary: salaryOf,
     tax: exitOf,
   };
-  const nis = (value: number, about: string, inputs: Record<string, SiteValue> = common, ran: ReturnType<typeof rulesOfRun> = []) => figure(value, "nis", "F-96", inputs, today, about, ran);
+  const nis = (value: number, about: string, inputs: Readonly<Record<string, SiteValue>> = common, ran: ReturnType<typeof rulesOfRun> = []) => figure(value, "nis", "F-96", inputs, today, about, ran);
   // what was paid in is the deposits in today's money (F-106, A-04): no rule decides it
-  const paidValue = (value: number, about: string, inputs: Record<string, SiteValue>) => figure(value, "nis", "F-106", inputs, today, about);
+  const paidValue = (value: number, about: string, inputs: Readonly<Record<string, SiteValue>>) => figure(value, "nis", "F-106", inputs, today, about);
   // what a run qualifies travels with what comes out of it: the deposits are plain, and each figure keeps the flags that move it
   // (`studyFigureFlags`). G-23 is tested against the runs' sum, not each run's own (`StudyMarks`)
   const marks = picked.slice ? picked.marks : null;
@@ -177,7 +177,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
     if (part === "salary") return ranValue(value, about, "tax", PART_RULES.salary(picked.runs), "F-96", salaryTaxIn);
     return ranValue(value, about, part === "tax" ? "tax" : "part", PART_RULES[part](picked.runs));
   };
-  const SIGN: Record<PileBarPart, 1 | -1 | 0> = { own: 0, extra: 1, gain: 1, loss: -1, fees: -1, salary: -1, tax: -1 };
+  const SIGN: Readonly<Record<PileBarPart, 1 | -1 | 0>> = { own: 0, extra: 1, gain: 1, loss: -1, fees: -1, salary: -1, tax: -1 };
   const partNumber = (part: PileBarPart, compact: boolean) => {
     const v = partValue(part);
     return v && <Num value={v} display={partText(SIGN[part], compact)} />;
@@ -279,9 +279,9 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   // a self-employed person's yearly benefited amount (TXH-08); the year a deposit crosses it also rests on inflation, since the deposits
   // rise with prices and the ceiling does not
   // the strip's last year is above the ceiling by a salary risen with prices, so it rests on the inflation too
-  const limitEntry: Record<string, SiteValue> = isEmployee ? (capBinds ? { ...capEntry, ...inflationEntry } : {}) : selfBenefited ? { [copy.hishtalmut.inputNames.selfBenefited]: selfBenefited } : {};
-  const standingIn: Record<string, SiteValue> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...limitEntry };
-  const crossIn: Record<string, SiteValue> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...(isEmployee ? capEntry : limitEntry), ...inflationEntry };
+  const limitEntry: Readonly<Record<string, SiteValue>> = isEmployee ? (capBinds ? { ...capEntry, ...inflationEntry } : {}) : selfBenefited ? { [copy.hishtalmut.inputNames.selfBenefited]: selfBenefited } : {};
+  const standingIn: Readonly<Record<string, SiteValue>> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...limitEntry };
+  const crossIn: Readonly<Record<string, SiteValue>> = { ...deposits, ...employerLimitEntry, ...ownLimitEntry, ...(isEmployee ? capEntry : limitEntry), ...inflationEntry };
   // F-97 reads the strip's last year, whose runs hold every deposit (studyStanding)
   const standingRules = ofRuns(runsAt(YEARS), ["deposit", "relief"]);
   const standingNum = (value: number, about: string, unit: SiteValue["unit"] = "nis", inputs = standingIn, flags: readonly string[] = []) => figure(value, unit, "F-97", inputs, today, about, standingRules, flags);
@@ -467,7 +467,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   const account = range.account;
   // a self-employed person's same outlay in a securities account: that run's own plan and the tariff and fund it ran on (brokerage-account, the best tariff)
   const accountBundle = data.bundles["brokerage-account"];
-  const accountIn: Record<string, SiteValue> = { ...incomeEntry, ...monthlyEntry, [copy.common.inputNames.ret]: returnIn, ...inflationEntry, ...yearEntry, ...(accountBundle ? termInputs(accountBundle) : {}) };
+  const accountIn: Readonly<Record<string, SiteValue>> = { ...incomeEntry, ...monthlyEntry, [copy.common.inputNames.ret]: returnIn, ...inflationEntry, ...yearEntry, ...(accountBundle ? termInputs(accountBundle) : {}) };
   const accountValue = !isEmployee && account ? nis(account.net, story.about.account, accountIn, rulesOfRun(account.rules, "all")) : null;
   // whole shekels, so what enters plus what returns is exactly the column
   const earlyShown = early && early.withheld >= 1 ? { ...early, first: slice ? Math.round(slice.net) - Math.round(early.back) + Math.round(early.owed) : early.first } : null;
@@ -476,7 +476,7 @@ function Inner({ data, today, question, base }: VisualProps & { readonly base: B
   // two or more of them carry to be said once, after the question (`SigView`)
   const sv = standing && standingValues(standing, isEmployee);
   const ev = earlyShown && earlyValues(earlyShown);
-  const viewFigures: ViewFigure[] = [
+  const viewFigures: readonly ViewFigure[] = [
     leftValue && { value: leftValue, figure: true },
     paidShown?.value,
     waitWords && { value: waitWords.at, figure: true },

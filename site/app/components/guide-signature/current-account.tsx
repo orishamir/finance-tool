@@ -304,7 +304,7 @@ function AccountChart({ points, start, amount, years, cost, assumed, accountFigu
   const pts = useGlidingRows(points, ROW_KEYS);
   const axis = accountAxis([amount, ...points.filter((p) => zoom.seen(p.year)).flatMap((p) => [p.account, p.fund])]);
   const yGoal = scaleLinear().domain([axis.lo, axis.hi]).nice(4);
-  const [lo, hi, startNow] = useGlidingNumbers([yGoal.domain()[0]!, yGoal.domain()[1]!, start]) as [number, number, number];
+  const [lo, hi, startNow] = useGlidingNumbers([yGoal.domain()[0]!, yGoal.domain()[1]!, start]) as readonly [number, number, number];
   // the value labels sit in a gutter at the left edge; the lines start right of it, so a label never lies on the start of a line
   const x = scaleLinear().domain(zoom.domain).range([LEFT, plotW]);
   const y = scaleLinear().domain([lo, hi]).range([HEIGHT - BOTTOM, TOP]);

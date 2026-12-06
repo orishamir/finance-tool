@@ -120,7 +120,7 @@ export function stripLayout({ dots, max, ticks, tick, rule, width: w }: StripInp
   // each dot's lane, lowest first: a dot that would come within `GAP` of the last one of a lane moves up to the next lane
   const lastIn: number[] = [];
   const placed = [...dots]
-    .sort((a, b) => a.value - b.value)
+    .toSorted((a, b) => a.value - b.value)
     .map((dot) => {
       const px = x(dot.value);
       let lane = 0;

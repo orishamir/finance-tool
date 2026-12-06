@@ -309,7 +309,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
     return fw ? fundLabels(fw.rec, view.index, fw.option, rulesRate(bundle), bundle.rules).filter((l) => isHedgeLabel(l.id)) : [];
   };
   // the account lane's grey lines name the fund; laid out unseen with the longest name, so the held height covers any start
-  const longestName = [...new Set(allFunds(view).map((f) => f.name))].sort((a, b) => b.length - a.length)[0] ?? "";
+  const longestName = [...new Set(allFunds(view).map((f) => f.name))].toSorted((a, b) => b.length - a.length)[0] ?? "";
   const whyWords = (lane: Lane, why: "u" | "n" | "d", unseen: boolean) => (lane === "account" ? t.whyFund[why](unseen ? longestName : here.fundName) : t.why[why]);
   const titleOf = (r: Row) => (r.lane === "account" ? house(r.to.a).short : r.lane === "kind" ? t.kinds[r.kind!] ?? r.kind! : nameOfFund(r.to.f));
   // why each step on a grey line has no price, in the words of the pair page's rows (D105): its words open the rules the records name for
@@ -332,7 +332,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   // `list`: the rows of a case laid out unseen (laneCases), with a turn on its second row, so the hold counts the turn's thicker line
   const laneBlock = (lane: Lane, list: readonly Row[] = rows, unseen = false) => {
     const mine = list.filter((r) => r.lane === lane);
-    const priced = mine.filter((r) => r.d != null).sort(byGain);
+    const priced = mine.filter((r) => r.d != null).toSorted(byGain);
     const grey = mine.filter((r) => r.d == null);
     return (
       <div key={lane} className="flex flex-col">
@@ -411,7 +411,7 @@ export const StairsSection = memo(function StairsSection({ view, bundle, s: st }
   // the lines whose names and figures change with a pick or a plan, laid out unseen at their longest: every fund's name with the longest
   // account's, and the longest amount (fourth pass: 40 years at 12% put a long fund abroad in the status line, and the phone's
   // step card grew 38 px; a pick changed the heading's words and moved the card's inside 29 px)
-  const longestHouse = view.providers.map((p) => p.short).sort((a, b) => b.length - a.length)[0] ?? "";
+  const longestHouse = view.providers.map((p) => p.short).toSorted((a, b) => b.length - a.length)[0] ?? "";
   const fundNames = [...new Set(allFunds(view).map((f) => f.name))];
   const sample = <Num value={computed(LONGEST_AMOUNT, "nis", "F-91", {}, { today, about: t.about.ceilingGap })} />;
   const sampleLeft = <Num value={computed(LONGEST_LEFT, "nis", "F-91", {}, { today, about: t.about.left })} />;

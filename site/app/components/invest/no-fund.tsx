@@ -45,7 +45,7 @@ type PricedHouse = HouseRow & { readonly generic: BrokerCell & { readonly costN:
 const isPriced = (h: HouseRow): h is PricedHouse => h.generic?.costN !== undefined && h.generic.option !== undefined;
 
 /** The priced accounts in the list's order: by what the account charges, then by name. */
-const pricedOrder = (view: InvestView): readonly PricedHouse[] => view.houses.filter(isPriced).sort((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
+const pricedOrder = (view: InvestView): readonly PricedHouse[] => view.houses.filter(isPriced).toSorted((a, b) => a.generic.costN - b.generic.costN || a.provider.short.localeCompare(b.provider.short, "he"));
 
 /**
  * Why a house prices no kind of fund, over every kind its row stands for (its group's, all of them for the person's own account), in the
@@ -98,7 +98,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   const oneKind = kinds.length === 1 ? kinds[0]! : null;
 
   // ---------------------------------------------------------------- the accounts
-  const accountRows: ListedRow[] = [
+  const accountRows: readonly ListedRow[] = [
     ...ok.map((h): ListedRow => {
       const g = h.generic;
       return {
@@ -110,7 +110,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
               <AccountName view={view} p={h.provider} selected={false}>
                 <AccountMark bundle={bundle} p={h.provider} />
               </AccountName>
-              <KindWords kind={oneKind ? null : g.option} standing={!!g.standing && monthly > 0} phone={phoneOnlyValue(snapOf(h.provider.id), g.option, g.venue, h.provider.short)} />
+              <KindWords kind={oneKind ? null : g.option} standing={Boolean(g.standing) && monthly > 0} phone={phoneOnlyValue(snapOf(h.provider.id), g.option, g.venue, h.provider.short)} />
             </span>
             {figureCell(null, g.cost && <Num animate value={g.cost} />, g.costN)}
           </>
@@ -126,7 +126,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   // ---------------------------------------------------------------- the funds
   // a fund the person typed that prices nowhere keeps its row, with why
   const typed = typedOn(view);
-  const fundRows: ListedRow[] = typed.map((f) => {
+  const fundRows: readonly ListedRow[] = typed.map((f) => {
     const mine = isCustomFund(f.rec);
     return {
       key: f.rec.id,

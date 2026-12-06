@@ -19,13 +19,13 @@ export interface SectionDef {
 export function useCurrentSection(ids: readonly string[]): string {
   const [current, setCurrent] = useState(ids[0] ?? "");
   useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => Boolean(e));
     if (els.length === 0) return;
     const visible = new Map<string, number>();
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) visible.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : Number.POSITIVE_INFINITY);
-        const best = [...visible.entries()].filter(([, top]) => Number.isFinite(top)).sort((a, b) => a[1] - b[1])[0];
+        const best = [...visible.entries()].filter(([, top]) => Number.isFinite(top)).toSorted((a, b) => a[1] - b[1])[0];
         if (best) setCurrent(best[0]);
       },
       { rootMargin: "-20% 0px -60% 0px", threshold: [0, 0.1] },

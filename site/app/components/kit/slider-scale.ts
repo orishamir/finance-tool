@@ -34,7 +34,7 @@ const EPS = 1e-9;
 export function steppedScale(min: number, segments: readonly { readonly to: number; readonly step: number }[]): SliderScale {
   if (segments.length === 0) throw new Error("a slider scale needs at least one segment");
   let from = min;
-  const out: ScaleSegment[] = segments.map(({ to, step }) => {
+  const out: readonly ScaleSegment[] = segments.map(({ to, step }) => {
     const count = (to - from) / step;
     if (!(to > from) || !(step > 0) || Math.abs(count - Math.round(count)) > EPS) throw new Error(`slider scale segment ${from} to ${to} by ${step} is not a whole number of steps`);
     const seg = { from, to, step };

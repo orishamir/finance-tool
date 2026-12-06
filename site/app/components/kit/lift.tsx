@@ -161,7 +161,7 @@ function pictureOf(el: HTMLElement, width: number): HTMLElement {
 function markGap(l: Lifting, previewing: boolean) {
   for (const el of l.gaps) el.removeAttribute("data-lifted");
   const grips = [...document.querySelectorAll<HTMLElement>(`[data-lift-item="${CSS.escape(l.item)}"]`)].filter((g) => !l.ghost.contains(g));
-  const found = grips.map((g) => g.closest<HTMLElement>("[data-liftable]")).filter((x): x is HTMLElement => !!x);
+  const found = grips.map((g) => g.closest<HTMLElement>("[data-liftable]")).filter((x): x is HTMLElement => Boolean(x));
   l.gaps = found.length ? found : !previewing && l.from.isConnected && l.from.hasAttribute("data-liftable") ? [l.from] : [];
   for (const el of l.gaps) el.setAttribute("data-lifted", "");
 }
@@ -217,7 +217,7 @@ function aim(l: Lifting, t: Target | null) {
       carry(l.item, t?.key ?? null, l.name);
     }),
   );
-  markGap(l, !!next?.hands.onPreview);
+  markGap(l, Boolean(next?.hands.onPreview));
   const bin = !!t?.key && !!zoneElement(t.key)?.querySelector("[data-drop-bin]");
   l.ghost.toggleAttribute("data-over-bin", bin);
 }
@@ -286,8 +286,8 @@ function endLift(drop: boolean) {
     carry(null);
   });
   play(before);
-  const landed = [...document.querySelectorAll<HTMLElement>(`[data-lift-item="${CSS.escape(l.item)}"]`)].map((g) => g.closest<HTMLElement>("[data-liftable]")).find((x) => !!x);
-  settle(l.ghost, l.origin, bin ? null : (landed ?? (l.from.isConnected ? l.from : null)), bin || (!!z && !landed));
+  const landed = [...document.querySelectorAll<HTMLElement>(`[data-lift-item="${CSS.escape(l.item)}"]`)].map((g) => g.closest<HTMLElement>("[data-liftable]")).find((x) => Boolean(x));
+  settle(l.ghost, l.origin, bin ? null : (landed ?? (l.from.isConnected ? l.from : null)), bin || (Boolean(z) && !landed));
 }
 
 const onMove = (e: PointerEvent) => {

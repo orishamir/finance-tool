@@ -80,7 +80,7 @@ export function TitleRow({ known, customs, index, others, bundle, writable, onRe
   const editors = useEditors();
   // the picker's list is drawn after the heading, under its button: a heading holds no list of controls
   const [listHost, setListHost] = useState<HTMLDivElement | null>(null);
-  const items: MenuItem[] = [
+  const items: readonly MenuItem[] = [
     ...known.map((i) => ({ id: i.id, label: pillName(i.name), href: indexPath(i.id) })),
     ...customs.map((i) => ({ id: i.id, label: pillName(i.name), href: customIndexPath(i.id), editable: true })),
   ];
@@ -119,7 +119,7 @@ export function TitleRow({ known, customs, index, others, bundle, writable, onRe
           ))}
       </div>
       {/* a window the person works in: what opens from it opens over it, the form dimmed behind (sheet-stack.ts) */}
-      <Sheet open={adding && !!bundle} onClose={() => setAdding(false)} kind="window" pc="center" height={100} labelledBy={headId} className={adding && bundle ? "sheet-fund" : undefined}>
+      <Sheet open={adding && Boolean(bundle)} onClose={() => setAdding(false)} kind="window" pc="center" height={100} labelledBy={headId} className={adding && bundle ? "sheet-fund" : undefined}>
         {adding && bundle && (
           <IndexPanel
             headId={headId}

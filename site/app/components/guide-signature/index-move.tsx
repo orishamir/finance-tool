@@ -18,7 +18,7 @@ const copy = ideaGuide.indexMove;
 type Kind = "shares" | "goods";
 
 /** The rows each kind starts at: method F-134's worked examples (weight and change, in percent), in the order of copy's names. */
-const EXAMPLES: Record<Kind, readonly { readonly weight: number; readonly change: number }[]> = {
+const EXAMPLES: Readonly<Record<Kind, readonly { readonly weight: number; readonly change: number }[]>> = {
   shares: [
     { weight: 40, change: 3 },
     { weight: 30, change: -2 },

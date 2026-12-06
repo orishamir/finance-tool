@@ -296,7 +296,7 @@ export function stripedPairs(grid: RegionGrid): [number, number][] {
   });
   return [...count]
     .filter(([, n]) => n >= STRIPES_SEEN * grid.first.length)
-    .sort((a, b) => b[1] - a[1])
+    .toSorted((a, b) => b[1] - a[1])
     .map(([key]) => {
       const [p = 0, q = 0] = key.split("|").map(Number);
       return [p, q];
@@ -337,7 +337,7 @@ export function edgeStretches(edge: RegionGrid): { area: number; from: number; t
   const long = (r: { from: number; to: number }) => r.to - r.from + 1;
   return runs
     .filter((r) => long(r) >= EDGE_NAMED * edge.cols)
-    .sort((a, b) => long(b) - long(a))
+    .toSorted((a, b) => long(b) - long(a))
     .filter((r, k, all) => all.findIndex((x) => x.area === r.area) === k);
 }
 
@@ -394,7 +394,7 @@ export function equalLines(grid: RegionGrid): Seg[] {
     // the leader most of its border has
     const count = new Map<number, number>();
     for (const k of part) for (const m of near4(k)) if (first[m] !== f) count.set(first[m] ?? -1, (count.get(first[m] ?? -1) ?? 0) + 1);
-    const [around] = [...count].sort((a, b) => b[1] - a[1])[0] ?? [f];
+    const [around] = [...count].toSorted((a, b) => b[1] - a[1])[0] ?? [f];
     for (const k of part) first[k] = around;
   }
   // a pair neither of which is clearly ahead anywhere is about the same across the whole map: no line between them
@@ -774,7 +774,7 @@ function Plot({
       const wider = first ? around(first, at) : [];
       // held inside the plot, or at its left edge where the words are wider than it
       const held = (b: Box): Box => ({ ...b, x: Math.max(0, Math.min(fr - b.w - 4, Math.max(fl + 4, b.x))), y: Math.min(foot - b.h, Math.max(TOP, b.y)) });
-      const got = clearOf(tries) ?? clearOf(wider) ?? [...tries, ...wider].map(held).sort((x, y) => cost(x) - cost(y))[0] ?? { x: fl, y: TOP, w: 0, h: 0 };
+      const got = clearOf(tries) ?? clearOf(wider) ?? [...tries, ...wider].map(held).toSorted((x, y) => cost(x) - cost(y))[0] ?? { x: fl, y: TOP, w: 0, h: 0 };
       placed.push(got);
       return got;
     };

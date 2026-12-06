@@ -12,62 +12,62 @@ import { useReadOnly } from "./read-only";
 import { keyValue, placeOf, valueAt, type SliderScale } from "./slider-scale";
 
 export interface FieldProps {
-  label: ReactNode;
-  unit: string;
+  readonly label: ReactNode;
+  readonly unit: string;
   /** The value the engine currently uses (P-05 or entered). */
-  value: number | null;
+  readonly value: number | null;
   /** The reader typed the value (it is not the start value). It changes nothing in the field's look: what the reader types looks the same as the default. */
-  isEntered: boolean;
+  readonly isEntered: boolean;
   /**
    * The value the field starts at, its default: the reset on the label line goes back to it ("חזרה ל־{start}" on a number field, "איפוס" on
    * a slider) and shows while the value differs from it. `null`: there is nothing to go back to (no reset). Left out: the reset shows while
    * `isEntered`, in general words.
    */
-  start?: number | null;
+  readonly start?: number | null;
   /** Returns an error message for a parsed number, or null. */
-  validate: (n: number) => ReactNode | null;
-  onCommit: (n: number) => void;
-  onReset: () => void;
-  hint?: ReactNode;
-  note?: ReactNode;
+  readonly validate: (n: number) => ReactNode | null;
+  readonly onCommit: (n: number) => void;
+  readonly onReset: () => void;
+  readonly hint?: ReactNode;
+  readonly note?: ReactNode;
   /** A `HelpMark` after the label, outside it, so the field's spoken name stays the label alone: where its figure is found, said in its "?". */
-  mark?: ReactNode;
-  placeholder?: string;
-  disabled?: boolean;
+  readonly mark?: ReactNode;
+  readonly placeholder?: string;
+  readonly disabled?: boolean;
   /** Only the box and its error, without the label row (inside a slider's label row). */
-  compact?: boolean;
+  readonly compact?: boolean;
   /** Compact only: the box as wide as its figure rather than the slider's 152 px, for a short price that stands beside a sentence. */
-  fit?: boolean;
+  readonly fit?: boolean;
   /** An empty field is allowed and clears the value (optional fields such as age); without a `start` it has no reset. */
-  optional?: boolean;
-  inputMode?: "decimal" | "numeric";
+  readonly optional?: boolean;
+  readonly inputMode?: "decimal" | "numeric";
   /** A price that may have agorot (a fee from a price list, "9.90 ₪"). Without it, a shekel field takes whole shekels only. */
-  agorot?: boolean;
+  readonly agorot?: boolean;
   /** Thousands separators while the reader types ("10,000" as the last zero goes in), not only when the field is left; whole amounts only. */
-  groupAsTyped?: boolean;
-  autoFocus?: boolean;
+  readonly groupAsTyped?: boolean;
+  readonly autoFocus?: boolean;
   /** The box's own id, for a control elsewhere that moves the focus to it (an `EmptyState`'s action); a generated one without it. */
-  inputId?: string;
+  readonly inputId?: string;
   /** An error that comes from another field's value (for example "kept available" above "amount now"); shown when the field has no error of its own. */
-  externalError?: ReactNode | null;
+  readonly externalError?: ReactNode | null;
   /**
    * The text the value came as from outside the field when it is no right value (an address's `?amount=abc`): the box shows it, with its
    * error at once, as a text left wrong in it, until the person types or the value changes. `value` is then what the page runs on instead.
    */
-  outsideText?: string | null;
+  readonly outsideText?: string | null;
   /** A number that may be below zero: a ± beside the box turns its sign, since a phone's number pad has no minus (`SignButton`). */
-  signed?: boolean;
+  readonly signed?: boolean;
 }
 
 /** What a number field's text is, read by the field's rules: nothing (an optional field left empty), a right number, or what is wrong. */
-export type FieldText = { kind: "empty" } | { kind: "number"; n: number } | { kind: "wrong"; message: ReactNode };
+export type FieldText = { readonly kind: "empty" } | { readonly kind: "number"; readonly n: number } | { readonly kind: "wrong"; readonly message: ReactNode };
 
 /** The rules a field reads its text by: a whole amount of shekels, a comma read as a rate's or an amount's, may be empty, and its own check. */
 export interface FieldRules {
-  whole: boolean;
-  kind: NumberKind;
-  optional?: boolean;
-  validate: (n: number) => ReactNode | null;
+  readonly whole: boolean;
+  readonly kind: NumberKind;
+  readonly optional?: boolean;
+  readonly validate: (n: number) => ReactNode | null;
 }
 
 /** The rules of a field with these props: a shekel unit without `agorot` takes whole shekels, a percent unit reads a comma as a rate's. */
@@ -93,7 +93,7 @@ export function readFieldText(text: string, { whole, kind, optional, validate }:
  * The number in a box with its sign turned (a signed field's ±), checked by the field's own check: the number, the text the box then holds,
  * and what is wrong with it, or null where it is right. Null where the box holds no number, or zero.
  */
-export function flippedText(text: string, rules: FieldRules): { n: number; text: string; message: ReactNode | null } | null {
+export function flippedText(text: string, rules: FieldRules): { readonly n: number; readonly text: string; readonly message: ReactNode | null } | null {
   const r = readFieldText(text, rules);
   if (r.kind !== "number" || r.n === 0) return null;
   const n = -r.n;
@@ -125,7 +125,7 @@ function resetShown({ value, isEntered, start, optional, disabled }: Pick<FieldP
  * "איפוס" (`icon`). It holds its place while it is hidden (`invisible` also takes it out of the tab order and what a screen reader reads), so nothing
  * moves when it comes or goes; its tap area reaches 44 px past its small text.
  */
-function ResetToStart({ shown, start, unit, onReset, describedBy, words = "figure", className }: { shown: boolean; start?: number | null; unit: string; onReset: () => void; /** The label's id: the reset is spoken with the field's name. */ describedBy?: string; words?: "figure" | "word" | "icon"; className?: string }) {
+function ResetToStart({ shown, start, unit, onReset, describedBy, words = "figure", className }: { readonly shown: boolean; readonly start?: number | null; readonly unit: string; readonly onReset: () => void; /** The label's id: the reset is spoken with the field's name. */ readonly describedBy?: string; readonly words?: "figure" | "word" | "icon"; readonly className?: string }) {
   if (words === "icon")
     return (
       <button type="button" onClick={onReset} aria-label={buttons.resetWord} aria-describedby={describedBy} className={cx("min-w-target min-h-target shrink-0 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground", !shown && "invisible", className)}>
@@ -165,7 +165,7 @@ const SIGN = /^[₪$€£%]$/;
  * value as the field writes it. The error shows once the hand rests (`useErrorRest`) and clears on the keystroke that puts it right.
  * `unitShown: false` leaves the unit out of the box, where the label beside it already names it ("שנים").
  */
-function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { unitShown?: boolean; /** The id of the words that name the box, where no `<label>` stands for it. */ labelledBy?: string } = {}) {
+function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { readonly unitShown?: boolean; /** The id of the words that name the box, where no `<label>` stands for it. */ readonly labelledBy?: string } = {}) {
   const { unit, value, onCommit, onReset, placeholder, disabled, compact, fit, inputMode: mode = "decimal", autoFocus, inputId, externalError = null, groupAsTyped, hint, outsideText = null } = props;
   // an amount of money is typed in whole shekels; a rate (interest, inflation, a return) and a price-list fee keep decimals
   const rules = fieldRules(props);
@@ -175,7 +175,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
   const generated = useId();
   const ids = inputId ?? generated;
   // what was typed, and the value it was left at (`base`, set when the box is left): a wrong text left in the box stays until the value moves
-  const [draft, setDraft] = useState<{ text: string; base?: number | null } | null>(null);
+  const [draft, setDraft] = useState<{ readonly text: string; readonly base?: number | null } | null>(null);
   const [focused, setFocused] = useState(false);
   const errorRest = useErrorRest();
   const written = value === null ? "" : formatTyped(value, rules.kind);
@@ -324,7 +324,7 @@ function useNumberEntry(props: FieldProps, { unitShown = true, labelledBy }: { u
  * The ± beside a number field that may be below zero: a tap turns the sign of the number in the box (`flipSign`), so a phone, whose number
  * pad has no minus, can enter a fall. Its target is the site's touch size.
  */
-function SignButton({ onFlip }: { onFlip: () => void }) {
+function SignButton({ onFlip }: { readonly onFlip: () => void }) {
   return (
     <button type="button" onClick={onFlip} aria-label={buttons.flipSign} className="min-w-target min-h-target shrink-0 inline-flex items-center justify-center rounded-md text-lg text-muted-foreground hover:text-foreground">
       ±
@@ -394,9 +394,9 @@ export function NumberField(props: FieldProps) {
 
 export type RangeFieldProps = FieldProps & {
   /** How the track maps to values: linear (`linearScale`: years, a return) or in steps that grow along it (`steppedScale`: money). */
-  scale: SliderScale;
+  readonly scale: SliderScale;
   /** The label already names the unit in words ("כמה שנים" for years), so the box leaves it out. */
-  unitInLabel?: boolean;
+  readonly unitInLabel?: boolean;
 };
 
 /**
@@ -443,7 +443,7 @@ export function RangeField(props: RangeFieldProps) {
  * and, beside it, the reset as its icon alone, shown while the value differs from the start; the slider under them. The box's error takes
  * the reset's place while it lasts. Box and slider are named by `labelledBy`, the tile's label.
  */
-export function RangeControls(props: RangeFieldProps & { labelledBy: string }) {
+export function RangeControls(props: RangeFieldProps & { readonly labelledBy: string }) {
   const { unit, value, onCommit, disabled, onReset, start, scale, unitInLabel = false, labelledBy } = props;
   const { box, shownError, ids } = useNumberEntry({ ...props, compact: true }, { unitShown: !unitInLabel, labelledBy });
   return (
@@ -467,7 +467,7 @@ export function RangeControls(props: RangeFieldProps & { labelledBy: string }) {
  * The slider: left to right, the native range holding the place on the track (0 to 1, any step) rather than the value, so a value off the
  * steps sits at its own place. A drag or a tap gives the step nearest the place; the keys move by the scale (`keyValue`).
  */
-function ScaleSlider({ scale, value, labelledBy, disabled, onCommit }: { scale: SliderScale; value: number | null; labelledBy: string; disabled?: boolean; onCommit: (n: number) => void }) {
+function ScaleSlider({ scale, value, labelledBy, disabled, onCommit }: { readonly scale: SliderScale; readonly value: number | null; readonly labelledBy: string; readonly disabled?: boolean; readonly onCommit: (n: number) => void }) {
   const at = value ?? scale.min;
   const place = placeOf(scale, at);
   const move = (n: number) => {
@@ -503,41 +503,41 @@ export const nonNegativeCheck = (n: number): string | null => (n < 0 ? copy.erro
 export const aboveZeroCheck = (n: number): string | null => (n <= 0 ? copy.errors.positive : null);
 
 /** A whole number in the range: a number with a fraction gets `notWhole`, one out of the range the sentence's two halves around it ("… 1 ל־40."). */
-const wholeInRange = (range: { min: number; max: number }, words: readonly [string, string], notWhole: string) => (n: number): string | null =>
+const wholeInRange = (range: { readonly min: number; readonly max: number }, words: readonly [string, string], notWhole: string) => (n: number): string | null =>
   !Number.isInteger(n) ? notWhole : n < range.min || n > range.max ? `${words[0]} ${fmt.number(range.min)} ${words[1]}${fmt.number(range.max)}.` : null;
 
 /** The check for a number of years: a whole number ("הזינו מספר שלם של שנים."), in the range ("הזינו מספר שנים בין … ל־…"). */
-export const yearsCheck = (range: { min: number; max: number }) => wholeInRange(range, copy.errors.years, copy.errors.yearsWhole);
+export const yearsCheck = (range: { readonly min: number; readonly max: number }) => wholeInRange(range, copy.errors.years, copy.errors.yearsWhole);
 
 /** The check for an age: the same test as `yearsCheck`, in the age's words ("הזינו גיל בשנים שלמות.", "הזינו גיל בין … ל־…"). */
-export const ageCheck = (range: { min: number; max: number }) => wholeInRange(range, copy.errors.age, copy.errors.ageWhole);
+export const ageCheck = (range: { readonly min: number; readonly max: number }) => wholeInRange(range, copy.errors.age, copy.errors.ageWhole);
 
 /**
  * The check for an amount of money up to the site's largest (P-05 `ranges.amount`, `max`): not below zero ("הסכום לא יכול להיות שלילי.")
  * or, with `aboveZero`, above it ("הזינו סכום גדול מאפס."), and not above `max` ("הזינו סכום עד … ₪.").
  */
-export function amountCheck(max: number, { aboveZero = false }: { aboveZero?: boolean } = {}): (n: number) => string | null {
+export function amountCheck(max: number, { aboveZero = false }: { readonly aboveZero?: boolean } = {}): (n: number) => string | null {
   return (n) => (aboveZero ? aboveZeroCheck(n) : nonNegativeCheck(n)) ?? (n > max ? `${copy.errors.tooLarge} ${fmt.nisWhole(max)}.` : null);
 }
 
 /** The check for a percent field: the number must lie in the range, else the standard sentence "הזינו אחוז בין … ל־…". */
-export function percentCheck(range: { min: number; max: number } = { min: 0, max: 100 }): (n: number) => string | null {
+export function percentCheck(range: { readonly min: number; readonly max: number } = { min: 0, max: 100 }): (n: number) => string | null {
   return (n) => (n < range.min || n > range.max ? percentRangeWords(range) : null);
 }
 
 /** "הזינו אחוז בין … ל־…": the sentence of a percent outside its range. */
-const percentRangeWords = (range: { min: number; max: number }): string => `${copy.errors.pct[0]} ${fmt.number(range.min)} ${copy.errors.pct[1]}${fmt.number(range.max)}.`;
+const percentRangeWords = (range: { readonly min: number; readonly max: number }): string => `${copy.errors.pct[0]} ${fmt.number(range.min)} ${copy.errors.pct[1]}${fmt.number(range.max)}.`;
 
 /**
  * The check for a percent field that takes whole percents only (a chart whose words write the percent as typed): a part of a percent or a
  * number out of the range gets the same sentence, "הזינו אחוז בין … ל־…", since both are answered by a whole percent in the range.
  */
-export function wholePercentCheck(range: { min: number; max: number }): (n: number) => string | null {
+export function wholePercentCheck(range: { readonly min: number; readonly max: number }): (n: number) => string | null {
   return (n) => (Number.isInteger(n) && n >= range.min && n <= range.max ? null : percentRangeWords(range));
 }
 
 /** A number field for a percent: the unit is a yearly rate unless `unit` says otherwise, and the range check is the standard one (0 to 100 unless `range` says otherwise). */
-export function PercentField({ unit = "pct_per_year", range, validate, ...rest }: Omit<FieldProps, "unit" | "validate"> & { unit?: string; range?: { min: number; max: number }; validate?: FieldProps["validate"] }) {
+export function PercentField({ unit = "pct_per_year", range, validate, ...rest }: Omit<FieldProps, "unit" | "validate"> & { readonly unit?: string; readonly range?: { readonly min: number; readonly max: number }; readonly validate?: FieldProps["validate"] }) {
   return <NumberField unit={unit} validate={validate ?? percentCheck(range)} {...rest} />;
 }
 
@@ -547,7 +547,7 @@ type SearchInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "d
  * The inside of a search box, shared by `AskField` and `SearchField`: the search icon, the input (right to left, a Latin name inside it
  * keeping its own order) and, while it holds words and has `clearLabel`, × that empties it and gives the focus back.
  */
-function SearchBox({ id, value, onChange, clearLabel, inputRef, big, compact, ...input }: SearchInputProps & { id: string; value?: string; onChange: (value: string, input: HTMLInputElement) => void; clearLabel?: string; inputRef?: Ref<HTMLInputElement>; /** The page's lead field: taller, larger words, the action colour's edge. */ big?: boolean; compact?: boolean }) {
+function SearchBox({ id, value, onChange, clearLabel, inputRef, big, compact, ...input }: SearchInputProps & { readonly id: string; readonly value?: string; readonly onChange: (value: string, input: HTMLInputElement) => void; readonly clearLabel?: string; readonly inputRef?: Ref<HTMLInputElement>; /** The page's lead field: taller, larger words, the action colour's edge. */ readonly big?: boolean; readonly compact?: boolean }) {
   const own = useRef<HTMLInputElement | null>(null);
   const setRef = (el: HTMLInputElement | null) => {
     own.current = el;
@@ -576,7 +576,7 @@ function SearchBox({ id, value, onChange, clearLabel, inputRef, big, compact, ..
 }
 
 /** The one large field a page leads with (the rules page's claim): a whole sentence fits, and × empties it. Its words are the caller's. */
-export function AskField({ value, onChange, onFocus, label, placeholder, clearLabel, compact }: { value: string; onChange: (value: string) => void; onFocus?: () => void; label: string; placeholder: string; clearLabel: string; /** Keeps the phone's height on a computer too (a page whose list must start high). */ compact?: boolean }) {
+export function AskField({ value, onChange, onFocus, label, placeholder, clearLabel, compact }: { readonly value: string; readonly onChange: (value: string) => void; readonly onFocus?: () => void; readonly label: string; readonly placeholder: string; readonly clearLabel: string; /** Keeps the phone's height on a computer too (a page whose list must start high). */ readonly compact?: boolean }) {
   const id = useId();
   return (
     <div>
@@ -595,15 +595,15 @@ export function AskField({ value, onChange, onFocus, label, placeholder, clearLa
  * the input (`onFocus`, `role`, `aria-*`) passes through.
  */
 export function SearchField({ label, labelHidden, value, onChange, clearLabel, inputRef, className, ...input }: SearchInputProps & {
-  label: ReactNode;
-  labelHidden?: boolean;
-  value?: string;
+  readonly label: ReactNode;
+  readonly labelHidden?: boolean;
+  readonly value?: string;
   /** The words as typed, and the input (a caller that opens a sheet anchors it there). */
-  onChange: (value: string, input: HTMLInputElement) => void;
-  clearLabel?: string;
-  inputRef?: Ref<HTMLInputElement>;
+  readonly onChange: (value: string, input: HTMLInputElement) => void;
+  readonly clearLabel?: string;
+  readonly inputRef?: Ref<HTMLInputElement>;
   /** Places the field (`md:w-72`, `shrink-0`), never restyles it. */
-  className?: string;
+  readonly className?: string;
 }) {
   const id = useId();
   return (
@@ -627,7 +627,7 @@ export function SearchField({ label, labelHidden, value, onChange, clearLabel, i
  * box's left. `prefix`: fixed text before what is typed, in the box and in the muted ink, which the box's own direction places (an
  * identifier's first letters, "IE" before the rest of an ISIN).
  */
-export function TextField({ label, value, onChange, hint, error, placeholder, maxLength, dir = "rtl", inline, grow, icon, labelHidden, autoFocus, prefix, className }: { label: ReactNode; value: string; onChange: (v: string) => void; hint?: ReactNode; error?: ReactNode | null; placeholder?: string; maxLength?: number; /** `ltr` for an identifier, `auto` for a name the reader typed. */ dir?: "rtl" | "ltr" | "auto"; inline?: boolean; grow?: boolean; icon?: ReactNode; labelHidden?: boolean; /** The first thing to act on in the sheet it is in, which takes the focus as the sheet opens (`data-autofocus`). */ autoFocus?: boolean; prefix?: string | null; className?: string }) {
+export function TextField({ label, value, onChange, hint, error, placeholder, maxLength, dir = "rtl", inline, grow, icon, labelHidden, autoFocus, prefix, className }: { readonly label: ReactNode; readonly value: string; readonly onChange: (v: string) => void; readonly hint?: ReactNode; readonly error?: ReactNode | null; readonly placeholder?: string; readonly maxLength?: number; /** `ltr` for an identifier, `auto` for a name the reader typed. */ readonly dir?: "rtl" | "ltr" | "auto"; readonly inline?: boolean; readonly grow?: boolean; readonly icon?: ReactNode; readonly labelHidden?: boolean; /** The first thing to act on in the sheet it is in, which takes the focus as the sheet opens (`data-autofocus`). */ readonly autoFocus?: boolean; readonly prefix?: string | null; readonly className?: string }) {
   const id = useId();
   return (
     <div className={cx(inline ? cx("flex items-center gap-2", grow ? "min-w-0 flex-1" : "flex-wrap") : "field", className)}>
@@ -659,7 +659,7 @@ export function TextField({ label, value, onChange, hint, error, placeholder, ma
 }
 
 /** One yes or no the person can tick on its own, beside others that are not exclusive: the whole row is the target. For one choice of a few, `SegmentedControl`. */
-export function CheckField({ label, checked, onChange }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
+export function CheckField({ label, checked, onChange }: { readonly label: ReactNode; readonly checked: boolean; readonly onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-center gap-3 min-h-target cursor-pointer">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 shrink-0 accent-primary" />
@@ -669,7 +669,7 @@ export function CheckField({ label, checked, onChange }: { label: ReactNode; che
 }
 
 /** Fields that belong together under one heading, with a line between groups. */
-export function FieldGroup({ title, children, note, className }: { title: ReactNode; children: ReactNode; note?: ReactNode; /** For a group set beside another, where the line above it would stand alone (the own fund's panel on a computer). */ className?: string }) {
+export function FieldGroup({ title, children, note, className }: { readonly title: ReactNode; readonly children: ReactNode; readonly note?: ReactNode; /** For a group set beside another, where the line above it would stand alone (the own fund's panel on a computer). */ readonly className?: string }) {
   return (
     <fieldset className={cx("flex flex-col gap-3 min-w-0 border-t border-border pt-3 first:border-t-0 first:pt-0", className)}>
       <legend className="font-medium mb-1">{title}</legend>
@@ -693,7 +693,7 @@ export function InlineSelect(props: InlineSelectProps) {
   return useReadOnly() ? <ChosenName {...props} /> : <LiveSelect {...props} />;
 }
 
-type InlineSelectProps = { label: string; all?: string; options: { id: string; name: string }[]; value: string | null; onChange: (id: string | null) => void; labelHidden?: boolean; chip?: boolean; /** A chip whose value a template filled, drawn plain until the person changes it. */ plain?: boolean };
+type InlineSelectProps = { readonly label: string; readonly all?: string; readonly options: readonly { readonly id: string; readonly name: string }[]; readonly value: string | null; readonly onChange: (id: string | null) => void; readonly labelHidden?: boolean; readonly chip?: boolean; /** A chip whose value a template filled, drawn plain until the person changes it. */ readonly plain?: boolean };
 
 /** An `InlineSelect` read-only: its label where it shows one, and the chosen name (`all` where none is chosen). */
 function ChosenName({ label, all, options, value, labelHidden, chip }: InlineSelectProps) {
@@ -707,7 +707,7 @@ function ChosenName({ label, all, options, value, labelHidden, chip }: InlineSel
 
 function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, plain }: InlineSelectProps) {
   // a chip's `all` only says nothing is chosen yet; a line's is an option, the one that chooses none
-  const list: ListOption[] = chip || all === undefined ? options : [{ id: null, name: all }, ...options];
+  const list: readonly ListOption[] = chip || all === undefined ? options : [{ id: null, name: all }, ...options];
   const s = useListSelect({ options: list, value, onChange });
   const names = list.map((o) => o.name);
   const at = list.findIndex((o) => o.id === value);
@@ -750,7 +750,7 @@ function LiveSelect({ label, all, options, value, onChange, labelHidden, chip, p
 }
 
 /** A choice from a list of names in a native select: a label above, an optional "none" first option, an optional help line under. The default for picking one item out of many (an account, a provider). */
-export function SelectField({ label, options, value, onChange, none, help, mark, wide, className }: { label: ReactNode; options: { id: string; name: string }[]; value: string | null; onChange: (id: string | null) => void; /** The first option, chosen when `value` is null ("not chosen"); without it the list has no empty choice. */ none?: string; help?: ReactNode; /** A `HelpMark` after the label, outside it, so the field's spoken name stays the label alone: what the choice does, said once in its "?". */ mark?: ReactNode; /** The list fills the width, as a text field beside it does (a phone's controls over a list). */ wide?: boolean; className?: string }) {
+export function SelectField({ label, options, value, onChange, none, help, mark, wide, className }: { readonly label: ReactNode; readonly options: readonly { readonly id: string; readonly name: string }[]; readonly value: string | null; readonly onChange: (id: string | null) => void; /** The first option, chosen when `value` is null ("not chosen"); without it the list has no empty choice. */ readonly none?: string; readonly help?: ReactNode; /** A `HelpMark` after the label, outside it, so the field's spoken name stays the label alone: what the choice does, said once in its "?". */ readonly mark?: ReactNode; /** The list fills the width, as a text field beside it does (a phone's controls over a list). */ readonly wide?: boolean; readonly className?: string }) {
   const id = useId();
   return (
     <div className={cx("flex flex-col gap-1", wide ? null : "max-w-measure", className)}>
@@ -775,7 +775,7 @@ export function SelectField({ label, options, value, onChange, none, help, mark,
  * A box to paste a page's text into (a fund's page on justETF), left to right as the page is, three lines high, its words held in small
  * muted type since they are read, not reread. `label` names it where no heading over it does; under it, what was read of it (`hint`).
  */
-export function PasteField({ label, value, onChange, placeholder, hint }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: ReactNode }): ReactElement {
+export function PasteField({ label, value, onChange, placeholder, hint }: { readonly label: string; readonly value: string; readonly onChange: (v: string) => void; readonly placeholder?: string; readonly hint?: ReactNode }): ReactElement {
   const id = useId();
   return (
     <div className="field">

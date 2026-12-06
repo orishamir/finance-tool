@@ -158,8 +158,8 @@ export function ChipList({ heading, headingHidden, headingId, note, items, value
   // browser drop its pointer capture, and the drop would never arrive.
   const slot = drag?.active ? new Map(drag.order.map((id, i) => [id, i])) : null;
   const canEdit = (i: ChipItem) => i.id === value && i.editable;
-  const hasRename = (i: ChipItem) => canEdit(i) && !!onRename;
-  const hasBin = (i: ChipItem) => canEdit(i) && !!onDelete && (canRemove ? canRemove(i.id) : true);
+  const hasRename = (i: ChipItem) => canEdit(i) && Boolean(onRename);
+  const hasBin = (i: ChipItem) => canEdit(i) && Boolean(onDelete) && (canRemove ? canRemove(i.id) : true);
 
   const press = (e: ReactPointerEvent<HTMLButtonElement>, i: ChipItem) => {
     dragged.current = false;

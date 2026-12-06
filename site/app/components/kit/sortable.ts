@@ -24,7 +24,7 @@ const at = (p: { readonly x: number; readonly y: number }, axis: Axis): number =
 
 /** The members of a list in reading order: the indexes of `boxes` sorted by where each starts along the axis. */
 export function readingOrder(boxes: readonly Box[], axis: Axis): readonly number[] {
-  return boxes.map((_, i) => i).sort((a, b) => span(boxes[a]!, axis).start - span(boxes[b]!, axis).start);
+  return boxes.map((_, i) => i).toSorted((a, b) => span(boxes[a]!, axis).start - span(boxes[b]!, axis).start);
 }
 
 /**

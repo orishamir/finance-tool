@@ -33,7 +33,7 @@ import { FeeName, feeColour, feeName } from "./words";
 const p = copy.panel;
 
 /** The kit's kind of each of the view's groups: what the price changes by takes the band's colour. */
-const KIND: Record<ToolboxView["groups"][number]["group"], ToolKind> = { charge: "charge", off: "off", bound: "bound", by: "when", rule: "rule" };
+const KIND: Readonly<Record<ToolboxView["groups"][number]["group"], ToolKind>> = { charge: "charge", off: "off", bound: "bound", by: "when", rule: "rule" };
 
 /**
  * A part's card in words, a figure it asks for said by its sign where its words would not: "% לכל פעולה", "הנחה % מהמחיר", "החזר ₪"; a
@@ -72,7 +72,7 @@ function kitGroups(view: ToolboxView): readonly ToolGroup[] {
       kind: KIND[g.group],
       name: g.head,
       // a thing the fee changes by already is taken away by a tap, as its bin in the band does
-      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: !!x.off, ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
+      parts: g.parts.map((x) => ({ id: x.id, label: partLabel(x), used: x.used, off: Boolean(x.off), ...(x.row ? { row: copy.cases.byRows[x.row] } : {}), ...(x.used && x.kind === "by" && x.words.lead ? { removeLabel: copy.cases.thingMenu.stop.replace("{thing}", x.words.lead) } : {}) })),
       ...(g.lines.length ? { lines: g.lines.map((l) => ({ id: l.id, label: l.words, icon: <IconCalendar size={16} />, ...(l.off ? { off: true } : {}) })) } : {}),
       ...(why ? { offWhy: why } : {}),
     };

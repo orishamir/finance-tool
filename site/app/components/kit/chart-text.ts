@@ -7,7 +7,7 @@
 export const CHART_TEXT_PX = 13;
 
 /** Advance widths in em. Every figure, plus and minus sign is one width (tabular figures). */
-const EM: Record<string, number> = { ".": 0.269, ",": 0.269, "%": 1.004, "₪": 0.901, K: 0.703, M: 0.922, " ": 0.277 };
+const EM: Readonly<Record<string, number>> = { ".": 0.269, ",": 0.269, "%": 1.004, "₪": 0.901, K: 0.703, M: 0.922, " ": 0.277 };
 const FIGURE = 0.648;
 const HEBREW = 0.556;
 /** A character outside the table: wider than any letter measured, so a label never comes out longer than its room. */
@@ -23,7 +23,7 @@ const em = (ch: string) => EM[ch] ?? (/[0-9+\-−]/.test(ch) ? FIGURE : /[֐-׿]
 const HEBREW_AT = {
   regular: { א: 0.6423, ב: 0.5269, ג: 0.3885, ד: 0.5192, ה: 0.5885, ו: 0.2962, ז: 0.3538, ח: 0.6077, ט: 0.6154, י: 0.3, ך: 0.4962, כ: 0.5385, ל: 0.5154, ם: 0.6346, מ: 0.6346, ן: 0.2885, נ: 0.3615, ס: 0.6385, ע: 0.5769, ף: 0.5923, פ: 0.6269, ץ: 0.5346, צ: 0.5462, ק: 0.6231, ר: 0.4923, ש: 0.7923, ת: 0.6231, "״": 0.3269, "־": 0.2538 },
   semibold: { א: 0.6615, ב: 0.5385, ג: 0.4192, ד: 0.55, ה: 0.6077, ו: 0.3115, ז: 0.3731, ח: 0.6231, ט: 0.6308, י: 0.3269, ך: 0.5115, כ: 0.5462, ל: 0.5308, ם: 0.65, מ: 0.6538, ן: 0.3077, נ: 0.3846, ס: 0.6423, ע: 0.6077, ף: 0.6154, פ: 0.65, ץ: 0.5615, צ: 0.5731, ק: 0.6423, ר: 0.4962, ש: 0.8385, ת: 0.6385, "״": 0.4038, "־": 0.2731 },
-} as const satisfies Record<string, Record<string, number>>;
+} as const satisfies Readonly<Record<string, Readonly<Record<string, number>>>>;
 
 /**
  * The width in px of `text` written at `px` px in the chart font. With `weight`, each Hebrew letter at its own advance at that weight

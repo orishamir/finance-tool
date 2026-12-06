@@ -618,7 +618,7 @@ export function repeatedCatches(each: readonly (readonly Catch[])[]): { catches:
     const from = first === undefined ? undefined : each[first];
     if (first !== undefined && second !== undefined && from) groups.set(who.join(" "), { who, first, from });
   }
-  const ordered = [...groups.entries()].sort(([, x], [, y]) => y.who.length - x.who.length || x.first - y.first);
+  const ordered = [...groups.entries()].toSorted(([, x], [, y]) => y.who.length - x.who.length || x.first - y.first);
   const catches: Catch[] = [];
   const of: (number[] | null)[] = [];
   for (const [key, { who, from }] of ordered)
@@ -709,7 +709,7 @@ export function useViewCatches(): (figures: readonly ViewFigure[], figure?: bool
       const v = entry?.value;
       if (!entry || !v || v.state !== "computed" || seen.has(v)) continue;
       seen.add(v);
-      each.push({ v, figure: figure || !!entry.figure, name: entry.name ?? v.about });
+      each.push({ v, figure: figure || Boolean(entry.figure), name: entry.name ?? v.about });
     }
     const { catches, of } = repeatedCatches(
       each.map(({ v, figure: big }) => {
@@ -810,7 +810,7 @@ function ownPart(c: Catch, key: string): Catch | undefined {
  * `CatchesSaid` around the rows) and those of them the line under the head says (`line`).
  */
 export function listCatches(rows: readonly (readonly Catch[] | null)[], around: readonly Catch[]): { hidden: Catch[]; line: Catch[] } {
-  const figured = rows.filter((r): r is readonly Catch[] => !!r);
+  const figured = rows.filter((r): r is readonly Catch[] => Boolean(r));
   const [first] = figured;
   if (!first || figured.length < 2) return { hidden: [], line: [] };
   const aroundKeys = new Set(around.flatMap(partsOf));
@@ -842,9 +842,9 @@ function catchSentence(c: Catch, data: ProvenanceData | null): string {
   const text = ((): string => {
     switch (c.kind) {
       case "flags":
-        return c.codes.map((code) => flagLine(code, !!c.left)).join(" ");
+        return c.codes.map((code) => flagLine(code, Boolean(c.left))).join(" ");
       case "dated-flag":
-        return flagLine(c.code, !!c.left);
+        return flagLine(c.code, Boolean(c.left));
       case "caveat":
       case "left-out":
         return c.line;
@@ -899,12 +899,12 @@ export function Num({ value: given, size = "inline", display, animate, className
   const counting = useCounting();
   const unseen = useUnseen();
   // a copy that only holds a block's size (LongestCase) is not on the page
-  const plain = !!value.field;
+  const plain = Boolean(value.field);
   const typedPlain = useContext(TypedPlainCtx);
   // a copy laid out unseen holds a height only: it lands at once, and its frames cost nothing (a list's cases counted on every key)
   const shown = useAnimatedValue(typeof value.value === "number" ? value.value : null, !unseen && (animate ?? (counting && countsByItself(value.state, value.unit))));
   // display rounding (A13): computed and entered amounts round, in table cells too ("16,000.00 ₪" in a table); `exact` keeps the agorot
-  const keepDecimals = !!exact;
+  const keepDecimals = Boolean(exact);
   const roundState = keepDecimals ? undefined : value.state;
   // a figure that lands on whole shekels glides through whole shekels: the frames showed agorot, then snapped
   const target = typeof value.value === "number" ? value.value : null;
@@ -1175,7 +1175,7 @@ function IdChip({ id, className, asLabel, titled, figure }: { id: string; classN
   if ((kind === "parameter" || kind === "assumption") && !card) return null;
   const words = title ?? (ruleName ? ruleName.text : card ? parametersPage.names[card] ?? copy.idRef.parameter : kind === "question" ? copy.idRef.questionChip : kind === "proof" ? copy.proofChip.one : ruleCopy.title);
   // a short word stays on one line; a title or a name wraps inside the chip
-  const long = !!(title || ruleName || (card && parametersPage.names[card]));
+  const long = Boolean(title || ruleName || (card && parametersPage.names[card]));
   const chip = ruleName?.english ? <bdi dir="ltr" className="text-start">{words}</bdi> : <span className={long ? "text-start" : "whitespace-nowrap"}>{words}</span>;
   if (asLabel) return <span className={cx("rule-chip pointer-events-none", long && "whitespace-normal", className)}>{chip}</span>;
   if (card) {

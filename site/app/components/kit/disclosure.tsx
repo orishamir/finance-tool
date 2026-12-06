@@ -45,7 +45,7 @@ export interface DisclosureProps {
 /** A fold. The default for anything the reader may open: a table, a longer note, a list group. */
 export function Disclosure({ label, openLabel, children, className, defaultOpen, open: controlled, onOpenChange, id, spread, size = "target", as, labelClassName, summaryClassName, plain, look, detailsRef }: DisclosureProps) {
   const link = look === "link";
-  const [inner, setInner] = useState(!!defaultOpen);
+  const [inner, setInner] = useState(Boolean(defaultOpen));
   const open = controlled ?? inner;
   const shown = open ? (openLabel ?? label) : label;
   return (

@@ -20,7 +20,7 @@ import { assertNever } from "@finance-tool/schema";
  * of another price list than the deal's it was filled from (`house`, `DealRead.copied`): "עמלת קנייה ומכירה · בנק לאומי".
  */
 export function feeName(kind: FeeKindId, own?: string, house?: string): string {
-  const base = guideBlocks.fees[kind] as { name?: string } | undefined;
+  const base = guideBlocks.fees[kind] as { readonly name?: string } | undefined;
   const name = kind === "own" && own ? own : (base?.name ?? copy.names[kind] ?? kind);
   return house ? `${name}${dealCases.copyFee.houseSep}${house}` : name;
 }
@@ -46,7 +46,7 @@ export const perActionWord = (kind: FeeKindId): string => copy.price.perAction[k
  * Each fee's one colour on the whole page (theme.css, the `--fee-*` roles): a `bg-*` for its swatch, a `fill-*` and a `stroke-*` for its
  * band on a curve, a `border-*` for its parts on a lane. Written out whole, so the stylesheet keeps every class.
  */
-const COLOUR: Record<FeeKindId, { readonly bg: string; readonly fill: string; readonly stroke: string; readonly border: string }> = {
+const COLOUR: Readonly<Record<FeeKindId, { readonly bg: string; readonly fill: string; readonly stroke: string; readonly border: string }>> = {
   trade: { bg: "bg-fee-trade", fill: "fill-fee-trade", stroke: "stroke-fee-trade", border: "border-fee-trade" },
   spread: { bg: "bg-fee-spread", fill: "fill-fee-spread", stroke: "stroke-fee-spread", border: "border-fee-spread" },
   creation_redemption: { bg: "bg-fee-other", fill: "fill-fee-other", stroke: "stroke-fee-other", border: "border-fee-other" },
@@ -75,7 +75,7 @@ const COLOUR: Record<FeeKindId, { readonly bg: string; readonly fill: string; re
  * Each fee's mark beside its name in the builder: one emoji of its own, no two fees alike (founder, 2026-11-19: "not everything needs an
  * emoji", and none that conflict). Only a fee's name takes one; its parts, groups and heads do not.
  */
-export const FEE_MARK: Record<FeeKindId, string> = {
+export const FEE_MARK: Readonly<Record<FeeKindId, string>> = {
   trade: "🛒",
   spread: "📏",
   creation_redemption: "🔄",
@@ -303,7 +303,7 @@ export function StandingTag({ standing }: { readonly standing: StandingView }) {
 /** Whether a price's standing says more than the full stop that ends its line (`StandingWords`). */
 const standingSays = (standing: StandingView): boolean => {
   const s = standing.standing;
-  if (s.judged) return (s.standing === "below" && !!standing.share) || s.standing === "at" || s.standing === "above";
+  if (s.judged) return (s.standing === "below" && Boolean(standing.share)) || s.standing === "at" || s.standing === "above";
   return s.why === "binds" || s.why === "other-form" || s.why === "not-sourced";
 };
 
@@ -524,7 +524,7 @@ export function LawBlock({ row, saved, first, name }: { readonly row: LawRow; re
 
 /** A cap's figure with its unit's words ("1.05% בשנה"), as the guide writes a cap. */
 export function CapFigure({ value, name }: { readonly value: SiteValue; /** As `Num`'s. */ readonly name?: string }) {
-  const after = (guideBlocks.fees.unitAfter as Record<string, string>)[value.unit] ?? "";
+  const after = (guideBlocks.fees.unitAfter as Readonly<Record<string, string>>)[value.unit] ?? "";
   return (
     <>
       <Num value={value} name={name} />

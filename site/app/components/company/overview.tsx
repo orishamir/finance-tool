@@ -72,7 +72,7 @@ export interface OverviewHeads {
 
 /** A manager's products as one table: under the list's groups when it has them, each row's name and arrow opening the product. */
 export function OverviewTable({ groups, heads, note }: { readonly groups: readonly { readonly key: string; readonly label?: string; readonly rows: readonly OverviewTableRow[] }[]; /** Where the table holds tracks: what their figures are, in the heads. */ readonly heads?: OverviewHeads; /** Under the table on a phone, whose rows have no heads: what the heads say. */ readonly note?: ReactNode }) {
-  const columns: ProductColumn[] = [
+  const columns: readonly ProductColumn[] = [
     { id: "name", head: cols.product },
     { id: "count", head: cols.count, width: 7.5 },
     {
@@ -90,7 +90,7 @@ export function OverviewTable({ groups, heads, note }: { readonly groups: readon
       {r.title}
     </TextLink>
   );
-  const tableGroups: ProductGroup[] = groups.map((g) => ({
+  const tableGroups: readonly ProductGroup[] = groups.map((g) => ({
     key: g.key,
     ...(g.label ? { heading: { title: g.label } } : {}),
     rows: g.rows.map((r) => ({

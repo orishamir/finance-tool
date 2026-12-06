@@ -71,7 +71,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   const linked = withLinked ? sortRows(rowsOf(open.filter((o) => isLinked(o) && shows(o))), sort) : [];
 
   // the chart: each term's highest rate open to everyone at the amount and kind
-  const bars: PeriodBar[] = TERMS.map((x) => {
+  const bars: readonly PeriodBar[] = TERMS.map((x) => {
     const { pick, gap } = periodBest(data, x, kind, amount);
     const bank = pick ? (data.banks.find((b) => b.id === pick.bank)?.name ?? pick.bank) : null;
     const rate = pick ? Number(pick.rate_offered.value) : null;
@@ -85,7 +85,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   const ctx: ListContext = { term, amount: amount !== null && amountValue ? { n: amount, value: amountValue } : null, today: data.today, banks: data.banks, lit };
 
   // the fold: the first rows, then "עוד N הצעות"
-  const all: { row: DbRow; linked: boolean }[] = [...ranked.map((row) => ({ row, linked: false })), ...linked.map((row) => ({ row, linked: true }))];
+  const all: readonly { readonly row: DbRow; readonly linked: boolean }[] = [...ranked.map((row) => ({ row, linked: false })), ...linked.map((row) => ({ row, linked: true }))];
   const first = wide ? SHOWN.table : SHOWN.phone;
   const shown = expanded ? all : all.slice(0, first);
   // the days the list's rates were read: its rows' own, folded ones included, not the newest of every record
@@ -97,7 +97,7 @@ export function DepositBrowser({ data }: { readonly data: DbData }) {
   const termFor = t.termFor[term];
   const kindWords = t.kindWords[kind];
   const otherKindExists = data.offers.some((o) => o.term === term && o.kind !== kind);
-  const empty: { title: string; line: string } | null =
+  const empty: { readonly title: string; readonly line: string } | null =
     amount === null
       ? { title: t.empty.noAmountTitle, line: t.empty.noAmount }
       : ofTerm.length === 0

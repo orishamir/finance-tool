@@ -89,7 +89,7 @@ function Tags({ row }: { readonly row: DbRow }) {
  * "יש הערה של הבנק"), so the two pages draw one record alike. Null when the bank prints none.
  */
 function rowConditions(row: DbRow): { readonly body: ReactNode; readonly marks: readonly FoldMark[]; readonly label: string } | null {
-  const all = [...new Set(row.offers.map((o) => o.conditions).filter((c): c is string => !!c))];
+  const all = [...new Set(row.offers.map((o) => o.conditions).filter((c): c is string => Boolean(c)))];
   if (all.length === 0) return null;
   return {
     body: (

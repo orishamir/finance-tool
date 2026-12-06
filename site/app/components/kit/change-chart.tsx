@@ -127,7 +127,7 @@ export function ChangeChart({
     .map((l) => ({ l, v: drawn[l.id]?.at(-1)?.v }))
     .filter((e): e is { readonly l: ChangeLine; readonly v: number } => e.v !== undefined && Number.isFinite(e.v))
     .map((e) => ({ l: e.l, y: y(e.v) }))
-    .sort((a, b) => a.y - b.y);
+    .toSorted((a, b) => a.y - b.y);
   // a name and its value take two 13 px lines: each label starts at least END_GAP under the one above it, and the lowest stays in the plot
   for (let i = 1; i < ends.length; i++) if (ends[i]!.y - ends[i - 1]!.y < END_GAP) ends[i]!.y = ends[i - 1]!.y + END_GAP;
   const over = ends.length ? ends.at(-1)!.y + END_LINE - (H - BOTTOM) : 0;

@@ -42,7 +42,7 @@ export function LeftOutNotes({ left }: { readonly left: LeftOut | undefined }) {
         <LeftLine key={f.fee} fee={f} />
       ))}
       {left.unmatched.map((f) => (
-        <LeftLine key={f.fee} fee={f} unmatched noCurrency={!!f.noCurrency} notPrinted={!!f.notPrinted} />
+        <LeftLine key={f.fee} fee={f} unmatched noCurrency={Boolean(f.noCurrency)} notPrinted={Boolean(f.notPrinted)} />
       ))}
       {left.banned.map((f) => (
         <LeftLine key={f.fee} fee={f} banned={f.ban} />

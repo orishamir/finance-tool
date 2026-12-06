@@ -480,7 +480,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
     <ProductTable
       stickyHead
       foldable
-      dense={!!compact}
+      dense={Boolean(compact)}
       columns={columns}
       groups={tableGroups}
       foot={(place) => (

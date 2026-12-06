@@ -23,7 +23,7 @@ import { asOfDay } from "../../../lib/bank-table";
 import { companyTermsAnchor } from "../../../lib/scope";
 import { countPhrase } from "../../../lib/count";
 
-const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
+const groupTitle: Readonly<Record<string, string>> = { "bank-deposit": copy.groups.deposits, "savings-plan": copy.groups.savings, "current-account": copy.groups.current };
 
 /** How a bank's product shows: a current account is one account, said as a card; deposits and savings plans are a table however many the
  *  bank has, so a bank with one plan shows it as every other bank's plans are shown. A group with no record is no card. */
@@ -72,7 +72,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
   };
   const docsAnchor = "brokerage-docs";
   const brokerageDocs = docCount(docs.byProduct.brokerage ?? [], (x) => known.has(x));
-  const parts: CompanyPart[] = [
+  const parts: readonly CompanyPart[] = [
     ...groups.map(bankPart),
     ...(tariff
       ? [
@@ -91,7 +91,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
 
   // the products' headline facts: a table's count and its lowest and highest rate over the periods it spans, the current account's rate, the
   // account's parts and its price list's date
-  const rows: OverviewRow[] = parts.map((p) => {
+  const rows: readonly OverviewRow[] = parts.map((p) => {
     const g = groups.find((x) => x.wrapperId === p.id);
     const base = { id: p.id, title: p.label, to: companyPath(data.id, { product: p.id }), label: p.label };
     if (g) {
@@ -112,7 +112,7 @@ export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<Ins
         ...(range
           ? {
               fact: {
-                label: current ? w.overviewFact.current(!noInterest && g.products.some((x) => !!x.conditions)) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
+                label: current ? w.overviewFact.current(!noInterest && g.products.some((x) => Boolean(x.conditions))) : w.overviewFact.rate(termRange(ranged?.products ?? g.products), linkageWord),
                 value: noInterest ? (
                   <Num value={range.high} display={w.overviewFact.noInterest} />
                 ) : many && range.low.value !== range.high.value ? (

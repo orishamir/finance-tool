@@ -83,7 +83,7 @@ function DocumentNames({ view }: { readonly view: Pick<SourceView, "publisher" |
 
 /** The words of a place's own link: its own title and its locator; else its page, or the passage its quote opens at; nothing for a place that is the document itself. */
 function placeWords(place: SourcePlace, view: SourceView): string | null {
-  const named = [place.title, place.locator].filter((x): x is string => !!x).join(", ");
+  const named = [place.title, place.locator].filter((x): x is string => Boolean(x)).join(", ");
   if (named) return named;
   if (view.places.length === 1 || place.href === view.href) return null;
   return place.source.page ? sourceCopy.page.replace("{n}", String(place.source.page)) : sourceCopy.passage;
@@ -108,11 +108,11 @@ function DocumentSource({ view, rules, today, english, own, strengthSaid, boxed,
   const places = view.places.map((place, i) => {
     const s = place.source;
     // D31: a company's own document on its own term carries no "לפי החברה"; `own` lifts only that word, never "מקור משני"
-    const isOwn = typeof own === "function" ? own(s) : !!own;
+    const isOwn = typeof own === "function" ? own(s) : Boolean(own);
     const weak = !strengthSaid && s.strength !== "primary" && !(isOwn && s.strength === "institution") ? sourceCopy.weak[s.strength] : null;
     const standing = s.standing;
     const changed = sourceChange(rules, s, today) === "may-have-changed";
-    const words = [weak, standing ? sourceCopy.standing[standing] : null, changed ? sourceCopy.mayHaveChanged : null].filter((x): x is string => !!x);
+    const words = [weak, standing ? sourceCopy.standing[standing] : null, changed ? sourceCopy.mayHaveChanged : null].filter((x): x is string => Boolean(x));
     const link = placeWords(place, view);
     if (!link && !place.quote && words.length === 0 && oneDay) return null;
     return (
@@ -305,14 +305,14 @@ export function SheetContent({ item, data: page, headId, descId }: { readonly it
   return (
     <DataCtx.Provider value={data}>
     <InsideSheetCtx.Provider value={true}>
-      {item.kind === "value" && <ValueSheet value={item.value} exact={!!item.exact} display={item.display} shown={item.shown} figure={item.figure} data={data} headId={headId} descId={descId} />}
+      {item.kind === "value" && <ValueSheet value={item.value} exact={Boolean(item.exact)} display={item.display} shown={item.shown} figure={item.figure} data={data} headId={headId} descId={descId} />}
       {item.kind === "rule" && <RuleCard id={item.id} data={data} headId={headId} figure={item.figure} />}
       {item.kind === "rules" && <RulesListSheet ids={item.ids} name={item.name} headId={headId} />}
       {item.kind === "term" && <TermCard id={item.id} data={data} headId={headId} />}
       {item.kind === "terms" && <TermsSheet ids={item.ids} name={item.name} lead={item.lead} rules={item.rules} parts={item.parts} data={data} headId={headId} />}
-      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
+      {item.kind === "catch" && <CatchSheet value={item.value} catches={item.catches} exact={Boolean(item.exact)} display={item.display} name={item.name} data={data} headId={headId} descId={descId} />}
       {item.kind === "list-catch" && <ListCatchSheet name={item.name} scope={item.scope} catches={item.catches} of={item.of} data={data} headId={headId} descId={descId} />}
-      {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={!!item.exact} display={item.display} data={data} headId={headId} descId={descId} />}
+      {item.kind === "obliged" && <ObligedSheet value={item.value} catches={item.catches} exact={Boolean(item.exact)} display={item.display} data={data} headId={headId} descId={descId} />}
       {item.kind === "question" && <QuestionSheet id={item.id} data={data} headId={headId} />}
       {item.kind === "proof" && <ProofSheet id={item.id} headId={headId} />}
       {item.kind === "proofs" && <ProofsListSheet ids={item.ids} headId={headId} />}
@@ -581,7 +581,7 @@ function sourceBlockOf(value: SiteValue, data: ProvenanceData, strengthSaid: boo
   };
   // a figure's source can be a file of the site, not a web address: the old plain label stays for it
   if (!/^https?:/.test(publicUrl(source.url))) return <SourceLink url={source.url} title={source.title} />;
-  return <SourceBlock source={source} rules={loaded} today={data.today} english own={!!value.own} strengthSaid={strengthSaid} />;
+  return <SourceBlock source={source} rules={loaded} today={data.today} english own={Boolean(value.own)} strengthSaid={strengthSaid} />;
 }
 
 /**
@@ -848,7 +848,7 @@ function FigureFoot({ value, data }: { readonly value: SiteValue; readonly data:
 export function CatchSheet({ value, catches, exact, display, name, data, headId, descId }: { readonly value: SiteValue; readonly catches: readonly Catch[]; readonly exact: boolean; readonly display?: string; /** What the figure is where it stands among others (a list's row), under it. */ readonly name?: string; readonly data: ProvenanceData; readonly headId: string; readonly descId: string }) {
   return (
     <div className="flex flex-col gap-3.5">
-      <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={!!name} />
+      <FigureHead value={name ? { ...value, about: name } : value} text={headText(value, exact, display)} ink={false} headId={headId} descId={descId} about={Boolean(name)} />
       <KindParts parts={catches.flatMap(kindParts)} data={data} said={readingsSaid(catches)} />
     </div>
   );
@@ -1041,9 +1041,9 @@ function CatchPart({ c, data, said }: { readonly c: Catch; readonly data: Proven
     case "stale":
       return c.stale.cadence ? <p className="text-sm">{`${copy.stale.middle} ${copy.stale.cadence[c.stale.cadence]}.`}</p> : null;
     case "flags":
-      return <FlagLines codes={c.codes} left={!!c.left} amounts={c.amounts} forms={c.forms} data={data} />;
+      return <FlagLines codes={c.codes} left={Boolean(c.left)} amounts={c.amounts} forms={c.forms} data={data} />;
     case "dated-flag":
-      return <FlagLines codes={[c.code]} left={!!c.left} data={data} />;
+      return <FlagLines codes={[c.code]} left={Boolean(c.left)} data={data} />;
     case "reading":
       return <ReadingPart rules={c.rules} data={data} said={said} />;
     case "statements":

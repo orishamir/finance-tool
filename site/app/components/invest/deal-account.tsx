@@ -496,7 +496,7 @@ export function DealPopup({ data, today, saved, writable, first, openFee, world,
   const [planShown, setPlanShown] = useState(false);
   // the toolbox's column sticks under what stays at the top, not behind it (`TOOLBOX_STICKY`, `useStickyColumn`)
   const stuck = useRef<HTMLDivElement>(null);
-  const toolTop = useStuckRoom(stuck, wide ? !!tiles : true, wide);
+  const toolTop = useStuckRoom(stuck, wide ? Boolean(tiles) : true, wide);
   const head = (
     <DealHead deal={deal} headId={headId} isSaved={isSaved} writable={writable} onName={(name) => ed.doc.change({ ...deal, name: name.slice(0, NAME_MAX) })} onDelete={() => {
       dealStore.update((ds) => without(ds, deal.id));

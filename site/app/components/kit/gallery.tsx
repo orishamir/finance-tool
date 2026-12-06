@@ -68,7 +68,7 @@ function averageSample(today: string, lo: number, hi: number, fee: "trade" | "cu
 // the made-up curves the chart demos draw: a fee with a 20 ₪ minimum and 0.2% above it, and a year of a 0.25% share with 120 ₪ fixed
 const ACTION_RANGE = { lo: 1000, hi: 1_000_000 };
 const actionShare = (a: number) => (Math.max(20, 0.002 * a) / a) * 100;
-const logSamples = (lo: number, hi: number, n: number, cuts: readonly number[] = []) => [...Array.from({ length: n + 1 }, (_, i) => lo * (hi / lo) ** (i / n)), ...cuts].filter((a) => a >= lo && a <= hi).sort((x, y) => x - y);
+const logSamples = (lo: number, hi: number, n: number, cuts: readonly number[] = []) => [...Array.from({ length: n + 1 }, (_, i) => lo * (hi / lo) ** (i / n)), ...cuts].filter((a) => a >= lo && a <= hi).toSorted((x, y) => x - y);
 
 function ActionShareDemo() {
   const [at, setAt] = useState(10_000);
@@ -1799,7 +1799,7 @@ function SortableTable({ row }: { readonly row: (key: string, name: string, n: s
   const [sort, setSort] = useState<SortState>("ascending");
   const press = () => setSort((x) => (x === "ascending" ? "descending" : "ascending"));
   const rates: [string, string, string, number][] = [["a", p.a, "1148808", 0.35], ["b", p.b, "1209444", 0.1], ["c", p.c, "1148162", 0.8]];
-  const ordered = [...rates].sort((x, y) => (sort === "ascending" ? x[3] - y[3] : y[3] - x[3]));
+  const ordered = [...rates].toSorted((x, y) => (sort === "ascending" ? x[3] - y[3] : y[3] - x[3]));
   const glide = useFlip<HTMLDivElement>(sort);
   return (
     <div ref={glide}>
@@ -4101,7 +4101,7 @@ function LiftDemo({ today, channels = [sc.channels.web, sc.channels.branch] }: {
       </div>
       </ConditionBand>
       {/* a menu of actions from any control (the row strip's parts) */}
-      <AddSlot add={{ label: dealWords.cases.rowAdd.strip, expanded: !!menuAt, onAdd: (at) => setMenuAt((m) => (m ? null : at)) }} />
+      <AddSlot add={{ label: dealWords.cases.rowAdd.strip, expanded: Boolean(menuAt), onAdd: (at) => setMenuAt((m) => (m ? null : at)) }} />
       {menuAt && <ActionMenu actions={["min", "max", "discount"].map((row) => ({ label: dealWords.cases.rowHeads[row]!, onPick: () => undefined }))} back={{ current: menuAt }} onClose={() => setMenuAt(null)} />}
       {gone && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">
@@ -4495,7 +4495,7 @@ function RegionDemo({ today }: { readonly today: string }) {
   const areas: RegionArea[] = shown.accounts.map((id) => ({ id, name: names[id] ?? id, tone: toneOf(id) }));
   const best = (p: RegionPoint | null) => {
     const at = p ?? ([map.plan.amount, map.plan.monthly] as const);
-    const left = [...regionLeft(at[0], at[1], null)].sort((x, y) => y[1] - x[1]);
+    const left = [...regionLeft(at[0], at[1], null)].toSorted((x, y) => y[1] - x[1]);
     const tone = (id: string) => areas.find((x) => x.id === id)?.tone ?? "other";
     return { at, rows: left.slice(0, 2).map(([id, v], k) => ({ id, swatch: <Swatch shape="box" className={regionSwatch(tone(id))} />, label: names[id] ?? id, value: <Num value={entered(Math.round(v), "nis", today, g.sampleAbout)} display={fmt.nisWhole(v)} />, ...(k === 0 ? { wash: regionWash(tone(id)) } : {}) })) };
   };
