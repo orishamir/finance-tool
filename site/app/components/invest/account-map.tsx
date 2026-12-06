@@ -65,6 +65,17 @@ const thetaValue = (bundle: IndicesBundle): SiteValue | null => {
   return v ? asParameter(bundle.p01, v) : null;
 };
 
+/** The legend's words for the band, the threshold written as its figure, which opens its source (P-01). */
+const thetaWords = (bundle: IndicesBundle): ReactElement => {
+  const fig = thetaValue(bundle);
+  return (
+    <>
+      {m.sameLegendLead}
+      {fig ? <Num value={fig} display={thetaText(bundle)} /> : thetaText(bundle)}
+    </>
+  );
+};
+
 /** The card of the map, in plain words (a card is a tab, and a tab holds no control); where there is no map, why. */
 export function mapCard(answer: MapAnswer, view: InvestView, house: string, held: boolean): TabCard {
   if (answer.kind === "unranked") return { key: "map", question: m.question, answer: m.unranked, note: m.unrankedWhy, held };
@@ -144,7 +155,6 @@ function readerOf(view: InvestView, bundle: IndicesBundle, on: Asked<"map">, ton
   const today = bundle.today;
   const { plan } = on.ask;
   const theta = tieShareOf(bundle);
-  const thetaFig = thetaValue(bundle);
   const swatch = (id: string): ReactElement => <Swatch shape="box" className={regionSwatch(toneOf(id))} />;
   const kept = new Map<string, RegionReading>();
   return (p) => {
@@ -159,23 +169,23 @@ function readerOf(view: InvestView, bundle: IndicesBundle, on: Asked<"map">, ton
     if (!w) got = { head: pointHead, rows: [{ id: "none", label: nothing ? m.none : m.unrankedHere, value: null }] };
     else {
       const same = !!r && isTie(w.valueN, r.valueN, theta);
+      // the threshold is the legend's, said once on the map (design.md)
       const head = same ? (
         <>
           {pointHead}
           <span className="font-normal text-muted-foreground">
             {" · "}
-            {m.sameNote}
-            {thetaFig ? <Num value={thetaFig} display={thetaText(bundle)} /> : thetaText(bundle)}
+            {m.same}
           </span>
         </>
       ) : (
         pointHead
       );
       const wName = shortOf(view, w.providerId);
-      const rows: RegionReading["rows"] = [{ id: w.providerId, swatch: swatch(w.providerId), label: wName, value: <>{m.leaves} <Num value={{ ...w.value, about: m.leftAbout(wName) }} display={fmt.nisWhole(w.valueN)} /></>, ...(same ? {} : { wash: regionWash(toneOf(w.providerId)) }) }];
+      const rows: RegionReading["rows"] = [{ id: w.providerId, swatch: swatch(w.providerId), label: wName, value: <Num value={{ ...w.value, about: m.leftAbout(wName) }} display={fmt.nisWhole(w.valueN)} />, ...(same ? {} : { wash: regionWash(toneOf(w.providerId)) }) }];
       if (r) {
         const gap = differenceOf([wName, w.value], [shortOf(view, r.providerId), r.value], "F-65", { today, about: m.gapAbout(wName), round: Math.round });
-        rows.push({ id: r.providerId, swatch: swatch(r.providerId), label: shortOf(view, r.providerId), value: typeof gap.value === "number" ? <>{m.leaves} <Num value={gap} display={fmt.nisWhole(gap.value)} /> {m.less}</> : null });
+        rows.push({ id: r.providerId, swatch: swatch(r.providerId), label: shortOf(view, r.providerId), value: typeof gap.value === "number" ? <><Num value={gap} display={fmt.nisWhole(gap.value)} /> {m.less}</> : null });
       } else rows.push({ id: "only", label: m.onlyOne, value: null });
       got = { head, rows };
     }
@@ -265,7 +275,7 @@ function PlanMap({ view, bundle, map, on }: { readonly view: InvestView; readonl
       areas={areas}
       field={field}
       edge={edge}
-      bandLabel={{ text: m.sameLegend(thetaText(bundle)), pair: m.samePair }}
+      bandLabel={{ text: m.sameLegend(thetaText(bundle)), node: thetaWords(bundle), pair: m.samePair }}
       mark={mark}
       xTitle={m.xTitle}
       yTitle={m.yTitle}
