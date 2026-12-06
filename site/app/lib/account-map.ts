@@ -53,7 +53,7 @@ interface MapStretch {
 }
 
 /** The plan's own point: no money at all, one account at least θ ahead of every other, or several within θ of the first (the first first). */
-type PlanLead = { readonly kind: "empty" } | { readonly kind: "clear"; readonly first: string } | { readonly kind: "near"; readonly tied: [string, string, ...string[]] };
+type PlanLead = { readonly kind: "empty" } | { readonly kind: "clear"; readonly first: string } | { readonly kind: "near"; readonly tied: readonly [string, string, ...string[]] };
 
 /**
  * Who leads at each node of an even grid, row by row from the bottom, left to right: the index in `AccountMap.accounts` of the account that
@@ -63,12 +63,12 @@ type PlanLead = { readonly kind: "empty" } | { readonly kind: "clear"; readonly 
 export interface MapField {
   readonly cols: number;
   readonly rows: number;
-  readonly first: number[];
-  readonly second: number[];
-  readonly ahead: number[];
+  readonly first: readonly number[];
+  readonly second: readonly number[];
+  readonly ahead: readonly number[];
   /** At each node, the accounts asked for there that have no ranked price (F-80), as bits over `AccountMap.asked` (bit k for its k-th
    *  account; the first 31 only); absent, none. The first is the first among the accounts priced there. */
-  readonly missing?: number[];
+  readonly missing?: readonly number[];
 }
 
 /** A window of the map: from and to today's amount, and from and to the monthly deposit, in shekels. */
@@ -189,7 +189,7 @@ function latticeOf(reach: number, span: number): { readonly least: number; reado
 }
 
 /** The accounts at a point, most first, a tie to the earlier in `order` (as the headline breaks it, `rankByValue`). */
-function rankedAt(left: ReadonlyMap<string, number>, order: readonly string[]): { readonly id: string; readonly v: number }[] {
+function rankedAt(left: ReadonlyMap<string, number>, order: readonly string[]): readonly { readonly id: string; readonly v: number }[] {
   return rankByValue(
     order.flatMap((id) => {
       const v = left.get(id);
@@ -251,8 +251,8 @@ interface Line {
   readonly own: number;
   readonly end: number;
   readonly dir: MapSwitch["dir"];
-  readonly all: LineSample[];
-  readonly samples: () => LineSample[];
+  readonly all: readonly LineSample[];
+  readonly samples: () => readonly LineSample[];
   readonly price: (v: number) => ReadonlyMap<string, number>;
 }
 
@@ -271,7 +271,7 @@ function lineOf(leftAt: LeftAt, order: readonly string[], theta: number, tied: r
   const all = [...ks.filter((k) => k % LINE_EVERY === 0).map(point), end].map((v) => ({ v, left: leftAt(...at(v), null) }));
   const houses = order.filter((id) => tied.includes(id) || all.some((s) => nearTop(s.left, order, theta).includes(id)));
   const price = (v: number) => leftAt(...at(v), houses);
-  let dense: LineSample[] | null = null;
+  let dense: readonly LineSample[] | null = null;
   const samples = () => (dense ??= [...all, ...ks.filter((k) => k % LINE_EVERY !== 0).map((k) => ({ v: point(k), left: price(point(k)) }))].sort((x, y) => (dir === "up" ? x.v - y.v : y.v - x.v)));
   return { own, end, dir, all, samples, price };
 }
@@ -377,7 +377,7 @@ function nearer(own: number, up: MapSwitch | null, down: MapSwitch | null): MapS
 }
 
 /** The blend of the corners' figures at (u, w) inside a cell, 0 to 1 from its first corner, for every account priced at all four. */
-function blend(corners: readonly [ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>], ids: readonly string[], u: number, w: number): Map<string, number> {
+function blend(corners: readonly [ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>, ReadonlyMap<string, number>], ids: readonly string[], u: number, w: number): ReadonlyMap<string, number> {
   const [c00, c10, c11, c01] = corners;
   const out = new Map<string, number>();
   for (const id of ids) {
@@ -511,7 +511,7 @@ function mapLimits(plan: { readonly amount: number; readonly monthly: number }, 
 
 /** A window held inside the limits: on each axis no narrower than the least span and no wider than 0 to the end, then moved inside them. */
 export function windowIn(w: MapWindow, limits: MapLimits): MapWindow {
-  const axis = ([lo, hi]: readonly [number, number], end: number, least: number): [number, number] => {
+  const axis = ([lo, hi]: readonly [number, number], end: number, least: number): readonly [number, number] => {
     const span = Math.min(end, Math.max(least, hi - lo));
     const from = Math.min(end - span, Math.max(0, lo));
     return [from, from + span];

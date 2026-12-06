@@ -17,7 +17,7 @@ import { emptyData, figureOf, withRules, type SignatureCtx } from "./guide-signa
 
 
 /** Rule figures a visual shows by name: each one is the rule record's own value object, or a gap that names the rule. */
-function addFigures(d: SignatureData, c: SignatureCtx, list: [name: string, rule: string, figure: string][]) {
+function addFigures(d: SignatureData, c: SignatureCtx, list: readonly [name: string, rule: string, figure: string][]) {
   for (const [name, rule, figure] of list) {
     const v = figureOf(c, rule, figure);
     if (v) d.facts[name] = v;
@@ -51,7 +51,7 @@ interface IndexTrack {
 }
 
 /** The regulator's tracks of one product type that follow the index, with the fees they report. */
-function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecord): IndexTrack[] {
+function indexTracks(c: SignatureCtx, wrapperId: string, exposure: ExposureRecord): readonly IndexTrack[] {
   const keys = indexKeys(exposure);
   const fees = loadCmaFees();
   return loadCma()
@@ -140,7 +140,7 @@ function widen(bundle: Bundle, c: SignatureCtx, variants: ((b: Bundle) => Return
 }
 
 /** The generic variants of an amount, a monthly deposit and a horizon, for a bundle that takes the default terms. */
-const plainVariants = (months: number[]) =>
+const plainVariants = (months: readonly number[]) =>
   [10_000, 5_000_000].flatMap((amount_now) =>
     [0, 500, 10_000].flatMap((monthly_deposit) => [undefined, 65].flatMap((age) => months.map((m) => (b: Bundle) => runWith(b, { amount_now, monthly_deposit }, m, { profile: age === undefined ? {} : { ageAtStart: age } })))),
   );
@@ -206,7 +206,7 @@ export function buildStudyFund(c: SignatureCtx): SignatureData {
   if (track) {
     const { bundle, gap } = trackBundle(c, c.id, track);
     if (bundle) {
-      const variants = ([ "employee", "self-employed" ] as Employment[]).flatMap((employment) =>
+      const variants = ([ "employee", "self-employed" ] as readonly Employment[]).flatMap((employment) =>
         [8_000, 12_000, 40_000].flatMap((income) =>
           [false, true].flatMap((early) =>
             [0, 500, 10_000].flatMap((monthly_deposit) =>

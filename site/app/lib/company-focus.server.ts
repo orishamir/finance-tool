@@ -23,7 +23,7 @@ import { numberOf } from "./value";
 const savingsOrder = ["keren-hishtalmut", "kupat-gemel-lehashkaa", "provident-for-annuity", "מרכזית לפיצויים", "child-savings-provident", "pension-comprehensive", "pension-general", "מטרה אחרת"];
 const fundOrder = ["etf", "tracking", "money-market", "other"] as const;
 /** A bank's products as its page groups them (the deposit records' wrappers). */
-const bankProducts: { readonly id: string; readonly name: string; readonly unit: FocusProductKind["unit"] }[] = [
+const bankProducts: readonly { readonly id: string; readonly name: string; readonly unit: FocusProductKind["unit"] }[] = [
   { id: "bank-deposit", name: r4catalogue.groups.deposits, unit: "deposits" },
   { id: "savings-plan", name: r4catalogue.groups.savings, unit: "plans" },
   { id: "current-account", name: r4catalogue.groups.current, unit: "has" },
@@ -32,7 +32,7 @@ const bankProducts: { readonly id: string; readonly name: string; readonly unit:
 type Built = { readonly kind: FocusProductKind; readonly product: FocusProduct; readonly figures?: FocusFigures[string]["products"][string] };
 
 /** A managing company's provident products, from the same data its page's list reads. */
-function savingsProducts(tb: TbData, pageId: string): Built[] {
+function savingsProducts(tb: TbData, pageId: string): readonly Built[] {
   return tb.products.map((p) => {
     const view = buildProductView(tb, p.id)!;
     const assets = view.companies[0]?.assets ?? null;
@@ -45,7 +45,7 @@ function savingsProducts(tb: TbData, pageId: string): Built[] {
   });
 }
 
-function brokerageProduct(t: TariffCardData | null | undefined, pageId: string): Built[] {
+function brokerageProduct(t: TariffCardData | null | undefined, pageId: string): readonly Built[] {
   if (!t || t.missing) return [];
   return [{ kind: { id: "brokerage", name: r4catalogue.groups.brokerage, type: "trade", unit: "has" }, product: { id: "brokerage", count: null, tariffGroups: feeKinds(t.lines).map(feeKindName), href: companyPath(pageId, { product: "brokerage" }) } }];
 }
@@ -75,7 +75,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
     if (parts) accounts[id] = parts;
   };
   const termsOf = (pageId: string) => companyTermGroups(registryIdsOfPage(pageId), rules, topicName).reduce((n, g) => n + g.ids.length, 0);
-  const take = (id: string, list: Built[]): FocusProduct[] => {
+  const take = (id: string, list: readonly Built[]): FocusProduct[] => {
     for (const x of list) {
       if (!kinds.has(x.kind.id)) kinds.set(x.kind.id, x.kind);
       if (x.figures) (figures[id] ??= { products: {} }).products[x.product.id] = x.figures;
@@ -91,7 +91,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
     const tb = company ? buildTrackBrowser(company.id) : null;
     const funds = brandFunds(b);
     const brokerage = b.brokerId ? brokeragePart(b.brokerId) : null;
-    const fundProducts: Built[] = fundOrder.flatMap((k) => {
+    const fundProducts: readonly Built[] = fundOrder.flatMap((k) => {
       const g = funds.find((x) => x.kind === k);
       return g ? [{ kind: { id: `funds-${k}`, name: brandsCopy.funds.groups[k], type: "funds" as const, unit: "funds" as const }, product: { id: `funds-${k}`, count: g.funds.length, href: companyPath(b.page, { product: `funds-${k}` }) } }] : [];
     });
@@ -119,7 +119,7 @@ export function buildCompanyFocus(): { readonly data: FocusData; readonly figure
     const inst = buildInstitution(r.id);
     if (!inst) continue;
     const bank = inst.kind === "bank";
-    const deposits: Built[] = bankProducts.flatMap((p) => {
+    const deposits: readonly Built[] = bankProducts.flatMap((p) => {
       const g = inst.groups.find((x) => x.wrapperId === p.id);
       if (!g || g.products.length === 0) return [];
       const asOf = g.asOf;

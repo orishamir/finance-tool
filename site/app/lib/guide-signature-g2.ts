@@ -56,7 +56,7 @@ export type RunOutcome = { readonly run: RunResult } | { readonly error: string 
 export function runWithResult(bundle: Bundle, entered: Partial<Record<P05Input, number>>, months: number, over: RunOver = {}): RunOutcome {
   try {
     const e: Partial<Record<P05Input, ValueObject>> = {};
-    for (const [key, value] of Object.entries(entered) as [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
+    for (const [key, value] of Object.entries(entered) as readonly [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
     const plan = runInputs(bundle.record, [bundle.p05], over.terms ?? bundle.terms, { entered: e, profile: over.profile ?? {}, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
     const stepped = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months } } } as typeof plan;
     return { run: runPlanned(stepped, bundleContext(bundle)) };
@@ -140,11 +140,11 @@ export type StudySlice = MoneyStory;
  * points each year shared by the two runs (`creditPointsOnSum`); `relief` on a self-employed person's tax back (`creditPointsOnRelief`).
  */
 interface StudyMarks {
-  readonly left: Flag[];
-  readonly relief: Flag[];
+  readonly left: readonly Flag[];
+  readonly relief: readonly Flag[];
 }
 
-export type StudyYear = { readonly slice: StudySlice; readonly gap: null; readonly runs: RunResult[]; readonly marks: StudyMarks } | { readonly slice: null; readonly gap: HishtalmutGap; readonly runs: [] };
+export type StudyYear = { readonly slice: StudySlice; readonly gap: null; readonly runs: readonly RunResult[]; readonly marks: StudyMarks } | { readonly slice: null; readonly gap: HishtalmutGap; readonly runs: readonly [] };
 
 const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: [...creditPointsOnSum(runs, study)], relief: [...creditPointsOnRelief(runs, study)] });
 
@@ -158,7 +158,7 @@ const KEPT_ON: Record<StudyFigure, (f: Flag) => boolean> = { tax: onTaxFigure, l
  * The flags a figure of a year's story carries: the runs' own without G-23 (`withoutCreditPoints`), and G-23 as tested against the runs' sum
  * (`StudyMarks.left`, method §13), each kept where it moves that figure (`KEPT_ON`).
  */
-export function studyFigureFlags(runs: readonly RunResult[], marks: StudyMarks | null, figure: StudyFigure): Flag[] {
+export function studyFigureFlags(runs: readonly RunResult[], marks: StudyMarks | null, figure: StudyFigure): readonly Flag[] {
   return [...withoutCreditPoints(runs.flatMap((r) => r.flags)), ...(marks?.left ?? [])].filter(KEPT_ON[figure]);
 }
 
@@ -206,7 +206,7 @@ export function waitFigures(at: MoneyStory, lock: MoneyStory): { readonly more: 
   return { more: above(lock) - above(at), saved: atWithdrawal(at) - atWithdrawal(lock) };
 }
 
-export function studyYears(d: SignatureData, c: StudyStoryCase, years: number): StudyYear[] {
+export function studyYears(d: SignatureData, c: StudyStoryCase, years: number): readonly StudyYear[] {
   const study = d.bundles["keren-hishtalmut"];
   const lockYears = factNumber(d, "lockYears");
   const none: StudyYear = { slice: null, gap: "no-run", runs: [] };
@@ -238,7 +238,7 @@ export interface StudyRange {
    * A self-employed person only: the same outlay in a securities account on the same index, and how far it moves with the bank or broker;
    * `rules`, what the account's run read and how it used each.
    */
-  readonly account: { readonly net: number; readonly range: DiffRange | null; readonly rules: UsedRule[] } | null;
+  readonly account: { readonly net: number; readonly range: DiffRange | null; readonly rules: readonly UsedRule[] } | null;
 }
 
 /** What depends on who is chosen, at the year picked. */
@@ -306,7 +306,7 @@ export interface PensionModel {
    * comprehensive fund's ceiling (PEN-08) looked at there; the average wage (PEN-04) on it only where the salary is above it; the relief's
    * rules on the relief. Each figure lists those of its part (`rulesOfRun`).
    */
-  readonly used: UsedRule[];
+  readonly used: readonly UsedRule[];
   /** Rule ids the model read: the forward relief and the engine runs, which the page ships so a run in the browser finds every one. */
   readonly rules: string[];
 }

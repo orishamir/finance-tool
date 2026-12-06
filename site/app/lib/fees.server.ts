@@ -33,7 +33,7 @@ import { loadHouseAverages } from "./house-averages.server";
  * Each track's short name under its company, as the track browser works it out (D54: `shortTrackNames` over one company's tracks in one
  * product, never cutting a word of the product's kinds), by fund id, where the full name is the one the fee page lists.
  */
-function shortNames(): Map<number, { readonly name: string; readonly short: string }> {
+function shortNames(): ReadonlyMap<number, { readonly name: string; readonly short: string }> {
   const tb = buildTrackBrowser();
   const out = new Map<number, { readonly name: string; readonly short: string }>();
   for (const p of tb.products) for (const t of buildProductView(tb, p.id)?.tracks ?? []) out.set(t.id, { name: t.fullName, short: t.short });
@@ -53,7 +53,7 @@ function cmaFiles() {
 }
 
 /** Every `rule_ids` and `ruleIds` inside a node: the rules a figure's sheet or a cap's line cites. */
-function ruleIdsIn(node: unknown, into: Set<string>): Set<string> {
+function ruleIdsIn(node: unknown, into: Set<string>): ReadonlySet<string> {
   if (Array.isArray(node)) {
     for (const x of node) ruleIdsIn(x, into);
   } else if (node !== null && typeof node === "object") {
@@ -67,7 +67,7 @@ function ruleIdsIn(node: unknown, into: Set<string>): Set<string> {
 }
 
 export function buildFeesData(): FeesData {
-  const mapped: CmaTrack[] = latestTracks(cmaFiles()).filter((x) => classificationToWrapper[x.fund_classification.trim()] != null);
+  const mapped: readonly CmaTrack[] = latestTracks(cmaFiles()).filter((x) => classificationToWrapper[x.fund_classification.trim()] != null);
   const templates: FeesData["templates"] = {};
   const tracks: TrackLite[] = [];
   const shorts = shortNames();
@@ -133,7 +133,7 @@ export function buildFeesData(): FeesData {
 function citedRules(parts: Pick<FeesData, "kinds" | "templates" | "houses" | "fx" | "terms">): Pick<FeesData, "rules" | "pointed" | "heads"> {
   const allRules = loadRules();
   const stated = [...Object.values(STATED_RULES).flatMap((ids) => ids ?? []), ...BAN_RULES, ...ACCOUNT_CAP_RULES, ...IDLE_AT_BANK];
-  const rules: RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].sort().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
+  const rules: readonly RuleRecord[] = [...ruleIdsIn(parts, new Set(stated))].sort().flatMap((id) => (allRules[id] ? [allRules[id]] : []));
   const { pointed, heads } = pointedShipment(rules, allRules);
   return { rules, pointed: Object.values(pointed), heads };
 }

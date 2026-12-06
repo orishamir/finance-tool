@@ -25,7 +25,7 @@ import { asParameter, computed, ownBy, type SiteValue } from "./value";
 import { publisherHe } from "./publisher-he.server";
 
 /** The rules a run may read, found by running the engine over the profiles that change its path. */
-export function rulesTouched(bundle: Bundle): Set<string> {
+export function rulesTouched(bundle: Bundle): ReadonlySet<string> {
   const ids = new Set<string>();
   // A large entered deposit takes the paths a small one does not (a study fund's deposit above the benefited
   // share reads TXH-11; a gemel lehashkaa's above its ceiling reads its routing rules): probe the slider's top too.
@@ -55,7 +55,7 @@ export interface PublishedDeposit {
 }
 
 /** The deposit record P-05's `instruments` names for the wrapper, with its rate as a value object; null when there is none or the rate is not a number. */
-export function publishedDeposit(wrapperId: string, spec: { readonly deposit_terms?: string } | undefined, deposits: DepositTerms[]): PublishedDeposit | null {
+export function publishedDeposit(wrapperId: string, spec: { readonly deposit_terms?: string } | undefined, deposits: readonly DepositTerms[]): PublishedDeposit | null {
   if (!spec?.deposit_terms) return null;
   const record = deposits.find((d) => d.id === spec.deposit_terms && d.wrapper_id === wrapperId);
   const rate = record?.rate_offered;
@@ -66,7 +66,7 @@ export function publishedDeposit(wrapperId: string, spec: { readonly deposit_ter
 }
 
 /** One current-account record per bank: the latest by snapshot. */
-export function currentAccountRecords(deposits: DepositTerms[]): DepositTerms[] {
+export function currentAccountRecords(deposits: readonly DepositTerms[]): readonly DepositTerms[] {
   const latest = new Map<string, DepositTerms>();
   for (const d of deposits) {
     if (d.wrapper_id !== "current-account") continue;
@@ -84,12 +84,12 @@ export function exampleAmount(): number {
 }
 
 /** One record per bank of its plain one-year deposit at a fixed rate with no linkage (F-86): the one with the highest rate P-05's amount opens (F-108), the engine's pick (`plainOneYearDeposits`). */
-export function oneYearDepositRecords(deposits: DepositTerms[]): DepositTerms[] {
+export function oneYearDepositRecords(deposits: readonly DepositTerms[]): readonly DepositTerms[] {
   return [...plainOneYearDeposits(deposits, exampleAmount())];
 }
 
 /** The records as the page reads them: the printed rate and ceiling as sourced figures, with the record's own Hebrew text. A record whose rate is not a number is left out. */
-export function accountBanks(records: DepositTerms[]): AccountBank[] {
+export function accountBanks(records: readonly DepositTerms[]): readonly AccountBank[] {
   const banks: AccountBank[] = [];
   for (const r of records) {
     if (typeof r.rate_offered.value !== "number" || r.rate_offered.unit !== "pct_per_year") continue;
@@ -128,7 +128,7 @@ export interface CommonAccountRate {
 }
 
 /** `_rules` is unused: the rate and its counts list no rule. */
-export function commonAccountRate(banks: AccountBank[], _rules: Record<string, RuleRecord>, today: string): CommonAccountRate | null {
+export function commonAccountRate(banks: readonly AccountBank[], _rules: Record<string, RuleRecord>, today: string): CommonAccountRate | null {
   const result = mostCommonRate(banks.map((b) => Number(b.rate.value)));
   if (!result) return null;
   const inputs = Object.fromEntries(banks.map((b) => [b.name, b.rate]));
@@ -156,7 +156,7 @@ export interface DepositRange {
   readonly count: SiteValue;
 }
 
-export function depositRange(banks: AccountBank[], today: string): DepositRange | null {
+export function depositRange(banks: readonly AccountBank[], today: string): DepositRange | null {
   const result = rateRange(banks.map((b) => Number(b.rate.value)));
   if (!result) return null;
   const inputs = Object.fromEntries(banks.map((b) => [b.name, b.rate]));
@@ -264,7 +264,7 @@ const accountClasses: Partial<Record<ProductId, string[]>> = {
  * The product run once on each collected tariff with a line for its class, on the example plan, least left first (F-80, "On the guide
  * pages"). A security is bought on TASE through an Israeli member, so a foreign broker is left out of makam and the bond.
  */
-export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05: ParameterRecord, allRules: Record<string, RuleRecord>, t: string): AccountRun[] {
+export function accountRuns(record: ProductRecord, family: InstrumentFamily, p05: ParameterRecord, allRules: Record<string, RuleRecord>, t: string): readonly AccountRun[] {
   const classes = accountClasses[record.id] ?? [];
   const months = 12 * p05Number(p05, "horizon_years");
   const plan = { amount_now: p05Number(p05, "amount_now"), monthly_deposit: p05Number(p05, "monthly_deposit") };
@@ -337,7 +337,7 @@ export function breakInput(rec: DepositTerms, name: string): SiteValue {
  * the kind most of them are, so that like is compared with like. Not the highest: a deposit that can be broken and opens only at a branch
  * is another product, and the collected deposits are not the whole market, so no rate here is called the market's highest or the site's pick.
  */
-export function depositExample(deposits: DepositTerms[]): { readonly record: DepositTerms; readonly count: number } | null {
+export function depositExample(deposits: readonly DepositTerms[]): { readonly record: DepositTerms; readonly count: number } | null {
   const alike = oneYearDepositRecords(deposits).filter((r) => typeof r.rate_offered.value === "number" && !r.break.allowed);
   const sorted = [...alike].sort((a, b) => Number(a.rate_offered.value) - Number(b.rate_offered.value));
   const at = middleIndex(sorted.length);

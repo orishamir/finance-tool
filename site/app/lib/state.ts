@@ -120,23 +120,23 @@ function broughtOf(imports: readonly unknown[]): Brought {
 export interface StateV3 {
   readonly version: 3;
   /** Always empty: kept so an older tab reads the document (no page reads goals). */
-  readonly goals: [];
+  readonly goals: readonly [];
   /** Always empty, for the same reason. */
-  readonly savedComparisons: [];
+  readonly savedComparisons: readonly [];
   /** The guide inputs (A-01, A-02, the P-05 amounts, age, employment), each a value object. */
   inputs: Record<string, ValueObject>;
-  holdings: Holding[];
-  uncatalogued: Uncatalogued[];
-  readonly imports: ImportRecord[];
+  holdings: readonly Holding[];
+  uncatalogued: readonly Uncatalogued[];
+  readonly imports: readonly ImportRecord[];
   /** "השקעה במדד" (D28): the indices the person added, kept on the device and in the export file; an older document has none. */
   readonly customIndices?: CustomIndex[];
   /** The securities accounts typed on the index page before a deal took their place, kept until each moves into a deal (the move, method §10.4). */
-  readonly customBrokers?: CustomBroker[];
+  readonly customBrokers?: readonly CustomBroker[];
   /**
    * The index page's own: a fund the person typed (D44), on the device and in the export file; an older document has none. A fund saved
    * before a save asked for every one of its five answers, which lacks one, stays here as incomplete (`IncompleteFund`).
    */
-  readonly customFunds?: SavedFund[];
+  readonly customFunds?: readonly SavedFund[];
   /** The person's current broker (a fee snapshot id), optional; "החשבון שלכם" on the same page. */
   readonly broker?: string;
 }
@@ -272,7 +272,7 @@ export function checkState(s: unknown): string | null {
  * the form saves them (`parseIndexYears`), else as not given: an index saved before the form asked them, with the region, dividend yield
  * and publisher it asked then, which are not read, is kept, and its funds wait on its years.
  */
-function validCustomIndices(list: unknown[]): CustomIndex[] {
+function validCustomIndices(list: readonly unknown[]): CustomIndex[] {
   const out: CustomIndex[] = [];
   for (const c of list) {
     if (!isObj(c) || typeof c.id !== "string" || !c.id || typeof c.name !== "string" || !c.name.trim() || out.some((x) => x.id === c.id)) continue;
@@ -293,9 +293,9 @@ function normalizeState(s: Record<string, unknown>): StateV3 {
     ...(Array.isArray(s.customFunds) && validCustomFunds(s.customFunds).length ? { customFunds: validCustomFunds(s.customFunds) } : {}),
     ...(typeof s.broker === "string" && s.broker ? { broker: s.broker } : {}),
     inputs: s.inputs as Record<string, ValueObject>,
-    holdings: s.holdings as Holding[],
-    uncatalogued: s.uncatalogued as Uncatalogued[],
-    imports: Array.isArray(s.imports) ? (s.imports as ImportRecord[]) : base.imports,
+    holdings: s.holdings as readonly Holding[],
+    uncatalogued: s.uncatalogued as readonly Uncatalogued[],
+    imports: Array.isArray(s.imports) ? (s.imports as readonly ImportRecord[]) : base.imports,
   };
 }
 
@@ -491,7 +491,7 @@ export function ensureLoaded(): Snapshot {
         // an older document, or one that still holds goals or saved comparisons, is written in the current shape at once
         const norm = normalizeState(v);
         set({ ready: true, status: "ok", state: norm });
-        const held = (k: string) => (Array.isArray(v[k]) && (v[k] as unknown[]).length > 0) || (k === "currentId" && k in v);
+        const held = (k: string) => (Array.isArray(v[k]) && (v[k] as readonly unknown[]).length > 0) || (k === "currentId" && k in v);
         if (v.version !== STATE_VERSION || ["goals", "savedComparisons", "currentId"].some(held)) schedule();
       } else {
         // a newer or unreadable document is left exactly as it is
@@ -589,7 +589,7 @@ export function newHoldingId(): string {
   return `h${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export const sortedHoldings = (hs: readonly Holding[]): Holding[] => [...hs].sort((a, b) => a.order - b.order);
+export const sortedHoldings = (hs: readonly Holding[]): readonly Holding[] => [...hs].sort((a, b) => a.order - b.order);
 
 export function saveHolding(h: Holding): void {
   updateState((s) => {
@@ -668,8 +668,8 @@ export function setCurrentBroker(id: string | null): void {
 
 /** One empty list for every render: a new `[]` each time made the index page price every account and fund again on any change. */
 const NO_CUSTOM: CustomIndex[] = [];
-const NO_BROKERS: CustomBroker[] = [];
-const NO_FUNDS: SavedFund[] = [];
+const NO_BROKERS: readonly CustomBroker[] = [];
+const NO_FUNDS: readonly SavedFund[] = [];
 
 export function useInvestState() {
   const snapshot = useStateStore();
@@ -808,10 +808,10 @@ export interface ImportPreviewData {
   /** The file's side stores that passed their check, or null when the file has none. */
   readonly side: SideStores | null;
   /** Holdings and inputs left out for a field that failed (A33), and side-store items likewise. */
-  readonly rejected: Rejected[];
-  readonly sideProblems: SideProblem[];
+  readonly rejected: readonly Rejected[];
+  readonly sideProblems: readonly SideProblem[];
   /** Saved deals in the file that are not deals (`readDeal`), left out. */
-  readonly dealProblems: DealProblem[];
+  readonly dealProblems: readonly DealProblem[];
 }
 
 /** What a file holds, by kind: the state's items and the side stores' (`inputs`: whether it holds plan numbers). */
@@ -886,7 +886,7 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
     const { importedAt: _drop, ...rest } = x;
     return rest as T;
   };
-  const merge = <T extends { readonly id: string; readonly importedAt?: string }>(have: T[], incomingItems: T[], reid: (x: T, id: string) => T): T[] => {
+  const merge = <T extends { readonly id: string; readonly importedAt?: string }>(have: readonly T[], incomingItems: readonly T[], reid: (x: T, id: string) => T): readonly T[] => {
     const out = [...have];
     for (const item of incomingItems) {
       // the same id and content, or a copy this device took in by an earlier import under a new id (not two accounts of the person's own that happen to read alike)
@@ -917,7 +917,7 @@ export function applyImport(current: StateV3, incoming: StateV3, mode: "add" | "
   }
   const newInputs = Object.keys(incoming.inputs).filter((k) => !(k in current.inputs));
   // an entry the device already has (by id) stays as it is and counts as skipped; the file's others are added
-  const fresh = <T extends { readonly id: string }>(have: T[] = [], file: T[] = []) => {
+  const fresh = <T extends { readonly id: string }>(have: readonly T[] = [], file: readonly T[] = []) => {
     const add = file.filter((c) => !have.some((x) => x.id === c.id));
     skipped += file.length - add.length;
     return { all: [...have, ...add], ids: add.map((c) => c.id) };

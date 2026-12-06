@@ -28,7 +28,7 @@ export const normName = (s: string): string => s.toLowerCase().replace(/[\s"״'�
 export const kindLabel = (kind: string): string => mendSP(kind.trim().replace(/^חיסכון לילד\s*-\s*/, ""));
 
 /** The words of every kind's name, normalised: a cut never takes one of them away from a track's name. */
-export function kindWordSet(kinds: Iterable<string>): Set<string> {
+export function kindWordSet(kinds: Iterable<string>): ReadonlySet<string> {
   const out = new Set<string>();
   for (const k of kinds) for (const w of words(kindLabel(k))) if (normName(w)) out.add(normName(w));
   return out;
@@ -41,7 +41,7 @@ export function kindWordSet(kinds: Iterable<string>): Set<string> {
  * tracks that begin with the company's name, and the others keep theirs. A company with one track loses only its own name (the words
  * of `company`), when the name begins with them. A leading dash or "מסלול" goes too. A name that would be left empty stays whole.
  */
-export function shortTrackNames<T extends { readonly key: string | number; readonly name: string }>(company: string, tracks: readonly T[], kindWords: ReadonlySet<string>): Map<string | number, string> {
+export function shortTrackNames<T extends { readonly key: string | number; readonly name: string }>(company: string, tracks: readonly T[], kindWords: ReadonlySet<string>): ReadonlyMap<string | number, string> {
   const split = tracks.map((t) => words(t.name));
   const own = words(company);
   const isKindWord = (w: string) => {

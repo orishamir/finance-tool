@@ -36,7 +36,7 @@ export interface ExposureShares {
  * One group's template: for each amount, a track's that has a number and no note where one exists (`templateRow`), with the monthly stale
  * rule of the CMA data and the amount's head line for its sheet. Null when no track has them.
  */
-export function holdingsTemplate(list: (Holdings | undefined)[], period: string, today: string): HoldingsTemplate | null {
+export function holdingsTemplate(list: readonly (Holdings | undefined)[], period: string, today: string): HoldingsTemplate | null {
   const held = list.filter((h): h is Holdings => !!h);
   if (held.length === 0) return null;
   const stale = staleCma(period, today);

@@ -20,7 +20,7 @@ import { heCollator } from "./format";
 import { depositName } from "./deposit-kind";
 
 export type SectionId = "laws" | "regulators" | "exchange" | "institutions" | "research";
-export const sectionOrder: SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
+export const sectionOrder: readonly SectionId[] = ["laws", "regulators", "exchange", "institutions", "research"];
 
 export interface DocumentCard {
   readonly key: string;
@@ -32,7 +32,7 @@ export interface DocumentCard {
   readonly url: string;
   readonly strength: Strength;
   readonly checked: string;
-  readonly rules: { readonly id: string; readonly title: string; readonly href: string }[];
+  readonly rules: readonly { readonly id: string; readonly title: string; readonly href: string }[];
   readonly section: SectionId;
   /** Shown as a full card (named in documents.json, or three or more rules rest on it); the rest are one-line rows. */
   readonly featured: boolean;
@@ -114,7 +114,7 @@ function readJson<T>(rel: string, fallback: T, root: string): T {
 }
 
 /** The table document an entry belongs to: the longest `match` token found in its url or titles, case-insensitive. */
-function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
+function tableMatch(e: Entry, table: readonly TableDoc[]): TableDoc | null {
   const hay = [e.url, e.title, e.title_he ?? ""].join("\n").toLowerCase();
   let best: { readonly doc: TableDoc; readonly len: number } | null = null;
   for (const doc of table) {
@@ -128,7 +128,7 @@ function tableMatch(e: Entry, table: TableDoc[]): TableDoc | null {
 
 type Sourced = { readonly source?: { readonly url: string; readonly title: string; readonly publisher: string; readonly strength: string }; readonly checked?: string };
 /** The value objects inside a figure (a figure may be one value, a bracket list or a nested record). */
-function valueObjects(x: unknown): Sourced[] {
+function valueObjects(x: unknown): readonly Sourced[] {
   if (!x || typeof x !== "object") return [];
   const o = x as Record<string, unknown>;
   if (o.source && typeof o.source === "object" && "url" in o.source) return [o];
@@ -136,10 +136,10 @@ function valueObjects(x: unknown): Sourced[] {
 }
 
 /** Every `sources[]` entry of every rule, plus every figure `source` whose url no `sources[]` entry of that rule already covers. */
-export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
+export function entriesOf(rules: Record<string, RuleRecord>): readonly Entry[] {
   const out: Entry[] = [];
   for (const rule of Object.values(rules)) {
-    const sources = ((rule as unknown as { readonly sources?: Omit<Entry, "ruleId">[] }).sources ?? []);
+    const sources = ((rule as unknown as { readonly sources?: readonly Omit<Entry, "ruleId">[] }).sources ?? []);
     const seen = new Set<string>();
     for (const s of sources) {
       out.push({ ...s, ruleId: rule.id });
@@ -155,7 +155,7 @@ export function entriesOf(rules: Record<string, RuleRecord>): Entry[] {
   return out;
 }
 
-const mostCommon = <T,>(xs: T[]): T | undefined => {
+const mostCommon = <T,>(xs: readonly T[]): T | undefined => {
   const n = new Map<T, number>();
   for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -172,7 +172,7 @@ function sectionOf(kind: string, strength: Strength, host: string, publisherKind
 
 /** The grouping itself, on given inputs (the tests use fixtures). */
 /** `hrefOf`: where a rule's link goes; by default the rules page (a company's term goes to where it is listed, D30: loadDocuments passes that). */
-export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): DocumentCard[] {
+export function groupDocuments(rules: Record<string, RuleRecord>, table: readonly TableDoc[], publishers: Record<string, PublisherRow>, hrefOf: (id: string) => string = (id) => rulesPath({ hash: id })): readonly DocumentCard[] {
   const groups = new Map<string, { readonly doc: TableDoc | null; readonly entries: Entry[] }>();
   const all = entriesOf(rules);
   const publishersHe = Object.fromEntries(Object.entries(publishers).flatMap(([host, r]) => (r.publisher_he ? [[host, r.publisher_he]] : [])));
@@ -217,7 +217,7 @@ export function groupDocuments(rules: Record<string, RuleRecord>, table: TableDo
   return cards.sort((a, b) => b.rules.length - a.rules.length || a.title.localeCompare(b.title, "he"));
 }
 
-export function loadDocuments(): DocumentCard[] {
+export function loadDocuments(): readonly DocumentCard[] {
   const { root, loadRules } = dataServer;
   const table = readJson<TableDoc[]>("data/sources/documents.json", [], root);
   const publishers = readJson<Record<string, PublisherRow>>("data/sources/publishers.json", {}, root);
@@ -240,7 +240,7 @@ export interface DocumentSection {
   readonly rows: string[];
 }
 
-export function documentSections(docs: readonly DocumentCard[]): DocumentSection[] {
+export function documentSections(docs: readonly DocumentCard[]): readonly DocumentSection[] {
   return sectionOrder
     .map((id) => {
       const list = docs.filter((x) => x.section === id);
@@ -266,10 +266,10 @@ export interface DataCard {
   readonly lines?: number;
 }
 export interface DocumentData {
-  readonly tariffs: (DataCard & { readonly dated: TariffDated })[];
-  readonly funds: DataCard[];
-  readonly deposits: DataCard[];
-  readonly series: DataCard[];
+  readonly tariffs: readonly (DataCard & { readonly dated: TariffDated })[];
+  readonly funds: readonly DataCard[];
+  readonly deposits: readonly DataCard[];
+  readonly series: readonly DataCard[];
   readonly datasetsHref: string;
 }
 
@@ -302,12 +302,12 @@ export async function loadDocumentData(): Promise<DocumentData> {
   const deposits = loadDepositTerms().map((d) => ({ key: d.id, title: depositName(d), line: d.bank, href: companyPath(d.bank), bank: d.bank }));
   const { institutionRows } = await import("./institutions.server");
   const bankName = new Map(institutionRows().map((r) => [r.id, r.name]));
-  const depositCards: DataCard[] = deposits.map(({ bank, ...d }) => ({ ...d, line: bankName.get(bank) ?? d.line }));
+  const depositCards: readonly DataCard[] = deposits.map(({ bank, ...d }) => ({ ...d, line: bankName.get(bank) ?? d.line }));
   const series: DataCard[] = [];
   for (const id of ["cbs-cpi", "mof-child-savings-rates", "mof-gov-bond-auction-coupons", "ecb-fx", "ecb-fx-month-end"]) {
     const p = join(root, "data/series", id + ".json");
     if (!existsSync(p)) continue;
-    const rec = readJsonCached(p) as { readonly observations?: (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
+    const rec = readJsonCached(p) as { readonly observations?: readonly (import("./value").SiteValue & { readonly date: string; readonly key?: string })[]; readonly names?: { readonly he?: string[] }; readonly terms_of_use?: { readonly attribution?: string } };
     const newest = [...(rec.observations ?? [])].sort((a: { readonly date: string }, b: { readonly date: string }) => a.date.localeCompare(b.date)).at(-1);
     const single = newest && !newest.key;
     series.push({
@@ -323,7 +323,7 @@ export async function loadDocumentData(): Promise<DocumentData> {
 }
 
 /** The rows of data/sources/documents.json read for where each topic sits: the rules page leads a claim to their pages. */
-export function loadCompanyDocRows(): { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics: { readonly topic: string; readonly page: number }[] }[] {
-  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics?: { readonly topic: string; readonly page: number }[] }[];
-  return rows.filter((d): d is typeof d & { readonly topics: { readonly topic: string; readonly page: number }[] } => (d.topics?.length ?? 0) > 0);
+export function loadCompanyDocRows(): readonly { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics: readonly { readonly topic: string; readonly page: number }[] }[] {
+  const rows = readJsonCached(join(dataServer.root, "data/sources/documents.json")) as readonly { readonly id: string; readonly publisher_he: string; readonly title_he: string; readonly version?: string; readonly official_url: string; readonly doc_kind?: string; readonly topics?: readonly { readonly topic: string; readonly page: number }[] }[];
+  return rows.filter((d): d is typeof d & { readonly topics: readonly { readonly topic: string; readonly page: number }[] } => (d.topics?.length ?? 0) > 0);
 }

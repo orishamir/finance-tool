@@ -70,12 +70,12 @@ export function rulesOfRuns(runs: readonly { readonly rules?: readonly UsedRule[
 const salaryTaxUse = (u: UsedRule["uses"][number]) => u.part === "taxDuring" && u.line === "salaryTax";
 
 /** The run's rules without the uses of the F-52 salary tax: for a figure of the run's tax fields, or of a balance before that tax. */
-export function withoutSalaryTax(rules: readonly UsedRule[]): UsedRule[] {
+export function withoutSalaryTax(rules: readonly UsedRule[]): readonly UsedRule[] {
   return rules.map((r) => ({ ...r, uses: r.uses.filter((u) => !salaryTaxUse(u)) }));
 }
 
 /** The run's rules with only the uses of the F-52 salary tax: for the figure of the tax the salary pays on the employer's deposits. */
-export function salaryTaxOnly(rules: readonly UsedRule[]): UsedRule[] {
+export function salaryTaxOnly(rules: readonly UsedRule[]): readonly UsedRule[] {
   return rules.map((r) => ({ ...r, uses: r.uses.filter(salaryTaxUse) }));
 }
 

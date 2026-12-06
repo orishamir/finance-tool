@@ -118,7 +118,7 @@ function assumptionsProblem(v: unknown): "structure" | "not-number" | null {
 }
 
 /** Reads the `sideStores` of an import file: what is sound, and one problem per item that is not (a deal's in `dealProblems`). */
-export function readSideFile(raw: unknown): { readonly side: SideStores | null; readonly problems: SideProblem[]; readonly dealProblems: DealProblem[] } {
+export function readSideFile(raw: unknown): { readonly side: SideStores | null; readonly problems: readonly SideProblem[]; readonly dealProblems: readonly DealProblem[] } {
   if (raw === undefined) return { side: null, problems: [], dealProblems: [] };
   const problems: SideProblem[] = [];
   const dealProblems: DealProblem[] = [];
@@ -324,7 +324,7 @@ export function mergeSide(device: SideStores, file: SideStores | null, mode: "ad
   return { merged: { offers, variantAssumptions, playbookTicks, ownRates, deals }, added, skipped, addedItems };
 }
 /** The stored deals the device holds that the page cannot open (fee-deal/store.ts): kept as stored when the deals are written. */
-function unreadDealsOn(s: Store): unknown[] {
+function unreadDealsOn(s: Store): readonly unknown[] {
   const unread = mapResult(readJson(s, SIDE_KEYS.deals), (doc) => readDealsDoc(doc).unread);
   return unread.ok ? unread.value : [];
 }
@@ -332,7 +332,7 @@ function unreadDealsOn(s: Store): unknown[] {
 /** Writes the side keys and tells the stores of this page (a `storage` event reaches only other tabs on its own). Returns whether the device kept them. */
 export function writeSideStores(s: Store | null, side: SideStores): boolean {
   if (!s) return false;
-  const docs: [string, unknown][] = [
+  const docs: readonly [string, unknown][] = [
     [SIDE_KEYS.offers, { version: 1, offers: side.offers }],
     [SIDE_KEYS.variants, { version: 1, byExposure: side.variantAssumptions }],
     [SIDE_KEYS.ticks, { version: 1, byKey: side.playbookTicks }],

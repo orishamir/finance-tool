@@ -32,7 +32,7 @@ interface ChangesAsk {
   readonly plan: WorkbenchInputs;
   readonly house: string;
   readonly fund: string;
-  readonly shares: number[];
+  readonly shares: readonly number[];
 }
 
 /** The plan numbers F-89 changes: each one's field in the plan, and how its slider reads it (a return is a fraction in the plan, percent on the slider). */
@@ -52,9 +52,9 @@ export interface PlanChanges {
   readonly house: string;
   readonly fund: string;
   readonly plan: WorkbenchInputs;
-  readonly shares: number[];
+  readonly shares: readonly number[];
   readonly base: SiteValue;
-  readonly lines: { readonly id: (typeof CHANGED)[number]["id"]; readonly key: (typeof CHANGED)[number]["key"]; readonly scale: number; readonly tos: number[]; readonly ys: (number | null)[] }[];
+  readonly lines: readonly { readonly id: (typeof CHANGED)[number]["id"]; readonly key: (typeof CHANGED)[number]["key"]; readonly scale: number; readonly tos: readonly number[]; readonly ys: readonly (number | null)[] }[];
 }
 
 /** F-131 on one fund: which account leaves the most at each mix of today's amount and monthly deposit, the plan's other numbers held. */

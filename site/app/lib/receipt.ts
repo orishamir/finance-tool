@@ -135,7 +135,7 @@ export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string):
   };
   const joint = jointLines(pc, today);
   const cost = (v: SiteValue, i: number): SiteValue => joint?.[i] ?? v;
-  const own: AccountLine[] = pc.dealLines
+  const own: readonly AccountLine[] = pc.dealLines
     ? pc.dealLines.map((l, i) => ({ kind: "deal", key: l.fee, fee: l.fee, name: l.name, cost: cost(l.cost, i), amount: amount(i) }))
     : pc.account.map((l, i) => ({ kind: "list", key: l.line, line: l.line, cost: cost(l.cost, i), amount: amount(i) }));
   return r.remainder !== 0 ? [...own, { kind: "remainder", key: "remainder", cost: pc.remainder, amount: r.remainder }] : own;

@@ -60,7 +60,7 @@ export function holdingProblem(h: unknown): { readonly field: string; readonly p
     return r.ok ? r.n : "bad";
   };
   for (const f of ["balance", "statementDate"]) if (h[f] === undefined) return { field: f, problem: "structure" };
-  const money: [string, (n: number) => Problem | null][] = [["balance", nonNegative], ["directExpenses", percent], ["feeBalance", percent], ["feeDeposit", percent], ["monthlyOwn", nonNegative], ["monthlyEmployer", nonNegative], ["embeddedGain", nonNegative]];
+  const money: readonly [string, (n: number) => Problem | null][] = [["balance", nonNegative], ["directExpenses", percent], ["feeBalance", percent], ["feeDeposit", percent], ["monthlyOwn", nonNegative], ["monthlyEmployer", nonNegative], ["embeddedGain", nonNegative]];
   const got: Record<string, number | null> = {};
   for (const [f, rule] of money) {
     const v = get(f);
@@ -102,7 +102,7 @@ export function inputProblem(key: string, v: unknown, bounds: PlanBounds): { rea
  * and the saved comparisons of an older file are not read, so they pass unchecked (`readState` leaves them out, and reads nothing of a
  * version 1 goals document). Only arrays and maps that are present are touched; anything else is left for `checkState`.
  */
-export function sanitizeRawState(raw: unknown, bounds: PlanBounds): { readonly state: unknown; readonly rejected: Rejected[] } {
+export function sanitizeRawState(raw: unknown, bounds: PlanBounds): { readonly state: unknown; readonly rejected: readonly Rejected[] } {
   if (!isRec(raw)) return { state: raw, rejected: [] };
   const rejected: Rejected[] = [];
   const out: Rec = { ...raw };

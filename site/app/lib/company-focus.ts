@@ -63,14 +63,14 @@ export interface FocusCompany {
   readonly line: FocusLine | null;
   readonly products: FocusProduct[];
   /** The further sections its page has, each landing on its fixed id. */
-  readonly sections: { readonly id: string; readonly title: string }[];
+  readonly sections: readonly { readonly id: string; readonly title: string }[];
   /** The number of entries under its page's "מה כתוב במסמכים". */
   readonly terms: number;
 }
 
 export interface FocusData {
-  readonly kinds: FocusProductKind[];
-  readonly companies: FocusCompany[];
+  readonly kinds: readonly FocusProductKind[];
+  readonly companies: readonly FocusCompany[];
 }
 
 // ---------------------------------------------------------------- the filters

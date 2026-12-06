@@ -74,14 +74,14 @@ export function buildDepositBrowser(): DbData {
   const records = loadDepositTerms().filter((d) => d.wrapper_id === "bank-deposit");
   const offers = records.map((d) => offerOf(d, t, known)).filter((o): o is DbOffer => o !== null);
   const ids = [...new Set(offers.map((o) => o.bank))];
-  const banks: DbBank[] = ids
+  const banks: readonly DbBank[] = ids
     .map((id) => ({ id, name: shortName(id, id) }))
     .sort((a, b) => a.name.localeCompare(b.name, "he"));
   const parameters = loadParameters();
   const p11 = parameters.find((p) => p.method_id === "P-11");
   const p05 = parameters.find((p) => p.method_id === "P-05");
   if (!p11 || !p05) throw new Error("data/parameters: the deposits page needs P-11 (its amounts) and P-05 (the amount it starts at)");
-  const steps = (p11 as unknown as { readonly steps: ValueObject[] }).steps;
+  const steps = (p11 as unknown as { readonly steps: readonly ValueObject[] }).steps;
   return { today: t, banks, offers, amounts: steps.map((v) => asParameter(p11, v)), start: p05Number(p05, "amount_now"), amountMax: p05AmountMax(p05) };
 }
 

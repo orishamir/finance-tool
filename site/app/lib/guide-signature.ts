@@ -17,9 +17,9 @@ export interface SignatureData {
   /** Sourced figures by name (a record's rate, a rule's figure, P-05's assumption). */
   readonly facts: Record<string, SiteValue>;
   /** The banks whose current-account record the site holds, one each (the current-account page and the ladder read them). */
-  banks?: AccountBank[];
+  banks?: readonly AccountBank[];
   /** The banks whose one-year fixed-rate deposit the site holds, one each (F-86: the range on the ladder and the makam page). */
-  depositBanks?: AccountBank[];
+  depositBanks?: readonly AccountBank[];
   /** Things the visual needs that the data does not hold yet: each shows "עוד לא חושב" with its reason (copy `guideSignature.gaps`). */
   readonly gaps: string[];
   /** Rule ids the visual cites beyond those its bundles read. */
@@ -69,7 +69,7 @@ export const factNumber = (d: SignatureData, key: string): number | null => {
 export function runAtMonths(bundle: Bundle, entered: Partial<Record<P05Input, number>>, months: number): RunResult | null {
   try {
     const e: Partial<Record<P05Input, ValueObject>> = {};
-    for (const [key, value] of Object.entries(entered) as [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
+    for (const [key, value] of Object.entries(entered) as readonly [P05Input, number][]) if (Number.isFinite(value)) e[key] = enteredValue(value, p05Units[key], bundle.runDate);
     const plan = runInputs(bundle.record, [bundle.p05], bundle.terms, { entered: e, profile: {}, scenarioIncome: true, firstMonth: calendarMonthOf(bundle.runDate) });
     const stepped = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, months } } } as typeof plan;
     return runPlanned(stepped, bundleContext(bundle));
@@ -98,7 +98,7 @@ export interface AccountBank {
   /** How often the bank credits the interest, where its record prints it (`interest_calc.periods_per_year`, F-26). */
   readonly periodsPerYear?: number;
   /** The record's printed conditions on the balance itself (`balance_conditions`, F-26), each figure the bank's own. */
-  readonly balanceConditions: AccountCondition[];
+  readonly balanceConditions: readonly AccountCondition[];
   /** The last day of the offer, when the record prints one. */
   readonly until: string | null;
   /** The bank printed the sentence that says it offers no interest (BANK-09), not a rate. */
@@ -121,9 +121,9 @@ const rateOf = (b: AccountBank) => Number(b.rate.value);
 export const brokenCondition = (bank: AccountBank, balance: number): AccountCondition | null => brokenBalanceCondition(balance, bank.balanceConditions);
 
 /** The banks that print a rate above 0, the highest first. */
-export const payingBanks = (d: SignatureData): AccountBank[] => (d.banks ?? []).filter((b) => rateOf(b) > 0).sort((a, b) => rateOf(b) - rateOf(a) || heCollator.compare(a.name, b.name));
+export const payingBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => rateOf(b) > 0).sort((a, b) => rateOf(b) - rateOf(a) || heCollator.compare(a.name, b.name));
 /** The banks that print no interest (rate 0), by name. */
-export const silentBanks = (d: SignatureData): AccountBank[] => (d.banks ?? []).filter((b) => !(rateOf(b) > 0)).sort((a, b) => heCollator.compare(a.name, b.name));
+export const silentBanks = (d: SignatureData): readonly AccountBank[] => (d.banks ?? []).filter((b) => !(rateOf(b) > 0)).sort((a, b) => heCollator.compare(a.name, b.name));
 /** The bank with the highest printed rate (the first of equals, in the order of `payingBanks`), or null when none pays. */
 export const topPayer = (d: SignatureData): AccountBank | null => payingBanks(d)[0] ?? null;
 /** The largest ceiling among the paying banks: that bank's own sourced figure, or null when none prints one. */
@@ -170,7 +170,7 @@ export function bundleAtBank(bundle: Bundle, bank: AccountBank): Bundle {
 
 export interface AccountModel {
   /** In today's money, year 0 to `years`. */
-  readonly points: { readonly year: number; readonly account: number; readonly fund: number }[];
+  readonly points: readonly { readonly year: number; readonly account: number; readonly fund: number }[];
   readonly start: number;
   /** The two lines' values at the end, in today's money; the page works out the cost and the account's change from them as it writes them (method §13). */
   readonly end: {
@@ -183,7 +183,7 @@ export interface AccountModel {
   readonly ceiling: SiteValue | null;
   readonly bank: AccountBank | null;
   /** The rules each side's run at the end read, with how it used each: each side's figure lists those that changed it (`rulesOfRun`). */
-  readonly rules: { readonly account: UsedRule[]; readonly fund: UsedRule[] };
+  readonly rules: { readonly account: readonly UsedRule[]; readonly fund: readonly UsedRule[] };
 }
 
 /**
@@ -226,7 +226,7 @@ export function bankYearlyMax(bank: AccountBank, balance: number, tax: Percent):
 }
 
 /** The y-axis of the account chart: the data with some room, not forced down to 0, so a gap of a few percent is visible. */
-export function accountAxis(values: number[]): { readonly lo: number; readonly hi: number } {
+export function accountAxis(values: readonly number[]): { readonly lo: number; readonly hi: number } {
   const min = Math.min(...values);
   const max = Math.max(...values);
   const pad = Math.max((max - min) * 0.12, max * 0.01, 1);
@@ -253,9 +253,9 @@ interface PlanAt {
 interface PlanBase {
   readonly term: number;
   /** One deposit a month, from the plan's start up to the month before its end. */
-  readonly rows: PlanRow[];
+  readonly rows: readonly PlanRow[];
   /** The rules each deposit's run read, merged (`mergedRules`): the plan's value at its end lists those that changed it. */
-  readonly rules: UsedRule[];
+  readonly rules: readonly UsedRule[];
 }
 
 /**
@@ -266,7 +266,7 @@ export type PlanModel =
   | (PlanBase & {
       readonly kind: "paid";
       /** Each deposit's net value at the plan's end, by its row: an engine run of the plan's record for one deposit, from its month to the end. */
-      readonly values: number[];
+      readonly values: readonly number[];
       /** The whole plan's net value at its end: the deposits' values summed. */
       readonly endValue: number;
       readonly at: (month: number) => PlanAt & { readonly freeValue: number };
@@ -298,7 +298,7 @@ export function planModel(d: SignatureData, monthly: number): PlanModel | null {
 /** F-22 from each deposit's run, by its month from the plan's start: the plan's term is their count. */
 export function planOfRuns(monthly: number, runs: readonly RunResult[]): PlanModel {
   const term = runs.length;
-  const rows: PlanRow[] = runs.map((_, from) => ({ from, unlock: term }));
+  const rows: readonly PlanRow[] = runs.map((_, from) => ({ from, unlock: term }));
   const values: number[] = [];
   let blocked: string | null = null;
   for (const run of runs) {
@@ -320,7 +320,7 @@ export function planOfRuns(monthly: number, runs: readonly RunResult[]): PlanMod
 // ---------------------------------------------------------------- the ladder (daily money-market fund)
 
 export type Speed = "any-time" | "trading-day" | "fixed-dates" | "at-maturity";
-export const speedOrder: Speed[] = ["any-time", "trading-day", "fixed-dates", "at-maturity"];
+export const speedOrder: readonly Speed[] = ["any-time", "trading-day", "fixed-dates", "at-maturity"];
 
 export interface LadderRow {
   readonly id: string;
@@ -336,7 +336,7 @@ export interface LadderRow {
 }
 
 /** The four products on the ladder, from the fastest to the slowest, each with its rate and where the rate comes from. */
-export function ladderRows(d: SignatureData): LadderRow[] {
+export function ladderRows(d: SignatureData): readonly LadderRow[] {
   const rows: LadderRow[] = [];
   const cur = fact(d, "currentRate");
   if (cur) {
@@ -366,7 +366,7 @@ export function ladderRows(d: SignatureData): LadderRow[] {
  * Whether waiting pays on the ladder: true when `id`'s rate is at least the highest rate of every slower row (a range at its top). The
  * sentence over the table says so only when it holds; with other data it says nothing rather than something untrue.
  */
-export function slowerPayNoMore(rows: LadderRow[], id: string): boolean {
+export function slowerPayNoMore(rows: readonly LadderRow[], id: string): boolean {
   const at = rows.findIndex((r) => r.id === id);
   if (at < 0) return false;
   const own = Number(rows[at]!.rate.value);
@@ -381,7 +381,7 @@ interface MakamBase {
   readonly term: number;
   readonly yieldPct: number;
   /** Price per 100 face value at each month 0 to `term` (F-24, GOV-06). */
-  readonly prices: number[];
+  readonly prices: readonly number[];
   /** Price at the sale month. */
   readonly price: number;
   /** What was paid: the run's one amount. */
@@ -415,7 +415,7 @@ interface MakamBase {
   /** True when the sale month is the redemption (the discount is taxed as interest, TXI-11) rather than a capital gain (TXI-12). */
   readonly atRedemption: boolean;
   /** The rules the run read, with how it used each: each figure lists those that changed its part (`rulesOfRun`). */
-  readonly rules: UsedRule[];
+  readonly rules: readonly UsedRule[];
   /** The run's own flags, each with the month and figure it carries, and its labels, for the figures of its tax (G-20, G-39; TXS-47). */
   readonly flags: readonly Flag[];
   readonly labels: readonly Label[];
@@ -536,5 +536,5 @@ export interface BreakTerms {
   readonly lockedBanks: SiteValue;
   readonly lockedBanksWithExits: SiteValue;
   /** `rules`: the break rules of the bank's counted records, so a bank whose break terms the prose does not word links its own. */
-  readonly breakable: { readonly id: string; readonly name: string; readonly deposits: SiteValue; readonly withPenalty: SiteValue; readonly free: SiteValue; readonly rules: string[] }[];
+  readonly breakable: readonly { readonly id: string; readonly name: string; readonly deposits: SiteValue; readonly withPenalty: SiteValue; readonly free: SiteValue; readonly rules: string[] }[];
 }

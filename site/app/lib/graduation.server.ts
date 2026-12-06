@@ -11,7 +11,7 @@ import { parseMdLink } from "./md-link";
 import { readTextCached } from "./read-cache.server";
 
 /** The nine tier-2 instruments (product D2) with the glossary row that names each; the open questions are method G-24's (`checkTier2Table`). */
-export const tier2Table: { readonly id: string; readonly he: string; readonly questions: string[] }[] = [
+export const tier2Table: readonly { readonly id: string; readonly he: string; readonly questions: string[] }[] = [
   { id: "savings-policies", he: "פוליסת חיסכון", questions: ["TXA OQ1"] },
   { id: "executive-insurance", he: "ביטוח מנהלים", questions: ["TXA OQ6"] },
   { id: "structured-deposits", he: "פיקדון מובנה", questions: ["TX2 OQ5"] },
@@ -52,8 +52,8 @@ export interface GraduationStatusView {
   readonly name: string;
   readonly status: "blocked" | "remaining" | "graduated";
   readonly open: GraduationOpen[];
-  readonly closed: GraduationClosed[];
-  readonly remaining?: ("record" | "formula")[];
+  readonly closed: readonly GraduationClosed[];
+  readonly remaining?: readonly ("record" | "formula")[];
   readonly graduatedOn?: string;
   readonly guideHref?: string;
 }
@@ -76,7 +76,7 @@ const sources: Record<string, { readonly file: string; readonly block: RegExp | 
 
 /** Where an institution's statement is the only answer to a blocking question (r5-tier2.md, D23; a REIT's TX2-21 answers TX2 OQ7, which G-24 no longer lists as blocking, so it is not a blocker line): checked against the rule record at build.
  * Empty: TXA OQ1's base is now answered by the law (TXA-28, general; tax-bases research), and its remaining rate question has no insurer answer. */
-const institutionAnswers: { readonly instrument: string; readonly code: string; readonly ruleId: string }[] = [];
+const institutionAnswers: readonly { readonly instrument: string; readonly code: string; readonly ruleId: string }[] = [];
 
 function statusSection(file: string): string[] {
   const path = join(root, REFS, file);
@@ -100,7 +100,7 @@ function blockLines(section: string[], lead: RegExp | null): string[] {
 
 const ruleIdsIn = (text: string): string[] => [...new Set(text.match(/\b[A-Z]{2,4}\d?-\d{2}\b/g) ?? [])];
 
-function closuresOf(lines: string[]): GraduationClosed[] {
+function closuresOf(lines: string[]): readonly GraduationClosed[] {
   const out: GraduationClosed[] = [];
   for (const line of lines) {
     for (const m of line.matchAll(/~~([^~]+)~~([^\n]*)/g)) {
@@ -128,9 +128,9 @@ function narrowing(code: string, lines: string[]): { readonly on?: string; reado
   return {};
 }
 
-let cache: GraduationStatusView[] | null = null;
+let cache: readonly GraduationStatusView[] | null = null;
 
-export function graduationStatuses(): GraduationStatusView[] {
+export function graduationStatuses(): readonly GraduationStatusView[] {
   if (cache) return cache;
   checkTier2Table();
   const rules = loadRules();
@@ -150,7 +150,7 @@ export function graduationStatuses(): GraduationStatusView[] {
 }
 
 /** Every rule id the status cards cite, so the page can open their rule cards. */
-export function graduationRuleIds(list: GraduationStatusView[]): string[] {
+export function graduationRuleIds(list: readonly GraduationStatusView[]): string[] {
   return [...new Set(list.flatMap((s) => [...s.closed.flatMap((c) => c.ruleIds), ...s.open.flatMap((o) => [o.narrowedBy, o.institutionAnswer?.ruleId].filter((x): x is string => !!x))]))];
 }
 
@@ -161,7 +161,7 @@ export function graduationRuleIds(list: GraduationStatusView[]): string[] {
  * explains on a covered page never lands here. Throws when a kind has
  * no row, so a renamed row fails the build instead of dropping a card.
  */
-export function notCoveredCards(list: GraduationStatusView[] = graduationStatuses()): { readonly status: GraduationStatusView; readonly row: NotCoveredRow }[] {
+export function notCoveredCards(list: readonly GraduationStatusView[] = graduationStatuses()): readonly { readonly status: GraduationStatusView; readonly row: NotCoveredRow }[] {
   const rows = new Map(loadNotCovered().map((r) => [r.he, r]));
   const whole = notCoveredSources();
   return list.map((status) => {
@@ -177,7 +177,7 @@ export function notCoveredCards(list: GraduationStatusView[] = graduationStatuse
  * The source link of each row of docs/glossary.md section 3, by the row's Hebrew name, read with balanced
  * parentheses. `loadNotCovered` (data.server.ts) still cuts a url at its first ")"; the page prefers this.
  */
-export function notCoveredSources(): Map<string, { readonly title: string; readonly url: string }> {
+export function notCoveredSources(): ReadonlyMap<string, { readonly title: string; readonly url: string }> {
   const doc = readTextCached(join(root, "docs/glossary.md"));
   const section = doc.slice(doc.indexOf("## 3. Not covered yet"), doc.indexOf("## 4. Missing from the rule base"));
   const out = new Map<string, { readonly title: string; readonly url: string }>();

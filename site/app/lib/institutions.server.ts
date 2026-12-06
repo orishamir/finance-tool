@@ -48,7 +48,7 @@ const isStale = (snapshot: string, t: string) => daysBetween(snapshot, t) > stal
 export { latestSnapshots };
 
 /** Banks and brokers only: a provident manager's snapshot stays with the manager's page (design-spec 20). */
-function institutionSnapshots(): (FeesSnapshot & { readonly kind: InstitutionKind })[] {
+function institutionSnapshots(): readonly (FeesSnapshot & { readonly kind: InstitutionKind })[] {
   return latestSnapshots()
     .filter((s) => s.provider.class === "bank" || s.provider.class === "broker")
     .map((s) => ({ ...s, kind: s.provider.class as InstitutionKind }));
@@ -62,12 +62,12 @@ export function institutionIds(): string[] {
 }
 
 /** The companies list's banks and brokers: those that are not a brand's member (a brand has its own row, D33). */
-export function institutionRows(): InstitutionRow[] {
+export function institutionRows(): readonly InstitutionRow[] {
   const inBrand = new Set(loadBrands().flatMap((b) => b.pageIds));
   return allInstitutionRows().filter((r) => !inBrand.has(r.id));
 }
 
-function allInstitutionRows(): InstitutionRow[] {
+function allInstitutionRows(): readonly InstitutionRow[] {
   const snaps = institutionSnapshots();
   const rows: InstitutionRow[] = snaps.map((s) => ({ id: s.id, name: s.provider.name_he, kind: s.kind, dated: tariffDated(s.tariff, s.snapshot), missing: s.missing, noSnapshot: false }));
   for (const d of loadDepositTerms()) {
@@ -388,7 +388,7 @@ export interface InstitutionSearchEntry {
 }
 
 /** Bank and broker names, and the names every deposit record carries (447, app, ad, abbreviation). */
-export function institutionSearchEntries(words: { readonly bank: string; readonly broker: string }): InstitutionSearchEntry[] {
+export function institutionSearchEntries(words: { readonly bank: string; readonly broker: string }): readonly InstitutionSearchEntry[] {
   const out: InstitutionSearchEntry[] = [];
   const names = new Map<string, string>(institutionRows().map((r) => [r.id, r.name]));
   for (const r of institutionRows()) out.push({ name: r.name, line: r.kind === "bank" ? words.bank : words.broker, href: companyPath(r.id), extra: r.id });
@@ -418,7 +418,7 @@ export function institutionSearchEntries(words: { readonly bank: string; readonl
 // ---------------------------------------------------------------- who a rule applies to (D30, spec 2026-10-25-rules-scope §4)
 
 /** data/sources/institutions.json: every company a rule's scope can name (spec §3). */
-export function loadInstitutionRegistry(): InstitutionRegistryRow[] {
+export function loadInstitutionRegistry(): readonly InstitutionRegistryRow[] {
   return readParsedCached(join(root, "data/sources/institutions.json"), institutionsTable);
 }
 
@@ -444,7 +444,7 @@ export function companyLinks(): Record<string, CompanyLink> {
 function loadCmaCompanyIds(): string[] {
   const ids = new Set<string>();
   for (const f of readdirSync(join(root, "data/cma")).filter((x) => x.endsWith(".json"))) {
-    const d = readJsonCached(join(root, "data/cma", f)) as { readonly funds: { readonly managing_corporation: { readonly legal_id: string }; readonly closed_to_joiners?: unknown }[] };
+    const d = readJsonCached(join(root, "data/cma", f)) as { readonly funds: readonly { readonly managing_corporation: { readonly legal_id: string }; readonly closed_to_joiners?: unknown }[] };
     // a company is the site's by a track the site shows (D51: not one its own terms close)
     for (const fund of d.funds) if (takesNewMembers(fund)) ids.add(fund.managing_corporation.legal_id);
   }
@@ -517,7 +517,7 @@ export function companyTermGroups(registryIds: readonly string[], rules: Record<
   return groupByTopic(mine, topic);
 }
 
-function groupByTopic(list: RuleRecord[], topic: (file: string) => string): CompanyTermGroup[] {
+function groupByTopic(list: readonly RuleRecord[], topic: (file: string) => string): CompanyTermGroup[] {
   const files = [...new Set(list.map((r) => r.il_finance_file))].sort((a, b) => fileRank(a) - fileRank(b));
   const named = termProducts();
   return files.map((f) => {
@@ -534,7 +534,7 @@ function groupByTopic(list: RuleRecord[], topic: (file: string) => string): Comp
  * then what is not a rule ("לא נכלל ככלל", the tag every not-rule's card carries): every not-rule the rule base keeps, general or not,
  * among them every record no company's section lists.
  */
-export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { readonly companies: { readonly id: string; readonly name: string; readonly ids: string[] }[]; readonly none: string[] } {
+export function noPageCompanyTerms(rules: Record<string, RuleRecord>, ownDocs: OwnDocs = ownDocuments(rules)): { readonly companies: readonly { readonly id: string; readonly name: string; readonly ids: string[] }[]; readonly none: string[] } {
   const links = companyLinks();
   const byId = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
   const listed = Object.values(rules)

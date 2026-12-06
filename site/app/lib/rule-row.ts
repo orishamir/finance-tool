@@ -58,7 +58,7 @@ export interface RowPill {
  * and none that the record keeps for another rule) that read alone as a value and a unit. A bracket table is left out: its numbers need
  * their bounds.
  */
-export function rowPills(rule: RuleRecord, today: string): RowPill[] {
+export function rowPills(rule: RuleRecord, today: string): readonly RowPill[] {
   return figureRows(rule, today, Number(today.slice(0, 4)))
     .filter(({ key, value }) => !Array.isArray(rule.figures?.[key]) && typeof value.value === "number" && !bareUnits.has(value.unit))
     .map(({ key, value }) => {

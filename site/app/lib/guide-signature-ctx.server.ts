@@ -7,9 +7,9 @@ import { ruleFigure, type SiteValue } from "./value";
 export interface SignatureCtx {
   readonly p05: ParameterRecord;
   readonly allRules: Record<string, RuleRecord>;
-  readonly wrappers: ProductRecord[];
-  readonly deposits: DepositTerms[];
-  readonly funds: FundRecord[];
+  readonly wrappers: readonly ProductRecord[];
+  readonly deposits: readonly DepositTerms[];
+  readonly funds: readonly FundRecord[];
   readonly t: string;
   /** The page's own bundle, when it has one (already built by the page). */
   readonly own: Bundle | null;

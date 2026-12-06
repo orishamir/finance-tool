@@ -198,7 +198,7 @@ export function groupTrade(list: Commission | undefined, v: GroupPriceValue, run
   const states = v.flat !== undefined || v.per_share_cents !== undefined || v.min !== undefined || v.max !== undefined;
   const c = list;
   const { in: cur, sum } = states ? taking(v.currency, run) : { in: "nis" as const, sum: (a: number) => a };
-  const stated: CommissionSum[] = [...(v.min !== undefined ? (["min"] as const) : []), ...(v.max !== undefined ? (["max"] as const) : [])];
+  const stated: readonly CommissionSum[] = [...(v.min !== undefined ? (["min"] as const) : []), ...(v.max !== undefined ? (["max"] as const) : [])];
   const bounds = (): Pick<Commission, "min" | "max"> => ({ ...(v.min !== undefined ? { min: sum(v.min) } : {}), ...(v.max !== undefined ? { max: sum(v.max) } : {}) });
   if (v.flat !== undefined) {
     const amount = sum(v.flat);

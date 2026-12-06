@@ -35,7 +35,7 @@ function rowsFor(dataFile: string): ReadonlyMap<string, TextFragment> | null {
   if (!path) return null;
   const mtime = statSync(path).mtimeMs;
   if (!table || table.path !== path || table.mtime !== mtime) {
-    const rows = JSON.parse(readFileSync(path, "utf8")) as Row[];
+    const rows = JSON.parse(readFileSync(path, "utf8")) as readonly Row[];
     table = { path, mtime, byKey: new Map(rows.map((r) => [key(r.url, r.words), r.text])) };
   }
   return table.byKey;

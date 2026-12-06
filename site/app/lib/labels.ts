@@ -435,7 +435,7 @@ function optionPart(id: OptionPartId): RuleLabel {
 }
 
 /** What holds for every fund of a kind (said once, by its type tag): where it is held and how it trades. */
-export function optionLabels(option: OptionId): RuleLabel[] {
+export function optionLabels(option: OptionId): readonly RuleLabel[] {
   switch (option) {
     case "il-tracking":
       return [optionPart("held-il"), optionPart("trade-tracking")];
@@ -632,7 +632,7 @@ function benchmarkDoc(rec: FundRecord): { readonly href: string; readonly title:
  * case that reads no net rule, or of the rows on one that reads none, is a broken invariant: its words would speak of what the site has no
  * rule for.
  */
-function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { readonly id: DividendTaxLabelId; readonly net?: { readonly rule: string; readonly scope: LabelScope; readonly statedBy: NetStatement | null }; readonly rows?: { readonly funds: readonly FundCountry[]; readonly countries: CompanyCountry[] } } | null {
+function labelOfCase(c: InsideTaxCase, rec: FundRecord, index: IndexRef, rate: RateOf): { readonly id: DividendTaxLabelId; readonly net?: { readonly rule: string; readonly scope: LabelScope; readonly statedBy: NetStatement | null }; readonly rows?: { readonly funds: readonly FundCountry[]; readonly countries: readonly CompanyCountry[] } } | null {
   const said = labelIdOfCase(c, rec, index, rate);
   const id = said === "in-gap" ? null : said;
   if (id && labelDefs[id].ofRows) {
@@ -765,7 +765,7 @@ function onlyUsCompanies(index: IndexRef): boolean {
 /**
  * What a broker adds for an option: a foreign broker outside the Securities Authority's supervision, and who deals with the tax. Reporting is the route's, never the fund's: a bank or a member of the exchange withholds on any fund (TXF-29).
  */
-export function brokerLabels(p: ProviderInfo): RuleLabel[] {
+export function brokerLabels(p: ProviderInfo): readonly RuleLabel[] {
   return p.foreign ? [label("risk-unsupervised"), label(p.taxService ? "ask-tax-service" : "ask-self-report")] : [];
 }
 
@@ -779,11 +779,11 @@ const withDoc = (l: RuleLabel, doc: { readonly href: string; readonly title: str
 export function allLabels(statements: readonly TaxIndexStatement[]): Label[] {
   // the kit's gallery shows a line's label on a UCITS's euro line of a dollar index
   const made = (id: ChipLabelId): Label => (labelDefs[id].ofNetIndex ? netIndexLabel(id, "part", null, "no-document") : labelDefs[id].ofRows ? rowsLabel(id, [], []) : id === "index-version-read" ? versionReadWords("gross", VERSION_MIN_YEARS, null, []) : isListing(id) ? listingLabel(id, "EUR", "USD", true) : id === "hedged-into" ? hedgedIntoLabel("EUR", "irish") : label(id));
-  return [...(Object.keys(labelDefs) as ChipLabelId[]).map(made), ...statements.map(statementLabel)];
+  return [...(Object.keys(labelDefs) as readonly ChipLabelId[]).map(made), ...statements.map(statementLabel)];
 }
 
 /** One statement for each label the records' statements make, the first record's: real ones, with their documents, to show the labels by. */
-export function statementExamples(recs: readonly Pick<FundRecord, "tax_ruling">[]): TaxIndexStatement[] {
+export function statementExamples(recs: readonly Pick<FundRecord, "tax_ruling">[]): readonly TaxIndexStatement[] {
   const by = new Map<Label["id"], TaxIndexStatement>();
   for (const st of recs.flatMap((r) => taxIndexStatementOf(r) ?? [])) {
     const id = statementLabel(st).id;

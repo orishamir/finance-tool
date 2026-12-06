@@ -142,7 +142,7 @@ export const doubtField = (d: Pick<DepositTerms, "doubt_on">): DoubtField => d.d
 export const doubtFor = (d: Pick<DepositTerms, "doubt_he" | "doubt_on">, on: DoubtField): { readonly doubt?: string } => (d.doubt_he && doubtField(d) === on ? { doubt: d.doubt_he } : {});
 
 /** The words of a note, for comparing two notes by what they say: Hebrew and Latin words and numbers, two characters or more, a maqaf a space. */
-const noteWords = (text: string): Set<string> => new Set(text.replace(/[־-]/g, " ").split(/[^\p{L}\p{N}.%]+/u).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w.length >= 2));
+const noteWords = (text: string): ReadonlySet<string> => new Set(text.replace(/[־-]/g, " ").split(/[^\p{L}\p{N}.%]+/u).map((w) => w.replace(/^\.+|\.+$/g, "")).filter((w) => w.length >= 2));
 
 /**
  * Whether a value's note says again what the record's doubt says, judged by what the two say: at least half the note's words are in the
@@ -177,7 +177,7 @@ export function depositKindRules(variant: readonly DepositVariant[] | undefined)
  * The labels of a deposit's kinds, in the record's order. A rule the site does not hold is left out (`known`); the bank's own table,
  * where the record read the deposit, stands under the meaning, since the terms of a kind are each bank's own (D31).
  */
-export function depositLabels(variant: readonly DepositVariant[] | undefined, known: ReadonlySet<string>, table?: { readonly url: string; readonly title: string }): RuleLabel[] {
+export function depositLabels(variant: readonly DepositVariant[] | undefined, known: ReadonlySet<string>, table?: { readonly url: string; readonly title: string }): readonly RuleLabel[] {
   return (variant ?? []).map((v) => {
     const k = kinds[v];
     const words = copy.kindLabels[k.id];
