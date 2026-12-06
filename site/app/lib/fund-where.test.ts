@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { invest as copy } from "../copy";
 import { draftPriceUnit, unitPriceWhere, type BuyAt, type CountryAnswer } from "./custom-entries";
-import { israeliFundOf, readFundNumber, taseNumberOf, taseNumberOfIsin, whereUrl, type FundNumber, type FundPlace, type Where } from "./fund-id";
+import { israeliFundOf, readFundNumber, rowAt, taseNumberOf, taseNumberOfIsin, whereUrl, type FundNumber, type FundPlace, type Where } from "./fund-id";
 
 const where = copy.customEntries.where;
 const isin = readFundNumber("IE00B4L5Y983");
@@ -149,8 +149,25 @@ describe("the number box opens an Israeli ISIN's Tel Aviv page, since justETF li
 
 describe("an Israeli ISIN gets no justETF link, since justETF lists no Israeli fund", () => {
   it("opens nothing under a question whose help names justETF alone", () => {
-    const where: Where = { about: "", text: "", pages: ["justetf"] };
+    const where: Where = { about: "", text: "", pages: ["justetf"], rows: [] };
     expect(whereUrl(where.pages, readFundNumber("IL0051392822"), { country: "IL", buyAt: null })).toBeNull();
     expect(whereUrl(where.pages, readFundNumber("IE00B5BMR087"), { country: "IE", buyAt: null })?.site).toBe("justetf");
+  });
+});
+
+describe("a link opens its page at the row the answer is in", () => {
+  const j = { site: "justetf", href: "https://www.justetf.com/en/etf-profile.html?isin=IE00B5BMR087" } as const;
+  it("names the row's words on the link's own site", () => {
+    expect(rowAt(j, where.country.rows)).toBe("Fund domicile");
+    expect(rowAt({ site: "maya", href: "https://maya.tase.co.il/he/funds/mutual-funds/5139282" }, where.israeliFees.rows)).toBe("דמי ניהול (%)");
+    expect(rowAt({ site: "tase-market", href: "https://market.tase.co.il/he/market_data/etf/1148162/major_data" }, where.payout.rows)).toBe("מדיניות תשלומים");
+  });
+  it("names none where the help names no row on that site, so the page opens at its top", () => {
+    expect(rowAt(j, priceWhere("europe-eur").rows)).toBeNull();
+    expect(rowAt(j, where.israeliFees.rows)).toBeNull();
+  });
+  it("gives every question that links a page its own row there, but the unit price bought abroad", () => {
+    for (const w of [where.buyAt, where.country, where.yearly, where.years, where.payout, where.tracking, where.hedged]) expect(rowAt(j, w.rows)).not.toBeNull();
+    for (const w of [where.israeliFees, where.payout]) for (const site of ["tase-market", "maya"] as const) expect(rowAt({ site, href: "" }, w.rows)).not.toBeNull();
   });
 });

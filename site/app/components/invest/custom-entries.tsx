@@ -32,7 +32,7 @@ import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, DocLink, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
 import { boxText, buyChoices, collectedOf, countryChoices, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
-import { justEtfUrl, readFundNumber, taseNumberOf, taseUrl, whereUrl, type FundNumber, type FundPlace, type Where } from "../../lib/fund-id";
+import { justEtfUrl, rowAt, readFundNumber, taseNumberOf, taseUrl, whereUrl, type FundNumber, type FundPlace, type Where } from "../../lib/fund-id";
 import { readPastedPage } from "../../lib/justetf-paste";
 import { confirmKeyOf, NO_PASTE, pasteFindings, pasteOnto, replaceWithRefused, saveGateOf, yearGapCutoffOf, yearsFromPage, type PasteContext, type PasteFinding, type PasteState, type SaveGate } from "../../lib/paste-findings";
 import { keysReach } from "../sheet-stack";
@@ -1093,13 +1093,15 @@ type WhereAt = { readonly read: FundNumber; readonly place: FundPlace };
 function WhereLink({ where, at }: { readonly where: Where; readonly at: WhereAt }): ReactElement | null {
   const link = whereUrl(where.pages, at.read, at.place);
   if (link === null) return null;
+  // the page opens at the row the answer is in (`rowAt`), its words a text fragment built by DocLink's `sourceHref`
+  const row = rowAt(link, where.rows);
   return (
     <>
       {" "}
       {/* the dot goes with the link, so a narrow line breaks before it, not between them */}
       <span className="text-sm font-normal whitespace-nowrap">
         {"· "}
-        <DocLink href={link.href} look="inline">
+        <DocLink source={{ url: link.href, ...(row === null ? {} : { fragment: { start: row } }) }} look="inline">
           {c.whereLink[link.site]}
         </DocLink>
       </span>
