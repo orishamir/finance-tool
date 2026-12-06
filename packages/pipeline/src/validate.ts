@@ -1630,7 +1630,7 @@ export function checkSeries(record: SeriesRecord): readonly string[] {
  */
 export function checkFundList(file: FundListFile, fileName: string): readonly string[] {
   const out: string[] = [];
-  if (fileName !== `${file.list}@${file.snapshot}.jreadonly son`) out.push(`file name must be ${file.list}@${file.snapshot}.json (list and snapshot)`);
+  if (fileName !== `${file.list}@${file.snapshot}.json`) out.push(`file name must be ${file.list}@${file.snapshot}.json (list and snapshot)`);
   const seen = new Set<string>();
   file.funds.forEach((f, i) => {
     if (seen.has(f.fund_number)) out.push(`funds[${i}]: fund_number ${f.fund_number} appears twice`);
