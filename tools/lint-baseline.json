@@ -2796,7 +2796,7 @@
    "packages/engine/test/whole-units.test.ts": 14,
    "packages/engine/test/workbench-gap.test.ts": 1,
    "packages/pipeline/scripts/extract-sources.ts": 11,
-   "packages/pipeline/src/validate.ts": 4,
+   "packages/pipeline/src/validate.ts": 6,
    "packages/pipeline/test/cma-adapter.test.ts": 8,
    "packages/pipeline/test/extract-sources.test.ts": 4,
    "packages/pipeline/test/price-list-facts.test.ts": 14,
