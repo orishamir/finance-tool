@@ -521,7 +521,7 @@ export function dealOfTypedAccount(b: CustomBroker, ctx: MoveContext): FeeDeal {
     // from scratch, or built on a house no longer on the site: only what was typed, an empty field not known
     return { id, name: dealName(b), kind: ACCOUNT_KIND, fees: scratchFees(b).map((f) => onlySold(f, places)), saved: ctx.today };
   }
-  const filled = fillDeal({ ...newDeal(ACCOUNT_KIND, dealName(b)), id }, `house:${tpl.id}`, { houses: ctx.houses as HouseTemplate[], tracks: [], templates: {} }, ctx.today)!;
+  const filled = fillDeal({ ...newDeal(ACCOUNT_KIND, dealName(b)), id }, `house:${tpl.id}`, { houses: ctx.houses, tracks: [], templates: {} }, ctx.today)!;
   const read: ReadContext = { kinds: ctx.kinds, today: ctx.today, lineValue: lineValueOf(snap as BundleSnapshot) };
   const grouped = base.group ? withGroup(filled, b, read, base.houseName) : filled;
   const owned = withOwn(grouped, b, read, filled, ctx.fx);

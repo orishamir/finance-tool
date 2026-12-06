@@ -3,13 +3,13 @@ import { onSurface } from "./choice";
 
 /** A stand-in for an element: its tag, its attributes and its parent, enough for `onSurface`'s matching and walking. */
 interface Node {
-  tag: string;
-  attrs: string[];
-  parentElement: Node | null;
-  matches: (sel: string) => boolean;
-  contains: (other: Node) => boolean;
+  readonly tag: string;
+  readonly attrs: readonly string[];
+  readonly parentElement: Node | null;
+  readonly matches: (sel: string) => boolean;
+  readonly contains: (other: Node) => boolean;
 }
-function el(tag: string, parent: Node | null, attrs: string[] = []): Node {
+function el(tag: string, parent: Node | null, attrs: readonly string[] = []): Node {
   const n: Node = {
     tag,
     attrs,

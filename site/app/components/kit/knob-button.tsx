@@ -8,7 +8,7 @@ import type { ComponentType, MouseEvent } from "react";
 import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 
-type Data = { [k: `data-${string}`]: string | undefined };
+type Data = { readonly [k: `data-${string}`]: string | undefined };
 
 export function KnobButton({
   icon: Icon,
@@ -20,16 +20,16 @@ export function KnobButton({
   className,
   ...data
 }: {
-  icon: ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
+  readonly icon: ComponentType<{ readonly size?: number; readonly strokeWidth?: number; readonly "aria-hidden"?: boolean }>;
   /** Its words: spoken, and its title. */
-  label: string;
-  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
+  readonly label: string;
+  readonly onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   /** The question or the menu it opens is open. */
-  expanded?: boolean;
+  readonly expanded?: boolean;
   /** It stands alone: its press reaches 44 px wide as well as tall. */
-  wide?: boolean;
-  tabIndex?: number;
-  className?: string;
+  readonly wide?: boolean;
+  readonly tabIndex?: number;
+  readonly className?: string;
 } & Data) {
   // every knob changes what it stands on: read-only (`ReadOnly`), none is drawn
   if (useReadOnly()) return null;

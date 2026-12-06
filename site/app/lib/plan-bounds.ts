@@ -10,20 +10,20 @@ export type BoundedInput = (typeof boundedInputs)[number];
 
 /** A number's bound: its least value, its greatest (null: no top) and whether it must be whole. */
 export interface Bound {
-  min: number;
-  max: number | null;
-  whole: boolean;
+  readonly min: number;
+  readonly max: number | null;
+  readonly whole: boolean;
 }
 /** A bound with a top. */
-export type ClosedBound = Bound & { max: number };
+export type ClosedBound = Bound & { readonly max: number };
 /** Every bounded number's bound; the years, the percentages and the age have a top. */
 export interface PlanBounds {
-  amount_now: Bound;
-  monthly_deposit: Bound;
-  horizon_years: ClosedBound;
-  "A-01": ClosedBound;
-  "A-02": ClosedBound;
-  age: ClosedBound;
+  readonly amount_now: Bound;
+  readonly monthly_deposit: Bound;
+  readonly horizon_years: ClosedBound;
+  readonly "A-01": ClosedBound;
+  readonly "A-02": ClosedBound;
+  readonly age: ClosedBound;
 }
 
 /** What is wrong with a number against its bound, or null where it keeps it. */

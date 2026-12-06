@@ -75,7 +75,7 @@ import { When } from "./when";
 import { classTokens, directChildren, findElements, isLayoutToken } from "../../lib/jsx-scan";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const files = walk(root).filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\.ts$/.test(f));
 const rel = (f: string) => relative(root, f).split("\\").join("/");
 const read = (f: string) => readFileSync(f, "utf8");
@@ -173,11 +173,11 @@ describe("every open question the site names exists", () => {
   const ids = new Set(questions.map((q) => q.id));
   const scanned = files.filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
   /** The ids of `<IdRef … id="…">`, and of `id={"…"}`, `id={'…'}` or `` id={`…`} ``. */
-  const idRefIds = (src: string): string[] =>
+  const idRefIds = (src: string): readonly string[] =>
     [...src.matchAll(/<IdRef\b[^>]*?\bid=(?:"([^"]*)"|\{\s*(["'`])(.*?)\2\s*\})/g)].map((m) => m[1] ?? m[3] ?? "");
-  const codesIn = (text: string): string[] => [...text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b/g)].map((m) => `${m[1]} OQ${m[2]}`);
+  const codesIn = (text: string): readonly string[] => [...text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b/g)].map((m) => `${m[1]} OQ${m[2]}`);
   /** Every code a source names: its IdRef ids, and any `<PREFIX> OQ<n>` or `<PREFIX>-OQ<n>` (JSX text, strings, keys, comments). */
-  const named = (src: string): string[] => [...new Set([...idRefIds(src).flatMap(codesIn), ...codesIn(src)])];
+  const named = (src: string): readonly string[] => [...new Set([...idRefIds(src).flatMap(codesIn), ...codesIn(src)])];
   it("the data file is there, and the scan reaches the files", () => {
     expect(ids.size).toBeGreaterThan(0);
     expect(scanned.map(rel)).toEqual(expect.arrayContaining(["copy.ts", "content/guide/pension-comprehensive.tsx", "routes/not-covered.tsx"]));
@@ -201,7 +201,7 @@ describe("every open question the site names exists", () => {
 });
 
 /** The id lists a ChoiceChips row is given, inline or by a `const` in the same file. */
-const choiceIds = (src: string): string[] =>
+const choiceIds = (src: string): readonly string[] =>
   [...src.matchAll(/<ChoiceChips\b[^>]*?\bids=\{([^}]+)\}/g)].map((m) => {
     const expr = m[1]!.trim();
     if (!/^\w+$/.test(expr)) return expr;
@@ -221,7 +221,7 @@ describe("\"אחר\" is the kit's OtherChip", () => {
 
 // design-system 2.5a: nothing moves when a number changes, so a table's columns do not follow its content.
 describe("every table has fixed columns", () => {
-  const unfixed = (src: string): string[] =>
+  const unfixed = (src: string): readonly string[] =>
     findElements(src, ["table"]).flatMap((el) => {
       const fixed = classTokens(el.open).some((t) => t === "tbl" || t === "table-fixed");
       return fixed && /<TableCols\b/.test(el.inner) ? [] : [`line ${el.line}: ${fixed ? "no TableCols" : "neither .tbl nor table-fixed"}`];
@@ -280,7 +280,7 @@ describe("the stairs and the difference rows", () => {
 // 19. Reading a stylesheet's rules at any depth, and the rules that reach a figure's or a term's tap area.
 /** Every style rule of a stylesheet, at any depth: inside `@layer`, `@media`, `@supports` and the like (`at` holds the at-rules around it,
  *  outermost first) and inside a nested rule (its selector resolved against the parent's). `body` is the rule's own declarations. */
-function cssRules(css: string): { sel: string; body: string; at: string[] }[] {
+function cssRules(css: string): readonly { readonly sel: string; readonly body: string; readonly at: readonly string[] }[] {
   const s = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const out: { sel: string; body: string; at: string[] }[] = [];
   const stack: { prelude: string; sel: string | null; body: string }[] = [];
@@ -314,7 +314,7 @@ function cssRules(css: string): { sel: string; body: string; at: string[] }[] {
   return out;
 }
 /** A selector list split at its own commas, not those inside `:is(…)`, `:not(…)` or `[…]`. */
-function selectorParts(sel: string): string[] {
+function selectorParts(sel: string): readonly string[] {
   const parts: string[] = [];
   let depth = 0;
   let cur = "";
@@ -334,7 +334,7 @@ const nestSelector = (parent: string, child: string): string =>
     .flatMap((p) => selectorParts(child).map((c) => (c.includes("&") ? c.replace(/&/g, p) : `${p} ${c}`)))
     .join(", ");
 /** The declarations of a rule's body, property names in lower case and values without `!important`. */
-const declarations = (body: string): [string, string][] =>
+const declarations = (body: string): readonly [string, string][] =>
   body
     .split(";")
     .map((d) => d.split(/:(.*)/s))
@@ -375,18 +375,18 @@ function areaTarget(part: string): "no" | "allowed" | "yes" {
   return AREA_OFF_ALLOWED.some((c) => new RegExp(`\\${c}(?![\\w-])`).test(compound)) ? "allowed" : "yes";
 }
 /** The declarations that turn a tap area off: no box at all, no box drawn, or a box that lets the click through. */
-const areaOff = (body: string): string[] =>
+const areaOff = (body: string): readonly string[] =>
   declarations(body)
     .filter(([p, v]) => (p === "content" && v === "none") || (p === "display" && v === "none") || (p === "pointer-events" && v === "none") || (p === "visibility" && /^(hidden|collapse)$/.test(v)))
     .map(([p, v]) => `${p}: ${v}`);
 /** The declarations that shrink, move or re-stack an area or own box. */
-const areaMoved = (body: string): string[] =>
+const areaMoved = (body: string): readonly string[] =>
   declarations(body)
     .filter(([p]) => /^(inset(-block|-inline)?(-start|-end)?|height|max-height|top|bottom|translate|transform|z-index)$/.test(p))
     .map(([p, v]) => `${p}: ${v}`);
 /** Every rule, at any depth, that turns off, shrinks, moves or re-stacks a figure's or a term's area or own box, except the two rules that
  *  draw them (`skip`) and the named figures that are not buttons. */
-function areaFlaws(rules: { sel: string; body: string; at: string[] }[], skip: unknown[] = []): string[] {
+function areaFlaws(rules: readonly { readonly sel: string; readonly body: string; readonly at: readonly string[] }[], skip: readonly unknown[] = []): readonly string[] {
   const out: string[] = [];
   for (const r of rules) {
     if (skip.includes(r) || r.at.some((a) => /^@(-\w+-)?keyframes\b/.test(a))) continue;
@@ -485,7 +485,7 @@ function chipInJs(src: string, start: number): boolean {
 }
 /** Every chip in a source that is followed by a sentence's mark outside its `end`, or stands in brackets: `<IdRef … />.`, `<IdRef … /> .`,
  *  a mark at the start of the next line, `{"."}`, a comma at a line's end, `( <IdRef … /> )`. A chip's props may hold any braces. */
-function chipFlaws(src: string): string[] {
+function chipFlaws(src: string): readonly string[] {
   // comments blanked, not removed, so a flaw's line is its line in the file
   const blank = (m: string) => m.replace(/[^\n]/g, " ");
   const s = src.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
@@ -563,7 +563,7 @@ describe("a chip at the end of a sentence (20)", () => {
 /** Each `</Ruled>` in a source followed by a space and then a sentence's mark, as text or in a string: the words are an inline element, so the
  *  mark follows them directly and never starts a line, and a space before it reads as a stray mark (a line break in JSX source renders as
  *  nothing, so it is no flaw). */
-function ruledFlaws(src: string): string[] {
+function ruledFlaws(src: string): readonly string[] {
   const blank = (m: string) => m.replace(/[^\n]/g, " ");
   const s = src.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/^[ \t]*\/\/.*$/gm, blank);
   return [...s.matchAll(/<\/Ruled>(?:[ \t]+|\{\s*(["'`])[ \t]+)[.,;:]/g)].map((m) => `:${s.slice(0, m.index).split("\n").length} ${m[0]}: the mark follows the words with no space`);
@@ -601,7 +601,7 @@ describe("the page frame", () => {
 describe("Hebrew is never addressed to one gender", () => {
   const ONE_READER = /(?<![֐-׿])(אתה|שלך|לך|עליך|אליך|ממך|הזן)(?![֐-׿])/g;
   const uncommented = (src: string): string => src.replace(/\{\/\*[\s\S]*?\*\/\}/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\\w])\/\/[^\n]*/g, "$1");
-  const hebrewFields = (o: unknown, key = ""): string[] =>
+  const hebrewFields = (o: unknown, key = ""): readonly string[] =>
     typeof o === "string" ? (key.endsWith("_he") ? [o] : []) : Array.isArray(o) ? o.flatMap((v) => hebrewFields(v, key)) : o && typeof o === "object" ? Object.entries(o).flatMap(([k, v]) => hebrewFields(v, k)) : [];
   it("no source or record of what a reader sees uses one", () => {
     const bad: string[] = [];
@@ -647,7 +647,7 @@ describe("a fee cap is the regulations'", () => {
 describe("a reading is the site's reading, not a secondary source", () => {
   const READS_READING = /code\s*===\s*["']reading["']|hasReading\(|\.reading\b/;
   const SECONDARY_LABEL = /<StrengthLabel\s+strength=["']secondary["']/;
-  const offenders = (sources: { name: string; text: string }[]) => sources.filter((s) => READS_READING.test(s.text) && SECONDARY_LABEL.test(s.text)).map((s) => s.name);
+  const offenders = (sources: readonly { readonly name: string; readonly text: string }[]) => sources.filter((s) => READS_READING.test(s.text) && SECONDARY_LABEL.test(s.text)).map((s) => s.name);
   it("no file that reads the reading label shows StrengthLabel strength=\"secondary\"", () => {
     expect(offenders(files.filter((f) => f.endsWith(".tsx")).map((f) => ({ name: rel(f), text: read(f) })))).toEqual([]);
   });
@@ -660,7 +660,7 @@ describe("a reading is the site's reading, not a secondary source", () => {
   // the first would show no mark on a run resting on a reading.
   const PICKS_SECONDARY = /code\s*===\s*["']secondary-source["']/;
   const PICKS_READING = /code\s*===\s*["']reading["']/;
-  const drops = (sources: { name: string; text: string }[]) => sources.filter((s) => PICKS_SECONDARY.test(s.text) && !PICKS_READING.test(s.text)).map((s) => s.name);
+  const drops = (sources: readonly { readonly name: string; readonly text: string }[]) => sources.filter((s) => PICKS_SECONDARY.test(s.text) && !PICKS_READING.test(s.text)).map((s) => s.name);
   it("every file that picks secondary-source labels for display picks the reading labels too", () => {
     expect(drops(files.filter((f) => /\.tsx?$/.test(f)).map((f) => ({ name: rel(f), text: read(f) })))).toEqual([]);
   });
@@ -715,7 +715,7 @@ describe("a reading is the site's reading, not a secondary source", () => {
     return text.slice(a, b + 1);
   };
   /** Each figure, as `file:line`, whose options carry a run's flags and not its labels. */
-  const dropsLabels = (sources: { name: string; text: string }[]) =>
+  const dropsLabels = (sources: readonly { readonly name: string; readonly text: string }[]) =>
     sources.flatMap((s) =>
       [...s.text.matchAll(new RegExp(CARRIES_FLAGS.source, "g"))].filter((m) => !CARRIES_LABELS.test(enclosing(s.text, m.index))).map((m) => `${s.name}:${s.text.slice(0, m.index).split("\n").length}`),
     );
@@ -775,7 +775,7 @@ describe("a record's printed words go through PrintedText", () => {
   // PrintedText keeps a bank's "10,000 ₪" in its order inside Hebrew, so `conditions` or `doubt` rendered as a bare expression fails
   const BARE = /(^|[^=\w])\{\s*(\w+)((?:\??\.\w+)*)\??\.(conditions|doubt)\s*\}/g;
   /** The names a file gives to the copy (`import { x as copy } from "../copy"`, `const c = copy.part`): their `conditions` is a heading, not a record's words. */
-  const copyNames = (src: string): Set<string> => {
+  const copyNames = (src: string): ReadonlySet<string> => {
     const names = new Set<string>();
     for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*"(?:\.\.?\/)+copy"/g)) for (const part of m[1]!.split(",")) names.add(part.trim().split(/\s+as\s+/).at(-1)!);
     for (let grew = true; grew; ) {
@@ -881,7 +881,7 @@ describe("a date in a page's text is the kit's When", () => {
 });
 
 /** Guard 22: each control whose unprefixed classes set a height under 44 px and nothing brings its tap area to 44 (`tag token`). */
-function shortControls(src: string): string[] {
+function shortControls(src: string): readonly string[] {
   const out: string[] = [];
   const px = (t: string): number | null => {
     const m = t.replace(/^!/, "").match(/^(?:min-h|h|size)-(?:(\d+(?:\.\d+)?)|\[(\d+)px\])$/);
@@ -997,7 +997,7 @@ const PHYSICAL = new RegExp(
   String.raw`^(?:[^\s:]+:)*!?(?:-?(?:m|p|scroll-m|scroll-p)[lr]-${SIZE}|-?(?:left|right)-${SIZE}|text-(?:left|right)|(?:rounded|border)-(?:[lr]|[tb][lr])(?:-[\w.\[\]/()%-]+)?)!?$`,
 );
 /** Every physical direction class in a source's strings, but `left-1/2` centring beside `-translate-x-1/2` under the same variants. */
-function physicalClasses(src: string): string[] {
+function physicalClasses(src: string): readonly string[] {
   const out: string[] = [];
   for (const m of code(src).matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g)) {
     const tokens = (m[1] ?? m[2] ?? m[3] ?? "").split(/\s+/).filter(Boolean);
@@ -1032,7 +1032,7 @@ describe("a physical direction class stands only in a chart's drawing (26)", () 
 
 describe("no code types a rule into a figure's rules (27)", () => {
   const ALLOWED = new Set(["lib/run-rules.ts", "lib/track-exposure.ts", "lib/custom-entries.ts"]);
-  const typed = (src: string): string[] => [...code(src).matchAll(/\{\s*id:\s*"[A-Z][A-Z0-9]*-[A-Z0-9]+",\s*strength|rule_ids:\s*\["/g)].map((m) => m[0]);
+  const typed = (src: string): readonly string[] => [...code(src).matchAll(/\{\s*id:\s*"[A-Z][A-Z0-9]*-[A-Z0-9]+",\s*strength|rule_ids:\s*\["/g)].map((m) => m[0]);
   it("no source outside the allowed files does", () => {
     expect(files.filter((f) => /\.tsx?$/.test(f) && !ALLOWED.has(rel(f))).flatMap((f) => typed(read(f)).map((x) => `${rel(f)}: ${x}`))).toEqual([]);
   });
@@ -1045,7 +1045,7 @@ describe("no code types a rule into a figure's rules (27)", () => {
 
 describe("a figure's text is written by fmt (28)", () => {
   /** Each `display=`, `format=` or `amount=` prop that rounds its figure itself, and each `toLocaleString`, with its line. */
-  const handRounded = (src: string): string[] => {
+  const handRounded = (src: string): readonly string[] => {
     // the comments blanked, their lines kept, so a line number is the file's
     const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " ")).replace(/^[ \t]*\/\/.*$/gm, "");
     const line = (at: number) => s.slice(0, at).split("\n").length;
@@ -1077,7 +1077,7 @@ describe("a figure's text is written by fmt (28)", () => {
 
 describe("no height in vh (29)", () => {
   /** Each `vh` a stylesheet writes, or code writes in a style or a class, with its line. */
-  const bareVh = (src: string, kind: "css" | "code"): string[] =>
+  const bareVh = (src: string, kind: "css" | "code"): readonly string[] =>
     src.split("\n").flatMap((l, i) => ((kind === "css" ? /\dvh\b/ : /\}vh\b|\dvh\b|\b(?:min-|max-)?h-screen\b/).test(l) ? [`:${i + 1} ${l.trim().slice(0, 120)}`] : []));
   it("no stylesheet, style or class writes one", () => {
     const bad = files.flatMap((f) => bareVh(read(f), f.endsWith(".css") ? "css" : "code").map((x) => `${rel(f)}${x}`));

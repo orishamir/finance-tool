@@ -4,13 +4,13 @@ import type { CmaPeriodFile } from "@finance-tool/schema";
 type CmaFund = CmaPeriodFile["funds"][number];
 
 /** A track record with the dataset and period it comes from. */
-export type CmaTrack = CmaFund & { dataset: CmaPeriodFile["dataset"]; report_period: string; source: CmaPeriodFile["source"]; checked: string };
+export type CmaTrack = CmaFund & { readonly dataset: CmaPeriodFile["dataset"]; readonly report_period: string; readonly source: CmaPeriodFile["source"]; readonly checked: string };
 
 /**
  * The track records of the latest report period of each dataset in `files` (several periods or datasets may be
  * passed; for each dataset only the newest period counts, as the site reads them). Pure: the caller read the files.
  */
-export function latestTracks(files: readonly CmaPeriodFile[]): CmaTrack[] {
+export function latestTracks(files: readonly CmaPeriodFile[]): readonly CmaTrack[] {
   const latest = new Map<string, CmaPeriodFile>();
   for (const f of files) {
     const prev = latest.get(f.dataset);

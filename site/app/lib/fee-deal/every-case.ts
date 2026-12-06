@@ -18,7 +18,7 @@ import type { SlimPart } from "./case-words";
  * price of every case holds each of them alike (`SlimPart.alike`), so the part said once reads for every price. A part only some cases
  * hold alike stays in the table.
  */
-export function everyCaseRows(rows: readonly { parts: readonly SlimPart[] }[]): PartRow[] {
+export function everyCaseRows(rows: readonly { readonly parts: readonly SlimPart[] }[]): readonly PartRow[] {
   if (rows.length < 2) return [];
   const keyOf = (parts: readonly SlimPart[], row: PartRow): string | null => {
     const first = parts.filter((p) => !p.stage && rowOf(p) === row);
@@ -34,7 +34,7 @@ export function everyCaseRows(rows: readonly { parts: readonly SlimPart[] }[]): 
 }
 
 /** Each case's parts without the rows said once for every case (`every`): what the table or the grid then lays out. */
-export function withoutRows<R extends { parts: readonly SlimPart[] }>(rows: readonly R[], every: readonly PartRow[]): R[] {
+export function withoutRows<R extends { readonly parts: readonly SlimPart[] }>(rows: readonly R[], every: readonly PartRow[]): readonly R[] {
   if (every.length === 0) return [...rows];
   return rows.map((r) => ({ ...r, parts: r.parts.filter((p) => !every.includes(rowOf(p))) }));
 }
@@ -54,7 +54,7 @@ export function askAcross(fee: CasesFee, cases: readonly string[], part: PartId)
 
 /** A part that asks for something, chosen for several cases of a fee at once and not given yet: its cases, and the thing they stand along. */
 export interface CasesAsk {
-  part: PendingPart;
-  cases: string[];
-  along: number;
+  readonly part: PendingPart;
+  readonly cases: readonly string[];
+  readonly along: number;
 }

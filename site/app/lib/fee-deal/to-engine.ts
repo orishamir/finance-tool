@@ -11,7 +11,7 @@ import { asPercent, assertNever, chargedOver, fractionOf } from "@finance-tool/s
 import { shekelsOfAgorot } from "../agorot";
 
 /** The parts a share of an action and a sum per unit share: bounds, the cap as a fraction, and the flat price where both its figures are given. */
-const actionParts = (p: Extract<Price, { form: "action" | "perUnit" }>) => ({
+const actionParts = (p: Extract<Price, { readonly form: "action" | "perUnit" }>) => ({
   ...(p.min ? { min: p.min.v } : {}),
   ...(p.max ? { max: p.max.v } : {}),
   ...(p.cap ? { cap: fractionOf(asPercent(p.cap.v)) } : {}),
@@ -79,7 +79,7 @@ function basePrice(p: Price): DealPrice {
   }
 }
 
-const engineStages = (stages: readonly Stage[]): DealStage[] => stages.map((s) => ({ price: enginePrice(s.price), ...(s.until ? { until: monthOf(s.until) } : {}) }));
+const engineStages = (stages: readonly Stage[]): readonly DealStage[] => stages.map((s) => ({ price: enginePrice(s.price), ...(s.until ? { until: monthOf(s.until) } : {}) }));
 
 /** A fee as the engine reads it, with the stretch of sizes it is charged on where it is one step of a size read across sizes (F-115). */
 export function engineFee(f: ReadFee): DealFee {

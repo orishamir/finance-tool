@@ -47,13 +47,13 @@ export function nisIn(markup: string): number {
   return m ? (m[1] ? -1 : 1) * Number(m[2]!.replace(/,/g, "")) : Number.NaN;
 }
 /** The hedged-or-not panel as its tab opens it, with what it rests on read as the page reads it. */
-export function DollarFor({ view, bundle: b, plan: p, pick }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; pick: Pick }) {
+export function DollarFor({ view, bundle: b, plan: p, pick }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly pick: Pick }) {
   const d = useDollarCase(view, b, p, pick);
   return d ? createElement(DollarSection, { view, bundle: b, plan: p, d }) : null;
 }
 
 /** The stairs panel as its tab opens it. */
-export function StairsFor({ view, bundle: b, plan: p, startHouse, startFund, example }: { view: InvestView; bundle: IndicesBundle; plan: WorkbenchInputs; startHouse: string | null; startFund: string | null; example: boolean }) {
+export function StairsFor({ view, bundle: b, plan: p, startHouse, startFund, example }: { readonly view: InvestView; readonly bundle: IndicesBundle; readonly plan: WorkbenchInputs; readonly startHouse: string | null; readonly startFund: string | null; readonly example: boolean }) {
   const s = useStairs({ view, bundle: b, plan: p, startHouse, startFund, example });
   return s ? createElement(StairsSection, { view, bundle: b, s }) : null;
 }
@@ -82,7 +82,7 @@ const SLIDER_PLANS = [planAt(15000, 750, 11, 0.03), planAt(125000, 2500, 11, 0.0
  * Each fund of `index` picked beside the headline's house, at each plan of `SLIDER_PLANS`, whose receipt fails to render: the
  * fund, the plan (amount now, monthly, years, return) and the error.
  */
-export function unrenderedAtSliders(index: IndexRef): string[] {
+export function unrenderedAtSliders(index: IndexRef): readonly string[] {
   const out: string[] = [];
   for (const p of SLIDER_PLANS) {
     const view = buildInvest({ bundle, index, plan: p });

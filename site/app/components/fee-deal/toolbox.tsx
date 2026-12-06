@@ -64,7 +64,7 @@ function offWhy(g: ToolboxView["groups"][number]): ReactNode {
 }
 
 /** The view's groups as the kit's: each part's card in words, its lines (the month the price changes from, with the calendar's mark), and why a card that cannot be added cannot. */
-function kitGroups(view: ToolboxView): ToolGroup[] {
+function kitGroups(view: ToolboxView): readonly ToolGroup[] {
   return view.groups.map((g) => {
     const why = offWhy(g);
     return {
@@ -81,15 +81,15 @@ function kitGroups(view: ToolboxView): ToolGroup[] {
 
 /** What a toolbox card does at its place: a thing to change by asks its question, a part that asks first asks there, a charge goes through the page. */
 export interface ToolHands {
-  onAsk: (kind: ByKind) => void;
-  onPending: (part: PendingPart, place: Place) => void;
+  readonly onAsk: (kind: ByKind) => void;
+  readonly onPending: (part: PendingPart, place: Place) => void;
   /**
    * A form of the price put on through the page: a charge on a price that charges nothing, the focus then in its blank figure; "חינם" on a
    * price that charges something, kept for the undo, whose line says so.
    */
-  onCharge: (part: FormPart, place: Place) => void;
+  readonly onCharge: (part: FormPart, place: Place) => void;
   /** A part that goes on at once: the fee with it, and the part and the price it went on, which take the focus. */
-  onPart: (next: Fee, at: { part: PartId; side: Side; k: number }) => void;
+  readonly onPart: (next: Fee, at: { readonly part: PartId; readonly side: Side; readonly k: number }) => void;
 }
 
 /**
@@ -99,10 +99,10 @@ export interface ToolHands {
  * (`part`: the fee with it, and the part and the price it went on).
  */
 type ToolStep =
-  | { k: "ask"; kind: ByKind }
-  | { k: "pending"; part: PendingPart; place: Place }
-  | { k: "charge"; part: FormPart; place: Place }
-  | { k: "part"; fee: Fee; at: { part: PartId; side: Side; k: number } };
+  | { readonly k: "ask"; readonly kind: ByKind }
+  | { readonly k: "pending"; readonly part: PendingPart; readonly place: Place }
+  | { readonly k: "charge"; readonly part: FormPart; readonly place: Place }
+  | { readonly k: "part"; readonly fee: Fee; readonly at: { readonly part: PartId; readonly side: Side; readonly k: number } };
 
 function toolStep(item: string, fee: Fee, caseId: string | null, place: Place): ToolStep {
   const thing = cardThing(item);
@@ -120,7 +120,7 @@ function toolStep(item: string, fee: Fee, caseId: string | null, place: Place): 
  * page would put it on (`formAfter`: the page's own change of form), any other part with the part waiting now (`pending`) still waiting
  * where it still can; null where the card changes no price there (a thing to change by asks its question).
  */
-export function landingOf(read: DealRead, fee: Fee, caseId: string | null, item: string, place: Place, pending: PendingAt | null, formAfter: (part: FormPart, at: { side: Side; k: number }) => Fee | null): Landed | null {
+export function landingOf(read: DealRead, fee: Fee, caseId: string | null, item: string, place: Place, pending: PendingAt | null, formAfter: (part: FormPart, at: { readonly side: Side; readonly k: number }) => Fee | null): Landed | null {
   const on = caseId ?? undefined;
   const s = toolStep(item, fee, caseId, place);
   const landed = (next: Fee | null, waiting: PendingAt | null): Landed | null => (next ? { fee: next, open: openCase(read, next, on, waiting) } : null);
@@ -141,17 +141,17 @@ export function applyTool(item: string, fee: Fee, caseId: string | null, place: 
 
 /** The houses whose price list has a line for the fee, and what filling the fee from one does. */
 export interface PanelFill {
-  houses: readonly { id: string; name: string }[];
-  onFill: (houseId: string) => void;
+  readonly houses: readonly { readonly id: string; readonly name: string }[];
+  readonly onFill: (houseId: string) => void;
 }
 
 /** The page's undo line of the fee just filled from a price list, in the foot where the fill was chosen. */
 export interface FillUndoLine {
-  words: string;
-  onUndo: () => void;
-  onHold: (held: boolean) => void;
+  readonly words: string;
+  readonly onUndo: () => void;
+  readonly onHold: (held: boolean) => void;
   /** Whether the line takes the focus as it appears (`UndoLine`). */
-  take: () => boolean;
+  readonly take: () => boolean;
 }
 
 /**
@@ -179,27 +179,27 @@ export function ToolboxColumn({
   onStopBy,
   onClose,
 }: {
-  view: ToolboxView;
-  fee: Fee;
+  readonly view: ToolboxView;
+  readonly fee: Fee;
   /** The house of another price list than the deal's the fee was copied from (`DealRead.copied`), said after its name. */
-  house?: string;
-  sheet: boolean;
-  product: string | null;
-  fill: PanelFill | null;
-  line: FillUndoLine | null;
-  folded: boolean;
-  onFold: (folded: boolean) => void;
+  readonly house?: string;
+  readonly sheet: boolean;
+  readonly product: string | null;
+  readonly fill: PanelFill | null;
+  readonly line: FillUndoLine | null;
+  readonly folded: boolean;
+  readonly onFold: (folded: boolean) => void;
   /** The card held, by its id, and the line that says so (places.ts `holdWords`); null where none is. */
-  held: { card: string; words: string } | null;
+  readonly held: { readonly card: string; readonly words: string } | null;
   /** A card tapped (its id): the page adds it at its one place, holds it, or does what `casesTool` says. */
-  onCard: (item: string) => void;
+  readonly onCard: (item: string) => void;
   /** The held card let go, nothing changed ("ביטול"). */
-  onLetGo: () => void;
+  readonly onLetGo: () => void;
   /** The fee changed in the toolbox itself (a fee of the person's own renamed). */
-  onFee: (f: Fee) => void;
+  readonly onFee: (f: Fee) => void;
   /** A thing the fee changes by tapped again: the page stops it, kept for the undo. */
-  onStopBy: (kind: ByKind) => void;
-  onClose: () => void;
+  readonly onStopBy: (kind: ByKind) => void;
+  readonly onClose: () => void;
 }) {
   const terms = useProvenanceData()?.terms;
   const onAdd = (_group: string, part: string) => onCard(part);
@@ -277,7 +277,7 @@ export function ToolboxColumn({
  * inside itself where it is taller than the room under them (`useStickyColumn`), and kept clear by the site's "back to the top" button (`data-keep-clear`). Narrower, the toolbox is the
  * sheet at the foot of the screen. Escape closes it (`onClose`).
  */
-export function ToolboxCard({ cardRef, onClose, children }: { cardRef: RefObject<HTMLDivElement | null>; onClose: () => void; children: ReactNode }) {
+export function ToolboxCard({ cardRef, onClose, children }: { readonly cardRef: RefObject<HTMLDivElement | null>; readonly onClose: () => void; readonly children: ReactNode }) {
   useStickyColumn(cardRef, true);
   return (
     <div

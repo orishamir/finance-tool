@@ -12,11 +12,11 @@ import { IconExternal } from "../icons";
 import { cx } from "./cx";
 import { MixedName } from "./name";
 
-type Target = { source: CitedPlace; href?: never } | { href: string; source?: never };
+type Target = { readonly source: CitedPlace; readonly href?: never } | { readonly href: string; readonly source?: never };
 
 const HEIGHT = { line: "min-h-target", inline: "tap-area", compact: "min-h-target lg:min-h-7 lg:tap-area" } as const;
 
-export function DocLink({ children, className, look = "line", ...to }: Target & { children: ReactNode; className?: string; look?: keyof typeof HEIGHT }) {
+export function DocLink({ children, className, look = "line", ...to }: Target & { readonly children: ReactNode; readonly className?: string; readonly look?: keyof typeof HEIGHT }) {
   const href = to.source ? sourceHref(to.source) : to.href;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cx("text-link hover:underline inline-flex items-center gap-1 [overflow-wrap:anywhere]", HEIGHT[look], className)}>

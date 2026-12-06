@@ -74,13 +74,13 @@ function partPlace(fee: Fee, caseId: string | undefined, side: Side, stage: Open
 
 /** The open case as a toolbox card's tap at a place would leave it (`PlaceHands.lands`): the fee then, and its open case then. */
 export interface Landed {
-  fee: Fee;
-  open: OpenCase;
+  readonly fee: Fee;
+  readonly open: OpenCase;
 }
 
 /** A place's landing copy while a card can go there: how it is drawn (the button that adds it, or a carried card's mark), and what lands. */
 interface Land extends Landed {
-  mark: Landing;
+  readonly mark: Landing;
 }
 
 /** The prices on a side of an open case. */
@@ -108,22 +108,22 @@ function PriceParts({
   lift,
   landing,
 }: {
-  fee: Fee;
-  caseId?: string;
-  side: Side;
-  stage: OpenStage;
+  readonly fee: Fee;
+  readonly caseId?: string;
+  readonly side: Side;
+  readonly stage: OpenStage;
   /** The price by its key (its side, the month it starts), which a part lifted from it names. */
-  price: PriceAt;
-  name: string;
-  deal: FeeDeal;
+  readonly price: PriceAt;
+  readonly name: string;
+  readonly deal: FeeDeal;
   /** The part asking for what it needs here, where it was added on this price. */
-  pending: OpenPending | null;
-  onFee: (f: Fee) => void;
-  onRemoveCharge: () => void;
-  pendingHands: PendingHands;
-  lift?: PartLiftOf;
+  readonly pending: OpenPending | null;
+  readonly onFee: (f: Fee) => void;
+  readonly onRemoveCharge: () => void;
+  readonly pendingHands: PendingHands;
+  readonly lift?: PartLiftOf;
   /** The landing copy of what a held or carried toolbox card would put on this price. */
-  landing: Land | null;
+  readonly landing: Land | null;
 }) {
   const { k } = stage;
   const at = partPlace(fee, caseId, side, stage, name, deal, onFee);
@@ -162,7 +162,7 @@ function PriceParts({
  * What a part of the open case is carried as, by its id and the price it is on (`price`, its key): its carried item and words (`lift`);
  * null where it is carried nowhere.
  */
-export type PartLiftOf = (part: PartId, price: PriceAt) => { lift: PartLift } | null;
+export type PartLiftOf = (part: PartId, price: PriceAt) => { readonly lift: PartLift } | null;
 
 /**
  * Where the open case's places take toolbox cards (places.ts): the card held, its words for its copies' spoken names, and its places, each
@@ -171,11 +171,11 @@ export type PartLiftOf = (part: PartId, price: PriceAt) => { lift: PartLift } | 
  * (`lands`: the open case as the card's tap there would leave it; null where it changes no price there).
  */
 export interface PlaceHands {
-  held: { card: string; words: string; places: readonly Place[] } | null;
-  onPlace: (place: Place) => void;
-  takes: (item: string, place: Place) => boolean;
-  onDrop: (item: string, place: Place) => void;
-  lands: (item: string, place: Place) => Landed | null;
+  readonly held: { readonly card: string; readonly words: string; readonly places: readonly Place[] } | null;
+  readonly onPlace: (place: Place) => void;
+  readonly takes: (item: string, place: Place) => boolean;
+  readonly onDrop: (item: string, place: Place) => void;
+  readonly lands: (item: string, place: Place) => Landed | null;
 }
 
 /**
@@ -183,7 +183,7 @@ export interface PlaceHands {
  * `children` draws with the place's landing copy (`land`): while a card is carried, its mark where the place takes it, raised while it is
  * over the place; else the held card's button, where the place takes that.
  */
-function PlaceZone({ place, hands, label, children }: { place: Place; hands: PlaceHands; label: string; children: (land: Land | null) => ReactNode }) {
+function PlaceZone({ place, hands, label, children }: { readonly place: Place; readonly hands: PlaceHands; readonly label: string; readonly children: (land: Land | null) => ReactNode }) {
   const held = hands.held?.places.some((p) => samePlace(p, place)) ? hands.held : null;
   // while a card is carried, the places show the carried card's copy alone, never the held card's (the page lets the held card go)
   const carried = useCarried();
@@ -218,19 +218,19 @@ export function OpenParts({
   pendingHands,
   lift,
 }: {
-  fee: Fee;
-  open: OpenCase;
-  deal: FeeDeal;
+  readonly fee: Fee;
+  readonly open: OpenCase;
+  readonly deal: FeeDeal;
   /** The fee's name, in each box's spoken name. */
-  name: string;
-  onFee: (f: Fee) => void;
-  onRemoveChange: (side: Side, k: number, caseId: string | undefined) => void;
+  readonly name: string;
+  readonly onFee: (f: Fee) => void;
+  readonly onRemoveChange: (side: Side, k: number, caseId: string | undefined) => void;
   /** A price's charge taken away by its bin: the price free, kept for the undo. */
-  onRemoveCharge: (side: Side, k: number, caseId: string | undefined) => void;
-  places: PlaceHands;
-  pendingHands: PendingHands;
+  readonly onRemoveCharge: (side: Side, k: number, caseId: string | undefined) => void;
+  readonly places: PlaceHands;
+  readonly pendingHands: PendingHands;
   /** What each part is carried as, onto another case or fee or into the bin, with its other actions (lifted.ts). */
-  lift?: PartLiftOf;
+  readonly lift?: PartLiftOf;
 }) {
   const caseId = open.case ?? undefined;
   const c = copy.panel.change;
@@ -323,13 +323,13 @@ export function OpenParts({
  * A part the toolbox added that asks for what it needs, by what it asks (the part registry's `ask`): a month as a divider (`AskChange`),
  * a figure or a fee as the part's line with its empty box (`PendingEdit`). Where it stands is its place's (`OpenParts`).
  */
-function AskPart({ fee, caseId, pending, deal, name, onFee, hands }: { fee: Fee; caseId: string | undefined; pending: OpenPending; deal: FeeDeal; name: string; onFee: (f: Fee) => void; hands: PendingHands }) {
+function AskPart({ fee, caseId, pending, deal, name, onFee, hands }: { readonly fee: Fee; readonly caseId: string | undefined; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }) {
   if (pending.ask === "month") return <AskChange fee={fee} caseId={caseId} pending={pending} name={name} onFee={onFee} hands={hands} />;
   return <PendingEdit fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} onFee={onFee} hands={hands} />;
 }
 
 /** The landing copy of a part a toolbox card would leave asking at the foot of a side's prices or of the case (`AskPart`, before it is there). */
-function AskLanding({ fee, caseId, pending, deal, name, landing }: { fee: Fee; caseId: string | undefined; pending: OpenPending; deal: FeeDeal; name: string; landing: Landing }) {
+function AskLanding({ fee, caseId, pending, deal, name, landing }: { readonly fee: Fee; readonly caseId: string | undefined; readonly pending: OpenPending; readonly deal: FeeDeal; readonly name: string; readonly landing: Landing }) {
   if (pending.ask === "month") return <ChangeAsk fee={fee} caseId={caseId} side={partAt(pending.place, caseId).side ?? "buy"} name={name} onAdd={() => undefined} onCancel={() => undefined} landing={landing} />;
   return <PendingLanding fee={fee} {...(caseId ? { caseId } : {})} pending={pending} deal={deal} name={name} landing={landing} />;
 }
@@ -341,7 +341,7 @@ function AskLanding({ fee, caseId, pending, deal, name, landing }: { fee: Fee; c
  * later price's first box. A month the prices change in already is refused at the box (`taken`). Escape or the bin closes it and nothing
  * changes, the focus back on the toolbox's line.
  */
-function AskChange({ fee, caseId, pending, name, onFee, hands }: { fee: Fee; caseId: string | undefined; pending: OpenPending; name: string; onFee: (f: Fee) => void; hands: PendingHands }) {
+function AskChange({ fee, caseId, pending, name, onFee, hands }: { readonly fee: Fee; readonly caseId: string | undefined; readonly pending: OpenPending; readonly name: string; readonly onFee: (f: Fee) => void; readonly hands: PendingHands }) {
   const at = partAt(pending.place, caseId);
   // the prices it splits: its side's, the purchase's where it names none (`setPart`)
   const side = at.side ?? "buy";
@@ -389,7 +389,7 @@ function AskChange({ fee, caseId, pending, name, onFee, hands }: { fee: Fee; cas
  * The divider that asks the month a price changes from (`AskChange`), or its landing copy (`landing`): "מ־", an empty month box that
  * refuses a month the side's prices change in already (`taken`), and its bin.
  */
-function ChangeAsk({ fee, caseId, side = "buy", name, onAdd, onCancel, landing }: { fee: Fee; caseId: string | undefined; side?: Side; name: string; onAdd: (month: string) => void; onCancel: () => void; landing?: Landing }) {
+function ChangeAsk({ fee, caseId, side = "buy", name, onAdd, onCancel, landing }: { readonly fee: Fee; readonly caseId: string | undefined; readonly side?: Side; readonly name: string; readonly onAdd: (month: string) => void; readonly onCancel: () => void; readonly landing?: Landing }) {
   const c = copy.panel.change;
   const taken = pricesOn(fee, side, caseId).flatMap((s) => (s.until ? [s.until] : []));
   return (
@@ -410,7 +410,7 @@ function ChangeAsk({ fee, caseId, side = "buy", name, onAdd, onCancel, landing }
  * typed under it; a track's name with the switch that makes it the person's; a condition's value; a range's side and top with its unit and
  * the case before it. Each change is made at once.
  */
-export function SlotMenu({ edit, fee, caseId, t, top, onFee }: { edit: SlotEdit; fee: Fee; caseId: string; t: number; /** A range's top as the case says it now (its figure, in its state). */ top: SiteValue | null; onFee: (f: Fee) => void }) {
+export function SlotMenu({ edit, fee, caseId, t, top, onFee }: { readonly edit: SlotEdit; readonly fee: Fee; readonly caseId: string; readonly t: number; /** A range's top as the case says it now (its figure, in its state). */ readonly top: SiteValue | null; readonly onFee: (f: Fee) => void }) {
   const [typing, setTyping] = useState<OwnTyped | null>(null);
   const m = copy.cases.slot;
   if (edit.kind === "list") {
@@ -473,7 +473,7 @@ export function SlotMenu({ edit, fee, caseId, t, top, onFee }: { edit: SlotEdit;
 }
 
 /** A case's value for one thing in words: a range's step with its top, else its words. */
-export function WhenText({ words }: { words: { text?: string; lead?: string; figure?: SiteValue } }) {
+export function WhenText({ words }: { readonly words: { readonly text?: string; readonly lead?: string; readonly figure?: SiteValue } }) {
   if (words.figure)
     return (
       <>
@@ -485,7 +485,7 @@ export function WhenText({ words }: { words: { text?: string; lead?: string; fig
 }
 
 /** A case's value for one thing as plain words: a range's step with its top, else its words. */
-export const whenText = (words: { text?: string; lead?: string; figure?: SiteValue }): string => (words.figure ? `${words.lead ?? ""}${numText(words.figure)}` : (words.text ?? ""));
+export const whenText = (words: { readonly text?: string; readonly lead?: string; readonly figure?: SiteValue }): string => (words.figure ? `${words.lead ?? ""}${numText(words.figure)}` : (words.text ?? ""));
 
 /** A range's top as plain words ("100 $", "200 יחידות"), for a menu's line, a band's step and a case's spoken name: isolated, never wrapped apart (`amountWords`). */
 export const numText = (v: SiteValue): string => amountWords(formatValue(v.value, v.unit));

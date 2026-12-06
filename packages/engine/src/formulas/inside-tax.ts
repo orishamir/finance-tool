@@ -2,9 +2,9 @@
 // that net index. Pure arithmetic; `variants/inside-tax.ts` decides which applies and reads the rates from the rules.
 /** One part of an index at one rate: the rate on its dividends, their yield and the part's share of the index, all fractions. */
 export interface RatedPart {
-  rate: number;
-  yield: number;
-  weight: number;
+  readonly rate: number;
+  readonly yield: number;
+  readonly weight: number;
 }
 
 const weighted = (parts: readonly RatedPart[]): number => parts.reduce((a, p) => a + p.rate * p.yield * p.weight, 0);

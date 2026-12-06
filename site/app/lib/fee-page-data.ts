@@ -15,37 +15,37 @@ import { expandFee, staleCmaFee, type CompactFee, type SiteValue } from "./value
  * name the track browser shows under its company (D54, `shortTrackNames`), only where it is shorter than the full name.
  */
 export interface TrackLite {
-  id: number;
-  name: string;
-  short?: string;
-  company: string;
-  wrapperId: string | null;
-  dataset: string;
-  b: CompactFee;
-  d: CompactFee;
+  readonly id: number;
+  readonly name: string;
+  readonly short?: string;
+  readonly company: string;
+  readonly wrapperId: string | null;
+  readonly dataset: string;
+  readonly b: CompactFee;
+  readonly d: CompactFee;
 }
 
 export interface FeesData {
   /** The rules the page's figures and cap lines cite. */
-  rules: RuleRecord[];
+  readonly rules: readonly RuleRecord[];
   /** The records those rules' cards point at (derived_from, examples) whose figures fill their slots, which `rules` does not hold: only chips and cards read them. */
-  pointed?: RuleRecord[];
+  readonly pointed?: readonly RuleRecord[];
   /** The heads of the other rules they point at: a chip names its rule from them, and its card is fetched when tapped (`pointedShipment`). */
-  heads?: Record<string, RuleHead>;
+  readonly heads?: Record<string, RuleHead>;
   /** The value object shared by a dataset's tracks (source, dates, rule ids), per fee. */
-  templates: Record<string, { balance: ValueObject; deposit: ValueObject }>;
-  tracks: TrackLite[];
+  readonly templates: Record<string, { readonly balance: ValueObject; readonly deposit: ValueObject }>;
+  readonly tracks: readonly TrackLite[];
   /** Every product record that lists fee bases, as a kind of deal with its bases and caps (method §10.6, F-113). */
-  kinds: DealKind[];
+  readonly kinds: readonly DealKind[];
   /** Every bank's and broker's latest price list as a template for a securities account's deal. */
-  houses: HouseTemplate[];
+  readonly houses: readonly HouseTemplate[];
   /** The ECB's reference rates (F-84): a bound typed in another currency enters a cost curve in shekels at them (F-112). */
-  fx: FxSnapshot | null;
+  readonly fx: FxSnapshot | null;
   /**
    * The glossary cards of the fees a deal can hold, by the fee's name: a fee's "מה זה" opens its card. Where a product has a sense of the
    * name of its own, that card is kept under `termKey(name, product)` too.
    */
-  terms: Record<string, TermRow>;
+  readonly terms: Record<string, TermRow>;
 }
 
 /**
@@ -73,9 +73,9 @@ export const termsEditorData = (d: TermsFeesData): FeesData => ({ ...d, template
  * latest price list, the house cut to what its terms draw, and what of the fee page's data they read, cut to a securities account.
  */
 export interface HouseTermsData {
-  deal: FeeDeal;
-  house: TermsHouse;
-  data: TermsFeesData;
+  readonly deal: FeeDeal;
+  readonly house: TermsHouse;
+  readonly data: TermsFeesData;
 }
 
 /** The key of a fee name's glossary card in one product's sense, among `FeesData.terms`. */
@@ -85,7 +85,7 @@ export const termKey = (name: string, product: string): string => `${name}@${pro
  * A track's two fees as value objects, the CMA averages of its dataset's value object with its own figure (D3: stale once the next year's
  * average is overdue on `today`). Null where the data holds no value object for the track's dataset.
  */
-export function trackFees(track: TrackLite, data: Pick<FeesData, "templates">, today: string): { balance: SiteValue; deposit: SiteValue } | null {
+export function trackFees(track: TrackLite, data: Pick<FeesData, "templates">, today: string): { readonly balance: SiteValue; readonly deposit: SiteValue } | null {
   const tpl = data.templates[track.dataset];
   if (!tpl) return null;
   return {

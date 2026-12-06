@@ -5,7 +5,7 @@ import { ruleCards, ruleRatchet, type CheckData, type CheckProblem, type Offence
 
 export const name = "figure-names";
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const found = new Map<string, Offence>();
   for (const card of cards.values())

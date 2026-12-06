@@ -3,10 +3,10 @@
 import { averagesRecord, type AveragesRecord } from "@finance-tool/schema";
 import { readDirFiles } from "./data.server";
 
-let cached: Map<string, AveragesRecord> | null = null;
+let cached: ReadonlyMap<string, AveragesRecord> | null = null;
 
 /** The latest averages record of each house, by its provider id. */
-export function loadHouseAverages(): Map<string, AveragesRecord> {
+export function loadHouseAverages(): ReadonlyMap<string, AveragesRecord> {
   if (cached) return cached;
   const out = new Map<string, AveragesRecord>();
   for (const { record } of readDirFiles("data/averages", averagesRecord)) {

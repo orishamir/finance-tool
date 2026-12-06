@@ -110,8 +110,7 @@ export interface DiffRange {
 /** The study fund's terms for the person: employment and the start of the six-year clock (A-12); `early` opts into withdrawing before the lock ends (B3, F-47). */
 export function hishtalmutTerms(bundle: Bundle, c: { employment: Employment; income: number; early: boolean }): InstrumentTerms {
   const h: NonNullable<InstrumentTerms["hishtalmut"]> = c.employment === "employee" ? { employment: "employee", monthlySalary: c.income, clockStartMonth: 0 } : { employment: "self-employed", clockStartMonth: 0 };
-  if (c.early) h.earlyWithdrawal = true;
-  return { ...bundle.terms, hishtalmut: h };
+  return { ...bundle.terms, hishtalmut: c.early ? { ...h, earlyWithdrawal: true } : h };
 }
 
 /** The bundle's terms with the balance fee of another track (percent a year) for the whole run, its discount gone (A-19); the rest as it was. */
@@ -147,7 +146,7 @@ interface StudyMarks {
 
 export type StudyYear = { slice: StudySlice; gap: null; runs: RunResult[]; marks: StudyMarks } | { slice: null; gap: HishtalmutGap; runs: [] };
 
-const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: creditPointsOnSum(runs, study), relief: creditPointsOnRelief(runs, study) });
+const marksOf = (study: Bundle, runs: readonly RunResult[]): StudyMarks => ({ left: [...creditPointsOnSum(runs, study)], relief: [...creditPointsOnRelief(runs, study)] });
 
 /** A figure of a year's story built from its runs: a tax, what is left, or a part of what is left that is neither (the fees, the gain or loss). */
 export type StudyFigure = "tax" | "left" | "part";
@@ -259,7 +258,7 @@ export function studyRange(d: SignatureData, c: StudyStoryCase, year: number): S
   };
   const own = accountRun("brokerage-account");
   const [best, worst] = [accountRun("brokerage-best")?.real ?? null, accountRun("brokerage-worst")?.real ?? null];
-  return { fund, account: own === null ? null : { net: own.real, range: best !== null && worst !== null ? { low: Math.min(best, worst), high: Math.max(best, worst) } : null, rules: own.rules } };
+  return { fund, account: own === null ? null : { net: own.real, range: best !== null && worst !== null ? { low: Math.min(best, worst), high: Math.max(best, worst) } : null, rules: [...own.rules] } };
 }
 
 // ---------------------------------------------------------------- provident fund for investing
@@ -350,7 +349,7 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
     // a fall the floor's capped credit makes rests on the cautious reading that the part above the year's tax is lost (TXP OQ20), where the
     // person's own cap did not bind
     const floorReadings = pointsCut ? floorOnlyReadings(reliefReadings(atFloor), reliefReadings(r)) : [];
-    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefReadings(r).map((x) => x.code), ...floorReadings], labels: book.labels() };
+    const relief = { formula: r.formula, beneficiary, yearly: r.relief, monthly: r.relief / 12, credit: r.credit / 12, deductionValue: r.deductionValue / 12, flags: [...(pointsCut ? ["G-23"] : []), ...reliefReadings(r).map((x) => x.code), ...floorReadings], labels: [...book.labels()] };
     const total = you + employer + severance;
     const hasInsurance = id !== "provident-for-annuity";
     const relieved = { wage, rates, you, employer, severance, total, relief, netYou: you - relief.monthly };
@@ -378,10 +377,10 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
         if (plan.run !== "runPension") balanceGap = "no-run";
         else {
           // a salary-based deposit stays the same in nominal terms, as the employer's line does (F-52)
-          plan.input.goal.contributions = "nominal";
+          const nominalPlan = { ...plan, input: { ...plan.input, goal: { ...plan.input.goal, contributions: "nominal" as const } } };
           const ctx = bundleContext(bundle);
-          const own = runPlanned(plan, ctx);
-          const line = employerLinePension(plan.input, ctx);
+          const own = runPlanned(nominalPlan, ctx);
+          const line = employerLinePension(nominalPlan.input, ctx);
           const index = own.series[own.series.length - 1]!.index;
           // what is in the fund: the employer line's balance before the salary tax on any TXP-10 excess, which the salary pays (F-52)
           // the balance rests on what both runs rest on: their flags (the credit's TXP-OQ20 and the rest) and labels
@@ -391,14 +390,14 @@ export function pensionModel(d: SignatureData, id: string, c: PensionCase): Pens
           const nominal = own.nominal + (line.detail.grossBalance ?? line.nominal);
           const flags = [...withoutCreditPoints(own.flags), ...creditPointsOnSum([own], ctx, nominal), ...line.flags.filter((f) => f.form !== "tax")];
           const labels = [...new Map([...own.labels, ...line.labels].map((l) => [`${l.code} ${l.ruleId}`, l])).values()];
-          balance = { real: nominal / index, years: c.years, flags, labels, rules: mergedRules([own, line]) };
+          balance = { real: nominal / index, years: c.years, flags, labels, rules: [...mergedRules([own, line])] };
           for (const u of [...own.rules, ...line.rules]) used.add(u.id);
         }
       } catch {
         balanceGap = "no-run";
       }
     }
-    return { ...relieved, insuranceMonthly, balance, balanceGap, used: book.used(), rules: [...used] };
+    return { ...relieved, insuranceMonthly, balance, balanceGap, used: [...book.used()], rules: [...used] };
   } catch {
     return null;
   }

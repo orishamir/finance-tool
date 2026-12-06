@@ -22,7 +22,7 @@ export const hebrewDocTitle = (text: string | null | undefined): boolean => !!te
  * Whether a source's title, as shown, runs left to right: a host, or words with no Hebrew letter. The shown words decide, never the
  * record's raw title: a kind's word ("חוק", "מסמך של החברה") stands in for an English working title and reads right to left.
  */
-export const shownTitleLtr = (title: { text: string; host: boolean }): boolean => title.host || !hasHebrew(title.text);
+export const shownTitleLtr = (title: { readonly text: string; readonly host: boolean }): boolean => title.host || !hasHebrew(title.text);
 
 /** The host of a web address without "www.", or null when it is not one. */
 export function hostOf(url: string): string | null {
@@ -33,11 +33,11 @@ export function hostOf(url: string): string | null {
 
 export interface SourceLabel {
   /** What the link says. */
-  text: string;
+  readonly text: string;
   /** True when `text` is a host name (to isolate it left to right). */
-  host: boolean;
+  readonly host: boolean;
   /** The English title, for the collapsed line, when it was replaced by the host. */
-  english: string | null;
+  readonly english: string | null;
 }
 
 const iso = (s: string) => `\u2066${s}\u2069`;
@@ -56,7 +56,7 @@ export function hebrewCitation(title: string): string {
 }
 
 /** `localLabel` stands in when the source is a file of the site, not a web address. */
-export function sourceLabel(source: { title: string; url: string }, localLabel: string): SourceLabel {
+export function sourceLabel(source: { readonly title: string; readonly url: string }, localLabel: string): SourceLabel {
   if (isHebrewTitle(source.title)) return { text: hebrewCitation(source.title), host: false, english: null };
   const host = hostOf(source.url);
   if (host) return { text: host, host: true, english: source.title };

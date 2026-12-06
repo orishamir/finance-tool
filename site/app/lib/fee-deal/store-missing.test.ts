@@ -5,7 +5,7 @@ import { DEALS_KEY, dealStore, unreadDeals } from "./store";
 
 function device(stored: unknown) {
   const kept = new Map<string, string>([[DEALS_KEY, JSON.stringify(stored)]]);
-  const heard: ((e: { key: string | null }) => void)[] = [];
+  const heard: ((e: { readonly key: string | null }) => void)[] = [];
   const storage = {
     getItem: (k: string) => kept.get(k) ?? null,
     setItem: (k: string, v: string) => void kept.set(k, v),
@@ -13,7 +13,7 @@ function device(stored: unknown) {
   } as unknown as Storage;
   (globalThis as { window?: unknown }).window = {
     localStorage: storage,
-    addEventListener: (type: string, l: (e: { key: string | null }) => void) => {
+    addEventListener: (type: string, l: (e: { readonly key: string | null }) => void) => {
       if (type === "storage") heard.push(l);
     },
   };

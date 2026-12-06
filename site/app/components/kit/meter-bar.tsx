@@ -3,7 +3,7 @@
 // 100% (the figure says how much). The figure carries the meaning: the bar is the eye's alone, hidden from screen readers.
 import { cx } from "./cx";
 
-export function MeterBar({ share, tone, className }: { /** 0 to 1. */ share: number; tone: "stocks" | "currency"; className?: string }) {
+export function MeterBar({ share, tone, className }: { /** 0 to 1. */ readonly share: number; readonly tone: "stocks" | "currency"; readonly className?: string }) {
   const fill = { stocks: "bg-chart-stocks", currency: "bg-chart-currency" }[tone];
   return (
     <span aria-hidden="true" className={cx("relative block h-1.5 w-full rounded-full bg-muted", className)}>

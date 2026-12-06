@@ -8,13 +8,13 @@ const plural = new Intl.PluralRules("he");
 /** The words of a count by its Hebrew plural form: one and two have their own; any other count is the number and `many`; zero has `zero` where given. */
 export interface CountWords {
   /** "אין חברות"; without it, zero reads "0" and `many`. */
-  zero?: string;
+  readonly zero?: string;
   /** "חברה אחת". */
-  one: string;
+  readonly one: string;
   /** "שתי חברות". */
-  two: string;
+  readonly two: string;
   /** "חברות", written after the number ("15 חברות"); or a text with `{n}` where the number goes ("עוד {n} מקורות"). */
-  many: string;
+  readonly many: string;
 }
 
 /**

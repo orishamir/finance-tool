@@ -38,6 +38,6 @@ export const ROW_OF: Readonly<Record<PartId, PartRow>> = {
 };
 
 /** The row a part stands in: a later price's parts stand with the month the price before it ends, in its own row. */
-export const rowOf = (p: { id: PartId; stage?: number }): PartRow => (p.stage ? "until" : ROW_OF[p.id]);
+export const rowOf = (p: { readonly id: PartId; readonly stage?: number }): PartRow => (p.stage ? "until" : ROW_OF[p.id]);
 
 export const isPartRow = (row: string): row is PartRow => (PART_ROWS as readonly string[]).includes(row);

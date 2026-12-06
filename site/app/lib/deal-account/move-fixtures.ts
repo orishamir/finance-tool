@@ -51,7 +51,7 @@ export const ctx: MoveContext = { houses: data.houses, kinds: data.kinds, snapsh
  * before its written answer of 10.11.2026, so a house that sells in Israel and leaves abroad open is there to test. Its template and its
  * bundle record are read from it as fees.server.ts and the bundle read the real one: the lines of what cannot be done are taken away whole.
  */
-export function withPsagotAbroadOpen(): { ctx: MoveContext; bundle: IndicesBundle } {
+export function withPsagotAbroadOpen(): { readonly ctx: MoveContext; readonly bundle: IndicesBundle } {
   const record = latestSnapshots().find((s) => s.id === "psagot");
   if (!record?.availability?.some((a) => a.applies_to.includes("foreign_securities"))) throw new Error("no Psagot record with an entry for foreign securities to plant");
   const availability = record.availability.map((a) => (a.applies_to.includes("foreign_securities") ? { ...a, available: "unknown" as const } : a));
@@ -94,18 +94,18 @@ export const houses = data.houses.map((h) => h.id).filter((id) => bundle.snapsho
 export const on = (id: string, typed: Typed) => account(typed, { base: baseOf(bundle.snapshots.find((x) => x.id === id)!, { group: null }) });
 
 /** An account's deal as the move makes it, and as the device reads it back once stored (`readDeal` over its stored form). */
-export function readBack(a: CustomBroker): { wrote: FeeDeal; read: FeeDeal | null } {
+export function readBack(a: CustomBroker): { readonly wrote: FeeDeal; readonly read: FeeDeal | null } {
   const wrote = dealOfTypedAccount(a, ctx);
   return { wrote, read: readDeal(JSON.parse(JSON.stringify(wrote))) };
 }
 
-export type Row = { ix: string; fund: string; abroad: boolean; before: number | null; after: number | null };
+export type Row = { readonly ix: string; readonly fund: string; readonly abroad: boolean; readonly before: number | null; readonly after: number | null };
 
 /**
  * The bundle with each account in it twice: as it was priced before the move (under its own id) and as its deal (`dealProviderId(movedDealId(id))`);
  * `terms`: on the houses' records read on their deals' terms, F-128's stated exceptions taken out (exceptions-fixtures.ts).
  */
-export function movedBundle(accounts: CustomBroker[], terms = false): IndicesBundle {
+export function movedBundle(accounts: readonly CustomBroker[], terms = false): IndicesBundle {
   const deals = accounts.map((a) => dealOfTypedAccount(a, ctx));
   const base = terms ? onDealsTerms(bundle, accounts.map((a, i) => ({ house: a.base!.houseId, deal: deals[i]! })), data.kinds).bundle : bundle;
   const before = accounts.reduce((b, a) => withTypedAccount(b, base.snapshots.find((s) => s.id === a.base!.houseId) as BundleSnapshot, a), base);
@@ -118,7 +118,7 @@ export function movedBundle(accounts: CustomBroker[], terms = false): IndicesBun
  * their deals' terms, F-128's stated exceptions taken out (exceptions-fixtures.ts); `p` and `fxChange`: the plan and A-03; `indices`: the
  * indices compared on, every index the bundle prices when absent.
  */
-export function compare(accounts: CustomBroker[], terms = false, p: WorkbenchInputs = plan, fxChange: Percent = asPercent(0), indices?: readonly string[]): Map<string, Row[]> {
+export function compare(accounts: readonly CustomBroker[], terms = false, p: WorkbenchInputs = plan, fxChange: Percent = asPercent(0), indices?: readonly string[]): ReadonlyMap<string, readonly Row[]> {
   const both = movedBundle(accounts, terms);
   const out = new Map(accounts.map((a) => [a.id, [] as Row[]]));
   for (const e of bundle.exposures) {
@@ -135,7 +135,7 @@ export function compare(accounts: CustomBroker[], terms = false, p: WorkbenchInp
   return out;
 }
 
-export const differing = <R extends { before: number | null; after: number | null }>(rows: R[]): R[] => rows.filter((r) => r.before !== r.after);
+export const differing = <R extends { readonly before: number | null; readonly after: number | null }>(rows: readonly R[]): readonly R[] => rows.filter((r) => r.before !== r.after);
 
 /** A differing row F-128's stated exceptions cannot be: one only one of the two prices, or where the deal leaves more. */
 export const unstated = (r: Row) => r.before === null || r.after === null || r.after > r.before;

@@ -13,17 +13,17 @@ const groupDir = join(repo, "packages/pipeline/src/leftovers/rules");
 /** A sentence reduced to what a reader compares: its Hebrew words and numbers, one space between them. */
 const reduce = (s: string): string => s.replace(/[^א-ת0-9%]+/g, " ").trim();
 /** The sentences of a text, each reduced; one of fewer than four words matches too easily to count. */
-const sentences = (text: string): string[] => text.split(/[.?!](?=\s|$)/).map(reduce).filter((s) => s.split(" ").length >= 4);
+const sentences = (text: string): readonly string[] => text.split(/[.?!](?=\s|$)/).map(reduce).filter((s) => s.split(" ").length >= 4);
 
 /** The prose of a guide file: the text between its tags, in order, with the code inside it dropped by `reduce`. */
 const prose = (source: string): string => [...source.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").matchAll(/>([^<>]*)</g)].map((m) => m[1]).join("");
 /** The rules a guide file opens: every quoted rule id in it ("GOV-23", 'TXI-01'). */
-const opened = (source: string): Set<string> => new Set([...source.matchAll(/["'`]([A-Z][A-Z0-9]*-\d+)["'`]/g)].map((m) => m[1] ?? ""));
+const opened = (source: string): ReadonlySet<string> => new Set([...source.matchAll(/["'`]([A-Z][A-Z0-9]*-\d+)["'`]/g)].map((m) => m[1] ?? ""));
 /** A rule text with its figure slots taken out, as a page shows each by a figure of its own. */
 const withoutSlots = (text: string): string => text.replace(/\{[A-Z0-9-]+:[a-z0-9_.]+\}/g, " ");
 
 /** Each rule id and guide file whose card text and prose share a sentence. */
-function pageCopies(rules: ReadonlyMap<string, string>, guides: ReadonlyMap<string, string>): string[] {
+function pageCopies(rules: ReadonlyMap<string, string>, guides: ReadonlyMap<string, string>): readonly string[] {
   return [...guides].flatMap(([page, source]) => {
     const said = new Set(sentences(prose(source)));
     return [...opened(source)].filter((id) => sentences(withoutSlots(rules.get(id) ?? "")).some((s) => said.has(s))).map((id) => `${id}#${page}`);

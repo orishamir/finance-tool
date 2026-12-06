@@ -2,11 +2,11 @@
 // These tests hold its reading of the two tools' reports, the ratchet's verdicts, and its reading of the comments that silence a rule.
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain node script without types
-import { accept, compare, directiveProblems, fails, knipCounts, lowered, oxlintCounts, sorted } from "../../../tools/lint.mjs";
+import { accept, compare, countsOf, directiveProblems, fails, knipCounts, lowered, oxlintCounts, raiseReasons, sorted, unexplainedRaises } from "../../../tools/lint.mjs";
 
 // a silencing comment is spelled in pieces here, so the scan of this file does not read the examples as this file's own
 const c = (words: string) => `${"/"}/ ${words}`;
-const oxDiag = (code: string | undefined, filename: string, message = "m", labels: unknown[] = [{ span: { line: 1 } }]) => ({ ...(code ? { code } : {}), filename, message, labels });
+const oxDiag = (code: string | undefined, filename: string, message = "m", labels: readonly unknown[] = [{ span: { line: 1 } }]) => ({ ...(code ? { code } : {}), filename, message, labels });
 
 describe("tools/lint.mjs", () => {
   it("counts Oxlint's findings by rule and file", () => {
@@ -41,7 +41,7 @@ describe("tools/lint.mjs", () => {
 
   it("allows no finding in a file the record does not hold, nor of a rule it does not hold: moved code meets the rules in its new place", () => {
     const { rose } = compare({ oxlint: { r: { "a.ts": 3 } } }, { oxlint: { r: { "a.ts": 2, "moved.ts": 1 }, "typescript(no-floating-promises)": { "a.ts": 1 } }, knip: { files: { "d.ts": 1 } } });
-    expect(rose.map((r: { rule: string; file: string }) => `${r.rule} ${r.file}`).toSorted()).toEqual(["files d.ts", "r moved.ts", "typescript(no-floating-promises) a.ts"]);
+    expect(rose.map((r: { readonly rule: string; readonly file: string }) => `${r.rule} ${r.file}`).toSorted()).toEqual(["files d.ts", "r moved.ts", "typescript(no-floating-promises) a.ts"]);
   });
 
   it("fails a count below its record until the record is lowered", () => {
@@ -113,6 +113,41 @@ describe("tools/lint.mjs", () => {
     expect(directiveProblems(`/${"*"}\n * eslint-disable no-debugger\n */`)).toHaveLength(1);
     expect(directiveProblems(`/${"*"} oxlint-disable-next-line no-debugger -- a reason\n*/\ndebugger;`)).toHaveLength(1);
     expect(directiveProblems(`/${"*"}*\n * The one way allowed is oxlint-disable-next-line, on its own line.\n */`)).toEqual([]);
+  });
+
+  it("counts a silencing comment under each rule it silences, so a `mut` shows apart from any other escape hatch", () => {
+    const counts = oxlintCounts([
+      oxDiag("finance(disable-comment)", "a.ts", "finance/mutable-field: a comment that silences a rule"),
+      oxDiag("finance(disable-comment)", "a.ts", "typescript/no-explicit-any: a comment that silences a rule"),
+      oxDiag("finance(disable-comment)", "a.ts", "every rule: a comment that silences a rule"),
+    ]);
+    expect(counts).toEqual({
+      "finance(disable-comment:finance/mutable-field)": { "a.ts": 1 },
+      "finance(disable-comment:typescript/no-explicit-any)": { "a.ts": 1 },
+      "finance(disable-comment)": { "a.ts": 1 },
+    });
+  });
+
+  it("allows a `mut` comment to silence finance/mutable-* rules only", () => {
+    expect(directiveProblems(c("oxlint-disable-next-line finance/mutable-field, finance/mutable-array -- a list filled in place"))).toEqual([]);
+    expect(directiveProblems(c("oxlint-disable-next-line finance/mutable-field, finance/kind-if -- a list filled in place"))).toEqual([expect.stringContaining("a `mut`")]);
+    expect(directiveProblems(c("oxlint-disable-next-line typescript/no-unsafe-call, finance/mutable-array -- a list filled in place"))).toHaveLength(1);
+  });
+
+  it("holds the record against the base's: a raise needs its reason in a commit, a silencing count is held even where the base had none, and a rule new to the record is not", () => {
+    const base = { oxlint: { r: { "a.ts": 2 } } };
+    const record = { oxlint: { r: { "a.ts": 3, "b.ts": 1 }, "finance(disable-comment:finance/mutable-field)": { "a.ts": 1 }, "new-rule": { "a.ts": 5 } } };
+    const raised = (reasons: ReadonlySet<string>) => (unexplainedRaises(base, record, reasons) as { file: string; rule: string }[]).map((r) => `${r.file} ${r.rule}`);
+    expect(raised(new Set())).toEqual(["a.ts r", "b.ts r", "a.ts finance(disable-comment:finance/mutable-field)"]);
+    const reasons = raiseReasons("Moves the code.\n\nBaseline-raise: a.ts r the helper moved here from c.ts\n  Baseline-raise: b.ts r a new file for it\nBaseline-raise: a.ts finance(disable-comment:finance/mutable-field)\n");
+    expect([...reasons]).toEqual(["a.ts r", "b.ts r"]);
+    expect(raised(reasons)).toEqual(["a.ts finance(disable-comment:finance/mutable-field)"]);
+    expect(unexplainedRaises(record, base, new Set())).toEqual([]);
+  });
+
+  it("reads a record from JSON as its counts, leaving out what is not a count and keeping a rule with no file", () => {
+    expect(countsOf({ oxlint: { r: { "a.ts": 2, "b.ts": "x" }, empty: {} }, knip: 3 })).toEqual({ oxlint: { r: { "a.ts": 2 }, empty: {} } });
+    expect(countsOf(null)).toEqual({});
   });
 
   it("fails the run while a silencing comment breaks the rule", () => {

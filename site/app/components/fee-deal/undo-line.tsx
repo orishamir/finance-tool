@@ -17,25 +17,25 @@ const HOLD_MS = 500;
 
 export function UndoLine({ children, onUndo, onHold, take, refocus, refocusOnUndo, height, standAt, as = "li", className }: {
   /** What happened, in words. */
-  children: ReactNode;
-  onUndo: () => void;
+  readonly children: ReactNode;
+  readonly onUndo: () => void;
   /** Whether the focus is in the line or the pointer over it. */
-  onHold: (held: boolean) => void;
+  readonly onHold: (held: boolean) => void;
   /** Asked once when the line appears: whether its change was just made, so the line takes the focus. */
-  take: () => boolean;
+  readonly take: () => boolean;
   /** Where the focus goes when the line goes while it holds it. */
-  refocus: () => HTMLElement | null | undefined;
+  readonly refocus: () => HTMLElement | null | undefined;
   /** The focus goes to `refocus` after "ביטול" too (the page gives it nowhere else). */
-  refocusOnUndo?: boolean;
+  readonly refocusOnUndo?: boolean;
   /** The height of what the line stands in for (a card taken away): its room stays for a moment (`HOLD_MS`), then closes up to the line. */
-  height?: number;
+  readonly height?: number;
   /**
    * Where the top of what the line stands in for was in the window as it was pressed away: as the line appears, the page scrolls at once by
    * what moved it from there (a fee above it that opened in its stead), so the line stands under the pointer that pressed.
    */
-  standAt?: number;
-  as?: "li" | "div";
-  className?: string;
+  readonly standAt?: number;
+  readonly as?: "li" | "div";
+  readonly className?: string;
 }) {
   const line = useRef<HTMLElement>(null);
   const strip = useRef<HTMLElement>(null);

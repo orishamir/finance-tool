@@ -5,9 +5,9 @@ import { ownBy, type SiteValue } from "./value";
 
 /** One promotion as a page shows it: the fee it lowers, its rate, and its last day (`YYYY-MM-DD`). */
 export interface FundPromotionView {
-  fee: "fixed_management" | "variable_management" | "trustee";
-  value: SiteValue;
-  until: string;
+  readonly fee: "fixed_management" | "variable_management" | "trustee";
+  readonly value: SiteValue;
+  readonly until: string;
 }
 
 /** Whether a promotion is in force on `today`: from its first day to its last, both included. */
@@ -17,6 +17,6 @@ const inForce = (p: NonNullable<FundRecord["promotions"]>[number], today: string
  * The record's promotions in force on `today` (not before the first day, not after the last), each with its rate as the fund's own figure
  * (D31). Every page that shows a fund's fees shows these and no other.
  */
-export function fundPromotions(rec: Pick<FundRecord, "promotions" | "manager">, today: string): FundPromotionView[] {
+export function fundPromotions(rec: Pick<FundRecord, "promotions" | "manager">, today: string): readonly FundPromotionView[] {
   return (rec.promotions ?? []).flatMap((p) => (inForce(p, today) && typeof p.rate.value === "number" ? [{ fee: p.fee, value: ownBy(p.rate as SiteValue, rec.manager), until: p.rate.effective_to! }] : []));
 }

@@ -271,7 +271,7 @@ describe("bank deposit", () => {
       ["mercantile", 3, 3, 0],
       ["one-zero", 3, 2, 1],
     ]);
-    const lines = (v: { computed_from?: { inputs?: Record<string, unknown> } }) => Object.keys(v.computed_from?.inputs ?? {}).length;
+    const lines = (v: { readonly computed_from?: { readonly inputs?: Record<string, unknown> } }) => Object.keys(v.computed_from?.inputs ?? {}).length;
     expect(lines(b.deposits as never)).toBe(100);
     // the banks with exits among those that lock every deposit read both columns of each deposit
     expect(lines(b.lockedBanksWithExits as never)).toBe(200);

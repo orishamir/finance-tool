@@ -11,7 +11,7 @@ export type { FeeKindId, FormId } from "./core";
 import type { FeeKindId } from "./core";
 
 /** Every fee kind, in the order the page lists fees (`CAPACITY`'s). */
-export const FEE_KIND_IDS = Object.keys(CAPACITY) as FeeKindId[];
+export const FEE_KIND_IDS = Object.keys(CAPACITY) as readonly FeeKindId[];
 
 export const isFeeKindId = (x: unknown): x is FeeKindId => typeof x === "string" && Object.hasOwn(CAPACITY, x);
 
@@ -37,9 +37,9 @@ export type Payout = "accumulating" | "distributing";
  * the shekel), and whether it distributes. A currency other than the shekel makes a purchase and a sale carry a conversion (F-111).
  */
 export interface Held {
-  place: Place;
-  currency: string;
-  payout: Payout;
+  readonly place: Place;
+  readonly currency: string;
+  readonly payout: Payout;
 }
 
 /** The kinds that hold funds, whose deal says what is held: the securities account and the IRAs, which hold securities in it. */
@@ -53,7 +53,7 @@ export const holdsFunds = (kind: ProductId | null): boolean => kind !== null && 
  * What is bought or held, as the site names it (F-114): where it is bought and its currency (null: a currency other than the shekel that the
  * value does not name). A value the person names gives the same two facts once (`OwnPlace` on the thing).
  */
-export const WHAT_VALUES: Readonly<Record<string, { place: Place; currency: string | null }>> = {
+export const WHAT_VALUES: Readonly<Record<string, { readonly place: Place; readonly currency: string | null }>> = {
   tase: { place: "israel", currency: "ILS" },
   mutualFunds: { place: "israel", currency: "ILS" },
   moneyMarket: { place: "israel", currency: "ILS" },

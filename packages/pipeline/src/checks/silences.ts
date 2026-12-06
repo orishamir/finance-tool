@@ -7,7 +7,7 @@ import { ruleCards, ruleRatchet, type CheckData, type CheckProblem, type Offence
 export const name = "silences";
 
 /** By rule, the silence its card states (as the rule base records it) and the words that show the card states it. */
-const SILENCES: Record<string, { what: string; words: RegExp }> = {
+const SILENCES: Record<string, { readonly what: string; readonly words: RegExp }> = {
   // the regulator's definition of total exposure does not say whether a holding through a fund is broken into its contents
   "CAT-44": { what: "the exposure definition does not say whether a holding through a fund counts by its contents", words: /קרן|קרנות|תעוד(?:ת|ות) סל/ },
   // the regulator does not publish how the reported average fee is weighted
@@ -16,7 +16,7 @@ const SILENCES: Record<string, { what: string; words: RegExp }> = {
   "BANK-28": { what: "no rule sets the price of breaking a savings plan", words: /עולה השבירה|מחיר (?:ה)?שבירה|עמלת (?:ה)?שבירה|קנס (?:ה)?שבירה/ },
 };
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const found = new Map<string, Offence>();
   for (const [id, { what, words }] of Object.entries(SILENCES)) {

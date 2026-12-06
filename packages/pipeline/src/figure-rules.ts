@@ -33,27 +33,27 @@ type Json = Readonly<Record<string, unknown>>;
 
 /** Where a value stands, as a row's `when` reads it beside the record and the value: its pointer, and the rule cards. */
 interface FigurePlace {
-  pointer: string;
-  cards: Cards;
+  readonly pointer: string;
+  readonly cards: Cards;
 }
 
 /** One id a row admits: in the state `when` holds of the record and the value (always, when absent), for the reason `why`. */
 interface FigureAllow {
-  id: string;
-  when?: (record: Json, value: Json, at: FigurePlace) => boolean;
-  why: string;
+  readonly id: string;
+  readonly when?: (record: Json, value: Json, at: FigurePlace) => boolean;
+  readonly why: string;
 }
 
 /** One row of the table: the ids a value at `path` of a `collection` record may name. */
 export interface FigureRow {
-  collection: FigureCollection;
+  readonly collection: FigureCollection;
   /** The value's place in the record, its keys joined by "." and any array index written "[]" ("balance_conditions[].value"). A row covers the values under its path too ("amount_range" covers "amount_range.min"). */
-  path: string;
-  allow: readonly FigureAllow[];
+  readonly path: string;
+  readonly allow: readonly FigureAllow[];
   /** True when the standing allow does not hold here: an id the row does not list is unknown, whatever its card cites. */
-  closed?: boolean;
+  readonly closed?: boolean;
   /** Set when the table does not judge the values at this path, with why: another check owns the ids they name. */
-  outside?: string;
+  readonly outside?: string;
 }
 
 /** An id the row knows and never admits, with why it does not belong on that value. */
@@ -68,7 +68,7 @@ const bucket = (r: Json): unknown => {
   const t = field(r, "tax_bucket");
   return t && typeof t === "object" ? (t as Json).value : undefined;
 };
-const bankIs = (...banks: string[]) => (r: Json) => banks.includes(String(field(r, "bank")));
+const bankIs = (...banks: readonly string[]) => (r: Json) => banks.includes(String(field(r, "bank")));
 const savingsPlan = (r: Json) => field(r, "wrapper_id") === "savings-plan";
 
 /** Directive 447 Annex A's eight standard shekel deposit types, by period (BANK-14). */
@@ -116,7 +116,7 @@ const lineOf = (record: Json, at: FigurePlace): Json | undefined => {
   return line && typeof line === "object" ? (line as Json) : undefined;
 };
 const lineBase = (record: Json, at: FigurePlace): unknown => lineOf(record, at)?.base;
-const lineClasses = (record: Json, at: FigurePlace): string[] => {
+const lineClasses = (record: Json, at: FigurePlace): readonly string[] => {
   const a = lineOf(record, at)?.applies_to;
   return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [];
 };
@@ -127,10 +127,10 @@ const TASE_CLASSES = new Set(["tase_shares_bonds", "etf_units", "mutual_fund_uni
 /** The holdings that are a fund's units. */
 const FUND_UNIT_CLASSES = new Set(["etf_units", "mutual_fund_units", "money_market_units"]);
 const baseIs =
-  (...bases: string[]) =>
+  (...bases: readonly string[]) =>
   (record: Json, _value: Json, at: FigurePlace): boolean =>
     bases.includes(String(lineBase(record, at)));
-const houseIs = (...ids: string[]) => (record: Json) => ids.includes(String(field(record, "id")));
+const houseIs = (...ids: readonly string[]) => (record: Json) => ids.includes(String(field(record, "id")));
 
 /** A figure of a rule card under data/rules/, its value when it is a number; undefined when the card has no such figure. */
 const cardFigure = (cards: Cards, id: string, name: string): number | undefined => {
@@ -172,7 +172,7 @@ const fxStep =
   (card: string, step: RegExp) =>
   (record: Json, value: Json, at: FigurePlace): boolean =>
     inCardScope(card)(record, value, at) && baseIs("fx")(record, value, at) && step.test(at.pointer);
-const FEE_ROWS: FigureRow[] = [
+const FEE_ROWS: readonly FigureRow[] = [
   {
     collection: fees,
     path: "lines[]",
@@ -253,7 +253,7 @@ const FOREIGN_ER = "a foreign fund's expense ratio is its own prospectus's figur
 const israeli = (r: Json): boolean => field(r, "domicile") === "IL";
 /** An Israeli exchange-traded tracking fund (a closed fund, "קרן סל"), whose median spread the directive defines. */
 const israeliEtf = (r: Json): boolean => israeli(r) && /^קרן סגורה, קרן סל/.test(String(field(r, "legal_form")));
-const FUND_ROWS: FigureRow[] = [
+const FUND_ROWS: readonly FigureRow[] = [
   {
     collection: funds,
     path: "fees.fixed_management",
@@ -354,8 +354,8 @@ const BANK_WRAPPERS = ["bank-deposit", "current-account", "savings-plan", "child
 /** The products the Capital Markets Authority supervises. */
 const CMA_PRODUCTS = [...PENSION, ...IRA, "keren-hishtalmut", "kupat-gemel-lehashkaa", "provident-for-annuity", "child-savings-provident"];
 const MONEY_MARKET = ["money-market-fund-daily", "money-market-fund-renewable"];
-const capRows = (base: string, allow: FigureAllow[]): FigureRow => ({ collection: instruments, path: `fee_caps.${base}`, closed: true, allow });
-const INSTRUMENT_ROWS: FigureRow[] = [
+const capRows = (base: string, allow: readonly FigureAllow[]): FigureRow => ({ collection: instruments, path: `fee_caps.${base}`, closed: true, allow });
+const INSTRUMENT_ROWS: readonly FigureRow[] = [
   capRows("balance", [
     { id: "PF-02", when: houseIs(...PF02_PRODUCTS), why: "the general cap on a provident fund's fee from the balance, whose list of exclusions leaves this product in" },
     { id: "PF-03", when: houseIs("kupat-gemel-lehashkaa"), why: "a provident fund for investment is under the general cap" },
@@ -520,7 +520,7 @@ const INSTRUMENT_ROWS: FigureRow[] = [
   },
 ];
 
-const AVERAGE_ROWS: FigureRow[] = ["averages", "list"].map((path) => ({
+const AVERAGE_ROWS: readonly FigureRow[] = ["averages", "list"].map((path) => ({
   collection: "averages",
   path,
   closed: true,
@@ -678,7 +678,7 @@ export const FIGURE_RULES: readonly FigureRow[] = [
 ];
 
 /** The keys a JSON pointer ("/balance_conditions/0/value") walks, unescaped ("~1" is "/", "~0" is "~"). */
-export const pointerKeys = (pointer: string): string[] =>
+export const pointerKeys = (pointer: string): readonly string[] =>
   pointer
     .split("/")
     .slice(1)
@@ -710,9 +710,9 @@ export type CardSources = ReadonlyMap<string, readonly string[]>;
 
 /** What the table reads of the rule cards under data/rules/, by rule id: the sources each lists, its figures and the institutions its scope names. */
 export interface Cards {
-  sources: CardSources;
-  figures: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
-  institutions: ReadonlyMap<string, readonly string[]>;
+  readonly sources: CardSources;
+  readonly figures: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
+  readonly institutions: ReadonlyMap<string, readonly string[]>;
 }
 
 /** Cards with only their sources known, as a test of the standing allow writes them. */
@@ -720,9 +720,9 @@ export const cardsWithSources = (sources: CardSources): Cards => ({ sources, fig
 
 /** What the table reads of each rule card under the data folder. */
 export function readCards(data: CheckData): Cards {
-  const sources = new Map<string, string[]>();
+  const sources = new Map<string, readonly string[]>();
   const figures = new Map<string, Record<string, unknown>>();
-  const institutions = new Map<string, string[]>();
+  const institutions = new Map<string, readonly string[]>();
   for (const c of ruleCards(data).values()) {
     const card = c as { sources?: unknown; scope_institutions?: unknown };
     sources.set(c.id, Array.isArray(card.sources) ? card.sources.flatMap((s) => (s && typeof (s as { url?: unknown }).url === "string" ? [(s as { url: string }).url] : [])) : []);
@@ -751,7 +751,7 @@ export function judgeId(collection: FigureCollection, record: Json, pointer: str
  * Each object inside `record` whose rule_ids the table judges, with its JSON pointer from `record`, in document order: a value object,
  * or another object a row covers (a deposit's break). A value at a path a row leaves `outside` is not judged.
  */
-export function ruleHolders(collection: FigureCollection, record: unknown): { pointer: string; value: Json; ids: string[] }[] {
+export function ruleHolders(collection: FigureCollection, record: unknown): readonly { readonly pointer: string; readonly value: Json; readonly ids: readonly string[] }[] {
   return objectsIn(record).flatMap(({ pointer, node: o }) => {
     if (!Array.isArray(o.rule_ids)) return [];
     const row = rowFor(collection, pointer);
@@ -762,13 +762,13 @@ export function ruleHolders(collection: FigureCollection, record: unknown): { po
 
 /** One id a value names that the table does not admit: disallowed in the value's state, or unknown to its row. */
 export interface FigureRuleProblem {
-  pointer: string;
-  id: string;
-  verdict: Exclude<IdVerdict, "allowed">;
+  readonly pointer: string;
+  readonly id: string;
+  readonly verdict: Exclude<IdVerdict, "allowed">;
 }
 
 /** Every id the record's values name that the table does not admit, in document order. Run it on the snapshot the site reads. */
-export function figureRuleProblems(collection: FigureCollection, record: unknown, cards: Cards): FigureRuleProblem[] {
+export function figureRuleProblems(collection: FigureCollection, record: unknown, cards: Cards): readonly FigureRuleProblem[] {
   if (!record || typeof record !== "object") return [];
   return ruleHolders(collection, record).flatMap(({ pointer, value, ids }) =>
     ids.flatMap((id) => {
@@ -779,7 +779,7 @@ export function figureRuleProblems(collection: FigureCollection, record: unknown
 }
 
 /** One value's ids split by the table: those kept, in the order the value names them, and those the table disallows in its state. */
-export function trimIds(collection: FigureCollection, record: Json, pointer: string, value: Json, ids: readonly string[], cards: Cards): { kept: string[]; dropped: string[] } {
+export function trimIds(collection: FigureCollection, record: Json, pointer: string, value: Json, ids: readonly string[], cards: Cards): { readonly kept: readonly string[]; readonly dropped: readonly string[] } {
   const dropped = ids.filter((id) => judgeId(collection, record, pointer, value, id, cards) === "disallowed");
   return { kept: ids.filter((id) => !dropped.includes(id)), dropped };
 }

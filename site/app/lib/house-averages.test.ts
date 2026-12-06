@@ -7,7 +7,7 @@ import { latestSnapshots } from "./providers.server";
 import { brokeragePart } from "./institutions.server";
 import { feesData } from "./fees.server";
 
-const line = (base: string, applies_to: string[], band: string | null = null) => ({ base, applies_to, band, level: "list" }) as Parameters<typeof columnOf>[0];
+const line = (base: string, applies_to: readonly string[], band: string | null = null) => ({ base, applies_to, band, level: "list" }) as Parameters<typeof columnOf>[0];
 
 describe("a house's average charged (F-122)", () => {
   it("a line is of one column of the sheet, or none", () => {

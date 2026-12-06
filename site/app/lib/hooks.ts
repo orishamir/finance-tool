@@ -45,7 +45,7 @@ const EMPTY = new URLSearchParams();
  * The page's address parameters, empty until hydrated (a page is pre-rendered without them), and `update`, which sets each given key (null or "" removes it) on the live
  * address, replacing the history entry without scrolling.
  */
-export function useAddressParams(): { params: URLSearchParams; update: (changes: Record<string, string | null>) => void; hydrated: boolean } {
+export function useAddressParams(): { readonly params: URLSearchParams; readonly update: (changes: Record<string, string | null>) => void; readonly hydrated: boolean } {
   const [search, setSearch] = useSearchParams();
   const hydrated = useHydrated();
   const update = (changes: Record<string, string | null>) => {

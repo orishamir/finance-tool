@@ -23,23 +23,23 @@ import { cardPlaces, cardState, type Place } from "./places";
  * has it wherever it fits, and the places of the open case it can go.
  */
 export interface ToolPart {
-  id: PartId | `by:${ByKind}`;
-  kind: PartKind | "by";
-  words: PartWords;
+  readonly id: PartId | `by:${ByKind}`;
+  readonly kind: PartKind | "by";
+  readonly words: PartWords;
   /** The box the card shows: a percent, a sum in a currency (its sign), a month, or none. */
-  box?: ToolBox;
+  readonly box?: ToolBox;
   /** Every place that fits it has it already: a ✓, muted, not removed. */
-  used: boolean;
+  readonly used: boolean;
   /** It cannot be added, with why (a fourth thing to change by; a charge where every price charges in another way). */
-  off?: string;
+  readonly off?: string;
   /** Where the price changes by it: what is bought and where (`what`, a sale priced apart among them), or a size or an amount (`size`, a range). */
-  row?: "what" | "size";
+  readonly row?: "what" | "size";
   /**
    * The places of the open case it can go (places.ts): one, and a tap adds it there; several, and a tap holds it until one is picked. A
    * thing to change by goes on the fee as a whole. The toolbox for several cases at once lists none: its card goes into its cases
    * (`casesTool`).
    */
-  places: Place[];
+  readonly places: readonly Place[];
 }
 
 /** The thing to change by that a toolbox card adds (its id `by:<thing>`), or null where the card is a part. */
@@ -52,13 +52,13 @@ export const cardThing = (id: string): ByKind | null => (id.startsWith("by:") ? 
  * cases, so it is no thing's card.
  */
 export interface ToolLine {
-  id: LinePartId;
-  words: string;
+  readonly id: LinePartId;
+  readonly words: string;
   /** Its words while it is held: what the toolbox's line says is being added. */
-  held: string;
+  readonly held: string;
   /** It cannot be added here, with why (several cases at once, whose prices it would split apart). */
-  off?: string;
-  places: Place[];
+  readonly off?: string;
+  readonly places: readonly Place[];
 }
 
 /** The parts the toolbox draws as lines. */
@@ -66,10 +66,10 @@ type LinePartId = "until";
 
 /** A toolbox group: its kind and head, its parts in order, and its lines after them. */
 export interface ToolGroup {
-  group: ToolGroupId;
-  head: string;
-  parts: ToolPart[];
-  lines: ToolLine[];
+  readonly group: ToolGroupId;
+  readonly head: string;
+  readonly parts: readonly ToolPart[];
+  readonly lines: readonly ToolLine[];
 }
 
 /**
@@ -80,8 +80,8 @@ export interface ToolGroup {
  * hold; what a deal already holds beyond the offer still opens and reads.
  */
 export interface Toolbox {
-  addTo: { lead: string; when?: WhenWords[] } | null;
-  groups: ToolGroup[];
+  readonly addTo: { readonly lead: string; readonly when?: readonly WhenWords[] } | null;
+  readonly groups: readonly ToolGroup[];
 }
 
 /**
@@ -102,7 +102,7 @@ export const TOOL_ORDER = {
  * The toolbox's groups in order, each with its cards' kind; what the price changes by is the fee's things (`conditionsFor`), then its parts,
  * then the month the price changes from, drawn as a line.
  */
-const TOOLBOX: readonly { group: ToolGroupId; kind: ToolPart["kind"]; parts: readonly ToolPartId[]; lines?: readonly LinePartId[] }[] = [
+const TOOLBOX: readonly { readonly group: ToolGroupId; readonly kind: ToolPart["kind"]; readonly parts: readonly ToolPartId[]; readonly lines?: readonly LinePartId[] }[] = [
   { group: "charge", kind: "charge", parts: TOOL_ORDER.charge },
   { group: "off", kind: "off", parts: TOOL_ORDER.off },
   { group: "bound", kind: "bound", parts: TOOL_ORDER.bound },
@@ -111,7 +111,7 @@ const TOOLBOX: readonly { group: ToolGroupId; kind: ToolPart["kind"]; parts: rea
 ];
 
 /** Every price of a case, the purchase's then a sale priced apart's. */
-const allPrices = (x: Priced): Price[] => [...x.stages, ...(x.sale ?? [])].map((s) => s.price);
+const allPrices = (x: Priced): readonly Price[] => [...x.stages, ...(x.sale ?? [])].map((s) => s.price);
 
 /**
  * A part as a card of group `g` for case `x` of fee `fee`: its words for the fee's kind, said for the first price it can go on (else the
@@ -147,7 +147,7 @@ const frees = (id: PartId): boolean => {
 };
 
 /** Each line's words on its card, and while it is held. */
-const LINE_WORDS: Readonly<Record<LinePartId, { words: string; held: string }>> = { until: { words: copy.cases.dateLine, held: copy.cases.dateHeld } };
+const LINE_WORDS: Readonly<Record<LinePartId, { readonly words: string; readonly held: string }>> = { until: { words: copy.cases.dateLine, held: copy.cases.dateHeld } };
 
 export function toolbox(r: DealRead, feeId: string, caseId?: string): Toolbox | null {
   const fee = r.deal.fees.find((f) => f.id === feeId);
@@ -157,17 +157,17 @@ export function toolbox(r: DealRead, feeId: string, caseId?: string): Toolbox | 
   // what the product's fee is offered (the rule table narrows it), of which the parts some price of the case can hold
   const offer = offerFor(r.kind, fee.kind);
   const prices = allPrices(priced);
-  const own = (g: (typeof TOOLBOX)[number]): ToolPart[] => g.parts.filter((id) => offer.parts.includes(id) && prices.some((p) => PARTS[id].holds(fee.kind, p))).map((id) => partCard(g, id, fee, priced));
-  const parts = (g: (typeof TOOLBOX)[number]): ToolPart[] => (g.group === "by" ? [...byParts(fee, offer.conditions), ...own(g)] : own(g));
+  const own = (g: (typeof TOOLBOX)[number]): readonly ToolPart[] => g.parts.filter((id) => offer.parts.includes(id) && prices.some((p) => PARTS[id].holds(fee.kind, p))).map((id) => partCard(g, id, fee, priced));
+  const parts = (g: (typeof TOOLBOX)[number]): readonly ToolPart[] => (g.group === "by" ? [...byParts(fee, offer.conditions), ...own(g)] : own(g));
   const c = hasCases(fee) ? (priced as Case) : null;
   const addTo = c && hasCases(fee) ? { lead: copy.cases.addTo, when: c.when.map((w, t) => whenWords(fee, w, t, r.today)) } : null;
-  const lines = (g: (typeof TOOLBOX)[number]): ToolLine[] => (g.lines ?? []).filter((id) => offer.parts.includes(id)).map((id) => ({ id, ...LINE_WORDS[id], places: cardPlaces(fee.kind, priced, id).places }));
+  const lines = (g: (typeof TOOLBOX)[number]): readonly ToolLine[] => (g.lines ?? []).filter((id) => offer.parts.includes(id)).map((id) => ({ id, ...LINE_WORDS[id], places: cardPlaces(fee.kind, priced, id).places }));
   const groups = TOOLBOX.map((g) => ({ group: g.group, head: copy.cases.groups[g.group]!, parts: parts(g), lines: lines(g) }));
   return { addTo, groups: groups.filter((g) => g.parts.length > 0 || g.lines.length > 0) };
 }
 
 /** A card of the toolbox, told by what it is: a part's card (`part`), or a line's (`line`). */
-export type ToolCard = ({ k: "part" } & ToolPart) | ({ k: "line" } & ToolLine);
+export type ToolCard = ({ readonly k: "part" } & ToolPart) | ({ readonly k: "line" } & ToolLine);
 
 /** A card of the toolbox by its id (a part's or a line's), with its places; null where the toolbox has none. */
 export function cardOf(box: Toolbox, id: string): ToolCard | null {
@@ -184,7 +184,7 @@ export function cardOf(box: Toolbox, id: string): ToolCard | null {
  * The things a fee is offered to change by, as the toolbox's cards, each going on the fee as a whole: one it changes by already is used
  * (a tap stops it), and none more can be added past three.
  */
-function byParts(fee: Fee, offered: readonly ByKind[]): ToolPart[] {
+function byParts(fee: Fee, offered: readonly ByKind[]): readonly ToolPart[] {
   const have = new Set((fee.by ?? []).map((b) => pickKind(b.kind)));
   const full = (fee.by?.length ?? 0) >= BY_MAX;
   return offered.map((k) => {
@@ -202,14 +202,14 @@ function byParts(fee: Fee, offered: readonly ByKind[]): ToolPart[] {
  * part they all take joins one span of it). A card adds to them only what then stands in every one of them alike, on its first price.
  */
 export interface CasesTarget {
-  fee: string;
-  cases: string[];
-  along: number;
-  row?: string;
+  readonly fee: string;
+  readonly cases: readonly string[];
+  readonly along: number;
+  readonly row?: string;
 }
 
 /** The fee of a target and those of its cases the fee still has; null where the fee is gone, changes by nothing, or has none of them. */
-export function targetCases(r: DealRead, target: CasesTarget): { fee: CasesFee; cases: string[] } | null {
+export function targetCases(r: DealRead, target: CasesTarget): { readonly fee: CasesFee; readonly cases: readonly string[] } | null {
   const fee = r.deal.fees.find((f) => f.id === target.fee);
   if (!fee || !hasCases(fee)) return null;
   const cases = target.cases.filter((id) => fee.cases.some((c) => c.id === id));
@@ -224,7 +224,7 @@ export function targetCases(r: DealRead, target: CasesTarget): { fee: CasesFee; 
 export type CasesOff = "perCase" | "someHave" | "currencies" | "periods" | "cannot";
 
 /** What a card is for several cases at once: one every one of them has (`used`), one added to cases `cases`, or one that cannot be added (`off`, with why). */
-type CasesCard = { k: "used" } | { k: "add"; cases: string[] } | { k: "off"; why: CasesOff };
+type CasesCard = { readonly k: "used" } | { readonly k: "add"; readonly cases: readonly string[] } | { readonly k: "off"; readonly why: CasesOff };
 
 /** Part `part` as a card of `box`, where the box lists it. */
 const cardIn = (box: Toolbox | undefined, part: string): ToolPart | undefined => box?.groups.flatMap((g) => g.parts).find((p) => p.id === part);
@@ -255,7 +255,7 @@ function casesCard(fee: CasesFee, boxes: ReadonlyMap<string, Toolbox>, cases: re
 }
 
 /** The toolbox of each of cases `cases` of fee `feeId`, by case; a case with none is left out. */
-function boxesOf(r: DealRead, feeId: string, cases: readonly string[]): Map<string, Toolbox> {
+function boxesOf(r: DealRead, feeId: string, cases: readonly string[]): ReadonlyMap<string, Toolbox> {
   return new Map(
     cases.flatMap((id) => {
       const b = toolbox(r, feeId, id);
@@ -282,8 +282,8 @@ export function casesToolbox(r: DealRead, target: CasesTarget): Toolbox | null {
     const c = casesCard(fee, boxes, cases, id);
     return { ...base, used: c.k === "used", ...(c.k === "off" ? { off: copy.cases.casesOff[c.why] } : {}), places: [] };
   };
-  const parts = (g: (typeof TOOLBOX)[number]): ToolPart[] => [...(g.group === "by" ? byParts(fee, offer.conditions) : []), ...g.parts.filter((id) => offer.parts.includes(id)).map((id) => card(g, id))];
-  const lines = (g: (typeof TOOLBOX)[number]): ToolLine[] => (g.lines ?? []).filter((id) => offer.parts.includes(id)).map((id) => ({ id, ...LINE_WORDS[id], off: copy.cases.casesOff.perCase, places: [] }));
+  const parts = (g: (typeof TOOLBOX)[number]): readonly ToolPart[] => [...(g.group === "by" ? byParts(fee, offer.conditions) : []), ...g.parts.filter((id) => offer.parts.includes(id)).map((id) => card(g, id))];
+  const lines = (g: (typeof TOOLBOX)[number]): readonly ToolLine[] => (g.lines ?? []).filter((id) => offer.parts.includes(id)).map((id) => ({ id, ...LINE_WORDS[id], off: copy.cases.casesOff.perCase, places: [] }));
   const groups = TOOLBOX.map((g) => ({ group: g.group, head: copy.cases.groups[g.group]!, parts: parts(g), lines: lines(g) }));
   const addTo = target.row !== undefined ? { lead: copy.cases.addToRow, when: [whenWords(fee, first.when[0]!, 0, r.today)] } : { lead: copy.cases.addToAll };
   return { addTo, groups: groups.filter((g) => g.parts.length > 0 || g.lines.length > 0) };
@@ -294,7 +294,7 @@ export function casesToolbox(r: DealRead, target: CasesTarget): Toolbox | null {
  * question, for the whole fee (`thing`); a part that asks for something asks it once, in the target's place (`ask`); any other part goes
  * into its cases (`fee`, `partAcross`). Null where the card is had or off there (`casesCard`). A tap and a drop on the target both do this.
  */
-export type CasesTool = { k: "thing"; kind: ByKind } | { k: "ask"; ask: CasesAsk } | { k: "fee"; fee: Fee };
+export type CasesTool = { readonly k: "thing"; readonly kind: ByKind } | { readonly k: "ask"; readonly ask: CasesAsk } | { readonly k: "fee"; readonly fee: Fee };
 
 export function casesTool(r: DealRead, target: CasesTarget, item: string): CasesTool | null {
   const thing = cardThing(item);

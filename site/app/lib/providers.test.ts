@@ -37,7 +37,7 @@ describe("fundRun: the principal currency's path (F-04, TXS-14)", () => {
     return { recordId: rec.id, name: "", number: rec.id, instrumentClass: "etf_units", currency: "ILS", exposureId: rec.exposure_id, fromP05: false, record };
   };
   const dollarIndex = { id: rec.exposure_id, cash_like: false, currency: "USD" };
-  const market = (hedged: boolean, value: string | false | null, exposure: { cash_like: boolean; currency: string } = dollarIndex) => {
+  const market = (hedged: boolean, value: string | false | null, exposure: { readonly cash_like: boolean; readonly currency: string } = dollarIndex) => {
     const run = fundRun(subject(hedged, value), exposure, 0.07, { fxChange: asPercent(3) });
     if ("kind" in run) throw new Error(run.kind);
     return run.market;

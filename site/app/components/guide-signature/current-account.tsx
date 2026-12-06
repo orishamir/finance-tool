@@ -23,14 +23,14 @@ const BOTTOM = 26;
 const LEFT = 58;
 const ROW_KEYS = ["account", "fund"] as const;
 
-type AccountPoint = { year: number; account: number; fund: number };
+type AccountPoint = { readonly year: number; readonly account: number; readonly fund: number };
 const FOLD_ID = copy.account.fold.anchorId;
 
 /** A ceiling is a round amount of shekels: "10,000 ₪", not "10,000.00 ₪". */
 const wholeNis = (v: SiteValue) => fmt.nisWhole(Number(v.value));
 
 /** "a, b and c" in Hebrew. */
-const joinHe = (parts: string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${parts[parts.length - 1]}`);
+const joinHe = (parts: readonly string[]): string => (parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} ו${parts[parts.length - 1]}`);
 
 /** Opens the folded table (the "worth knowing" link points at it) and lets the anchor scroll there. */
 function openFold() {
@@ -39,7 +39,7 @@ function openFold() {
 }
 
 /** The cell of a bank whose own condition on the balance the balance entered breaks: nothing, and the condition with the bank's figure. */
-function BrokenCondition({ c }: { c: AccountCondition }) {
+function BrokenCondition({ c }: { readonly c: AccountCondition }) {
   const w = copy.account.fold.broken;
   const t = w[c.measure][c.bound][c.inclusive ? "in" : "out"];
   return (
@@ -256,7 +256,7 @@ export function CurrentAccountVisual({ data, today, question }: VisualProps) {
  * "Worth knowing": how many of the collected banks pay interest on a current-account balance, on what terms, and
  * the most. Computed from the published records, not a rule; every figure goes through `Num`, and a link opens the folded table.
  */
-function AccountWorthFact({ data }: { data: SignatureData }) {
+function AccountWorthFact({ data }: { readonly data: SignatureData }) {
   const f = accountFact(data);
   if (!f) return null;
   const w = copy.account.worth;
@@ -294,7 +294,7 @@ export function accountWorthRow(data: SignatureData): WorthFactRow | null {
  * The account and the fund over the years, on their own, so a frame of the chart's glide draws the chart and not the whole visual. The value
  * axis's two ends and the amount's dashed line glide with the lines; the words at the lines' ends follow them.
  */
-function AccountChart({ points, start, amount, years, cost, assumed, accountFigure, fundFigure }: { points: AccountPoint[]; start: number; amount: number; years: number; cost: SiteValue | null; /** The return the site assumes for the fund (P-05 `cash_rate`), said after its line's name. */ assumed: SiteValue; accountFigure: (v: number, year: number) => SiteValue; fundFigure: (v: number, year: number) => SiteValue }) {
+function AccountChart({ points, start, amount, years, cost, assumed, accountFigure, fundFigure }: { readonly points: readonly AccountPoint[]; readonly start: number; readonly amount: number; readonly years: number; readonly cost: SiteValue | null; /** The return the site assumes for the fund (P-05 `cash_rate`), said after its line's name. */ readonly assumed: SiteValue; readonly accountFigure: (v: number, year: number) => SiteValue; readonly fundFigure: (v: number, year: number) => SiteValue }) {
   const [box, width] = useWidth();
   const plotW = width - 8;
   const [hover, setHover] = useState<number | null>(null);

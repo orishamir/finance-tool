@@ -46,7 +46,7 @@ describe("the move: an account typed from scratch", () => {
     expect(priceOf(d, "fixed_period")).toEqual([{ form: "sum", amount: { v: 10 }, every: 1 }]);
   });
 
-  const empty = (Object.keys(full) as (keyof typeof full)[]).map((k): [string, CustomBroker] => [k, account({ ...full, [k]: null })]);
+  const empty = (Object.keys(full) as (keyof typeof full)[]).map((k): readonly [string, CustomBroker] => [k, account({ ...full, [k]: null })]);
   const sold: [string, CustomBroker][] = [
     ["in Israel", account(full, { sells: { israeli: true, abroad: false } })],
     ["abroad", account(full, { sells: { israeli: false, abroad: true } })],
@@ -120,7 +120,7 @@ it("the move cuts a name longer than a deal's to a deal's, as the editor's name 
 });
 
 describe("the move: an account built on a house leaves what it left, on a few indices", () => {
-  const shapes = houses.flatMap((id): [string, string, CustomBroker][] => [
+  const shapes = houses.flatMap((id): readonly [string, string, CustomBroker][] => [
     [id, "nothing typed", on(id, {})],
     [id, "every field typed", on(id, { tradePct: 0.05, tradeMin: 3, custodyPct: 0.08, custodyMin: 1, fxPct: 0.2, monthlyFee: 5 })],
   ]);
@@ -177,7 +177,7 @@ describe("the move: a typed conversion keeps the list's steps by size (F-13)", (
 
 describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on a few indices", () => {
   const at = (amount: number) => ({ ...plan, amountNow: amount, years: 20, values: { ...plan.values, amount: fig(amount, "nis"), years: fig(20, "years") } });
-  const shapes = houses.map((id): [string, string, CustomBroker] => [id, "the trade's minimum alone", on(id, { tradeMin: 3 })]);
+  const shapes = houses.map((id): readonly [string, string, CustomBroker] => [id, "the trade's minimum alone", on(id, { tradeMin: 3 })]);
   const got = compare(shapes.map((s) => s[2]), true, at(10_000), asPercent(3), FEW);
   it.each(shapes)("%s, %s: the same on every fund on the deal's terms", (_id, _, a) => {
     expect(differing(got.get(a.id)!)).toEqual([]);
@@ -185,7 +185,7 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on a
 
   // the third stated difference: beside a typed minimum, a maximum in dollars stands at F-84's rate, so where it binds (a large first sum)
   // and the dollar rises, the deal pays less than the account priced it at each month's rate; with the dollar still, the two agree
-  const banks = ["hapoalim", "yahav", "massad"].map((id): [string, CustomBroker] => [id, on(id, { tradeMin: 3 })]);
+  const banks = ["hapoalim", "yahav", "massad"].map((id): readonly [string, CustomBroker] => [id, on(id, { tradeMin: 3 })]);
   const big = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(3), FEW);
   const still = compare(banks.map((b) => b[1]), true, at(1_000_000), asPercent(0), FEW);
   it.each(banks)("%s: a typed minimum over a maximum in dollars leaves no less with the dollar rising, and the same with it still", (_id, a) => {
@@ -198,7 +198,7 @@ describe("the move with the dollar moving: A-03 = +3% a year over 20 years, on a
 
 describe("the move at 1,000,000 now over 20 years, where every custody maximum binds (F-14), on a few indices", () => {
   const big = { ...plan, amountNow: 1_000_000, years: 20, values: { ...plan.values, amount: fig(1_000_000, "nis"), years: fig(20, "years") } };
-  const shapes = houses.map((id): [string, string, CustomBroker] => [id, "the custody's percent alone, 2% a year", on(id, { custodyPct: 2 })]);
+  const shapes = houses.map((id): readonly [string, string, CustomBroker] => [id, "the custody's percent alone, 2% a year", on(id, { custodyPct: 2 })]);
   const got = compare(shapes.map((s) => s[2]), true, big, asPercent(0), FEW);
   it.each(shapes)("%s, %s: the same on every fund on the deal's terms", (_id, _, a) => {
     expect(differing(got.get(a.id)!)).toEqual([]);
@@ -207,7 +207,7 @@ describe("the move at 1,000,000 now over 20 years, where every custody maximum b
 
 describe("the move: an account built on a group, typed today, leaves what it left, on a few indices", () => {
   const shapes = bundle.snapshots.flatMap((s) =>
-    data.houses.some((h) => h.id === s.id) ? startingPointsOf(s).flatMap((p): [string, string, CustomBroker][] => (p.group ? [[s.id, p.nameHe, account({}, { base: baseOf(s, p) })]] : [])) : [],
+    data.houses.some((h) => h.id === s.id) ? startingPointsOf(s).flatMap((p): readonly [string, string, CustomBroker][] => (p.group ? [[s.id, p.nameHe, account({}, { base: baseOf(s, p) })]] : [])) : [],
   );
   const got = compare(shapes.map((s) => s[2]), false, plan, asPercent(0), FEW);
   const onTerms = compare(shapes.map((s) => s[2]), true, plan, asPercent(0), FEW);

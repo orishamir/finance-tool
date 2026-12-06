@@ -19,13 +19,13 @@ import { CaseMark, MARKED, MISSING } from "./case-table";
 
 /** One thing a case says, for one of the things the price changes by: a value ("ניירות ערך בחו״ל, בארה״ב"), or any value ("בכל מסלול"). */
 export interface CaseWord {
-  text: ReactNode;
+  readonly text: ReactNode;
   /** Any value of the thing: fainter, as it narrows nothing. */
-  any?: boolean;
+  readonly any?: boolean;
   /** The person's own (their track): "שלכם" after it. */
-  mine?: boolean;
+  readonly mine?: boolean;
   /** A range's value ("עד 100 $"): the range's icon before it. */
-  range?: boolean;
+  readonly range?: boolean;
 }
 
 const icon = { size: 16, strokeWidth: 1.75, "aria-hidden": true, className: "shrink-0" } as const;
@@ -37,11 +37,11 @@ const menuChip = (open: boolean) => cx("rounded-md bg-secondary ps-3 pe-2.5 text
 
 /** A thing of the band's head: its id and its name. */
 export interface HeadThing {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
   /** A grip that lifts the chip (two of a grid's things swap by a drop of one on the other), and the drop zone it stands in. */
-  grip?: ReactNode;
-  zone?: (pill: ReactNode) => ReactNode;
+  readonly grip?: ReactNode;
+  readonly zone?: (pill: ReactNode) => ReactNode;
 }
 
 /**
@@ -53,7 +53,7 @@ export interface HeadThing {
  * `zone` wraps the whole head, the place a thing for the whole condition drops on (a part applied to every case); a chip's own zone
  * inside it takes what the chip takes.
  */
-export function ConditionHead({ things, onThing, openThing, label = copy.changesBy, zone }: { things: HeadThing[]; onThing: (id: string, at: HTMLElement) => void; openThing?: string | null; label?: ReactNode; zone?: (head: ReactNode) => ReactNode }) {
+export function ConditionHead({ things, onThing, openThing, label = copy.changesBy, zone }: { readonly things: readonly HeadThing[]; readonly onThing: (id: string, at: HTMLElement) => void; readonly openThing?: string | null; readonly label?: ReactNode; readonly zone?: (head: ReactNode) => ReactNode }) {
   // read-only (`ReadOnly`): the things' names in bold words after the label, nothing that looks as if it opens a menu
   if (useReadOnly())
     return (
@@ -94,7 +94,7 @@ export function ConditionHead({ things, onThing, openThing, label = copy.changes
  * fall one to a place), `CaseRow`, `CaseGroup`, `OpenCase`, an `AddSlot` row. `foot`: what stands under the band, outside its clipped
  * frame (the bin while something is lifted, laid over what follows: the band is the element it is placed by).
  */
-export function ConditionBand({ children, foot, ...head }: { things: HeadThing[]; onThing: (id: string, at: HTMLElement) => void; openThing?: string | null; label?: ReactNode; zone?: (head: ReactNode) => ReactNode; foot?: ReactNode; children: ReactNode }) {
+export function ConditionBand({ children, foot, ...head }: { readonly things: readonly HeadThing[]; readonly onThing: (id: string, at: HTMLElement) => void; readonly openThing?: string | null; readonly label?: ReactNode; readonly zone?: (head: ReactNode) => ReactNode; readonly foot?: ReactNode; readonly children: ReactNode }) {
   const band = (
     <div className="@container overflow-hidden rounded-lg border border-when-edge bg-when-fill pb-1">
       <ConditionHead {...head} />
@@ -115,7 +115,7 @@ export function ConditionBand({ children, foot, ...head }: { things: HeadThing[]
  * A group of a band's rows under one value of the first thing (a grid read as rows): the value's words, the parts said once for the group
  * under them (`shared`), then its rows.
  */
-export function CaseGroup({ head, shared, grip, zone, children }: { head: ReactNode; shared?: ReactNode; /** A grip that lifts the group's value. */ grip?: ReactNode; /** Wraps the group's head (a drop zone for its value). */ zone?: (head: ReactNode) => ReactNode; children: ReactNode }) {
+export function CaseGroup({ head, shared, grip, zone, children }: { readonly head: ReactNode; readonly shared?: ReactNode; /** A grip that lifts the group's value. */ readonly grip?: ReactNode; /** Wraps the group's head (a drop zone for its value). */ readonly zone?: (head: ReactNode) => ReactNode; readonly children: ReactNode }) {
   const top = (
     <div data-liftable="" className="flex flex-col gap-0.5 px-3 pt-2 text-sm">
       <span className="flex items-center gap-1 font-medium text-when-words">
@@ -134,7 +134,7 @@ export function CaseGroup({ head, shared, grip, zone, children }: { head: ReactN
 }
 
 /** A case's condition in words, in the band: one under the other in the wide band's column, on one line above the parts in a narrow one. */
-function CaseWords({ when, mark }: { when: CaseWord[]; mark?: ReactNode }) {
+function CaseWords({ when, mark }: { readonly when: readonly CaseWord[]; readonly mark?: ReactNode }) {
   return (
     <div className={"flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 pt-2 pb-1 text-sm font-medium text-when-words @min-[25rem]:flex-col @min-[25rem]:flex-nowrap @min-[25rem]:items-start @min-[25rem]:justify-center @min-[25rem]:gap-0.5 @min-[25rem]:py-2"}>
       <WordList when={when} />
@@ -144,7 +144,7 @@ function CaseWords({ when, mark }: { when: CaseWord[]; mark?: ReactNode }) {
 }
 
 /** Each thing a case says, in its words: a range's after its icon, any value fainter, the person's own with "שלכם". */
-function WordList({ when }: { when: CaseWord[] }) {
+function WordList({ when }: { readonly when: readonly CaseWord[] }) {
   return when.map((w, k) => (
     <span key={k} className={cx("inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5", w.any && "text-xs font-normal text-when-any")}>
       {w.range && <ChartNoAxesColumnIncreasing {...icon} />}
@@ -158,7 +158,7 @@ function WordList({ when }: { when: CaseWord[] }) {
  * A case read-only (`ReadOnly`), at any width: one row on the case's dark tile, its words at the start and its parts at the end, plain
  * words that open nothing; the host's mark across the tile's top edge, as a table's tile carries it.
  */
-function StillCaseRow({ when, missing, mark, children }: { when: CaseWord[]; missing?: ReactNode; mark?: ReactNode; children: ReactNode }) {
+function StillCaseRow({ when, missing, mark, children }: { readonly when: readonly CaseWord[]; readonly missing?: ReactNode; readonly mark?: ReactNode; readonly children: ReactNode }) {
   return (
     <div className={cx("relative mx-3 flex min-h-target flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md bg-card px-3 py-2 text-sm", missing != null && MISSING, mark != null && missing == null && MARKED, mark != null && "mt-2")}>
       {mark != null && <CaseMark edge>{mark}</CaseMark>}
@@ -178,7 +178,7 @@ function StillCaseRow({ when, missing, mark, children }: { when: CaseWord[]; mis
  * kinds of what is bought) then takes fewer lines; in a band under 25rem they stand on a line above the cell. `open`: the case is among
  * several the toolbox adds to at once, its cell outlined in the action colour as an open case's is. Read-only, `StillCaseRow`.
  */
-export function CaseRow({ when, label, onOpen, grip, open, missing, mark, children }: { when: CaseWord[]; label: string; onOpen?: () => void; /** A grip that lifts the case, at the start of its cell. */ grip?: ReactNode; open?: boolean; /** Its price misses a figure: what is missing, on a line under its parts, the parts' cell dashed (`CellExtras.missing`). */ missing?: ReactNode; /** A host's mark on the case (`CaseMark`), after its words. */ mark?: ReactNode; children: ReactNode }) {
+export function CaseRow({ when, label, onOpen, grip, open, missing, mark, children }: { readonly when: readonly CaseWord[]; readonly label: string; readonly onOpen?: () => void; /** A grip that lifts the case, at the start of its cell. */ readonly grip?: ReactNode; readonly open?: boolean; /** Its price misses a figure: what is missing, on a line under its parts, the parts' cell dashed (`CellExtras.missing`). */ readonly missing?: ReactNode; /** A host's mark on the case (`CaseMark`), after its words. */ readonly mark?: ReactNode; readonly children: ReactNode }) {
   if (useReadOnly())
     return (
       <StillCaseRow when={when} missing={missing} mark={mark}>
@@ -206,7 +206,7 @@ export function CaseRow({ when, label, onOpen, grip, open, missing, mark, childr
  * A value of the open case, which a tap opens to change (a `ValueMenuSheet` the page holds): a menu chip with a chevron, framed in the action
  * colour while its menu is open. `range` puts the range's icon before it.
  */
-export function CaseSlot({ children, range, open, onOpen }: { children: ReactNode; range?: boolean; /** Its menu is open. */ open?: boolean; onOpen: (at: HTMLElement) => void }) {
+export function CaseSlot({ children, range, open, onOpen }: { readonly children: ReactNode; readonly range?: boolean; /** Its menu is open. */ readonly open?: boolean; readonly onOpen: (at: HTMLElement) => void }) {
   // read-only (`ReadOnly`): the value in words, opening no menu
   if (useReadOnly())
     return (
@@ -229,7 +229,7 @@ export function CaseSlot({ children, range, open, onOpen }: { children: ReactNod
  * after them where it is the person's track (`mine`), and at the head's end its actions as icons, copying it ("להעתיק את המקרה") and its
  * bin ("להסיר את המקרה"); under them its parts in edit (`PartEdit`s, the `children`). Enter in a box goes on to the next box of the case.
  */
-export function OpenCase({ slots, mine, onCopy: copyIt, onRemove, children }: { slots: ReactNode; mine?: boolean; onCopy?: () => void; onRemove?: () => void; children: ReactNode }) {
+export function OpenCase({ slots, mine, onCopy: copyIt, onRemove, children }: { readonly slots: ReactNode; readonly mine?: boolean; readonly onCopy?: () => void; readonly onRemove?: () => void; readonly children: ReactNode }) {
   // read-only (`ReadOnly`): the case is neither copied nor taken away (its bin draws itself so)
   const onCopy = useReadOnly() ? undefined : copyIt;
   return (

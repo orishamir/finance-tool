@@ -9,7 +9,7 @@ import { termsEditorData, type HouseTermsData } from "../../../lib/fee-page-data
  * The house's latest price list as its terms, read-only, as the indices page shows them, with nothing of a plan; its figures' sheets read
  * the rules the terms cite over the page's own.
  */
-export function CompanyTerms({ terms }: { terms: HouseTermsData }) {
+export function CompanyTerms({ terms }: { readonly terms: HouseTermsData }) {
   const page = useProvenanceData();
   const data = useMemo(() => termsEditorData(terms.data), [terms.data]);
   if (!page) return null;

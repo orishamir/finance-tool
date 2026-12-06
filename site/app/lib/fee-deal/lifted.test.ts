@@ -197,7 +197,7 @@ describe("a case moved to a grid's empty place, and parts and notes moved", () =
   });
 
   it("moves one note alone, added to the target's notes, and takes one note alone away", () => {
-    const noted = (notes: string[]): Price => ({ ...action(0.1, 5), notes } as Price);
+    const noted = (notes: readonly string[]): Price => ({ ...action(0.1, 5), notes } as Price);
     const d: FeeDeal = { ...deal(), fees: [{ ...fx(), cases: fx().cases.map((c) => (c.id === "d1" ? { ...c, stages: [{ price: noted(["unfilled", "partial"]) }] } : c.id === "d2" ? { ...c, stages: [{ price: noted(["capRead"]) }] } : c)) }, custody()] };
     const l: Lifted = { k: "part", fee: "fee-fx", case: "d1", price: FIRST, row: "notes", note: "partial" };
     const r = liftDrop(d, l, { k: "case", fee: "fee-fx", case: "d2" })!;
@@ -330,8 +330,8 @@ describe("a part of a later price or of a sale, lifted from its own surface", ()
   });
 
   it("moves a later price's note alone onto another fee's price starting the same month, the first prices left as they were", () => {
-    const noted = (p: Price, notes: string[]): Price => ({ ...p, notes } as Price);
-    const trade = (id: string, notes: string[]): SlimFee => ({ id, kind: "trade", stages: [{ price: action(0.1), until: "2027-08" }, { price: noted(action(0.2), notes) }] });
+    const noted = (p: Price, notes: readonly string[]): Price => ({ ...p, notes } as Price);
+    const trade = (id: string, notes: readonly string[]): SlimFee => ({ id, kind: "trade", stages: [{ price: action(0.1), until: "2027-08" }, { price: noted(action(0.2), notes) }] });
     const x: FeeDeal = { id: "deal-n", name: "", kind: "brokerage-account", fees: [trade("fee-t", ["unfilled", "partial"]), trade("fee-u", ["unfilled"])] };
     const note: Lifted = { k: "part", fee: "fee-t", case: null, price: { side: "buy", from: "2027-08" }, row: "notes", note: "partial" };
     const r = got(liftDrop(x, note, { k: "case", fee: "fee-u", case: null }));

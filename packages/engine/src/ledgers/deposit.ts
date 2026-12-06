@@ -1,5 +1,5 @@
 // Bank deposits, savings plans and the current account: F-21, F-22, F-26, F-41.
-import { perYear } from "@finance-tool/schema";
+import { unreachable, perYear } from "@finance-tool/schema";
 import { currentAccountInterest, currentAccountMonthlyRate, depositGrowth, interestOver, lowIncomeDeduction, type InterestCalc, type RateBasis } from "../formulas/holding-tax.ts";
 import { annualToMonthly, closesTaxYear, contributions, cpiPath, taxYearOf, type Goal } from "../formulas/time.ts";
 import { BlockedError, ruleBook } from "../resolver.ts";
@@ -9,62 +9,63 @@ import { maxRateTax, reachesTie, Tally, taxedBeside, yearlySurtax, type Profile 
 import { NotEvaluatedError } from "./securities.ts";
 
 export interface DepositInput {
-  goal: Goal;
-  market: { inflation: number };
-  deposit: {
+  readonly goal: Goal;
+  readonly market: { readonly inflation: number };
+  readonly deposit: {
     /** F-21 deposit (default), F-22 savings plan, or F-26 current-account credit balance. */
-    kind?: "deposit" | "savings-plan" | "current-account";
+    readonly kind?: "deposit" | "savings-plan" | "current-account";
     /** The bank's annual rate (A-21, A-25 or A-26; BANK-50, BANK-13), nominal unless `rateBasis` says effective; for a CPI-linked deposit, the real rate. */
-    rate: number;
+    readonly rate: number;
     /** How `rate` is quoted, from its value object's unit (`pct_per_year_effective` is effective); absent, nominal. */
-    rateBasis?: RateBasis;
+    readonly rateBasis?: RateBasis;
     /** A-15 term in months; 1 for a current account. */
-    termMonths: number;
+    readonly termMonths: number;
     /** F-21: the term in days as the record prints them (`term_days`), for a term under a year. */
-    termDays?: number;
+    readonly termDays?: number;
     /** F-21, F-26: how the product calculates interest, as its record prints it (`interest_calc`, BANK-50). */
-    interestCalc?: InterestCalc;
+    readonly interestCalc?: InterestCalc;
     /** F-21: interest paid out during the term (the record's `variant` `interest_during_term`), which does not compound (BANK-50). */
-    interestPaidOut?: boolean;
+    readonly interestPaidOut?: boolean;
     /** A-16: unlinked, CPI-linked, or prime-linked (taxed as unlinked, TXI-04). */
-    linkage: "unlinked" | "cpi" | "prime";
+    readonly linkage: "unlinked" | "cpi" | "prime";
     /**
      * F-26: the largest balance of a current account that earns the rate (the record's `amount_range.max`,
      * BANK-09); interest is on min(balance, ceiling). Read for a current account only; a deposit's amount range is a
      * condition of the offer, not a cap on what the ladder holds.
      */
-    balanceCeiling?: number;
+    readonly balanceCeiling?: number;
     /**
      * F-41: a piece's age in months at its first exit point (the record's `exit_points.first_after_months`, BANK-14, BANK-27).
      * Absent when the deposit has no exit points or the record does not say when the first one falls: the run then knows no
      * exit point, whatever the interval. Read only on the last month and only for an unlinked deposit, to choose between the
      * flags G-16 and G-34; it changes no amount. Anything but a positive whole number is taken as absent.
      */
-    exitFirstMonth?: number;
+    readonly exitFirstMonth?: number;
     /**
      * F-41: the interval between exit points in months, after the first (the record's `exit_points.every_months`). Without
      * it the first exit point is the only one the run knows. Read only with `exitFirstMonth`; anything but a positive whole
      * number is taken as absent.
      */
-    exitEveryMonths?: number;
+    readonly exitEveryMonths?: number;
     /**
      * F-22: a savings plan whose own terms run it as one term from its start and pay every instalment out at its end, each earning
      * from its own month to the end (the site's `planEndPlans`). A piece then matures at the end of the plan it was paid into, the
      * plans following one another every `termMonths` months from the run's first month, not `termMonths` after its own start.
      * Read for a savings plan only.
      */
-    planEnd?: boolean;
+    readonly planEnd?: boolean;
   };
-  profile: Profile;
+  readonly profile: Profile;
 }
 
 interface OpenDeposit {
-  principal: number;
+  readonly principal: number;
   /** Index the linkage is measured from. */
-  baseIndex: number;
+  readonly baseIndex: number;
   /** First month the deposit earns. */
-  startMonth: number;
+  readonly startMonth: number;
   /** Interest paid out during the term so far, after the tax withheld on it (F-21: it leaves the deposit as it is paid). */
+  // oxlint-disable-next-line finance/mutable-field -- the ledger's working total for one open piece, added to each month it pays out
   paidNet: number;
 }
 
@@ -101,7 +102,16 @@ export function pieceAtExitPoint(m: number, startMonth: number, deposit: Pick<De
   const every = wholeMonths(deposit.exitEveryMonths);
   const age = m - startMonth + 1;
   if (!onExitPoint(age, first, every)) return false;
-  if (deposit.kind !== "savings-plan") return true;
+  switch (deposit.kind) {
+    case undefined:
+    case "deposit":
+    case "current-account":
+      return true;
+    case "savings-plan":
+      break;
+    default:
+      return unreachable(deposit.kind, "pieceAtExitPoint: deposit.kind is of no kind a case handles");
+  }
   const planMonth = age + ((startMonth - 1) % deposit.termMonths);
   return planMonth >= deposit.termMonths || onExitPoint(planMonth, first, every);
 }
@@ -250,7 +260,7 @@ function runDepositUnder(input: DepositInput, ctx: RunContext): RunResult {
       // F-119: the year's own amounts
       const ofYear = during.inYear(taxYearOf(m, first));
       const deduction = applyTxi20
-        ? Math.min(yearTaxable, lowIncomeDeduction(profile.annualIncome! + yearIncome, ofYear.peek.amount("TXI-20", "favoured_ceiling"), ofYear.peek.amount("TXI-20", "deduction")))
+        ? Math.min(yearTaxable, lowIncomeDeduction(profile.annualIncome + yearIncome, ofYear.peek.amount("TXI-20", "favoured_ceiling"), ofYear.peek.amount("TXI-20", "deduction")))
         : 0;
       deductionUsed += deduction;
       if (deduction > 0) {

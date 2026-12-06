@@ -32,8 +32,8 @@ export async function loader() {
 }
 
 /** The documents' cards, fetched once for the page (the first group opened, or a document the address names). */
-let docsOnce: Promise<DocumentCard[]> | null = null;
-function fetchDocs(): Promise<DocumentCard[]> {
+let docsOnce: Promise<readonly DocumentCard[]> | null = null;
+function fetchDocs(): Promise<readonly DocumentCard[]> {
   docsOnce ??= fetch(`${import.meta.env.BASE_URL}documents-data.json`).then((r) => {
     if (!r.ok) throw new Error(String(r.status));
     return r.json() as Promise<DocumentCard[]>;
@@ -43,8 +43,8 @@ function fetchDocs(): Promise<DocumentCard[]> {
 }
 
 /** The documents, once a group needs them: `null` while they load, `"failed"` if they could not. */
-function useDocs(wanted: boolean): DocumentCard[] | null | "failed" {
-  const [docs, setDocs] = useState<DocumentCard[] | null | "failed">(null);
+function useDocs(wanted: boolean): readonly DocumentCard[] | null | "failed" {
+  const [docs, setDocs] = useState<readonly DocumentCard[] | null | "failed">(null);
   useEffect(() => {
     if (!wanted || (docs && docs !== "failed")) return;
     let live = true;
@@ -68,12 +68,12 @@ export function meta({ location }: MetaPlace) {
 
 const firstRules = 6;
 
-function Latin({ text, english }: { text: string; english: boolean }) {
+function Latin({ text, english }: { readonly text: string; readonly english: boolean }) {
   return english ? <bdi dir="ltr">{text}</bdi> : <MixedName>{text}</MixedName>;
 }
 
 /** A rule that rests on a document: its title is the link to the rule; the code stays in the rule's card. */
-function RuleLink({ rule }: { rule: DocumentCard["rules"][number] }) {
+function RuleLink({ rule }: { readonly rule: DocumentCard["rules"][number] }) {
   return (
     <TextLink look="line" to={rule.href}>
       <MixedName>{rule.title}</MixedName>
@@ -81,7 +81,7 @@ function RuleLink({ rule }: { rule: DocumentCard["rules"][number] }) {
   );
 }
 
-function DocCard({ doc }: { doc: DocumentCard }) {
+function DocCard({ doc }: { readonly doc: DocumentCard }) {
   const shown = doc.rules.slice(0, firstRules);
   const rest = doc.rules.slice(firstRules);
   const chip = (r: DocumentCard["rules"][number]) => (
@@ -130,7 +130,7 @@ function DocCard({ doc }: { doc: DocumentCard }) {
 }
 
 /** A kind of document or of data, folded until opened, its head with its count; a folded group draws nothing. */
-function Group({ id, title, count, level, open, onOpen, children }: { id: string; title: string; count?: number; level: 2 | 3; open: boolean; onOpen: (open: boolean) => void; children: () => ReactNode }) {
+function Group({ id, title, count, level, open, onOpen, children }: { readonly id: string; readonly title: string; readonly count?: number; readonly level: 2 | 3; readonly open: boolean; readonly onOpen: (open: boolean) => void; readonly children: () => ReactNode }) {
   return (
     <FoldGroup id={id} variant="section" level={level} title={title} count={count} open={open} onOpenChange={onOpen} className="anchor-target">
       {open && children()}
@@ -138,7 +138,7 @@ function Group({ id, title, count, level, open, onOpen, children }: { id: string
   );
 }
 
-function DataLink({ href }: { href: string | null }) {
+function DataLink({ href }: { readonly href: string | null }) {
   if (!href) return null;
   return (
     <TextLink look="line" to={href}>
@@ -149,7 +149,7 @@ function DataLink({ href }: { href: string | null }) {
 
 
 /** The rows of a kind of document that only one or two rules rest on, under the group's second fold. */
-function DocRows({ rows }: { rows: DocumentCard[] }) {
+function DocRows({ rows }: { readonly rows: readonly DocumentCard[] }) {
   return (
     <ul className="flex flex-col">
       {rows.map((doc) => (
@@ -177,7 +177,7 @@ function DocRows({ rows }: { rows: DocumentCard[] }) {
 }
 
 /** An open kind of document: its cards, then the fold of its short rows; a line while the cards load, or if they could not. */
-function DocSection({ docs, section, moreOpen, onMore }: { docs: DocumentCard[] | null | "failed"; section: DocumentSection; moreOpen: boolean; onMore: (open: boolean) => void }) {
+function DocSection({ docs, section, moreOpen, onMore }: { readonly docs: readonly DocumentCard[] | null | "failed"; readonly section: DocumentSection; readonly moreOpen: boolean; readonly onMore: (open: boolean) => void }) {
   if (docs === null) return <p className="text-sm text-muted-foreground py-3">{copy.loading}</p>;
   if (docs === "failed") return <p className="text-sm text-muted-foreground py-3">{copy.failed}</p>;
   const list = docs.filter((x) => x.section === section.id);
@@ -201,7 +201,7 @@ function DocSection({ docs, section, moreOpen, onMore }: { docs: DocumentCard[] 
 }
 
 /** Which group an address's id opens, and whether it is one of the short rows: a group's own id, a document's, or a price list's card. */
-function groupOf(id: string, sections: readonly DocumentSection[]): { group: string; more?: boolean } | null {
+function groupOf(id: string, sections: readonly DocumentSection[]): { readonly group: string; readonly more?: boolean } | null {
   if (!id) return null;
   for (const s of sections) {
     if (id === s.id || s.cards.includes(id)) return { group: s.id };

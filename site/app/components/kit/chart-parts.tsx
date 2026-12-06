@@ -25,14 +25,14 @@ export const scrollCueStyle: CSSProperties = {
  * Year ticks on a whole-year grid: steps of 1, 2, 5 or 10 years (d3's nice steps for about four intervals), always
  * including 0 ("today"). Any horizon from 1 to 40 gives 3 to 8 ticks, never a 2.5-year step.
  */
-export function niceYearTicks(horizon: number): number[] {
+export function niceYearTicks(horizon: number): readonly number[] {
   const h = Math.max(1, Math.round(horizon));
   const t = scaleLinear().domain([0, h]).ticks(4).filter((v) => Number.isInteger(v));
   return t.length ? t : [0, h];
 }
 
 /** Year ticks for a zoomed view: the same whole-year steps between its two ends. */
-export function yearTicksIn(from: number, to: number): number[] {
+export function yearTicksIn(from: number, to: number): readonly number[] {
   if (from <= 0) return niceYearTicks(to);
   const t = scaleLinear().domain([from, to]).ticks(4).filter((v) => Number.isInteger(v));
   return t.length >= 2 ? t : [Math.ceil(from), Math.floor(to)];
@@ -43,7 +43,7 @@ export function yearTicksIn(from: number, to: number): number[] {
  * plot's start edge just above its gridline, with a card-colour halo. Drawn after the lines, so no line runs through a label; the zero
  * line has no label.
  */
-export function AxisLabels({ ticks, y }: { ticks: GlideTick[]; y: (v: number) => number }) {
+export function AxisLabels({ ticks, y }: { readonly ticks: readonly GlideTick[]; readonly y: (v: number) => number }) {
   return (
     <>
       {ticks.map(
@@ -61,7 +61,7 @@ export function AxisLabels({ ticks, y }: { ticks: GlideTick[]; y: (v: number) =>
 export type SwatchShape = "line" | "box" | "entered-line" | "rule" | "dotted-line";
 
 /** The little mark of a series: `line` (14 by 3 px) for a line, `box` (10 px) for a band, `entered-line` (dashed, a stroke class) for a series that rests on an entered return, `rule` (dashed border) for a reference, `dotted-line` (round dots, a stroke class) for the comparison chart's baseline, which runs beside dashed entered-return lines. `className` carries the colour role. */
-export function Swatch({ shape = "line", className }: { shape?: SwatchShape; className?: string }) {
+export function Swatch({ shape = "line", className }: { readonly shape?: SwatchShape; readonly className?: string }) {
   if (shape === "box") return <span className={cx("size-2.5 rounded-sm", className)} />;
   if (shape === "rule") return <span className={cx("w-3.5 border-t-2 border-dashed", className)} />;
   if (shape === "dotted-line")
@@ -80,15 +80,15 @@ export function Swatch({ shape = "line", className }: { shape?: SwatchShape; cla
 }
 
 export interface LegendItem {
-  id: string;
+  readonly id: string;
   /** The mark; an item without one is a plain line of text (a remainder note). */
-  swatch?: ReactNode;
-  label: ReactNode;
+  readonly swatch?: ReactNode;
+  readonly label: ReactNode;
   /** A mark that is no series of its own (a pattern over the others): never a pick, even in a legend that has one. */
-  still?: boolean;
+  readonly still?: boolean;
   /** What stands after the item, outside its pick: what the series rests on that its name leaves out, in a few weak words with a "?"
    *  (`HelpMark`) for the rest (the return the site assumes for a fund's line). */
-  after?: ReactNode;
+  readonly after?: ReactNode;
 }
 
 /**
@@ -96,7 +96,7 @@ export interface LegendItem {
  * name. With `pick`, an item that has a mark sets its series apart on the chart: a mouse previews, a click or a tap keeps. An item's `after`
  * stands after it, never inside its button. Where the legend wraps, its lines of controls stand 44 px apart, so no press area covers another.
  */
-export function ChartLegend({ items, pick }: { items: LegendItem[]; pick?: ChartPick<string> }) {
+export function ChartLegend({ items, pick }: { readonly items: readonly LegendItem[]; readonly pick?: ChartPick<string> }) {
   // a group's name ("הקרן:") goes on one line with its first item: in a narrow legend, left at a line's end apart from its items, it would
   // read as the last item of the group before it
   const rows: { head?: LegendItem; it: LegendItem }[] = [];
@@ -135,17 +135,17 @@ export function ChartLegend({ items, pick }: { items: LegendItem[]; pick?: Chart
 }
 
 export interface ReadoutRow {
-  id: string;
-  swatch?: ReactNode;
-  label: ReactNode;
+  readonly id: string;
+  readonly swatch?: ReactNode;
+  readonly label: ReactNode;
   /** Usually a `Num`. */
-  value: ReactNode;
+  readonly value: ReactNode;
   /** The row the reading is about, set apart: a background in its series' colour (a class such as `regionWash`'s), its words bold. */
-  wash?: string;
+  readonly wash?: string;
 }
 
 /** The values of every series at the hovered year (or at the horizon): a head line with the year, then one row per series. */
-export function ChartReadout({ title, rows }: { title: ReactNode; rows: ReadoutRow[] }) {
+export function ChartReadout({ title, rows }: { readonly title: ReactNode; readonly rows: readonly ReadoutRow[] }) {
   return (
     <CountingFigures on={false}>
     <dl className="readout" aria-live="polite">
@@ -168,13 +168,13 @@ export function ChartReadout({ title, rows }: { title: ReactNode; rows: ReadoutR
 }
 
 export interface TableColumn {
-  id: string;
-  head: ReactNode;
+  readonly id: string;
+  readonly head: ReactNode;
   /**
    * The column's figures, one a row, and what they are in words (its head as a sheet's title): a catch two or more calculated ones carry is
    * said once, by a catch's mark in the head (`ListCatchMark`), and each cell's own mark leaves it out (`CatchesSaid`).
    */
-  figures?: { name: string; values: readonly (SiteValue | null | undefined)[] };
+  readonly figures?: { readonly name: string; readonly values: readonly (SiteValue | null | undefined)[] };
 }
 
 /** A column's head with the catch's mark that says its figures' shared catches, held to the head's last word. */
@@ -184,10 +184,10 @@ function headWithCatches(head: ReactNode, name: string, said: ViewCatches): Reac
   return typeof head === "string" ? <HeldMark words={head} mark={mark} /> : <>{head} {mark}</>;
 }
 export interface TableRowData {
-  key: string | number;
+  readonly key: string | number;
   /** The row's name, usually the year; shown as an isolated left-to-right run. */
-  head: ReactNode;
-  cells: ReactNode[];
+  readonly head: ReactNode;
+  readonly cells: readonly ReactNode[];
 }
 
 /**
@@ -196,7 +196,7 @@ export interface TableRowData {
  * (38 rem), for a table of words inside guide prose: on a PC it no longer runs wider than the text around it. Without it the table is
  * marked `data-wide`, so a guide section, which holds its blocks to the prose width, leaves it the page's.
  */
-export function FixedTable({ rowHead, columns, rows, measure }: { rowHead: ReactNode; columns: { id: string; head: ReactNode; hideOnPhone?: boolean }[]; rows: { key: string; head: ReactNode; cells: ReactNode[]; strong?: boolean }[]; measure?: boolean }) {
+export function FixedTable({ rowHead, columns, rows, measure }: { readonly rowHead: ReactNode; readonly columns: readonly { readonly id: string; readonly head: ReactNode; readonly hideOnPhone?: boolean }[]; readonly rows: readonly { readonly key: string; readonly head: ReactNode; readonly cells: readonly ReactNode[]; readonly strong?: boolean }[]; readonly measure?: boolean }) {
   return (
     <table data-wide={measure ? undefined : ""} className={cx("tbl text-sm max-md:text-xs-flow [&_thead_th]:align-bottom [&_td]:align-top [&_th]:align-top max-md:[&_td]:px-1 max-md:[&_th]:px-1", measure && "max-w-measure")}>
       <TableCols widths={["auto", ...columns.map((c) => ({ pc: "auto", phone: c.hideOnPhone ? "0" : "auto" }))]} />
@@ -234,7 +234,7 @@ const CHART_FIGURE_REM = 8;
  * `scroll="bleed"` lets it run to the card's edge on a phone. `compact` tightens the cells (a table of five columns). The year's column
  * and every figure's column have a fixed width, wide enough for "1,047,017.40 ₪"; the table scrolls inside its region when they do not fit.
  */
-export function ChartTable({ rowHead, columns, rows, scroll = "cue", compact, regionLabel }: { rowHead: ReactNode; columns: TableColumn[]; rows: TableRowData[]; scroll?: "cue" | "bleed"; compact?: boolean; regionLabel?: string }) {
+export function ChartTable({ rowHead, columns, rows, scroll = "cue", compact, regionLabel }: { readonly rowHead: ReactNode; readonly columns: readonly TableColumn[]; readonly rows: readonly TableRowData[]; readonly scroll?: "cue" | "bleed"; readonly compact?: boolean; readonly regionLabel?: string }) {
   const shared = useViewCatches();
   const said = columns.map((c) => (c.figures ? shared(c.figures.values) : NO_VIEW_CATCHES));
   return (

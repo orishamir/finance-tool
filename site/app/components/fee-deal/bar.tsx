@@ -12,7 +12,7 @@ import { Card, TextField } from "../kit";
 
 const w = copy.bar;
 
-export function DealBar({ deal, kind, writable, onDeal, end }: { deal: FeeDeal; kind: DealKind | null; writable: boolean; onDeal: (d: FeeDeal) => void; end?: ReactNode }) {
+export function DealBar({ deal, kind, writable, onDeal, end }: { readonly deal: FeeDeal; readonly kind: DealKind | null; readonly writable: boolean; readonly onDeal: (d: FeeDeal) => void; readonly end?: ReactNode }) {
   return (
     <Card pad="tight" data-deal-bar="" className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {/* the name takes the bar's free space, so a long one shows whole where there is room */}

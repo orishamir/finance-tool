@@ -87,7 +87,7 @@ const taxIndexUnknownDoubt = {
   kind: "reading",
   line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.",
   text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. לא ידוע אם הרווח בקרן הזו נמדד מול שער המטבע שלה או מול מדד המחירים לצרכן, ולכן המס חושב בשתי הדרכים, והמספר כאן לפי הדרך שמשאירה לכם פחות.",
-} as const satisfies { kind: DoubtKind; line: string; text: string };
+} as const satisfies { readonly kind: DoubtKind; readonly line: string; readonly text: string };
 
 /**
  * The doubt of a figure that rests on the cautious reading of the tax index of a fund bought on a line in another currency than its index's
@@ -108,7 +108,7 @@ const denominationDoubt = {
     line: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. המספר כאן מניח ששער המטבע שבו הקרן נקנית לא זז מול השקל, בזמן ששער המטבע של המדד זז. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
     index: { kind: "reading", line: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר.", text: "מס רווחי ההון בפועל יכול להיות נמוך יותר, ויישאר לכם יותר. אין נוסח רשמי שאומר אם הרווח ביחידה שנקנית במטבע אחר מזה שהמדד מחושב בו נמדד מול שער המטבע שבו היא נקנית או מול שער המטבע של המדד. את הקרן הזו הזנתם, כך שגם לא ידוע באיזה מטבע סוג היחידות שלה. המספר כאן לפי שער המטבע של המדד. לכן המס חושב בשתי הדרכים, והמספר כאן הוא לפי הדרך שמשאירה לכם פחות." },
   },
-} as const satisfies Record<"law" | "documents", Record<"line" | "index", { kind: DoubtKind; line: string; text: string }>>;
+} as const satisfies Record<"law" | "documents", Record<"line" | "index", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>;
 
 /** A name's gender and number, which the words after it agree with: masculine, feminine, and each plural. */
 export type NameForm = "m" | "f" | "mp" | "fp";
@@ -192,7 +192,7 @@ export const numbers = {
   readingDoubt: {
     "TXF-04": { documents: taxIndexUnknownDoubt },
     "TXS-14": { status: taxIndexUnknownDoubt, documents: taxIndexUnknownDoubt },
-  } as Record<string, Partial<Record<NotKnown, { kind: DoubtKind; line: string; text: string }>>>,
+  } as Record<string, Partial<Record<NotKnown, { readonly kind: DoubtKind; readonly line: string; readonly text: string }>>>,
   /** The doubt of TXF OQ34's cautious reading, by why the site holds no reading of its own (the engine's `DenominationCautiousLabel`). */
   denominationDoubt,
   /**
@@ -207,7 +207,7 @@ export const numbers = {
     "way-not-recorded": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} במסמכים של הקרן שהאתר קרא לא כתוב אם היא מחזיקה את המניות או עוקבת אחרי המדד בעסקת החלף או בחוזים עתידיים, והמס שונה בין הדרכים.` },
     "swap-deduction-unknown": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} הקרן עוקבת אחרי המדד בעסקת החלף, ומה שהעסקה מנכה מהדיבידנדים נקבע בתנאים שלה. האתר לא יודע כמה מנכה גרסת הנטו של מדד שהוספתם, ולכן הקצה הגבוה הוא השיעור הגבוה ביותר שהמדינות של החברות במדד מנכות מדיבידנד.` },
     "country-no-row": { kind: "not-known", line: insideTaxLine, text: (low: string, high: string, parts: InsideTaxParts) => `${insideTaxRange(low, high, parts)} זה תלוי במדינה שבה הקרן רשומה, ולאתר אין שיעורים למדינה שבחרתם. הקצוות הם השיעור הנמוך והגבוה של קרן שרשומה באירלנד או בלוקסמבורג, ובקרן שמחלקת גם בארה״ב, כשהבקשה של הקרן לשיעור מופחת מתקבלת.` },
-  } satisfies Record<CautiousWay, { kind: DoubtKind; line: (parts: InsideTaxParts) => string; text: (low: string, high: string, parts: InsideTaxParts) => string }>,
+  } satisfies Record<CautiousWay, { readonly kind: DoubtKind; readonly line: (parts: InsideTaxParts) => string; readonly text: (low: string, high: string, parts: InsideTaxParts) => string }>,
   /**
    * The doubt of a figure that rests on a fund's gap whose index's version is not said (method F-92 (d), the engine's
    * `GapVersionCautiousLabel`): a record's years whose documents do not state it, or a typed fund's gap whose version the person did not
@@ -216,7 +216,7 @@ export const numbers = {
   gapVersionDoubt: {
     years: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. המסמכים של הקרן לא אומרים מול איזו גרסה של המדד היא נמדדת, ולכן החישוב קורא את הפער שלה בשנים שהדוחות שלה מראים מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר." },
     entered: { kind: "not-known", line: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר.", text: "העלות של הקרן יכולה להיות נמוכה יותר, ויישאר לכם יותר. לא בחרתם מול איזו גרסה של המדד נמדד הפרש העקיבה שהזנתם, ולכן החישוב קורא אותו מול גרסת הנטו, שמשאירה לכם פחות. אם הוא נמדד מול גרסת הברוטו, המס שהקרן שילמה כבר בתוכו, והעלות נמוכה יותר. אפשר לבחור את הגרסה בעריכת הקרן." },
-  } satisfies Record<"years" | "entered", { kind: DoubtKind; line: string; text: string }>,
+  } satisfies Record<"years" | "entered", { readonly kind: DoubtKind; readonly line: string; readonly text: string }>,
   yes: "כן",
   no: "לא",
   /** values the rule records write as English words, shown in Hebrew */
@@ -693,7 +693,7 @@ export const provenance = {
       "tax-index": taxIndexStated,
       /** TXS-14, D119: the fund's document naming it a foreign-investment fund, and the principal currency the site's reading runs it on. */
       "foreign-investment-fund": foreignInvestmentFundStated,
-    } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { term: T }>) => string },
+    } satisfies { [T in FundStatement["term"]]: (st: Extract<FundStatement, { readonly term: T }>) => string },
     /** A fund statement's document, linked at its page, named by what it is (`statementDocName`), never its full citation. */
     statementDoc: (title: string, page: number) => `${title}, עמוד ${page}`,
     /** What a statement's document is: the fund's report, else its document. */
@@ -1279,7 +1279,7 @@ export const formulaNames: Record<string, string> = {
  * every formula docs/method.md writes as math ($`…`$), what each symbol stands for, its TeX as in the formula; and, when the entry has more
  * than one formula, a name for each, in the entry's order. `lib/formula-tex.test.ts` keeps this and method.md in step.
  */
-export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: string, words: string][] }> = {
+export const formulaKeys: Record<string, { readonly lines?: readonly string[]; readonly symbols: readonly [tex: string, words: string][] }> = {
   "F-05": {
     lines: ["כשההפקדה עולה עם האינפלציה, כך שבהתחשב בה היא קבועה", "כשההפקדה קבועה בשקלים"],
     symbols: [
@@ -1437,8 +1437,8 @@ export const formulaKeys: Record<string, { lines?: string[]; symbols: [tex: stri
  */
 /** A rule's figure, by the rule's id and the figure's key in its record, as a slot `{RULE:key}` names it. */
 export interface RuleFigureRef {
-  rule: string;
-  figure: string;
+  readonly rule: string;
+  readonly figure: string;
 }
 
 /**
@@ -1449,9 +1449,9 @@ export type FlagWords = (
    * `forms`: the other wordings of its text, by the flag's `Flag.form` (G-20's `unread`), each with the same line unless `formLines` gives
    * the wording a line of its own (G-23's `tax`, which says the other way from its own).
    */
-  | { kind: FlagKind; line: string; text: string; forms?: Partial<Record<FlagForm, string>>; formLines?: Partial<Record<FlagForm, string>> }
+  | { readonly kind: FlagKind; readonly line: string; readonly text: string; readonly forms?: Partial<Record<FlagForm, string>>; readonly formLines?: Partial<Record<FlagForm, string>> }
   /** `left`: where it is a flag about the account's cost, its words on a figure of what is left, which a lower cost raises (`SiteValue.costFlags`), and `leftLine` their line. */
-  | { kind: "date"; on: RuleFigureRef; line: string; text: string; left?: string; leftLine?: string; forms?: undefined }
+  | { readonly kind: "date"; readonly on: RuleFigureRef; readonly line: string; readonly text: string; readonly left?: string; readonly leftLine?: string; readonly forms?: undefined }
 ) &
   FlagPlace;
 
@@ -1460,7 +1460,7 @@ export type FlagWords = (
  * only in the step-by-step explanation of the figure, by its `step` sentence where it has one (else the step's own words already say it);
  * `kept`, nowhere today, its words kept for a page that may need them. Either way the figure carries no mark for it.
  */
-export type FlagPlace = { said?: "steps" | "kept"; step?: string };
+export type FlagPlace = { readonly said?: "steps" | "kept"; readonly step?: string };
 
 /** What each engine flag means, in one line (method.md §12; copy.md 3.8), and its kind for the reader (`FlagWords`). */
 export const flags: Record<string, FlagWords> = {
@@ -1834,7 +1834,7 @@ export const guideBlocks = {
     childProvident: { before: "במסלול קופת גמל: עד", after: "מהרווח הריאלי" },
     childBankLinked: { before: "בבנק, פיקדון צמוד למדד: עד", after: "מהרווח הריאלי" },
     childBankUnlinked: { before: "בבנק, פיקדון לא צמוד:", after: "מהרווח הנומינלי" },
-  } as Record<string, { before: string; after: string }>,
+  } as Record<string, { readonly before: string; readonly after: string }>,
   /** Shown on a tax step whose formula the site does not compute yet. */
   notComputed: { text: "האתר עוד לא מחשב את זה", releaseBefore: "יתווסף בגרסה", releaseAfter: "" },
   regulatorNames: { CMA: "רשות שוק ההון, ביטוח וחיסכון", BoI: "בנק ישראל", ISA: "רשות ניירות ערך", MoF: "משרד האוצר" } as Record<string, string>,
@@ -2250,7 +2250,7 @@ export const feeDeal = {
     fund_management: { g: "mp" },
     fx_spread: { g: "m" },
     current_account: { g: "m", the: "החשבון העובר ושב בבנק" },
-  } satisfies Record<Exclude<FeeKindId, "own">, { g: NameForm; the?: string }>,
+  } satisfies Record<Exclude<FeeKindId, "own">, { readonly g: NameForm; readonly the?: string }>,
   /** "Larger than", after a name that is the subject, agreeing with it ("דמי החשבון הקבועים גדולים מדמי ניהול הפיקדון"). */
   larger: { m: " גדול מ", f: " גדולה מ", mp: " גדולים מ", fp: " גדולות מ" } satisfies Record<NameForm, string>,
   /** The rate a cost curve converts a bound in another currency at (F-84), by the currencies a bound may be typed in, as a value's input. */
@@ -2790,7 +2790,7 @@ export const feeDeal = {
       /** An offset against a named fee: "מתקזזת מול {fee} של אותו חודש". */
       offsetOf: { lead: "מתקזזת מול ", tail: " של אותו חודש" },
       /** Sums in the trade's currency that the list prints for some currencies only (data-schema §3.6a item 1): a trade in another has no bound. */
-      inTradeFor: (currencies: string[]) => `הסכומים במטבע של העסקה, רק לעסקאות ב${andList(currencies)}`,
+      inTradeFor: (currencies: readonly string[]) => `הסכומים במטבע של העסקה, רק לעסקאות ב${andList(currencies)}`,
       refund: "החזר ",
       notes: { unfilled: "גם על הוראה שלא בוצעה", unfilledClerk: "במינימום על הוראה דרך פקיד שלא בוצעה, לא בקרנות נאמנות", unfilledClerkAbroad: "במינימום על הוראה דרך פקיד שלא בוצעה", capRead: "המקסימום באחוזים גובר על המינימום, לפי קריאת האתר", partial: "כל ביצוע חלקי בנפרד", inTrade: "הסכומים במטבע של העסקה", sale: "מכירה במחיר אחר" } as Record<string, string>,
       flat: { lead: "מחיר קבוע ", tail: " עד " },
@@ -3076,7 +3076,7 @@ export const feeDeal = {
         f: { offsets: " מתקזזת מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותה.", any: " מכסה אותה." },
         mp: { offsets: " מתקזזים מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותם.", any: " מכסה אותם." },
         fp: { offsets: " מתקזזות מול ", own: " של אותו חודש, עד הסכום ", from: " ומעלה מכסה אותן.", any: " מכסה אותן." },
-      } as Record<string, { offsets: string; own: string; from: string; any: string }>,
+      } as Record<string, { readonly offsets: string; readonly own: string; readonly from: string; readonly any: string }>,
       theirs: { m: "שלו: ", f: "שלה: ", mp: "שלהם: ", fp: "שלהן: " } as Record<string, string>,
       /**
        * Beside a month with nothing in it where the deal's provider is a bank (method F-126): directive 415's bound on a deposit account
@@ -3657,7 +3657,7 @@ export const r4catalogue = {
  *  and so does one before a Latin word or a figure (wording.md: a maqaf between a prefix and a number, code or Latin word). */
 const andWord = (w: string): string => `ו${/^[ו\p{Script=Latin}\d]/u.test(w) ? "־" : ""}${w}`;
 /** "א, ב וג": a list in running Hebrew, "ו" before the last. */
-export const andList = (items: string[]): string => {
+export const andList = (items: readonly string[]): string => {
   const last = items[items.length - 1] ?? "";
   return items.length < 2 ? last : `${items.slice(0, -1).join(", ")} ${andWord(last)}`;
 };
@@ -3668,12 +3668,12 @@ export const groupPrices = {
   colCheaper: "מה זול יותר",
   colEnds: "עד מתי",
   noFund: "המסמך לא מזכיר קרנות",
-  fundsOnly: (fees: string[]) => `המסמך מזכיר קרנות רק לגבי ${andList(fees)}`,
+  fundsOnly: (fees: readonly string[]) => `המסמך מזכיר קרנות רק לגבי ${andList(fees)}`,
   fees: { trade: "קנייה ומכירה", custody: "דמי הניהול", trade_israel: "קנייה ומכירה בארץ", trade_abroad: "קנייה ומכירה בחוץ לארץ", custody_israel: "דמי הניהול בארץ", custody_abroad: "דמי הניהול בחוץ לארץ" } as Record<string, string>,
   noFundNote: "כשהמסמך לא מזכיר קרנות, לא ידוע אם המחיר חל גם על קרן מחקה או על קרן סל.",
   sources: "איפה זה כתוב:",
   atPage: (n: number) => `עמוד ${n}`,
-  atRows: (rows: number[]) => (rows.length === 1 ? `שורה ${rows[0]}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${rows[rows.length - 1]}`),
+  atRows: (rows: readonly number[]) => (rows.length === 1 ? `שורה ${rows[0]}` : `שורות ${rows.slice(0, -1).join(", ")} ו־${rows[rows.length - 1]}`),
   /** a house with no group price on securities says why */
   states: {
     none_on_securities: "יש נספח לקבוצות, אבל אין בו מחיר לניירות ערך.",
@@ -3713,7 +3713,7 @@ export const r4workbench = {
     noAverage: (cls: string) => `לא נאסף ממוצע לשורות שחלות על ${cls}.`,
     lineWithoutValue: (name: string) => `בשורה ״${name}״ חסר ערך בתעריפון.`,
     /** F-12, F-114: the list's own words print the line's minimum for some currencies only (`trade_currencies`), and the fund trades in another: no price */
-    notPrintedForCurrency: (name: string, printed: string[], currency: string) => `אין כאן מחיר לעסקה ב${currency}: בשורה ״${name}״ המינימום מודפס רק לעסקאות ב${andList(printed)}, ולעסקה כזו התעריפון לא קובע מינימום.`,
+    notPrintedForCurrency: (name: string, printed: readonly string[], currency: string) => `אין כאן מחיר לעסקה ב${currency}: בשורה ״${name}״ המינימום מודפס רק לעסקאות ב${andList(printed)}, ולעסקה כזו התעריפון לא קובע מינימום.`,
     /** copy.md 8.0: the engine refuses a tariff whose lines it cannot choose between (a plan, a sub-class); the page says so rather than guess a price */
     ambiguous: (cls: string) => `בתעריפון יש כמה שורות שחלות על ${cls}, ולאתר אין עדיין דרך לבחור ביניהן בלי לנחש:`,
     /** a fee per unit bought, and the fund's unit price is not collected */
@@ -3929,7 +3929,7 @@ export const rulesFront = {
     access: { name: "מה אפשר לעשות עם הכסף", line: "מתי אפשר למשוך, איך עוברים, מי רשאי להצטרף, תקרות הפקדה" },
     protection: { name: "מי מפקח ומה מוגן", line: "מי מפקח, מה קורה אם החברה קורסת, מה מבוטח" },
     structure: { name: "איך המוצר בנוי", line: "מטבע, חלוקה, מדדים, מה כתוב בדוח ואיך קוראים לדברים" },
-  } as Record<string, { name: string; line: string }>,
+  } as Record<string, { readonly name: string; readonly line: string }>,
   /** Sub-group names per rule-base file, the reader's words (no "מס:" prefix); a file not listed keeps rulesPage.groups. */
   subgroups: {
     "tax-securities-israeli.md": "מניות, קרנות ואג״ח בבורסה בישראל",
@@ -4000,7 +4000,7 @@ export const guideSignature = {
     "government-bond": { name: "אג״ח ממשלתית", question: "מה קורה למחיר כשהריבית זזה?", alt: "", altId: "", altLine: "" },
     "pension-comprehensive": { name: "קרן חדשה מקיפה", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לבחור קרן מקיפה או קופת גמל לקצבה עם כיסוי למקרה מוות או נכות. ההבדלים ביניהן כתובים בעמוד." },
     "provident-for-annuity": { name: "תגמולים ואישית לפיצויים", question: "מאיפה בא כל שקל מההפקדה, ומה הוא קונה?", alt: "", altId: "", altLine: "כאן אין השוואה למוצר מחוץ לפנסיה: חיסכון לפנסיה הוא חובה לשכיר, לפי צו ההרחבה, וגם לעצמאי. שכיר יכול לקיים כאן את החובה במקום קרן מקיפה, אם יש לו כיסוי למקרה מוות או נכות, באותה קופה או במקום אחר." },
-  } as Record<string, { name: string; question: string; alt: string; altId: string; altLine: string }>,
+  } as Record<string, { readonly name: string; readonly question: string; readonly alt: string; readonly altId: string; readonly altLine: string }>,
   altBefore: "הכי קרוב לזה, באותה החזקה:",
   altLinkBefore: "לעמוד של",
   timeline: { summary: "שחקו עם המספרים שלכם", hide: "הסתרת המספרים", lead: "גרף לדוגמה של כסף שנכנס, גדל לפי הנחה ויוצא אחרי עלויות ומס. אפשר לשנות כל הנחה." },
@@ -4470,7 +4470,7 @@ export const abroad = {
   /** That country's heading. */
   noneTitle: (country: string) => `ב${country}: לא נמצא מוצר דומה`,
   /** The source line: the pages' publishers, then the day they were read. */
-  source: (publishers: string[]) => `מקור: ${andList(publishers)},`,
+  source: (publishers: readonly string[]) => `מקור: ${andList(publishers)},`,
   checked: "נבדק ב־",
   /** The link to the first page, by its publisher's name. */
   link: (publisher: string) => `לעמוד ב${publisher}`,
@@ -4830,12 +4830,12 @@ export const invest = {
       /** The plan's account: cheapest, cheaper than the receipt's, or the accounts about the same there. */
       cheapest: (w: string) => `${w} הכי זול`,
       cheaper: (w: string, house: string) => `${w} זול יותר ${fromPrefix(house)}${house}`,
-      near: (names: string[]) => `${andList(names)} בערך אותו דבר`,
+      near: (names: readonly string[]) => `${andList(names)} בערך אותו דבר`,
       /** The headline: the plan's account, then a question the map answers. */
       atPlanHead: (w: string) => `בתוכנית שלכם ${w}.`,
       similar: "ומה לגבי תוכניות דומות?",
       /** The card: the accounts first somewhere on the map ("פסגות או אי.בי.אי"), or one first all over it; its line, the plan's account. */
-      orList: (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${names[names.length - 1]}` : (names[0] ?? "")),
+      orList: (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}` : names.length > 1 ? `${names.slice(0, -1).join(", ")} או ${names[names.length - 1]}` : (names[0] ?? "")),
       wholeMap: (w: string) => `${w}, בכל המפה`,
       atPlanNote: (w: string) => `בתוכנית שלכם: ${w}`,
       /** The card of a plan with nothing in it. */
@@ -4997,7 +4997,7 @@ export const invest = {
      * On the case of a fee the plan reads (B), on a step of an order's own size, a month's orders or its trading that the plan reaches, and
      * on a step of the account's size with the years the plan spends in it (F).
      */
-    planCase: (years: readonly { from: number; to: number }[] | null) =>
+    planCase: (years: readonly { readonly from: number; readonly to: number }[] | null) =>
       years === null
         ? "בתוכנית"
         : years.length === 1 && years[0]!.from === years[0]!.to
@@ -5226,7 +5226,7 @@ export const invest = {
      */
     feeHolds: {
       "subscription-tax": { before: "לפי קריאה של האתר,", stated: "ה־\u2068TER\u2069 של קרן מלוקסמבורג כולל את מס המנוי שהיא משלמת שם", after: ", אם היא משלמת אותו." },
-    } satisfies Record<CountryTaxName, { before: string; stated: string; after: string }>,
+    } satisfies Record<CountryTaxName, { readonly before: string; readonly stated: string; readonly after: string }>,
     ask: {
       buyAt: "איפה קונים אותה? (Stock exchange)",
       country: "באיזו מדינה הקרן רשומה? (Fund domicile)",
@@ -5322,7 +5322,7 @@ export const invest = {
     enteredWord: "הזנתם",
     yearlyWord: "שנתיים",
     kinds: { "il-tracking": "קרן מחקה ישראלית", "il-etf": "קרן סל ישראלית", "tase-foreign": "קרן חוץ בבורסה בתל אביב", abroad: "קרן שנקנית בחו״ל" } as Record<string, string>,
-    listWords: (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`),
+    listWords: (xs: readonly string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`),
     errors: {
       "name-empty": "הזינו שם.",
       "name-taken": "השם הזה כבר תפוס.",
@@ -5532,8 +5532,8 @@ export const invest = {
       listedVariable: "דמי ניהול משתנים שהקרן גובה היום",
       listedTrustee: "שכר נאמן שהקרן גובה היום",
       /** `israeli`: an Israeli fund, whose fees are its management fees and its trustee's; else a foreign fund's TER (`beyondFees`). */
-      beyond: (years: number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
-      beyondAbout: (years: number[], israeli: boolean, fees: YearFees) =>
+      beyond: (years: readonly number[], israeli: boolean) => (years.length === 1 ? `הקרן: פיגור מעבר ${beyondFees(israeli)} ב־${years[0]}` : `הקרן: פיגור מעבר ${beyondFees(israeli)}, בשנה`),
+      beyondAbout: (years: readonly number[], israeli: boolean, fees: YearFees) =>
         years.length === 1
           ? `הפיגור של הקרן אחרי המדד ב־${years[0]}, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, false)}. הקדמה על המדד נספרת כאפס`
           : `ממוצע הפיגור של הקרן אחרי המדד, מעבר ${beyondFees(israeli)} ${feesOfYears(fees, true)}. שנים שבהן הקרן הקדימה את המדד נכנסות לממוצע, וממוצע של הקדמה נספר כאפס`,
@@ -5543,7 +5543,7 @@ export const invest = {
        * nothing states which version the gap is against, which the calculation reads at the net one (F-92 (d)): the lag is then behind the
        * index, read as the net version.
        */
-      beyondNetAbout: (years: number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
+      beyondNetAbout: (years: readonly number[], provider: string | null, israeli: boolean, fees: YearFees, said = true) => {
         const by = provider ? ` לפי הכללים של ${provider}` : "";
         const index = said ? "גרסת הנטו של המדד" : "המדד";
         const read = said ? "" : ", שהחישוב קורא מול גרסת הנטו שלו";
@@ -5656,7 +5656,7 @@ export const invest = {
      * states, read at the net version (F-92 (d)), which `kind` counts as net; `kind` null: no fund on the list has a compared gap, and the
      * column is left out.
      */
-    gapNote: ({ kind, unstated, noYear, notCollected, typed = 0, typedUnstated = 0, entered = 0 }: { kind: "net" | "gross" | "mixed" | null; unstated: number; noYear: number; notCollected: number; typed?: number; typedUnstated?: number; entered?: number }) =>
+    gapNote: ({ kind, unstated, noYear, notCollected, typed = 0, typedUnstated = 0, entered = 0 }: { readonly kind: "net" | "gross" | "mixed" | null; readonly unstated: number; readonly noYear: number; readonly notCollected: number; readonly typed?: number; readonly typedUnstated?: number; readonly entered?: number }) =>
       [
         kind
           ? "בכמה הקרן, אחרי כל העלויות שלה, הקדימה (+) או פיגרה (−) אחרי המדד שלה: בשנה המלאה שבדוח של הקרן, או בממוצע לשנה כשבדוח יש כמה שנים מלאות."
@@ -5761,7 +5761,7 @@ export const invest = {
     /** the benchmark by the name the fund's document prints */
     gapInputBenchmark: (name: string, year: number) => `תשואת \u2066${name}\u2069 ב־${year}`,
     /** the priced variable fee's sheet title: what the site prices in place of the listed rate */
-    variablePricedAbout: (years: number[]) =>
+    variablePricedAbout: (years: readonly number[]) =>
       years.length === 1 ? `דמי הניהול המשתנים שנגבו ב־${years[0]}, שלפיהם האתר מחשב` : `ממוצע דמי הניהול המשתנים שנגבו בשנים ${Math.min(...years)} עד ${Math.max(...years)}, שלפיו האתר מחשב`,
     /** At the head of the funds whose difference from the pair runs over the dollar's range (F-94): what it runs over. */
     crossLine: (lo: string, hi: string) => `ההפרש תלוי בדולר: מירידה של ${lo} בשנה עד עלייה של ${hi}.`,

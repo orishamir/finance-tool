@@ -12,7 +12,7 @@ const data = new Map<number, IndicesBundle>();
 const answer = (m: FromWorker) => self.postMessage(m);
 
 /** A request's work, by its kind (`work` holds one for every kind). */
-const workOf = <K extends WorkKind>(bundle: IndicesBundle, m: { kind: K; ask: Works[K]["ask"] }): Works[K]["answer"] => work[m.kind](bundle, m.ask);
+const workOf = <K extends WorkKind>(bundle: IndicesBundle, m: { readonly kind: K; readonly ask: Works[K]["ask"] }): Works[K]["answer"] => work[m.kind](bundle, m.ask);
 
 // only the page's own client (lib/invest-run.ts) posts to this worker
 self.addEventListener("message", (e: MessageEvent<ToWorker>) => {

@@ -3,21 +3,21 @@
 
 /** The output of a blocked exit: the pre-tax balance, why it is blocked, and the rules that describe the exit. */
 export interface BlockedExit {
-  formula: "F-45" | "F-48" | "F-49";
-  blocked: true;
+  readonly formula: "F-45" | "F-48" | "F-49";
+  readonly blocked: true;
   /**
    * Why there is no value after tax: G-03 (an annuity's value needs conversion factors that are not collected), or for F-48
    * its own id: its rule is known (TXP-18; G-06 closed), but the formula is not built yet.
    */
-  reason: "G-03" | "F-48";
+  readonly reason: "G-03" | "F-48";
   /** The method gap behind it, flagged on the run: G-03 for an annuity; none for F-48. */
-  gap: "G-03" | null;
+  readonly gap: "G-03" | null;
   /** The balance before any exit tax: the value the wrapper is listed with (B3). */
-  grossBalance: number;
+  readonly grossBalance: number;
   /** Rules that govern the exit; their text is shown beside the figure. */
-  ruleIds: readonly string[];
+  readonly ruleIds: readonly string[];
   /** Open questions in il-finance that block it. */
-  openQuestions: readonly string[];
+  readonly openQuestions: readonly string[];
 }
 
 const exits = {

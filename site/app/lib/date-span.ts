@@ -3,8 +3,8 @@
 
 /** The oldest and the newest of a set's items by their date; the same item twice where the set has one date. */
 export interface DateSpan<T> {
-  from: T;
-  to: T;
+  readonly from: T;
+  readonly to: T;
 }
 
 /** The span of `items` by `date` (an ISO day); null for no items. */

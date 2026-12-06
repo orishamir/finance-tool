@@ -37,7 +37,7 @@ const editable = (world: DealWorld, house: string, on: FeesData = data): string 
 const LACKS = w.abroad.lacks("").slice(0, 20);
 
 /** Each button's words: its spoken name where it has one, else its text. */
-const buttons = (out: string): string[] => [...out.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => /aria-label="([^"]*)"/.exec(m[1] ?? "")?.[1] ?? shown(m[2] ?? "").trim());
+const buttons = (out: string): readonly string[] => [...out.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => /aria-label="([^"]*)"/.exec(m[1] ?? "")?.[1] ?? shown(m[2] ?? "").trim());
 
 /** The page's world on `index`: its plan, its funds, the pair its headline picks. */
 function worldOn(index: IndexRef): DealWorld {
@@ -57,7 +57,7 @@ const on: FeesData = {
   ...data,
   houses: data.houses.map((h) => (h.id !== HOUSE ? h : { ...h, fees: h.fees.map((f) => (f.kind === "trade" && f.cases ? { ...f, cases: f.cases.filter((c) => !c.when.some((w) => Array.isArray(w) && w.includes("europe"))) } : f)) })),
 };
-function abroadGap(): { world: DealWorld; house: string; on: FeesData } | null {
+function abroadGap(): { readonly world: DealWorld; readonly house: string; readonly on: FeesData } | null {
   const deal = houseDeal(`house:${HOUSE}`, on, t);
   if (!deal) return null;
   for (const index of knownIndices(bundle)) {

@@ -13,14 +13,14 @@ import { RUN_RESULT_FIELDS, type ResultFields, type Outcome, type RunContext, ty
 import { exitTax, lookedAt, otherIncomeOf, reachesSixty, reachesTie, SAME_GROSS, sixtyLowered, surtaxOn, Tally, taxedBeside, unlessBlocked, type Profile } from "./common.ts";
 
 export interface ProvidentInput {
-  wrapper: "kupat-gemel-lehashkaa" | "keren-hishtalmut";
-  goal: Goal;
-  market: { grossReturn: number; inflation: number };
+  readonly wrapper: "kupat-gemel-lehashkaa" | "keren-hishtalmut";
+  readonly goal: Goal;
+  readonly market: { readonly grossReturn: number; readonly inflation: number };
   /**
    * Fee rates as fractions: deposit fee (F-11), balance fee (F-15), direct expenses (A-18), and a discount on either (A-19):
    * `discount` holds the balance fee's period and the list rate it reverts to, `depositDiscount` the deposit fee's (F-16).
    */
-  fees: { deposit: number; balance: number; direct: number; discount?: Discount; depositDiscount?: Discount };
+  readonly fees: { readonly deposit: number; readonly balance: number; readonly direct: number; readonly discount?: Discount; readonly depositDiscount?: Discount };
   /**
    * A-12 for a study fund: employment, salary, and the month the 6-year clock started (KH-11).
    * `earlyWithdrawal` is the person's opt-in to withdraw at the horizon when the fund is still locked (B3,
@@ -28,19 +28,19 @@ export interface ProvidentInput {
    * benefited part is `TXH-01`'s share of the determining salary, and the part above it is taxed as salary
    * when paid, so the run returns the value net of that tax.
    */
-  hishtalmut?: {
-    employment: "employee" | "self-employed";
-    monthlySalary?: number;
-    clockStartMonth: number;
-    earlyWithdrawal?: boolean;
-    money?: "own" | "employer";
+  readonly hishtalmut?: {
+    readonly employment: "employee" | "self-employed";
+    readonly monthlySalary?: number;
+    readonly clockStartMonth: number;
+    readonly earlyWithdrawal?: boolean;
+    readonly money?: "own" | "employer";
     /**
      * Of `goal.monthly`, the part the employer pays (an employee's own money and the employer's together, as a
      * payslip shows them, S42). The own part is benefited up to TXH-08's share of the determining salary, the
      * employer's up to TXH-01's; an employer part above that limit is salary when paid (F-52, TXH-03) and runs
      * separately inside the same run (its salary tax is subtracted from the value, its gains are taxed at exit).
      */
-    employerMonthly?: number;
+    readonly employerMonthly?: number;
     /**
      * The salary rises with prices, as the deposits do (A-04), so each month's benefited limit is the rule's share of that
      * month's salary. The determining salary's ceiling is held at today's amount: it is not linked to the index and moves
@@ -50,23 +50,25 @@ export interface ProvidentInput {
      * An employee's run of one kind of money with real contributions only: a split (`employerMonthly`) or flat deposits
      * would limit the deposits by a salary that does not match them.
      */
-    salaryFollowsPrices?: boolean;
+    readonly salaryFollowsPrices?: boolean;
   };
   /**
    * Deposits every `months` months from `firstMonth` instead of every month: `goal.monthly` is then the
    * amount of each deposit (a self-employed person's yearly December deposit, S26).
    */
-  depositsEvery?: { months: number; firstMonth: number };
-  profile: Profile;
+  readonly depositsEvery?: { readonly months: number; readonly firstMonth: number };
+  readonly profile: Profile;
 }
 
 interface Pot {
+  // oxlint-disable-next-line finance/mutable-field -- the ledger's working balance, grown, charged and added to in place each month
   balance: number;
   /** Deposits with the CPI index of their month, for the real gain. */
-  deposits: { amount: number; index: number }[];
+  // oxlint-disable-next-line finance/mutable-field, finance/mutable-array -- the ledger's working list, added to as each deposit lands
+  deposits: { readonly amount: number; readonly index: number }[];
 }
 
-export type ProvidentResult = RunResult & { routed: { month: number; amount: number }[] };
+export type ProvidentResult = RunResult & { readonly routed: readonly { readonly month: number; readonly amount: number }[] };
 
 /** The fields of a provident run's result (`ResultFields`): what was routed past the ceiling is an output. */
 export const PROVIDENT_RESULT_FIELDS: ResultFields<ProvidentResult> = { ...RUN_RESULT_FIELDS, routed: "output" };
@@ -217,7 +219,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   // F-30 for a self-employed study fund: the deduction (TXH-05, 4.5% of income up to the ceiling) is worth
   // the tax it saves at the person's brackets (TXG-02); the gross deposit is the one whose net cost is the
   // outlay. Without the person's income there is no run: "missing input" (F-83).
-  let grossDeposits = [...C];
+  let grossDeposits: readonly number[] = [...C];
   // F-97: a self-employed person's whole tax year of deposits at the entered amounts, before the tax back (the amount now and the deposits
   // due in twelve months of the grid), so the standing is the same whatever month the run starts in; A-30: a yearly cap reached in the first
   // tax year
@@ -451,6 +453,7 @@ function runProvidentUnder(input: ProvidentInput, ctx: RunContext, floor = false
   const fellFor = (pot: Pot) => pot.deposits.some((d) => I[T]! < d.index);
   const realGain = (pot: Pot) => pot.balance - pot.deposits.reduce((s, d) => s + (I[T]! >= d.index ? (d.amount * I[T]!) / d.index : d.amount), 0);
   const nominalGain = (pot: Pot) => pot.balance - pot.deposits.reduce((s, d) => s + d.amount, 0);
+  // oxlint-disable-next-line finance/mutable-field -- the exit's named figures, each set by the branch of the exit that computes it
   const detail: Record<string, number> = { grossBalance: gross };
   let taxAtExit: number;
 

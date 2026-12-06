@@ -11,7 +11,7 @@ import { HeldMark, HelpMark, PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { guidePath, INDICES_PATH, rulesPath } from "../../lib/site-paths";
 
-const N = ({ v, prefix, display }: { v: SiteValue; prefix?: string; display?: (n: number) => string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
+const N = ({ v, prefix, display }: { readonly v: SiteValue; readonly prefix?: string; readonly display?: (n: number) => string }) => <Num value={v} {...(prefix ? { prefix } : {})} {...(display ? { display } : {})} />;
 
 export const content: IdeaGuideContent = {
   explain: ({ figure }) => (

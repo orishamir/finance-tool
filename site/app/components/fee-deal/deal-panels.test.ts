@@ -16,7 +16,7 @@ beforeAll(async () => {
     const useDealEditor: typeof real.useDealEditor = (input) => ({ ...real.useDealEditor(input), columns: () => createElement("i", { "data-part": "columns" }), footSheet: createElement("i", { "data-part": "foot" }) });
     return { ...real, useDealEditor };
   });
-  vi.doMock("../tool-boundary", () => ({ ToolBoundary: ({ children }: { children: ReactNode }) => createElement("section", { "data-boundary": "" }, children) }));
+  vi.doMock("../tool-boundary", () => ({ ToolBoundary: ({ children }: { readonly children: ReactNode }) => createElement("section", { "data-boundary": "" }, children) }));
   Deal = (await import("./page")).Deal;
 });
 
@@ -27,7 +27,7 @@ afterAll(() => {
 });
 
 /** The boundaries around each part of `html`, innermost last, by their order in the drawing. */
-function boundariesOf(html: string): Record<string, number[]> {
+function boundariesOf(html: string): Record<string, readonly number[]> {
   const out: Record<string, number[]> = {};
   const open: number[] = [];
   let n = 0;

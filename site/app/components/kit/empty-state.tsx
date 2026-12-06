@@ -12,13 +12,13 @@ import { Card } from "./card";
  */
 export function EmptyState({ icon, title, children, action, level = 3, inPanel }: {
   /** A 20 px icon from `components/icons`, drawn in the muted ink. */
-  icon?: ReactNode;
-  title: ReactNode;
+  readonly icon?: ReactNode;
+  readonly title: ReactNode;
   /** The one-line explanation. */
-  children: ReactNode;
-  action: { label: ReactNode; onClick: () => void };
-  level?: 2 | 3 | 4;
-  inPanel?: boolean;
+  readonly children: ReactNode;
+  readonly action: { readonly label: ReactNode; readonly onClick: () => void };
+  readonly level?: 2 | 3 | 4;
+  readonly inPanel?: boolean;
 }) {
   const Head = `h${level}` as const;
   if (inPanel)

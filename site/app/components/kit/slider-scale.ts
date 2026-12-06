@@ -31,7 +31,7 @@ const EPS = 1e-9;
  * A scale from `min` through each segment's end, in that segment's steps; each segment takes an equal part of the track. Throws on a
  * segment that does not grow or whose length is not a whole number of its steps: the scale is written by hand, and such a table is a typo.
  */
-export function steppedScale(min: number, segments: readonly { to: number; step: number }[]): SliderScale {
+export function steppedScale(min: number, segments: readonly { readonly to: number; readonly step: number }[]): SliderScale {
   if (segments.length === 0) throw new Error("a slider scale needs at least one segment");
   let from = min;
   const out: ScaleSegment[] = segments.map(({ to, step }) => {
@@ -45,7 +45,7 @@ export function steppedScale(min: number, segments: readonly { to: number; step:
 }
 
 /** A plain slider: one segment from `min` to `max` by `step`. */
-export function linearScale({ min, max, step }: { min: number; max: number; step: number }): SliderScale {
+export function linearScale({ min, max, step }: { readonly min: number; readonly max: number; readonly step: number }): SliderScale {
   return steppedScale(min, [{ to: max, step }]);
 }
 
@@ -53,7 +53,7 @@ export function linearScale({ min, max, step }: { min: number; max: number; step
  * A slider's scale from its range as the data writes it: in its `segments` where it has them (a money slider), else linear in its `step`.
  * Throws on segments that end elsewhere than `max`, and on a range with neither: the data's schema refuses both, so either is a broken invariant.
  */
-export function rangeScale(range: { min: number; max: number; step?: number; segments?: readonly { to: number; step: number }[] }): SliderScale {
+export function rangeScale(range: { readonly min: number; readonly max: number; readonly step?: number; readonly segments?: readonly { readonly to: number; readonly step: number }[] }): SliderScale {
   if (range.segments) {
     const scale = steppedScale(range.min, range.segments);
     if (scale.max !== range.max) throw new Error(`slider scale segments end at ${scale.max}, not at the range's max ${range.max}`);

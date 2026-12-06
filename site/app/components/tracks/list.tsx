@@ -15,13 +15,13 @@ import { ExposureCell, FeeNum, gershayim, GoLink, HeldMark, HelpMark, MixedName,
 /** A product's legal fee caps on a company's page (its record's `fee_caps`), and the age from which they bind its member where they bind
  *  only from one (lib/company-page.ts `CAPS_FROM_AGE`). */
 export interface ProductCaps {
-  balance: SiteValue | null;
-  deposit: SiteValue | null;
-  from?: SiteValue | null;
+  readonly balance: SiteValue | null;
+  readonly deposit: SiteValue | null;
+  readonly from?: SiteValue | null;
 }
 
 /** The words before a cap's figure: "התקרה בתקנות:", or with the age it binds from ("התקרה בתקנות אחרי גיל 21:"). */
-export function CapLead({ from }: { from?: SiteValue | null }) {
+export function CapLead({ from }: { readonly from?: SiteValue | null }) {
   if (!from) return <>{companyCopy.fees.cap}</>;
   return (
     <>
@@ -34,11 +34,11 @@ export function CapLead({ from }: { from?: SiteValue | null }) {
 /** What a child-savings fee's caution "?" opens: the figure is what members past `age` (CS-18's `nii_pays_until_age`, until which
  *  National Insurance pays the fee) paid, averaged over all the track's assets, not the fund's price; the rule base reads it so and keeps
  *  the question open (CS OQ9, its chip in the sheet). CS-18 is listed under it. Nothing without the age. */
-export const childFeeHelp = (age: SiteValue | null | undefined): { text: string; rules: readonly string[] } | null => (age ? { text: t.childFee.help(String(age.value)), rules: ["CS-18"] } : null);
+export const childFeeHelp = (age: SiteValue | null | undefined): { readonly text: string; readonly rules: readonly string[] } | null => (age ? { text: t.childFee.help(String(age.value)), rules: ["CS-18"] } : null);
 
 /** After a child-savings fee outside its track list (a company's overview, the companies pane): the words the track page labels the figure
  *  with, "על כל המסלול", and the same caution "?" (CS OQ9), held to the last word. The words alone without the age. */
-export function ChildFeeWords({ age }: { age: SiteValue | null | undefined }) {
+export function ChildFeeWords({ age }: { readonly age: SiteValue | null | undefined }) {
   const help = childFeeHelp(age);
   return (
     <span className="text-muted-foreground">
@@ -53,7 +53,7 @@ const sayEmpty = (value: SiteValue, sentence: string): SiteValue => (!value.note
 
 /** A figure of the regulator's that may be empty: its number, or its words on the same button, so the sheet says why. Not reported reads
  *  "עוד לא דווח" in the cell, as an empty fee does (`FeeNum`); a track younger than the window reads "אין". */
-function YieldFigure({ value, track, years, size }: { value: SiteValue | null; track: TbTrack; years: 3 | 5; size: "inline" | "cell" }) {
+function YieldFigure({ value, track, years, size }: { readonly value: SiteValue | null; readonly track: TbTrack; readonly years: 3 | 5; readonly size: "inline" | "cell" }) {
   const young = years === 3 ? track.young3 : track.young5;
   if (!value) return <span className={mutedWord}>{young ? missingYield(track, years) : trackCopy.feeNotReported}</span>;
   if (value.value === null) return young ? <Num value={value} size={size} display={missingYield(track, years)} /> : <Num value={sayEmpty(value, `${t.yield.emptyNote.before}${years}${t.yield.emptyNote.after}`)} size={size} display={trackCopy.feeNotReported} />;
@@ -61,7 +61,7 @@ function YieldFigure({ value, track, years, size }: { value: SiteValue | null; t
 }
 
 /** The two yields, each followed by its window: "אין 3 שנים" for a track younger than the window, "עוד לא דווח 3 שנים" for one not reported. */
-function Yields({ x, size, inline }: { x: TbTrack; size: "inline" | "cell"; inline?: boolean }) {
+function Yields({ x, size, inline }: { readonly x: TbTrack; readonly size: "inline" | "cell"; readonly inline?: boolean }) {
   if (x.selfManaged) return <span className={cx(mutedWord, "block whitespace-normal")}>{t.yield.selfManaged}</span>;
   const items = ([3, 5] as const).map((years) => {
     const v = years === 3 ? x.y3 : x.y5;
@@ -71,7 +71,7 @@ function Yields({ x, size, inline }: { x: TbTrack; size: "inline" | "cell"; inli
 }
 
 /** Assets at the period's end: "19.1 מיליארד ₪" for a thousand million and more. */
-function AssetsFigure({ value, size = "cell" }: { value: SiteValue | null; size?: "inline" | "cell" }) {
+function AssetsFigure({ value, size = "cell" }: { readonly value: SiteValue | null; readonly size?: "inline" | "cell" }) {
   // not reported reads "עוד לא דווח" in the cell, as an empty fee does, and its sheet says why
   if (!value) return <span className={mutedWord}>{trackCopy.feeNotReported}</span>;
   return typeof value.value === "number" ? <Num value={value} size={size} display={assetsText(value.value)} /> : <Num value={sayEmpty(value, t.assets.emptyNote)} size={size} display={trackCopy.feeNotReported} />;
@@ -79,7 +79,7 @@ function AssetsFigure({ value, size = "cell" }: { value: SiteValue | null; size?
 
 /** "16 מסלולים · כסף מנוהל 19.1 מיליארד ₪": the company's size in the product, each part unbroken. `stacked`: one part under the other, in a
  *  table cell too narrow to hold both on every row (so no row has one line where its neighbour has two). */
-export function CompanySize({ count, assets, stacked, mark }: { count: string; assets: SiteValue | null; stacked?: boolean; /** A "?" after the line, held to its last part so it never wraps alone. */ mark?: ReactNode }) {
+export function CompanySize({ count, assets, stacked, mark }: { readonly count: string; readonly assets: SiteValue | null; readonly stacked?: boolean; /** A "?" after the line, held to its last part so it never wraps alone. */ readonly mark?: ReactNode }) {
   const money = assets && (
     <span className="whitespace-nowrap">
       {t.group.assets} <AssetsFigure value={assets} size="inline" />
@@ -111,7 +111,7 @@ export function CompanySize({ count, assets, stacked, mark }: { count: string; a
 }
 
 /** A company's line under its name: "16 מסלולים · כסף מנוהל 19.1 מיליארד ₪ · דמי ניהול…"; a narrow screen breaks it at the dots. */
-function GroupLine({ g }: { g: TbGroup }) {
+function GroupLine({ g }: { readonly g: TbGroup }) {
   const filtered = g.tracks.length < g.total;
   const count = `${tracksPhrase(g.tracks.length)}${filtered ? ` ${t.count.outOf} ${fmt.number(g.total)}` : ""}`;
   return (
@@ -124,10 +124,10 @@ function GroupLine({ g }: { g: TbGroup }) {
 
 /** How a row under a company's heading reads on a company's page: `isDefault`, the track a new member joins. */
 interface RowNotes {
-  isDefault?: boolean;
+  readonly isDefault?: boolean;
 }
 
-function NameCell({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: ProductView; notes: RowNotes }) {
+function NameCell({ x, by, view, notes }: { readonly x: TbTrack; readonly by: GroupBy; readonly view: ProductView; readonly notes: RowNotes }) {
   if (by === "company") {
     return (
       <span className="flex flex-col items-start gap-1.5">
@@ -168,7 +168,7 @@ function NameCell({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: Produ
 
 /** A company page's shorter table: the track's short name (the link to it), its labels, and its kind as a quiet line under it; a
  *  self-managed track says so there, its yields being "אין". */
-function CompactName({ x, notes }: { x: TbTrack; notes: RowNotes }) {
+function CompactName({ x, notes }: { readonly x: TbTrack; readonly notes: RowNotes }) {
   const sub = [showsKindChip(x) ? gershayim(x.sub) : null, x.selfManaged ? t.yield.selfManagedShort : null].filter(Boolean).join(" · ");
   return (
     <span className="flex flex-col items-start gap-0.5 whitespace-normal leading-snug">
@@ -184,7 +184,7 @@ function CompactName({ x, notes }: { x: TbTrack; notes: RowNotes }) {
 }
 
 /** The exposure and the two yields, then the assets and the fund's number: the lines a phone's row shows under its name and fees. */
-function PhoneFigures({ x }: { x: TbTrack }) {
+function PhoneFigures({ x }: { readonly x: TbTrack }) {
   return (
     <>
       {/* the exposure and the two yields are two short lines each: side by side, as their columns stand on a computer */}
@@ -212,7 +212,7 @@ function PhoneFigures({ x }: { x: TbTrack }) {
 
 /** A track under its company on a phone, in a long list: one line, its name and its fee from savings; a tap opens the rest of the row in
  *  place (its labels, the fee from deposits, the exposure, the yields, the assets, the fund's number and the link to its page). */
-function FoldedPhoneRow({ x, notes }: { x: TbTrack; notes: RowNotes }) {
+function FoldedPhoneRow({ x, notes }: { readonly x: TbTrack; readonly notes: RowNotes }) {
   return (
     <ProductPhoneFold name={<MixedName>{x.short}</MixedName>} figure={<TrackFeeLines fee={x.fee} inline />} label={gershayim(x.fullName)}>
       <span className="flex flex-wrap gap-1.5 empty:hidden">
@@ -228,7 +228,7 @@ function FoldedPhoneRow({ x, notes }: { x: TbTrack; notes: RowNotes }) {
   );
 }
 
-function PhoneRow({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: ProductView; notes: RowNotes }) {
+function PhoneRow({ x, by, view, notes }: { readonly x: TbTrack; readonly by: GroupBy; readonly view: ProductView; readonly notes: RowNotes }) {
   const company = view.companies.find((c) => c.index === x.company);
   return (
     <ProductPhoneRow stacked>
@@ -272,9 +272,9 @@ function PhoneRow({ x, by, view, notes }: { x: TbTrack; by: GroupBy; view: Produ
  *  row of the group. `fold`: the page holds which groups are open (the track browser's companies, folded but the first); without it every
  *  group starts open. `foldRows`: on a phone a row is one line that opens in place (a long list under the companies).
  *  On a company's page: `fixed`, its one product, with no heading; `defaults`, its tracks a new member joins; `foot`, lines under the key. */
-export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, period, limit = Infinity, fixed, defaults, foot, compact, caps, childAge, fold, foldRows }: { view: ProductView; groups: TbGroup[]; by: GroupBy; sort: Sort; /** The columns whose head sorts here (lib/track-browser sortableIn); the others are plain words. */ sortable: ReadonlySet<SortId>; onSort: (id: SortId) => void; feeYear: string | null; period: string; limit?: number; fixed?: boolean; defaults?: readonly number[]; foot?: ReactNode; /** A company page's shorter table: one figure a cell, no rings, a "?" only on the fee, exposure and past yield heads, no row arrow, the name the link; a deposit fee column only where the tracks differ in it. */ compact?: "with-deposit" | "no-deposit"; /** A company page's shorter table: the product's legal caps (its record's `fee_caps`), each the caption over the fee head it limits. */ caps?: ProductCaps | null; /** On a child-savings list: CS-18's age until which National Insurance pays the fee, for the fee head's caution "?" (CS OQ9). */ childAge?: SiteValue | null; fold?: { isOpen: (key: string) => boolean; toggle: (key: string) => void }; foldRows?: boolean }) {
-  const state = (...ids: SortId[]) => (ids.includes(sort.id) ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
-  const head = (id: SortId, label: string, alsoHolds?: string[], note?: string, raised?: boolean) =>
+export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, period, limit = Infinity, fixed, defaults, foot, compact, caps, childAge, fold, foldRows }: { readonly view: ProductView; readonly groups: readonly TbGroup[]; readonly by: GroupBy; readonly sort: Sort; /** The columns whose head sorts here (lib/track-browser sortableIn); the others are plain words. */ readonly sortable: ReadonlySet<SortId>; readonly onSort: (id: SortId) => void; readonly feeYear: string | null; readonly period: string; readonly limit?: number; readonly fixed?: boolean; readonly defaults?: readonly number[]; readonly foot?: ReactNode; /** A company page's shorter table: one figure a cell, no rings, a "?" only on the fee, exposure and past yield heads, no row arrow, the name the link; a deposit fee column only where the tracks differ in it. */ readonly compact?: "with-deposit" | "no-deposit"; /** A company page's shorter table: the product's legal caps (its record's `fee_caps`), each the caption over the fee head it limits. */ readonly caps?: ProductCaps | null; /** On a child-savings list: CS-18's age until which National Insurance pays the fee, for the fee head's caution "?" (CS OQ9). */ readonly childAge?: SiteValue | null; readonly fold?: { readonly isOpen: (key: string) => boolean; readonly toggle: (key: string) => void }; readonly foldRows?: boolean }) {
+  const state = (...ids: readonly SortId[]) => (ids.includes(sort.id) ? (ascending(sort) ? ("ascending" as const) : ("descending" as const)) : ("none" as const));
+  const head = (id: SortId, label: string, alsoHolds?: readonly string[], note?: string, raised?: boolean) =>
     sortable.has(id) ? (
       <SortHead label={label} state={state(id)} onPress={() => onSort(id)} alsoHolds={alsoHolds} note={note} raised={raised} />
     ) : note ? (
@@ -415,7 +415,7 @@ export function TrackList({ view, groups, by, sort, sortable, onSort, feeYear, p
   const parts = useMemo(
     () =>
       new Map(
-        view.tracks.map((x): [number, { phone: ReactNode; cells: ReactNode[] }] => {
+        view.tracks.map((x): readonly [number, { readonly phone: ReactNode; readonly cells: readonly ReactNode[] }] => {
           const notes: RowNotes = { isDefault: defaults?.includes(x.id) };
           return [
           x.id,

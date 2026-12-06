@@ -13,7 +13,7 @@ export const periodColumns = (weights: readonly number[]): string => weights.map
  * `periodColumns` sets them): the stop of the period today is in (`current`) filled, and the line through that period lit; the last
  * period's line runs on to the end, as it has none. Not a control. The columns under it hold the periods' words, as many as its stops.
  */
-export function PeriodTrack({ weights, current }: { weights: readonly number[]; current: number }) {
+export function PeriodTrack({ weights, current }: { readonly weights: readonly number[]; readonly current: number }) {
   return (
     <div aria-hidden="true" className="grid items-center" style={{ gridTemplateColumns: periodColumns(weights) }}>
       {weights.map((_, k) => (

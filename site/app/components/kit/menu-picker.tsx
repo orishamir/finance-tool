@@ -21,42 +21,42 @@ import { cx } from "./cx";
 import { DROP_PANEL, DROP_ROW, dropRoom, usePressAway } from "./drop-list";
 
 export interface MenuItem {
-  id: string;
-  label: string;
+  readonly id: string;
+  readonly label: string;
   /** A link row (a page per item); without it the row is a button calling `onSelect`. */
-  href?: string;
+  readonly href?: string;
   /** The row carries a pencil (rename in place) and a bin (delete, after a question); needs `onRename` / `onDelete` and `words`. */
-  editable?: boolean;
+  readonly editable?: boolean;
   /** A muted line under the name (what the item is, when it was saved), so two rows of one name can be told apart. */
-  meta?: string;
+  readonly meta?: string;
 }
 
 const ic = { strokeWidth: 1.75, "aria-hidden": true } as const;
 
 export function MenuPicker({ name, items, value, placeholder, buttonLabel, words, onSelect, onFollow, onRename, onDelete, deleteAsks = true, add, listHost }: {
   /** The list's spoken name ("המדד"). */
-  name: string;
-  items: MenuItem[];
+  readonly name: string;
+  readonly items: readonly MenuItem[];
   /** The chosen item's id; null shows `placeholder`. */
-  value: string | null;
-  placeholder: string;
+  readonly value: string | null;
+  readonly placeholder: string;
   /** The button's words in place of the chosen item, where the button names the list rather than what is chosen in it ("העסקאות שלי · 3"):
    *  the chosen item is still marked in the list. */
-  buttonLabel?: string;
+  readonly buttonLabel?: string;
   /** Needed only when an item can be renamed or deleted (the same words `ChipList` takes). */
-  words?: ChipListWords;
-  onSelect?: (id: string) => void;
+  readonly words?: ChipListWords;
+  readonly onSelect?: (id: string) => void;
   /** A link the page follows itself, to answer the tap before the next page is laid out (useSwapGlide); a plain link without it. */
-  onFollow?: (href: string) => void;
-  onRename?: (id: string, name: string) => void;
-  onDelete?: (id: string) => void;
+  readonly onFollow?: (href: string) => void;
+  readonly onRename?: (id: string, name: string) => void;
+  readonly onDelete?: (id: string) => void;
   /** Whether the bin asks first; a page that can undo a delete deletes at once and offers the undo. */
-  deleteAsks?: boolean;
+  readonly deleteAsks?: boolean;
   /** The last row, with a plus: starts adding an item. */
-  add?: { label: string; onClick: () => void };
+  readonly add?: { readonly label: string; readonly onClick: () => void };
   /** Where the list is drawn when the button stands inside a heading: a positioned element right after the heading (the list is placed
    *  under the button); without it the list is drawn under the button, inside the picker. */
-  listHost?: HTMLElement | null;
+  readonly listHost?: HTMLElement | null;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);

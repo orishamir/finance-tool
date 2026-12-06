@@ -83,7 +83,7 @@ export const taseMemberFees = z
     if (from > to) ctx.addIssue({ code: "custom", path: ["averages", "period"], message: "the period ends before it starts" });
     const seen = new Set<string>();
     // the bands of one column do not overlap: (above, up_to] intervals, an open end reaching every portfolio on that side
-    const bands = new Map<string, { above: number; upTo: number; i: number }[]>();
+    const bands = new Map<string, readonly { readonly above: number; readonly upTo: number; readonly i: number }[]>();
     r.averages.rows.forEach((row, i) => {
       const col = `${row.fee}|${row.securities}`;
       const band = { above: row.band.above_thousands_nis ?? -Infinity, upTo: row.band.up_to_thousands_nis ?? Infinity, i };

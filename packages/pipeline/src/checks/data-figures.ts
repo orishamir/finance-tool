@@ -11,7 +11,7 @@ import { isValueObject, objectsIn, ruleCards, ruleGroup, ruleRatchet, type Check
 export const name = "data-figures";
 
 /** The printed forms of a figure's value that a reader takes for that figure, and none of a small count, an age or a year. */
-function telltaleForms(value: number, unit: string): string[] {
+function telltaleForms(value: number, unit: string): readonly string[] {
   if (unit.startsWith("pct")) return printedForms(value, unit);
   if (Math.abs(value) < 100) return [];
   if (!/^(?:nis|usd|eur|gbp)/.test(unit) && Number.isInteger(value) && value >= 1900 && value <= 2100) return [];
@@ -47,7 +47,7 @@ function ownersLine(id: string, owners: readonly { id: string; key: string }[]):
   return `${rules} ${rules === 1 ? "rule" : "rules"}: ${named.slice(0, 3).join(", ")}${named.length > 3 ? ", …" : ""}`;
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const forms = figureForms(cards);
   const found = new Map<string, Offence>();

@@ -18,7 +18,7 @@ const LEAST = 120;
  * clips), and the height it is held to: under the button where it fits, over it where it fits there and not under, else on the larger side
  * with its own scroll (`room`, at least `LEAST`); `room` is null where the whole list fits.
  */
-export function dropRoom(button: { top: number; bottom: number }, h: number, top: number, bottom: number): { up: boolean; room: number | null } {
+export function dropRoom(button: { readonly top: number; readonly bottom: number }, h: number, top: number, bottom: number): { readonly up: boolean; readonly room: number | null } {
   const below = bottom - button.bottom - EDGE;
   const above = button.top - top - EDGE;
   const up = below < h && above > below;

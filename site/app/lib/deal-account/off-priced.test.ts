@@ -21,7 +21,7 @@ function indexOf(b: IndicesBundle): IndexRef {
 }
 
 /** The deal priced alone on a fund of the index the deal's run buys as a fund traded in Tel Aviv, as the popup prices it. */
-function priced(deal: FeeDeal, fundId: string): Extract<DealOnPlan, { kind: "ok" }> {
+function priced(deal: FeeDeal, fundId: string): Extract<DealOnPlan, { readonly kind: "ok" }> {
   const b = withDeals(bundle, [deal], data.kinds);
   const got = dealOnFunds({ bundle: b, index: indexOf(b), plan, fundIds: [fundId], providerId: dealProviderId(deal.id) }).get(fundId);
   if (got?.kind !== "ok") throw new Error(`the deal prices fund ${fundId}`);
@@ -58,7 +58,7 @@ describe("a deal priced on a fund whose figure rests on the site's reading of an
     if (!sp) throw new Error("the bundle prices the S&P 500");
     // a Tel Aviv line of a foreign fund whose annex states no index, its documents read: the site's reading of TXF-04
     const fundIds = bundle.funds.filter((f) => f.exposure_id === "index-sp500" && f.domicile !== "IL" && f.trading_currency_on_tase !== null && !f.tax_ruling?.index).map((f) => f.id);
-    const got = [...dealOnFunds({ bundle: b, index: sp, plan, fundIds, providerId: dealProviderId(deal.id) }).values()].filter((x): x is Extract<DealOnPlan, { kind: "ok" }> => x.kind === "ok");
+    const got = [...dealOnFunds({ bundle: b, index: sp, plan, fundIds, providerId: dealProviderId(deal.id) }).values()].filter((x): x is Extract<DealOnPlan, { readonly kind: "ok" }> => x.kind === "ok");
     expect(got.length).toBeGreaterThan(0);
     for (const at of got) {
       const left = at.left(1_000, "left");

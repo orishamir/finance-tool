@@ -9,7 +9,7 @@ import { cx } from "./cx";
  * since its sheet would only say the person typed it, in the box beside the block. A sourced figure keeps its solid line and its sheet,
  * and a calculated one stays plain text, as everywhere. `as`: a `div` (the default) or a `span` inside a line.
  */
-export function TypedPlain({ children, as = "div", className }: { children: ReactNode; as?: "div" | "span"; className?: string }) {
+export function TypedPlain({ children, as = "div", className }: { readonly children: ReactNode; readonly as?: "div" | "span"; readonly className?: string }) {
   const As = as;
   return (
     <TypedPlainCtx.Provider value={true}>

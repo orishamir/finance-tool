@@ -15,9 +15,9 @@ import { cx } from "./cx";
 
 /** The months a box takes from its picker, as `YYYY-MM` keys, both ends included; either may be open; `taken`, months between them it refuses. */
 export interface MonthBounds {
-  earliest?: string;
-  latest?: string;
-  taken?: readonly string[];
+  readonly earliest?: string;
+  readonly latest?: string;
+  readonly taken?: readonly string[];
 }
 
 /** The months a row of the grid holds. */
@@ -39,7 +39,7 @@ export const yearOf = (key: string) => Number(key.slice(0, 4));
 export const offered = (key: string, b: MonthBounds) => (b.earliest === undefined || key >= b.earliest) && (b.latest === undefined || key <= b.latest) && !b.taken?.includes(key);
 
 /** A year's twelve months, in order, each with whether the picker offers it. */
-export function yearMonths(year: number, b: MonthBounds): { key: string; offered: boolean }[] {
+export function yearMonths(year: number, b: MonthBounds): readonly { readonly key: string; readonly offered: boolean }[] {
   return Array.from({ length: 12 }, (_, i) => {
     const key = `${String(year).padStart(4, "0")}-${pad(i + 1)}`;
     return { key, offered: offered(key, b) };
@@ -95,7 +95,7 @@ export function thisMonth(): string {
  * start on the box's inline start, shifted to stay `margin` inside the window's width. `view` is the visible part of the window (a phone's
  * keyboard takes the rest), `ceiling` the bottom of the site's sticky header, which the picker never covers.
  */
-export function floatAt(box: { top: number; bottom: number; left: number; right: number }, size: { w: number; h: number }, view: { top: number; bottom: number; width: number }, ceiling: number, rtl: boolean): { top: number; left: number } {
+export function floatAt(box: { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }, size: { readonly w: number; readonly h: number }, view: { readonly top: number; readonly bottom: number; readonly width: number }, ceiling: number, rtl: boolean): { readonly top: number; readonly left: number } {
   const gap = 4, margin = 8;
   const roof = Math.max(view.top, ceiling) + margin;
   const floor = view.bottom - margin;
@@ -143,14 +143,14 @@ function useFloat(surface: RefObject<HTMLDivElement | null>, anchor: RefObject<H
  * `anchor`: the box it floats by; without it, it stands in the page. `id`: the grid's id, which the box's `aria-controls` names.
  */
 export function MonthPicker({ id: givenId, label, chosen, bounds = {}, anchor, onPick, onClose, className }: {
-  id?: string;
-  label: string;
-  chosen: string | null;
-  bounds?: MonthBounds;
-  anchor?: RefObject<HTMLElement | null>;
-  onPick: (month: string) => void;
-  onClose?: () => void;
-  className?: string;
+  readonly id?: string;
+  readonly label: string;
+  readonly chosen: string | null;
+  readonly bounds?: MonthBounds;
+  readonly anchor?: RefObject<HTMLElement | null>;
+  readonly onPick: (month: string) => void;
+  readonly onClose?: () => void;
+  readonly className?: string;
 }) {
   const ownId = useId();
   const id = givenId ?? ownId;

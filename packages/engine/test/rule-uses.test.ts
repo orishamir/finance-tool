@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { RuleRecord } from "@finance-tool/schema";
 import { BlockedError, employerLinePension, FigureNotUpdatedError, mergedRules, MissingRuleError, ruleBook, runBond, runDeposit, runPension, runProvident, runSecurities, type RunPart, type RunResult, type UsedRule } from "../src/index.ts";
 import { context, loadRules } from "./golden/harness.ts";
-import { reliefPaths, runs, s23, s23Hishtalmut, s27 } from "./rule-uses-runs.ts";
+import { reliefPaths, runs, s23, s23Hishtalmut, s27, s27Employee } from "./rule-uses-runs.ts";
 
 const rules = loadRules();
 const ctx = context(rules);
@@ -491,7 +491,7 @@ describe("the pension runs", () => {
   });
 
   it("flags the employer's severance above its ceiling and takes the ceiling on no part", () => {
-    const high = employerLinePension({ ...s27, pension: { ...s27.pension, monthlySalary: 50_000, employer: { pensionRate: 0.065, severanceRate: 0.0833 } } }, ctx);
+    const high = employerLinePension({ ...s27, pension: { ...s27Employee, monthlySalary: 50_000, employer: { pensionRate: 0.065, severanceRate: 0.0833 } } }, ctx);
     expect(high.flags.map((f) => f.code)).toContain("TXP-11");
     expect(high.rules.find((u) => u.id === "TXP-11")?.uses).toEqual([{ part: "taxDuring", line: "salaryTax", changed: false, figures: ["severance_ceiling"] }]);
   });
@@ -504,7 +504,7 @@ describe("the pension runs", () => {
     expect(read(under, "TXG-02")).toBe(true);
     expect(changedIn(under, "TXG-02")).toEqual([]);
     // a salary above TXP-10's ceiling: the 6.5% on the part above it is salary, taxed at the brackets
-    const over = employerLinePension({ ...s27, pension: { ...s27.pension, monthlySalary: 50_000 } }, ctx);
+    const over = employerLinePension({ ...s27, pension: { ...s27Employee, monthlySalary: 50_000 } }, ctx);
     expect(detailOf(over, "depositTax")).toBeGreaterThan(0);
     for (const id of ["TXP-10", "TXG-02"]) expect(changedIn(over, id), id).toEqual(["taxDuring:salaryTax"]);
   });

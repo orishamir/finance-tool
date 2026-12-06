@@ -31,9 +31,9 @@ export async function dealLink(deal: FeeDeal): Promise<string | null> {
  */
 export function useCopyLink(deal: FeeDeal) {
   const [copied, setCopied] = useState(false);
-  const [failed, setFailed] = useState<{ deal: FeeDeal; text: string | null } | null>(null);
+  const [failed, setFailed] = useState<{ readonly deal: FeeDeal; readonly text: string | null } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ready = useRef<{ deal: FeeDeal; text: string | null } | null>(null);
+  const ready = useRef<{ readonly deal: FeeDeal; readonly text: string | null } | null>(null);
   useEffect(() => {
     let on = true;
     // where the link cannot be made ahead, the press makes it again, and a failure there brings up the page's failure notice
@@ -72,15 +72,15 @@ export function useCopyLink(deal: FeeDeal) {
 export const dealMeta = (d: FeeDeal, kindName: string | null): string => [kindName ?? copy.bar.namePlaceholder(null), d.saved ? `${w.savedOn}${fmt.date(d.saved)}` : null].filter(Boolean).join(" · ");
 
 export function BarEnd({ deal, saved, kindName, copied, onCopy, onOpen, onNew, onRename, onDelete }: {
-  deal: FeeDeal;
-  saved: readonly FeeDeal[];
-  kindName: (d: FeeDeal) => string | null;
-  copied: boolean;
-  onCopy: () => void;
-  onOpen: (id: string) => void;
-  onNew: () => void;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
+  readonly deal: FeeDeal;
+  readonly saved: readonly FeeDeal[];
+  readonly kindName: (d: FeeDeal) => string | null;
+  readonly copied: boolean;
+  readonly onCopy: () => void;
+  readonly onOpen: (id: string) => void;
+  readonly onNew: () => void;
+  readonly onRename: (id: string, name: string) => void;
+  readonly onDelete: (id: string) => void;
 }) {
   return (
     <>

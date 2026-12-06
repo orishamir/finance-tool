@@ -8,14 +8,14 @@ import { cx } from "./cx";
 import { MixedName } from "./name";
 
 /** A name and where a tap on it goes: its page (`href`), or an action that opens it on this page (`onOpen`, with an `id` to key it by). */
-export type NameListItem = { name: string; href: string } | { name: string; id: string; onOpen: () => void };
+export type NameListItem = { readonly name: string; readonly href: string } | { readonly name: string; readonly id: string; readonly onOpen: () => void };
 
 /**
  * The lead, a colon, then the names separated by commas, each a link or an inline button. `size` picks the text size of the surrounding
  * line (`sm` under a paragraph, `xs` in a checklist row or a card's foot). `end` closes a line that is a sentence ("."). Nothing renders
  * without names.
  */
-export function NameList({ lead, items, size = "sm", end, className }: { lead: ReactNode; items: readonly NameListItem[]; size?: "sm" | "xs"; end?: string; className?: string }) {
+export function NameList({ lead, items, size = "sm", end, className }: { readonly lead: ReactNode; readonly items: readonly NameListItem[]; readonly size?: "sm" | "xs"; readonly end?: string; readonly className?: string }) {
   if (items.length === 0) return null;
   return (
     <span className={cx(size === "xs" ? "text-xs" : "text-sm", "text-muted-foreground", className)}>

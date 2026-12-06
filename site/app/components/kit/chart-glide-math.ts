@@ -1,11 +1,11 @@
 // The arithmetic of a chart's glide (sliding a number made the graphs jump). Pure: no React, no DOM.
 
 export interface GlidePoint {
-  year: number;
-  v: number;
+  readonly year: number;
+  readonly v: number;
 }
 
-export type GlideSeries = Record<string, GlidePoint[]>;
+export type GlideSeries = Record<string, readonly GlidePoint[]>;
 
 /** A line's value at a year between its points, read on the straight segment drawn there; past its ends, its end value. */
 export function valueOn(pts: readonly GlidePoint[], year: number): number {
@@ -36,7 +36,7 @@ const within = (pts: readonly GlidePoint[], year: number) => pts.length > 0 && y
  * horizon adds years that are already in their place beyond the plot's edge, and the axis's glide brings them in, so a line never
  * stretches like rubber. A line that was not drawn is there at once.
  */
-export function alignLine(from: readonly GlidePoint[] | undefined, to: readonly GlidePoint[]): { years: number[]; now: number[]; goal: number[] } {
+export function alignLine(from: readonly GlidePoint[] | undefined, to: readonly GlidePoint[]): { readonly years: readonly number[]; readonly now: readonly number[]; readonly goal: readonly number[] } {
   if (!from || from.length === 0) return { years: to.map((p) => p.year), now: to.map((p) => p.v), goal: to.map((p) => p.v) };
   const years = [...new Set([...from.map((p) => p.year), ...to.map((p) => p.year)])].sort((a, b) => a - b);
   const old = (y: number) => valueOn(from, y);
@@ -52,12 +52,12 @@ export function alignLine(from: readonly GlidePoint[] | undefined, to: readonly 
 export const follow = (now: number, goal: number, k: number) => (Number.isFinite(now) && Number.isFinite(goal) ? now + (goal - now) * k : goal);
 
 export interface GlideTick {
-  value: number;
-  phase: "still" | "in" | "out";
+  readonly value: number;
+  readonly phase: "still" | "in" | "out";
 }
 
 /** The ticks to draw when the axis's ticks change: the kept ones stay, new ones fade in, gone ones fade out and are removed later. */
-export function mergeTicks(prev: readonly GlideTick[], next: readonly number[]): GlideTick[] {
+export function mergeTicks(prev: readonly GlideTick[], next: readonly number[]): readonly GlideTick[] {
   const kept = prev.map((t): GlideTick => (next.includes(t.value) ? (t.phase === "out" ? { value: t.value, phase: "in" } : t) : { value: t.value, phase: "out" }));
   const added = next.filter((v) => !prev.some((t) => t.value === v)).map((value): GlideTick => ({ value, phase: "in" }));
   return [...kept, ...added];

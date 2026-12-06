@@ -27,7 +27,7 @@ const p05Units = {
   "A-02": "pct_per_year",
   cash_rate: ["pct_per_year", "pct_per_year_effective"],
   annual_income: "nis",
-} as const satisfies Record<string, ValueObject["unit"] | readonly ValueObject["unit"][]>;
+} as const satisfies Readonly<Record<string, ValueObject["unit"] | readonly ValueObject["unit"][]>>;
 
 export type P05Input = keyof typeof p05Units;
 
@@ -41,55 +41,55 @@ const p05Optional: readonly P05Input[] = ["annual_income"];
  */
 export interface InstrumentTerms {
   /** Provident family: F-11 deposit fee, F-15 balance fee, A-18 direct expenses, A-19 discount. */
-  fees?: ProvidentInput["fees"];
+  readonly fees?: ProvidentInput["fees"];
   /** Keren hishtalmut: A-12 employment, salary and the start of the 6-year clock. */
-  hishtalmut?: ProvidentInput["hishtalmut"];
+  readonly hishtalmut?: ProvidentInput["hishtalmut"];
   /** Pension and provident fund for annuity: A-12 employment, income, existing deposits, employer rates. */
-  pension?: PensionInput["pension"];
+  readonly pension?: PensionInput["pension"];
   /** Pension: A-17 insurance cost as a share of each deposit, entered by the person (F-53, G-12). Not for a provident fund for annuity (PEN-35). */
-  insurance?: PensionInput["insurance"];
+  readonly insurance?: PensionInput["insurance"];
   /** Deposits and current accounts: A-15 term, A-16 linkage, the current account's balance ceiling (F-26) and the exit points: the first and the interval after it (F-41). */
-  deposit?: Pick<DepositInput["deposit"], "termMonths" | "linkage" | "balanceCeiling" | "exitFirstMonth" | "exitEveryMonths" | "termDays" | "interestCalc" | "interestPaidOut" | "planEnd">;
+  readonly deposit?: Pick<DepositInput["deposit"], "termMonths" | "linkage" | "balanceCeiling" | "exitFirstMonth" | "exitEveryMonths" | "termDays" | "interestCalc" | "interestPaidOut" | "planEnd">;
   /** Funds: the fund's kind and drag (A-06 to A-11). */
-  fund?: Fund;
+  readonly fund?: Fund;
   /** Tariff lines (F-12 to F-17). */
-  tariff?: SecuritiesInput["tariff"];
-  broker?: SecuritiesInput["broker"];
+  readonly tariff?: SecuritiesInput["tariff"];
+  readonly broker?: SecuritiesInput["broker"];
   /** F-09, G-20: who computes the tax on a sale at the tariff's house, from its record (data-schema 3.6, `gain_tax`). */
-  gainTax?: SecuritiesInput["gainTax"];
+  readonly gainTax?: SecuritiesInput["gainTax"];
   /** F-14: whether the account's member is a bank, where the custody ban on makam and money-market units binds (BRK-17). */
-  memberKind?: SecuritiesInput["memberKind"];
+  readonly memberKind?: SecuritiesInput["memberKind"];
   /** A-03 and the currency the return is quoted in; A-03 for the index's currency of a fund bought in another (F-65) and for a foreign-investment fund's principal currency (F-04). */
-  currency?: Pick<SecuritiesInput["market"], "returnIn" | "fxChange" | "indexFxChange" | "principalFxChange">;
+  readonly currency?: Pick<SecuritiesInput["market"], "returnIn" | "fxChange" | "indexFxChange" | "principalFxChange">;
   /** IRA hishtalmut (F-51): the manager's balance fee and the start of the 6-year clock. */
-  ira?: Omit<NonNullable<SecuritiesInput["wrapper"]>, "kind">;
-  makam?: Omit<MakamInput["makam"], "yield">;
-  bond?: Omit<BondInput["bond"], "coupon">;
+  readonly ira?: Omit<NonNullable<SecuritiesInput["wrapper"]>, "kind">;
+  readonly makam?: Omit<MakamInput["makam"], "yield">;
+  readonly bond?: Omit<BondInput["bond"], "coupon">;
 }
 
 export interface RunInputOptions {
   /** Values the person entered, each replacing its P-05 counterpart (F-67). */
-  entered?: Partial<Record<P05Input, ValueObject>>;
+  readonly entered?: Partial<Readonly<Record<P05Input, ValueObject>>>;
   /** A-12 to A-14, as entered. */
-  profile?: Profile;
+  readonly profile?: Profile;
   /** Take P-05's illustrative `annual_income` as the profile's income when the profile has none. Only the guide page's illustrative run sets it; a comparison never invents an income for the person. */
-  scenarioIncome?: boolean;
+  readonly scenarioIncome?: boolean;
   /** The calendar month of the grid's month 1 (`Goal.firstMonth`): a run on the site gives its run date's (`calendarMonthOf`). */
-  firstMonth?: number;
+  readonly firstMonth?: number;
 }
 
 export type RunPlan =
-  | { run: "runProvident"; input: ProvidentInput }
-  | { run: "runPension"; input: PensionInput }
-  | { run: "runDeposit"; input: DepositInput }
-  | { run: "runSecurities"; input: SecuritiesInput }
-  | { run: "runMakam"; input: MakamInput }
-  | { run: "runBond"; input: BondInput };
+  | { readonly run: "runProvident"; readonly input: ProvidentInput }
+  | { readonly run: "runPension"; readonly input: PensionInput }
+  | { readonly run: "runDeposit"; readonly input: DepositInput }
+  | { readonly run: "runSecurities"; readonly input: SecuritiesInput }
+  | { readonly run: "runMakam"; readonly input: MakamInput }
+  | { readonly run: "runBond"; readonly input: BondInput };
 
 type Family = "provident" | "pension" | "deposit" | "securities" | "makam" | "bond";
 
 /** The run each product uses (a wrapper, or a security run in the account that holds it: D6), and the instrument terms it takes. */
-const runOf: Partial<Record<ProductId, Family>> = {
+const runOf: Partial<Readonly<Record<ProductId, Family>>> = {
   "kupat-gemel-lehashkaa": "provident",
   "keren-hishtalmut": "provident",
   "pension-comprehensive": "pension",
@@ -106,13 +106,13 @@ const runOf: Partial<Record<ProductId, Family>> = {
   "government-bond": "bond",
 };
 
-const notRun: Partial<Record<ProductId, string>> = {
+const notRun: Partial<Readonly<Record<ProductId, string>>> = {
   "child-savings-provident": "its run, on the NII amounts (F-54), is not built",
   "child-savings-bank": "its run, on the NII amounts (F-54), is not built",
   "ira-provident": "exit F-49 is blocked (G-03) and F-48 is not built yet",
 };
 
-const termKeys: Record<Family, { required: (keyof InstrumentTerms)[]; optional: (keyof InstrumentTerms)[] }> = {
+const termKeys: Readonly<Record<Family, { readonly required: readonly (keyof InstrumentTerms)[]; readonly optional: readonly (keyof InstrumentTerms)[] }>> = {
   provident: { required: ["fees"], optional: [] },
   pension: { required: ["fees", "pension"], optional: ["insurance"] },
   deposit: { required: ["deposit"], optional: [] },
@@ -122,7 +122,7 @@ const termKeys: Record<Family, { required: (keyof InstrumentTerms)[]; optional: 
 };
 
 /** Fields of each nested term; any other field (a rate, a yield) would override P-05, so it is an error. */
-const nestedKeys: Partial<Record<keyof InstrumentTerms, string[]>> = {
+const nestedKeys: Partial<Readonly<Record<keyof InstrumentTerms, readonly string[]>>> = {
   fees: ["deposit", "balance", "direct", "discount", "depositDiscount"],
   hishtalmut: ["employment", "monthlySalary", "clockStartMonth", "earlyWithdrawal", "employerMonthly", "money", "salaryFollowsPrices"],
   pension: ["employment", "monthlySalary", "annualIncome", "existingEmployeeRate", "employer"],
@@ -136,15 +136,15 @@ const nestedKeys: Partial<Record<keyof InstrumentTerms, string[]>> = {
 };
 
 /** Tariff lines each run reads; a line the run would ignore is an error, not a silent drop. */
-const tariffKeys: Partial<Record<Family, string[]>> = { makam: ["buy", "sell", "redeem", "custody", "monthlyFee"], bond: ["buy", "sell", "custody", "monthlyFee"] };
+const tariffKeys: Partial<Readonly<Record<Family, readonly string[]>>> = { makam: ["buy", "sell", "redeem", "custody", "monthlyFee"], bond: ["buy", "sell", "custody", "monthlyFee"] };
 
 /**
  * Fund kinds a wrapper can hold. The engine runs a taxable money-market fund with a daily fund's liquidity
  * (no fixed dates, F-23), so it sits under the daily wrapper; whether each fund TXS-24 names is a daily or a
  * renewable fund is not in the rule base, and its fund record must say.
  */
-const fundsHeldAsSecurities: Fund["kind"][] = ["israeli-fund", "tase-foreign-fund", "foreign-fund"];
-const fundKinds: Partial<Record<ProductId, Fund["kind"][]>> = {
+const fundsHeldAsSecurities: readonly Fund["kind"][] = ["israeli-fund", "tase-foreign-fund", "foreign-fund"];
+const fundKinds: Partial<Readonly<Record<ProductId, readonly Fund["kind"][]>>> = {
   "money-market-fund-daily": ["money-market-daily", "money-market-taxable"],
   "money-market-fund-renewable": ["money-market-renewable"],
   "brokerage-account": fundsHeldAsSecurities,
@@ -152,7 +152,7 @@ const fundKinds: Partial<Record<ProductId, Fund["kind"][]>> = {
 };
 
 /** Instrument terms a wrapper needs beyond its run's own. */
-const extraTerms: Partial<Record<ProductId, keyof InstrumentTerms>> = { "keren-hishtalmut": "hishtalmut", "ira-hishtalmut": "ira" };
+const extraTerms: Partial<Readonly<Record<ProductId, keyof InstrumentTerms>>> = { "keren-hishtalmut": "hishtalmut", "ira-hishtalmut": "ira" };
 
 const depositKind = {
   "bank-deposit": "deposit",
@@ -187,8 +187,8 @@ export function runInputs(
   const cashRate = fractionOf(asPercent(p05.cash_rate));
   const rateBasis = p05.cash_rate_basis;
   // P-05's income is a default for the illustrative run only: the caller's own income (the person's entered income) wins.
-  const profile: Profile = { ...(options.profile ?? {}) };
-  if (options.scenarioIncome && profile.annualIncome === undefined && p05.annual_income !== undefined) profile.annualIncome = p05.annual_income;
+  const own: Profile = options.profile ?? {};
+  const profile: Profile = { ...own, ...(options.scenarioIncome && own.annualIncome === undefined && p05.annual_income !== undefined ? { annualIncome: p05.annual_income } : {}) };
   const t = instrument;
 
   switch (family) {
@@ -199,8 +199,8 @@ export function runInputs(
         market: { grossReturn: fractionOf(asPercent(p05["A-01"])), inflation },
         fees: t.fees!,
         profile,
+        ...(t.hishtalmut ? { hishtalmut: t.hishtalmut } : {}),
       };
-      if (t.hishtalmut) input.hishtalmut = t.hishtalmut;
       return { run: "runProvident", input };
     }
     case "pension": {
@@ -226,11 +226,17 @@ export function runInputs(
       if (t.fund!.kind === "money-market-renewable" && goal.monthly > 0) throw new NotEvaluatedError("G-30");
       // a money-market fund's return is an effective annual rate (F-23, F-07)
       const grossReturn = fundsHeldAsSecurities.includes(t.fund!.kind) ? fractionOf(asPercent(p05["A-01"])) : cashRateIn(cashRate, rateBasis, { kind: "effective" });
-      const input: SecuritiesInput = { goal, market: { grossReturn, inflation, ...t.currency }, fund: t.fund!, tariff: t.tariff!, profile };
-      if (t.broker) input.broker = t.broker;
-      if (t.memberKind) input.memberKind = t.memberKind;
-      if (t.gainTax) input.gainTax = t.gainTax;
-      if (t.ira) input.wrapper = { kind: "ira-hishtalmut", ...t.ira };
+      const input: SecuritiesInput = {
+        goal,
+        market: { grossReturn, inflation, ...t.currency },
+        fund: t.fund!,
+        tariff: t.tariff!,
+        profile,
+        ...(t.broker ? { broker: t.broker } : {}),
+        ...(t.memberKind ? { memberKind: t.memberKind } : {}),
+        ...(t.gainTax ? { gainTax: t.gainTax } : {}),
+        ...(t.ira ? { wrapper: { kind: "ira-hishtalmut", ...t.ira } } : {}),
+      };
       return { run: "runSecurities", input };
     }
     case "makam":
@@ -315,7 +321,7 @@ function checkTerms(id: ProductId, family: Family, t: InstrumentTerms) {
 }
 
 /** P-05's seven inputs (the seventh optional) as numbers in their units, each replaced by the person's entered value when there is one. */
-function scenario(parameters: readonly unknown[], entered: Partial<Record<string, ValueObject>>): Record<Exclude<P05Input, "annual_income">, number> & { annual_income?: number; cash_rate_basis?: RateBasis } {
+function scenario(parameters: readonly unknown[], entered: Partial<Readonly<Record<string, ValueObject>>>): Readonly<Record<Exclude<P05Input, "annual_income">, number>> & { readonly annual_income?: number; readonly cash_rate_basis?: RateBasis } {
   const found = parameters.filter((p) => (p as { method_id?: unknown })?.method_id === "P-05");
   if (found.length !== 1) throw new RecordInputError(`data/parameters/ holds ${found.length} records for P-05; the run needs exactly one`);
   const p = parse(parameterRecord, found[0], "P-05");
@@ -330,11 +336,12 @@ function scenario(parameters: readonly unknown[], entered: Partial<Record<string
     if (!(key in p05Units)) throw new RecordInputError(`entered ${key} has no P-05 counterpart to replace`);
   }
 
+  // oxlint-disable-next-line finance/mutable-field -- the scenario's inputs, set one by one as each is read and checked
   const out = {} as Record<P05Input, number> & { cash_rate_basis?: RateBasis };
   for (const key of keys) {
     const own = entered[key];
     const where = own ? `entered ${key}` : `P-05 inputs.${key}`;
-    const raw = own ?? (inputs as Record<string, unknown>)[key];
+    const raw = own ?? (inputs as Readonly<Record<string, unknown>>)[key];
     if (raw === undefined && p05Optional.includes(key)) continue;
     if (raw === undefined) throw new RecordInputError(`${where} is missing`);
     const v = parse(valueObject, raw, where);

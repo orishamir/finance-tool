@@ -7,9 +7,9 @@ import { fmt } from "../../lib/format";
 import { cx } from "./cx";
 
 export interface StripTab {
-  key: string;
-  label: ReactNode;
-  count?: number;
+  readonly key: string;
+  readonly label: ReactNode;
+  readonly count?: number;
 }
 
 /** The ids a tab panel names its tab by: `${idBase}-tab-${key}`, and the panel `${idBase}-panel`. */
@@ -18,7 +18,7 @@ export const panelId = (idBase: string) => `${idBase}-panel`;
 
 /** A tab list's keys: the arrows move to the next or the one before (right to left: the left arrow is the next tab), Home and End to the
  * ends; the tab moved to is chosen and takes the focus. */
-export const tabKeys = (tabs: readonly { key: string }[], current: string, onChange: (key: string) => void, idBase: string) => (e: KeyboardEvent<HTMLButtonElement>) => {
+export const tabKeys = (tabs: readonly { readonly key: string }[], current: string, onChange: (key: string) => void, idBase: string) => (e: KeyboardEvent<HTMLButtonElement>) => {
   const i = tabs.findIndex((t) => t.key === current);
   const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
   const step = e.key === "ArrowLeft" ? (rtl ? 1 : -1) : e.key === "ArrowRight" ? (rtl ? -1 : 1) : 0;
@@ -30,7 +30,7 @@ export const tabKeys = (tabs: readonly { key: string }[], current: string, onCha
   requestAnimationFrame(() => document.getElementById(tabId(idBase, next.key))?.focus());
 };
 
-export function TabStrip({ tabs, current, onChange, ariaLabel, idBase, end, wrap, className }: { tabs: StripTab[]; current: string; onChange: (key: string) => void; ariaLabel: string; idBase: string; end?: ReactNode; /** From 768 px the tabs wrap onto a second line instead of scrolling (more tabs than the column is wide). */ wrap?: boolean; className?: string }) {
+export function TabStrip({ tabs, current, onChange, ariaLabel, idBase, end, wrap, className }: { readonly tabs: readonly StripTab[]; readonly current: string; readonly onChange: (key: string) => void; readonly ariaLabel: string; readonly idBase: string; readonly end?: ReactNode; /** From 768 px the tabs wrap onto a second line instead of scrolling (more tabs than the column is wide). */ readonly wrap?: boolean; readonly className?: string }) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');

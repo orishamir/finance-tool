@@ -40,13 +40,13 @@ const OFFER = point("לאומי סטודנט, בפתיחת חשבון", leumiPoi
 const TOTAL = point("לאומי טוטאל דיגיטל", leumiPoints);
 
 /** A group read as if every price's words named fund units: what the site would apply, and what a person who adopted the prices would have typed. */
-const named = (g: GroupCopy, over: (p: GroupCopy["prices"][number]) => GroupCopy["prices"][number] = (p) => p): { group: GroupCopy } => ({ group: { ...g, prices: g.prices.map((p) => over({ ...p, names_fund: true })) } });
+const named = (g: GroupCopy, over: (p: GroupCopy["prices"][number]) => GroupCopy["prices"][number] = (p) => p): { readonly group: GroupCopy } => ({ group: { ...g, prices: g.prices.map((p) => over({ ...p, names_fund: true })) } });
 const trade = (g: GroupCopy) => g.prices.find((p) => p.fee === "trade_israel")!;
 
 /** What an account built on a house may set over it: its own figures (null: as the house), and its stay in the group. */
-type Over = Partial<Record<"tradePct" | "tradeMin" | "custodyPct" | "custodyMin" | "fxPct" | "monthlyFee", number | null>> & { untilYears?: number | null };
+type Over = Partial<Record<"tradePct" | "tradeMin" | "custodyPct" | "custodyMin" | "fxPct" | "monthlyFee", number | null>> & { readonly untilYears?: number | null };
 const fig = (v: number | null | undefined, unit: Parameters<typeof entered>[1]) => (v === null || v === undefined ? null : entered(v, unit, t));
-const accountAt = (snap: typeof mercantile, start: { group: GroupCopy | null }, over: Over = {}, id = "custom-broker-top"): CustomBroker => ({
+const accountAt = (snap: typeof mercantile, start: { readonly group: GroupCopy | null }, over: Over = {}, id = "custom-broker-top"): CustomBroker => ({
   id,
   name: "החשבון שלי",
   added: t,
@@ -60,11 +60,11 @@ const accountAt = (snap: typeof mercantile, start: { group: GroupCopy | null }, 
   base: baseOf(snap, start),
   ...(over.untilYears != null && over.untilYears > 0 && start.group ? { untilYears: over.untilYears } : {}),
 });
-const accountOn = (start: { group: GroupCopy | null }, over: Over = {}, id = "custom-broker-top") => accountAt(mercantile, start, over, id);
-const accountAtLeumi = (start: { group: GroupCopy | null }, over: Over = {}, id = "custom-broker-leumi") => accountAt(leumi, start, over, id);
+const accountOn = (start: { readonly group: GroupCopy | null }, over: Over = {}, id = "custom-broker-top") => accountAt(mercantile, start, over, id);
+const accountAtLeumi = (start: { readonly group: GroupCopy | null }, over: Over = {}, id = "custom-broker-leumi") => accountAt(leumi, start, over, id);
 
 /** The golden script names a custody line's period `every`; the engine's is `everyMonths`. */
-const engine = ({ every, ...rest }: { every: number; rate: number; max?: number; min?: number }) => ({ ...rest, everyMonths: every });
+const engine = ({ every, ...rest }: { readonly every: number; readonly rate: number; readonly max?: number; readonly min?: number }) => ({ ...rest, everyMonths: every });
 
 /** Printed by tests/golden/expected_own_account.py. */
 const EXPECTED = {
@@ -187,7 +187,7 @@ const rowAt = (snap: typeof mercantile, b: CustomBroker | null) => {
   return providerWorkbench(workbenchInput(p), ruleContext(bundle)).rows[0] as ComparedProvider;
 };
 const figures = (r: ComparedProvider) => ({ trade: r.run.fees.trade, custody: r.run.fees.custody, left: r.run.nominal });
-const expectFigures = (r: ComparedProvider, e: { trade: number; custody: number; left: number }) => {
+const expectFigures = (r: ComparedProvider, e: { readonly trade: number; readonly custody: number; readonly left: number }) => {
   expect(r.run.fees.trade).toBeCloseTo(e.trade, 6);
   expect(r.run.fees.custody).toBeCloseTo(e.custody, 6);
   expect(r.run.nominal).toBeCloseTo(e.left, 6);

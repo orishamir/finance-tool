@@ -8,16 +8,16 @@ import { entered, numberOf } from "./value";
 
 /** The form as typed: a year's return null where it is not typed. */
 export interface IndexDraft {
-  name: string;
-  currency: YearsCurrency | null;
-  years: readonly { year: CalendarYear; gross: number | null }[];
+  readonly name: string;
+  readonly currency: YearsCurrency | null;
+  readonly years: readonly { readonly year: CalendarYear; readonly gross: number | null }[];
 }
 
 /** What a save still needs: a name, one no other added index has, the table's currency and the four years. */
 export type IndexError = "name-empty" | "name-taken" | "currency-none" | "years-none";
 
 /** The index a draft saves, or what it still needs. */
-export type IndexParse = { kind: "complete"; index: CustomIndex } | { kind: "missing"; missing: readonly IndexError[] };
+export type IndexParse = { readonly kind: "complete"; readonly index: CustomIndex } | { readonly kind: "missing"; readonly missing: readonly IndexError[] };
 
 /**
  * A saved index's draft, or a new one's on `today`: its years those it holds, or, where it holds none (one saved before the form asked
@@ -35,7 +35,7 @@ const norm = (s: string): string => s.trim().replace(/\s+/g, " ");
  * The one way a draft becomes an index. An edit keeps the index's id (it is in the address) and the day it was added, and a year whose
  * return is unchanged keeps the day it was typed on. `customs`: the indices the person added, whose ids a new name may not take.
  */
-export function parseIndex(d: IndexDraft, ctx: { saved: CustomIndex | null; customs: readonly CustomIndex[]; today: string }): IndexParse {
+export function parseIndex(d: IndexDraft, ctx: { readonly saved: CustomIndex | null; readonly customs: readonly CustomIndex[]; readonly today: string }): IndexParse {
   const name = norm(d.name);
   const id = ctx.saved?.id ?? customIdOf(name);
   const missing: IndexError[] = [];

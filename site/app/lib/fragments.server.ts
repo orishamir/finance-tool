@@ -6,15 +6,15 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 
 /** The same shape as `TextFragment` in sources.ts; written out here so vite.config.ts, which reads data through the read cache, loads nothing of the app. */
-type TextFragment = { prefix?: string; start: string; end?: string; suffix?: string };
+type TextFragment = { readonly prefix?: string; readonly start: string; readonly end?: string; readonly suffix?: string };
 
 interface Row {
-  url: string;
-  words: string;
-  text: TextFragment;
+  readonly url: string;
+  readonly words: string;
+  readonly text: TextFragment;
 }
 
-let table: { path: string; mtime: number; byKey: Map<string, TextFragment> } | null = null;
+let table: { readonly path: string; readonly mtime: number; readonly byKey: ReadonlyMap<string, TextFragment> } | null = null;
 
 function findFile(from: string): string | null {
   let dir = dirname(from);
@@ -30,7 +30,7 @@ function findFile(from: string): string | null {
 
 const key = (url: string, words: string) => `${url}\u0000${words}`;
 
-function rowsFor(dataFile: string): Map<string, TextFragment> | null {
+function rowsFor(dataFile: string): ReadonlyMap<string, TextFragment> | null {
   const path = table?.path ?? findFile(dataFile);
   if (!path) return null;
   const mtime = statSync(path).mtimeMs;

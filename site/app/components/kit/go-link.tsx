@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import { IconArrowForward } from "../icons";
 import { cx } from "./cx";
 
-export function GoLink({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
+export function GoLink({ to, children, className }: { readonly to: string; readonly children: ReactNode; readonly className?: string }) {
   return (
     <Link to={to} className={cx("inline-flex items-center gap-1.5 min-h-target text-sm font-medium text-link hover:underline", className)}>
       <span>{children}</span>
@@ -18,17 +18,17 @@ export function GoLink({ to, children, className }: { to: string; children: Reac
 
 /** A page of the site that a card sends the reader to: its name and one line of what it holds. */
 export interface LinkCardItem {
-  id: string;
-  to: string;
-  title: ReactNode;
-  line: ReactNode;
+  readonly id: string;
+  readonly to: string;
+  readonly title: ReactNode;
+  readonly line: ReactNode;
 }
 
 /**
  * Pages of the site that go deeper than the page the cards end (a guide's tracks, companies, fees and rules), each a card whose whole
  * surface is the link: side by side as the box allows, one under the other on a phone. The card lights under a computer's pointer.
  */
-export function LinkCards({ items, className }: { items: readonly LinkCardItem[]; className?: string }) {
+export function LinkCards({ items, className }: { readonly items: readonly LinkCardItem[]; readonly className?: string }) {
   return (
     <ul className={cx("grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]", className)}>
       {items.map((it) => (
@@ -65,7 +65,7 @@ const TONE = {
 } as const;
 
 /** A link to a page of the site. Its words take the size of the text around it; `className` places it (`shrink-0`, `self-center`) or sets a name's weight, never restyles it. */
-export function TextLink({ look = "inline", tone = "link", className, children, ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { look?: keyof typeof LOOK; tone?: keyof typeof TONE; className?: string; children: ReactNode }) {
+export function TextLink({ look = "inline", tone = "link", className, children, ...rest }: Omit<ComponentProps<typeof Link>, "className" | "children"> & { readonly look?: keyof typeof LOOK; readonly tone?: keyof typeof TONE; readonly className?: string; readonly children: ReactNode }) {
   return (
     <Link className={cx(LOOK[look], TONE[tone], "hover:underline", className)} {...rest}>
       {children}

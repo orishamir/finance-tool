@@ -48,13 +48,13 @@ const cmaFund = z.object({
 });
 
 /** Whether the investment-tracks circular covers a stored track as far as the readings say: not where its fund is, or may be, of a kind the circular leaves out (`outside_circular`). */
-export const inTracksCircular = (fund: { outside_circular?: unknown }): boolean => fund.outside_circular === undefined;
+export const inTracksCircular = (fund: { readonly outside_circular?: unknown }): boolean => fund.outside_circular === undefined;
 
 /** Whether a stored track takes new members as far as the readings say: false where its company's own terms close it (`closed_to_joiners`, D51). */
-export const takesNewMembers = (fund: { closed_to_joiners?: unknown }): boolean => fund.closed_to_joiners === undefined;
+export const takesNewMembers = (fund: { readonly closed_to_joiners?: unknown }): boolean => fund.closed_to_joiners === undefined;
 
 /** The open question that holds whether a stored track takes new members (`joining_open`), or null where the readings settle it. */
-export const joiningQuestion = (fund: { joining_open?: { open_question: string } }): string | null => fund.joining_open?.open_question ?? null;
+export const joiningQuestion = (fund: { readonly joining_open?: { readonly open_question: string } }): string | null => fund.joining_open?.open_question ?? null;
 
 export const cmaPeriodFile = z.object({
   dataset: z.enum(["gemelnet", "pensia-net"]),

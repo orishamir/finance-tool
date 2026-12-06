@@ -9,7 +9,7 @@ import { readTextCached } from "./read-cache.server";
  * followed in turn: a part shared by several guides (a sentence that marks its rules with `Ruled`) ships those rules on every
  * page that renders it, so its words never open an empty card.
  */
-export function scanRuleIds(relPath: string, allRules: Record<string, RuleRecord>, seen = new Set<string>()): string[] {
+export function scanRuleIds(relPath: string, allRules: Record<string, RuleRecord>, seen = new Set<string>()): readonly string[] {
   if (seen.has(relPath)) return [];
   seen.add(relPath);
   let src = "";

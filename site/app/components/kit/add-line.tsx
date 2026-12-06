@@ -6,10 +6,10 @@ import { Plus } from "lucide-react";
 import { cx } from "./cx";
 
 export interface AddItem {
-  id: string;
-  label: ReactNode;
+  readonly id: string;
+  readonly label: ReactNode;
   /** One of the usual things for this list, set apart from the rarer ones by full-strength words and fill. */
-  usual?: boolean;
+  readonly usual?: boolean;
 }
 
 /**
@@ -28,7 +28,7 @@ export function chipAfterAdd(at: number | null, count: number, focusElsewhere: b
  * tap area, which the line's 6 px above and below just holds; rows of chips stand 12 px apart, so two areas never meet. A chip that added its thing leaves the line; the focus goes to the chip now in its
  * place (or the last one), so the keyboard stays in the line.
  */
-export function AddLine({ lead, items, onAdd, className }: { lead: ReactNode; items: AddItem[]; onAdd: (id: string) => void; className?: string }) {
+export function AddLine({ lead, items, onAdd, className }: { readonly lead: ReactNode; readonly items: readonly AddItem[]; readonly onAdd: (id: string) => void; readonly className?: string }) {
   const line = useRef<HTMLDivElement>(null);
   const added = useRef<number | null>(null);
   useIsoLayoutEffect(() => {

@@ -24,7 +24,7 @@ describe("formula names", () => {
 
 
 /** The names still given to more than one thing, as `sameName` writes them. */
-const NAME_LEFTOVERS: string[] = [
+const NAME_LEFTOVERS: readonly string[] = [
   "דמי ניהול מהפקדה",
   "דמי ניהול פיקדון ניירות ערך",
   "דמי ניהול מחיסכון",
@@ -32,7 +32,7 @@ const NAME_LEFTOVERS: string[] = [
   "קרנות כספיות יומיות",
 ];
 /** The formula keys and about lines still pointing back, by where they are in copy.ts. */
-const DITTO_LEFTOVERS: string[] = [
+const DITTO_LEFTOVERS: readonly string[] = [
   "formulaKeys.F-05.C_m",
   "formulaKeys.F-05.I_m",
   "formulaKeys.F-129.Y",
@@ -55,7 +55,7 @@ describe("names across the formula table, the glossary and the rules", async () 
   const { formulaNames } = await import("../copy");
   const data = join(import.meta.dirname, "../../../data");
   const read = (dir: string) => readdirSync(join(data, dir)).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(data, dir, f), "utf8")) as Record<string, unknown>);
-  const owners = new Map<string, string[]>();
+  const owners = new Map<string, readonly string[]>();
   const own = (name: unknown, who: string) => typeof name === "string" && owners.set(sameName(name), [...(owners.get(sameName(name)) ?? []), who]);
   for (const [id, name] of Object.entries(formulaNames)) own(name, `formula ${id}`);
   for (const t of read("terms")) own(t.he, `term ${String(t.id)}`);
@@ -74,7 +74,7 @@ describe("names across the formula table, the glossary and the rules", async () 
 describe("formula keys and about lines", async () => {
   const copy = await import("../copy");
   /** Every string under a key named "about" in copy.ts, by its path. */
-  const abouts = (node: unknown, path: string): [string, string][] => {
+  const abouts = (node: unknown, path: string): readonly [string, string][] => {
     if (!node || typeof node !== "object") return [];
     return Object.entries(node).flatMap(([k, v]) => [...(k === "about" && typeof v === "string" ? [[`${path}${k}`, v] as [string, string]] : []), ...abouts(v, `${path}${k}.`)]);
   };

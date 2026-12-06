@@ -21,11 +21,11 @@ const data = feesData();
 const DATA = new URL("../../../../../data/", import.meta.url).pathname;
 
 const json = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
-const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : f.endsWith(".json") ? [join(dir, f)] : []));
+const walk = (dir: string): readonly string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : f.endsWith(".json") ? [join(dir, f)] : []));
 const kind = (id: string): DealKind => data.kinds.find((k) => k.id === id)!;
 
 /** The ids a row may cite: every rule's (data/rules), every product record's (data/instruments) and every price line's (data/fees). */
-function citable(): Set<string> {
+function citable(): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const f of walk(join(DATA, "rules"))) ids.add((json(f) as { id: string }).id);
   for (const f of walk(join(DATA, "instruments"))) ids.add((json(f) as { id: string }).id);
@@ -171,7 +171,7 @@ describe("the product picker", () => {
  * What a rule leaves open (the rule base's open question, or a question put to it), which keeps today's offer: what the fee's kind can
  * hold. Each is listed with its question; none is a row of the table.
  */
-const OPEN: { question: string; cells: [string, FeeKindId, (PartId | ByKind)[]][] }[] = [
+const OPEN: readonly { readonly question: string; readonly cells: readonly [string, FeeKindId, readonly (PartId | ByKind)[]][] }[] = [
   {
     question: "Which variables the Commissioner has approved for grading a provident fee besides the balance (PF-14 s.3(ב)(4)): a deposit's size, an arrangement of the person's own outside a workplace (PF open question 19)",
     cells: [
@@ -245,15 +245,15 @@ describe("what a rule leaves open", () => {
 // ---------------------------------------------------------------- what the collected lines print
 
 interface Line {
-  id: string;
-  base: string;
-  applies_to: string[];
-  channel: string | null;
-  band: string | null;
+  readonly id: string;
+  readonly base: string;
+  readonly applies_to: readonly string[];
+  readonly channel: string | null;
+  readonly band: string | null;
 }
 
 /** The lines of each provider's latest price list. */
-function latestLines(): Line[] {
+function latestLines(): readonly Line[] {
   const latest = new Map<string, string>();
   for (const f of readdirSync(join(DATA, "fees")).filter((x) => x.endsWith(".json")).sort()) latest.set(f.split("@")[0]!, f);
   return [...latest.values()].flatMap((f) => (json(join(DATA, "fees", f)) as { lines?: Line[] }).lines ?? []);

@@ -42,7 +42,7 @@ function device(refuseDeals = false) {
   return kept;
 }
 
-const storedDeals = (kept: Map<string, string>) => parseDeals(JSON.parse(kept.get(DEALS_KEY) ?? "null"));
+const storedDeals = (kept: ReadonlyMap<string, string>) => parseDeals(JSON.parse(kept.get(DEALS_KEY) ?? "null"));
 const accounts = () => getSnapshot().state.customBrokers ?? [];
 
 describe("the move on the device", () => {
@@ -93,7 +93,7 @@ describe("the move on the device", () => {
       flush(true);
       return left;
     };
-    const entries = (kept: Map<string, string>) => (JSON.parse(kept.get(DEALS_KEY) ?? "null")?.deals ?? []).length;
+    const entries = (kept: ReadonlyMap<string, string>) => (JSON.parse(kept.get(DEALS_KEY) ?? "null")?.deals ?? []).length;
 
     it("loaded four times, an account on a house that sells only the side it does not leaves one stored entry", () => {
       const kept = device();

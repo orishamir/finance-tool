@@ -15,7 +15,7 @@ const LEFT = 40;
 
 const VALUE = ["value"] as const;
 
-export function YearBars({ items: goal, format, tickStep, label, bright }: { items: { year: number; value: number }[]; format: (v: number) => string; tickStep: number; label: string; /** The years to set apart: these are bright with their figure, the rest dim without one. */ bright?: readonly number[] }) {
+export function YearBars({ items: goal, format, tickStep, label, bright }: { readonly items: readonly { readonly year: number; readonly value: number }[]; readonly format: (v: number) => string; readonly tickStep: number; readonly label: string; /** The years to set apart: these are bright with their figure, the rest dim without one. */ readonly bright?: readonly number[] }) {
   const [ref, w] = useWidth(420);
   const [hover, setHover] = useState<number | null>(null);
   // only the bars glide: a bar's words write its year's value as given at once (`given`), never a height on the way to it

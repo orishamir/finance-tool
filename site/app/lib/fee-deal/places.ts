@@ -19,7 +19,7 @@ import type { FeeKindId, FormId } from "./shapes";
  * A place a toolbox card can go in the open case: one of its prices (`price`, price `k` among those on `side`), one side's prices as a
  * whole (`side`), or the case, or a slim fee, as a whole (`fee`).
  */
-export type Place = { on: "price"; side: Side; k: number } | { on: "side"; side: Side } | { on: "fee" };
+export type Place = { readonly on: "price"; readonly side: Side; readonly k: number } | { readonly on: "side"; readonly side: Side } | { readonly on: "fee" };
 
 /** Whether two places are the same. */
 export const samePlace = (a: Place, b: Place): boolean => placeKey(a) === placeKey(b);
@@ -34,7 +34,7 @@ export const partAt = (p: Place, caseId?: string | null): PartAt => ({
 });
 
 /** The sides a case's prices stand on: the purchase's, then a sale priced apart's. */
-const sidesOf = (x: Priced): Side[] => (x.sale ? ["buy", "sell"] : ["buy"]);
+const sidesOf = (x: Priced): readonly Side[] => (x.sale ? ["buy", "sell"] : ["buy"]);
 
 /** The prices on a side of a case. */
 const stagesOn = (x: Priced, side: Side) => (side === "sell" && x.sale ? x.sale : x.stages);
@@ -51,8 +51,8 @@ export const placePrice = (x: Priced, p: Place): Price => (p.on === "price" ? st
  * it not yet, where a tap or a drop adds it.
  */
 export interface CardPlaces {
-  fits: number;
-  places: Place[];
+  readonly fits: number;
+  readonly places: readonly Place[];
 }
 
 export function cardPlaces(kind: FeeKindId, x: Priced, part: PartId): CardPlaces {
@@ -82,9 +82,9 @@ export const cardState = (c: CardPlaces): "add" | "used" | "off" => (c.fits === 
 
 /** A toolbox card held while the person picks where it goes: the card (its id), on the fee and case it was tapped for (null for a slim fee). */
 export interface Held {
-  fee: string;
-  case: string | null;
-  card: string;
+  readonly fee: string;
+  readonly case: string | null;
+  readonly card: string;
 }
 
 /** Whether `held` is the card held for fee `fee`'s case `caseId`. */
@@ -94,7 +94,7 @@ export const heldOn = (held: Held | null, fee: string | null, caseId: string | n
  * What a tap on card `card` does, its places `places`, while `now` is held: the held card tapped again lets go; a card with one place adds
  * there at once; with several it is held (in place of any other); with none, nothing.
  */
-export type Tap = { k: "add"; place: Place } | { k: "hold"; held: Held } | { k: "letGo" } | { k: "none" };
+export type Tap = { readonly k: "add"; readonly place: Place } | { readonly k: "hold"; readonly held: Held } | { readonly k: "letGo" } | { readonly k: "none" };
 
 export function tapCard(now: Held | null, card: Held, places: readonly Place[]): Tap {
   if (now && now.fee === card.fee && now.case === card.case && now.card === card.card) return { k: "letGo" };
@@ -118,10 +118,10 @@ export const dropTakes = (places: readonly Place[], open: boolean): boolean => p
 
 /** What the page does after a tap on a card, or as the hold ends: the card held next, the place to add it at, and where the focus goes. */
 export interface HoldStep {
-  held: Held | null;
-  add: Place | null;
+  readonly held: Held | null;
+  readonly add: Place | null;
   /** The earliest place's landing copy (`plus`), so Enter adds there; the card the hold was on (`card`); or left where it is. */
-  focus: { on: "plus" } | { on: "card"; card: string } | null;
+  readonly focus: { readonly on: "plus" } | { readonly on: "card"; readonly card: string } | null;
 }
 
 /** The hold on `now` ended ("ביטול", Escape, a tap elsewhere): nothing held, the focus back on its card (`refocus`); null where none is held. */
@@ -152,9 +152,9 @@ const seenAt = (x: Priced, p: Place): string | null => (p.on === "fee" ? "" : si
  * part keeps to its price only while those prices stay as they were.
  */
 export interface Waiting {
-  part: PendingPart;
-  place: Place;
-  seen: string | null;
+  readonly part: PendingPart;
+  readonly place: Place;
+  readonly seen: string | null;
 }
 
 /** Part `part` waiting at place `place` of case `x`, as its prices are now. */
@@ -177,7 +177,7 @@ const monthBefore = (m: MonthKey): MonthKey => {
 };
 
 /** A price's months among several, in words: "עד דצמבר 2026", "ממינואר 2027", "מינואר 2027 עד דצמבר 2027"; none for a side's one price. */
-function monthsWords(stages: readonly { until?: MonthKey }[], k: number): string {
+function monthsWords(stages: readonly { readonly until?: MonthKey }[], k: number): string {
   const w = copy.cases.place;
   const from = stages[k - 1]?.until;
   const until = stages[k]?.until;

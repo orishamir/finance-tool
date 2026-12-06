@@ -12,20 +12,20 @@ import { accountSum, type PairCosts } from "./invest";
 import { computed, sumOf, withCatchesOf, type SiteValue } from "./value";
 
 export interface ReceiptAmounts {
-  paidIn: number;
+  readonly paidIn: number;
   /** F-91's X less what was paid in: what the index added before any cost. */
-  added: number;
-  tax: number;
+  readonly added: number;
+  readonly tax: number;
   /** The account's fees, and its lines in `pc.dealLines` order, else `pc.account`'s, with the remainder last. */
-  account: number;
-  accountLines: number[];
-  remainder: number;
-  fund: number;
+  readonly account: number;
+  readonly accountLines: readonly number[];
+  readonly remainder: number;
+  readonly fund: number;
   /** F-109: what the cash waiting for a whole unit did against the fund, a cost above zero and a gain below; 0 by amount. Not a fee. */
-  waiting: number;
-  left: number;
+  readonly waiting: number;
+  readonly left: number;
   /** What is left less what was paid in. */
-  gain: number;
+  readonly gain: number;
 }
 
 /** Every line in today's money (F-91's receipt): paid in at today's prices (F-106) + added − tax − account − fund − waiting = left. */
@@ -36,17 +36,17 @@ export function receiptAmounts(pc: PairCosts): ReceiptAmounts {
 /** The receipt as it is written (F-129, F-130), top to bottom. */
 export interface ReceiptChain {
   /** The lines in the shekels of the horizon: each F-91 figure times `I_T` (`pc.index`), what was paid in as the run paid it (F-05). */
-  nominal: ReceiptAmounts;
+  readonly nominal: ReceiptAmounts;
   /** paid in + added − account − fund − waiting, in the shekels of the horizon: what the account and the fund leave there (F-129's `B^nom`). */
-  beforeTax: number;
+  readonly beforeTax: number;
   /** The same in today's money: what is left and the state's part, both in today's money (F-130's `B^real`). */
-  beforeTaxToday: number;
+  readonly beforeTaxToday: number;
   /** What bringing it to today's money takes: `beforeTax − beforeTaxToday`. */
-  inflation: number;
+  readonly inflation: number;
   /** The tax (F-91's state) in today's money, as `receiptAmounts` writes it. */
-  tax: number;
+  readonly tax: number;
   /** What is left in today's money: `beforeTaxToday − tax`. */
-  left: number;
+  readonly left: number;
 }
 
 export function receiptChain(pc: PairCosts): ReceiptChain {
@@ -88,7 +88,7 @@ const JOINT_WORKING = { kind: "formula", entry: "F-91", line: 0, symbols: { [cop
  * orders placed in other months did and the surtax on the carried money's distributions; fees not above zero (a share would turn every
  * line below zero, money given back), no line, a line under zero, or lines that come to nothing.
  */
-function jointShares(pc: PairCosts): number[] | null {
+function jointShares(pc: PairCosts): readonly number[] | null {
   if (pc.dealLines || pc.units) return null;
   const at = ownLines(pc).map((l) => (typeof l.cost.value === "number" ? l.cost.value : Number.NaN));
   const sum = at.reduce((a, x) => a + x, 0);
@@ -101,7 +101,7 @@ function jointShares(pc: PairCosts): number[] | null {
  * the account's fees and the lines alone added up. Each keeps the line's own catches: the fees and the lines added up carry every line's,
  * each of which its own line says. Null where the remainder keeps its own line.
  */
-export function jointLines(pc: PairCosts, today: string): SiteValue[] | null {
+export function jointLines(pc: PairCosts, today: string): readonly SiteValue[] | null {
   const shares = jointShares(pc);
   const own = ownLines(pc).map((l) => l.cost);
   if (!shares || own.length === 0) return null;
@@ -118,15 +118,15 @@ export function jointLines(pc: PairCosts, today: string): SiteValue[] | null {
  * list's line, or the remainder no single line explains, whether the account is a house's price list or the person's deal.
  */
 export type AccountLine =
-  | { kind: "deal"; key: string; fee: string; name: string; cost: SiteValue; amount: number }
-  | { kind: "list"; key: string; line: PairCosts["account"][number]["line"]; cost: SiteValue; amount: number }
-  | { kind: "remainder"; key: "remainder"; cost: SiteValue; amount: number };
+  | { readonly kind: "deal"; readonly key: string; readonly fee: string; readonly name: string; readonly cost: SiteValue; readonly amount: number }
+  | { readonly kind: "list"; readonly key: string; readonly line: PairCosts["account"][number]["line"]; readonly cost: SiteValue; readonly amount: number }
+  | { readonly kind: "remainder"; readonly key: "remainder"; readonly cost: SiteValue; readonly amount: number };
 
 /**
  * The account's lines in the receipt's order, each with its share of `r.account` (the remainder only where it is not zero); a line's figure
  * holds its share of the remainder where the lines take it (`jointLines`).
  */
-export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string): AccountLine[] {
+export function accountLinesOf(pc: PairCosts, r: ReceiptAmounts, today: string): readonly AccountLine[] {
   // `r.accountLines` holds one whole figure for each of the lines, in their order (`amountsAt`)
   const amount = (i: number): number => {
     const n = r.accountLines[i];

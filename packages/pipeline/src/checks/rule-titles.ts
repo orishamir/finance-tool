@@ -7,9 +7,9 @@ import { ruleCards, ruleRatchet, type CheckData, type CheckProblem, type Offence
 
 export const name = "rule-titles";
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
-  const byTitle = new Map<string, string[]>();
+  const byTitle = new Map<string, readonly string[]>();
   for (const card of cards.values()) if (card.title_he) byTitle.set(sameName(card.title_he), [...(byTitle.get(sameName(card.title_he)) ?? []), card.id]);
   const twins = new Map<string, Offence>();
   const ditto = new Map<string, Offence>();

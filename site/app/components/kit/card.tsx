@@ -8,13 +8,13 @@ export type CardPad = "default" | "snug" | "roomy" | "aside" | "tight" | "strip"
 export const CARD_PAD: Record<CardPad, string> = { default: "p-4 md:p-6", snug: "p-4 md:p-5", roomy: "p-5 lg:p-6", aside: "p-5", tight: "p-4", strip: "px-4.5 py-3.5", none: "" };
 
 type CardProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
-  children: ReactNode;
-  as?: "div" | "section" | "li" | "article" | "aside" | "ul" | "header";
-  pad?: CardPad;
+  readonly children: ReactNode;
+  readonly as?: "div" | "section" | "li" | "article" | "aside" | "ul" | "header";
+  readonly pad?: CardPad;
   /** `accent`: a 2 px border in the action colour, for the one card a list leads with (a search's closest match). `info`: a thin frame in
    *  the info colour, for a note that stands beside the page's own matter, not in it (the guide's note on other countries). */
-  edge?: "accent" | "info";
-  ref?: Ref<HTMLElement>;
+  readonly edge?: "accent" | "info";
+  readonly ref?: Ref<HTMLElement>;
 };
 
 /** The one raised surface: a card, a list row, a side panel. Add `flex flex-col gap-*` through `className` for the inside; choose the padding with `pad`, never with a `p-*` class. */
@@ -47,7 +47,7 @@ const GAP: Record<SectionGap, string> = { default: "gap-4", snug: "gap-3", tight
  * for a caller that points at it from elsewhere (a sheet titled by it). `under`: lines that belong to the heading (what the heading's
  * company offers, who its members are), 4 px under it, before the section's gap. `gap` is the room between the parts.
  */
-export function Section({ id, headingId, title, under, lead, level = "page", action, gap = "default", children, className, as = "section", heading: H = "h2" }: { id?: string; headingId?: string; title: ReactNode; under?: ReactNode; lead?: ReactNode; level?: SectionLevel; action?: ReactNode; gap?: SectionGap; children?: ReactNode; className?: string; as?: "section" | "div"; /** The heading's rank in the page's outline: `h3` for a part inside a section that has its own `h2`. */ heading?: "h2" | "h3" }) {
+export function Section({ id, headingId, title, under, lead, level = "page", action, gap = "default", children, className, as = "section", heading: H = "h2" }: { readonly id?: string; readonly headingId?: string; readonly title: ReactNode; readonly under?: ReactNode; readonly lead?: ReactNode; readonly level?: SectionLevel; readonly action?: ReactNode; readonly gap?: SectionGap; readonly children?: ReactNode; readonly className?: string; readonly as?: "section" | "div"; /** The heading's rank in the page's outline: `h3` for a part inside a section that has its own `h2`. */ readonly heading?: "h2" | "h3" }) {
   const uid = useId();
   const headId = headingId ?? (id ? `${id}-h` : `${uid}-h`);
   const Wrapper = as as ElementType;

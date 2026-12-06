@@ -2,8 +2,8 @@
 // leaves in view. Pure: no React, no DOM. A view is whole years, `lo` to `hi`; `band` charts (a bar per year) draw half a year around each.
 
 export interface YearView {
-  lo: number;
-  hi: number;
+  readonly lo: number;
+  readonly hi: number;
 }
 
 export type Domain = readonly [number, number];

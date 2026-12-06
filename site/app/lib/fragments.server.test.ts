@@ -28,7 +28,7 @@ describe("quote fragments", () => {
       if (o.claim_source && typeof o.claim_he === "string") cited.add(`${o.claim_source.url}\u0000${o.claim_he}`);
       Object.values(o).forEach(walk);
     };
-    const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : e.name.endsWith(".json") ? [join(d, e.name)] : []));
+    const files = (d: string): readonly string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(d, e.name)) : e.name.endsWith(".json") ? [join(d, e.name)] : []));
     for (const f of files(join(root, "data"))) if (!f.endsWith("fragments.json")) walk(JSON.parse(readFileSync(f, "utf8")));
     expect(rows.filter((r) => !cited.has(`${r.url}\u0000${r.words}`)).map((r) => `${r.url} ${r.words}`)).toEqual([]);
   });

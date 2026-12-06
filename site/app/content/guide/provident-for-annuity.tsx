@@ -9,7 +9,7 @@ import { Callout } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { disabilityRetirement, EmployerUntaxed, ExemptShare, LumpSums } from "./pension-parts";
 
-const N = ({ v }: { v: SiteValue | null }) => (v ? <Num value={v} /> : null);
+const N = ({ v }: { readonly v: SiteValue | null }) => (v ? <Num value={v} /> : null);
 
 export const content: GuideContent = {
   what: () => (

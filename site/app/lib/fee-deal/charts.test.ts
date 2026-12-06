@@ -18,13 +18,13 @@ const reading = async () => {
   const deal = await unpackDeal(link.split("#d=")[1]!);
   return readingOf(readDealFor(deal!, data.kinds, "2026-11-20"), data.fx);
 };
-const chartOf = (v: { chart: ActionView } | object) => (v as { chart: ActionView }).chart;
+const chartOf = (v: { readonly chart: ActionView } | object) => (v as { chart: ActionView }).chart;
 /** What a test reads that must be there; it fails naming what is missing. */
 const got = <T,>(x: T | null | undefined, what: string): T => {
   if (x === null || x === undefined) throw new Error(`the reading has no ${what}`);
   return x;
 };
-const heldOf = (v: { chart: HeldView } | object) => (v as { chart: HeldView }).chart;
+const heldOf = (v: { readonly chart: HeldView } | object) => (v as { chart: HeldView }).chart;
 
 describe("the axis", () => {
   it("opens from the largest power of ten at most half the smallest mark to the curve's end, never cut to the bounds", () => {
@@ -85,7 +85,7 @@ describe("what a purchase or sale costs", () => {
 
 describe("a purchase's conversion, read on what it buys (F-13)", () => {
   // Discount's direct line: 0.17%, at least 6 $, at most 1,055 $; free up to 10 $, half the price and its minimum up to 100 $; at 3.70 ₪ a dollar
-  const usd = (p: Omit<Extract<Price, { form: "action" }>, "form" | "currency">): Price => ({ form: "action", ...p, currency: "USD" });
+  const usd = (p: Omit<Extract<Price, { readonly form: "action" }>, "form" | "currency">): Price => ({ form: "action", ...p, currency: "USD" });
   const line = { rate: typed(0.17), min: typed(6), max: typed(1055) };
   const deal: FeeDeal = {
     id: "deal-x",
@@ -482,7 +482,7 @@ describe("a deal read whole, whatever the fees an action or a holding prices are
 describe("a step that charges nothing, free or a price of zero (F-110, F-115)", () => {
   const held = (rate: number) => ({ price: { form: "held", rate: typed(rate), per: 12, every: 12 } }) as const;
   const free = { price: { form: "free" } } as const;
-  const custody = (tops: number[], ...steps: FeeDeal["fees"][number]["stages"][]): FeeDeal["fees"][number] =>
+  const custody = (tops: readonly number[], ...steps: readonly FeeDeal["fees"][number]["stages"][]): FeeDeal["fees"][number] =>
     ({ id: "fee-c", kind: "custody", by: [{ kind: "portfolioSize", unit: "ILS", tops: tops.map((t) => typed(t)) }], cases: steps.map((stages, k) => ({ id: `c${k}`, when: [k], stages })) }) as FeeDeal["fees"][number];
   const fund = { id: "fee-m", kind: "fund_management", stages: [held(0.1)] } as FeeDeal["fees"][number];
   const account = (amount: number) => ({ id: "fee-a", kind: "current_account", stages: [{ price: { form: "sum", amount: typed(amount), every: 1 } }] }) as FeeDeal["fees"][number];
@@ -541,7 +541,7 @@ describe("what an action costs at the reader's amount, as the card says it", () 
     expect(p.apart?.value).toBeCloseTo(3, 9);
   });
   it("names the rate of the step the point is in where its minimum decides: half the line's 0.17% at 380 ₪ (F-115, F-116)", () => {
-    const usd = (q: Omit<Extract<Price, { form: "action" }>, "form" | "currency">): Price => ({ form: "action", ...q, currency: "USD" });
+    const usd = (q: Omit<Extract<Price, { readonly form: "action" }>, "form" | "currency">): Price => ({ form: "action", ...q, currency: "USD" });
     const line = { rate: typed(0.17), min: typed(6), max: typed(1055) };
     const conversion = deal([
       {

@@ -30,7 +30,7 @@ const groupTitle: Record<string, string> = { "bank-deposit": copy.groups.deposit
 export const bankView = (g: ProductGroup): "card" | "table" => (g.wrapperId === "current-account" && g.products.length > 0 ? "card" : "table");
 
 /** A bank product's part, over its documents: a current account as its card; deposits or savings plans as their table, with the links under it. */
-export function BankProduct({ g, known }: { g: ProductGroup; known: ReadonlySet<string> }) {
+export function BankProduct({ g, known }: { readonly g: ProductGroup; readonly known: ReadonlySet<string> }) {
   if (bankView(g) === "card") return g.products.map((p) => <CurrentAccountCard key={p.id} p={p} known={known} wrapperName={g.wrapperName} />);
   return (
     <>
@@ -40,9 +40,9 @@ export function BankProduct({ g, known }: { g: ProductGroup; known: ReadonlySet<
   );
 }
 
-type Notes = { advertising: readonly AdvertisingEntry[]; groups: FeesSnapshot["groups"] | null };
+type Notes = { readonly advertising: readonly AdvertisingEntry[]; readonly groups: FeesSnapshot["groups"] | null };
 
-export function InstitutionPage({ data, fees, notes }: { data: Omit<InstitutionPageData, "tariff"> & { tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ notes?: Notes }) {
+export function InstitutionPage({ data, fees, notes }: { readonly data: Omit<InstitutionPageData, "tariff"> & { readonly tariff: TariffHead | null }; /** Its securities account's fees, where it has a price list (`BrokerageGroupCard`). */ readonly fees: AccountFees | null; /** What the page says beside the prices: advertising against the documents, group prices (D57 amended). */ readonly notes?: Notes }) {
   const known = new Set(Object.keys(data.rules));
   const isBank = data.kind === "bank";
   const tariff = data.tariff;

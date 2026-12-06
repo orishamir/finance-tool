@@ -18,22 +18,22 @@ import { useReadOnly } from "./read-only";
 export const BinIcon = () => <Trash2 size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />;
 
 export function RemoveButton({ label, onRemove, expanded, knob, cell, keepsFocus, tabIndex = -1, className }: {
-  label: string;
-  onRemove: () => void;
+  readonly label: string;
+  readonly onRemove: () => void;
   /** The bin opens a question before it takes anything away: whether that question is open. */
-  expanded?: boolean;
+  readonly expanded?: boolean;
   /** Drawn as a knob in a corner (`KnobButton`). */
-  knob?: boolean;
+  readonly knob?: boolean;
   /** A knob that is a cell's own bin (`data-cell-bin`). */
-  cell?: boolean;
+  readonly cell?: boolean;
   /**
    * A press leaves the focus where it is: the bin of a part still asking its amount, whose box gives the amount when it is left, so the
    * press that drops the part does not first give it.
    */
-  keepsFocus?: boolean;
+  readonly keepsFocus?: boolean;
   /** A knob's place in the Tab order: none, by default. */
-  tabIndex?: number;
-  className?: string;
+  readonly tabIndex?: number;
+  readonly className?: string;
 }) {
   if (useReadOnly()) return null;
   if (knob)

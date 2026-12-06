@@ -33,13 +33,13 @@ export const figureCell = (word: ReactNode, amount: ReactNode, v: number) => (
 );
 
 /** Why no account prices a fund: a few words, its reason's (`whyCode`) else the general ones, and the full reason they open, else that it cannot be priced. */
-export function fundWhy(f: { reason?: FundWay["reason"]; option: FundWay["option"] }): { word: string; parts: SheetPart[] } {
+export function fundWhy(f: { readonly reason?: FundWay["reason"]; readonly option: FundWay["option"] }): { readonly word: string; readonly parts: readonly SheetPart[] } {
   const word = f.reason ? (c.lists.funds.whyCode[f.reason.code] ?? c.lists.funds.why.other) : c.lists.funds.why.other;
   return { word, parts: [{ text: f.reason ? reasonText(f.reason, optionClass[f.option]) : c.funds.cannot }] };
 }
 
 /** `fundWhy`'s words, which open the full reason. */
-export function FundWhyWord({ f }: { f: FundWay }) {
+export function FundWhyWord({ f }: { readonly f: FundWay }) {
   const { word, parts } = fundWhy(f);
   return (
     <Term id={[]} name={word} parts={parts}>
@@ -52,10 +52,10 @@ export function FundWhyWord({ f }: { f: FundWay }) {
  * How a row draws a fund's name: one the site collected, or one the person typed, in the entered ink with its mark beside it (the pencil);
  * `unnamed`, a fund being typed with no name yet: the name field's words in its place, muted, with its mark.
  */
-export type FundInk = { kind: "listed" } | { kind: "typed"; mark: ReactNode } | { kind: "unnamed"; mark: ReactNode };
+export type FundInk = { readonly kind: "listed" } | { readonly kind: "typed"; readonly mark: ReactNode } | { readonly kind: "unnamed"; readonly mark: ReactNode };
 
 /** A fund's name in its row, bolder on the chosen row; `sub`: the words that tell it apart from a fund of the same name, and a tie's word. */
-export function FundRowName({ name, sub, selected, ink }: { name: string; sub?: string; selected: boolean; ink: FundInk }) {
+export function FundRowName({ name, sub, selected, ink }: { readonly name: string; readonly sub?: string; readonly selected: boolean; readonly ink: FundInk }) {
   const shown = (
     <span className={cx("min-w-0 text-sm [overflow-wrap:anywhere]", selected ? "font-semibold" : "font-medium", ink.kind === "typed" ? "text-entered" : ink.kind === "unnamed" && "text-muted-foreground")}>
       <MixedName>{name}</MixedName>
@@ -77,7 +77,7 @@ export function FundRowName({ name, sub, selected, ink }: { name: string; sub?: 
  * kind), else its number; never its tax labels. Null for a fund whose name is its own. `funds`: every fund in the list.
  */
 function apartOf(view: InvestView, bundle: IndicesBundle, funds: readonly FundWay[]): (f: FundWay) => string | null {
-  const byName = new Map<string, FundWay[]>();
+  const byName = new Map<string, readonly FundWay[]>();
   for (const f of funds) byName.set(listName(view, f.name), [...(byName.get(listName(view, f.name)) ?? []), f]);
   return (f) => {
     const same = byName.get(listName(view, f.name)) ?? [f];
@@ -104,8 +104,8 @@ export function fundSubOf(view: InvestView, bundle: IndicesBundle, funds: readon
 
 /** The pair in the receipt as a difference names it, and what it leaves there. */
 export interface PickSide {
-  key: string;
-  value: SiteValue;
+  readonly key: string;
+  readonly value: SiteValue;
 }
 
 /**
@@ -137,7 +137,7 @@ export const noPriceCell = (word: ReactNode) => <span className="text-xs text-mu
  * Why the account gives a fund no price, in a few words that open the full reason and its source: the fund's own reason where no account
  * prices it, else the account's, as an account's row says it. `short`: the account's short name.
  */
-export function NoPriceWord({ f, bundle, house, short }: { f: FundWay; bundle: IndicesBundle; house: string; short: string }) {
+export function NoPriceWord({ f, bundle, house, short }: { readonly f: FundWay; readonly bundle: IndicesBundle; readonly house: string; readonly short: string }) {
   const at = f.byHouse[house];
   if (!at && f.reason) return <FundWhyWord f={f} />;
   const told = whyNoFundAt(bundle, house, [f]);

@@ -16,9 +16,9 @@ import { firstCase, slimParts, thingName, unpricedSaid, whenWords, type SlimPart
 
 /** A price of a fee as a row shows it: the price, the month it ends where it ends, and its standing against the cap. */
 export interface StageView {
-  price: PriceView;
-  until?: MonthKey;
-  standing: StandingView;
+  readonly price: PriceView;
+  readonly until?: MonthKey;
+  readonly standing: StandingView;
 }
 
 /**
@@ -26,60 +26,60 @@ export interface StageView {
  * edits edit where they name no case, so a card that shows one price shows and edits that one; and the fee as a block, every case in it.
  */
 export interface BuilderRow extends FeeRef {
-  stages: StageView[];
+  readonly stages: readonly StageView[];
   /**
    * Whether every price the row shows is given (`feePriced`) and the fee is read: a fee with a price not given yet, or one the picks give no
    * case, shows its boxes and no standing or change.
    */
-  priced: boolean;
+  readonly priced: boolean;
   /** Where the reading leaves the fee out for a price not given (`DealRead.unpricedAt`): its card's note names the cases and opens the first. */
-  unpriced?: UnpricedSaid;
+  readonly unpriced?: UnpricedSaid;
   /** Whether the picks give the fee no case (F-114): it is not read, and its card says so rather than that a price is missing. */
-  unmatched: boolean;
+  readonly unmatched: boolean;
   /** Whether its case's sums are in the action's currency, which the deal does not know for the picks: its card says so. */
-  noCurrency: boolean;
+  readonly noCurrency: boolean;
   /** Whether its case's sums in the action's currency are printed for other currencies than the picks' only (F-114): its card says so. */
-  notPrinted: boolean;
+  readonly notPrinted: boolean;
   /** How the ban on the fee here is said (`DealRead.banned`): it is read as nothing charged, and its card says it is banned. */
-  banned?: BanSaid;
+  readonly banned?: BanSaid;
   /** A sale's own prices from the reading's month on, where a sale is priced apart. */
-  sale?: StageView[];
+  readonly sale?: readonly StageView[];
   /** Whether the price now has a minimum and a maximum (on any side). */
-  bounds: { min: boolean; max: boolean };
+  readonly bounds: { readonly min: boolean; readonly max: boolean };
   /** Whether the fee is charged inside a fund. */
-  insideFund: boolean;
+  readonly insideFund: boolean;
   /** The standing now; a later price's is said with that price. */
-  standingNow: StandingView;
+  readonly standingNow: StandingView;
   /** The fee as a block: a slim price, or the band of its cases. */
-  block: FeeBlock;
+  readonly block: FeeBlock;
 }
 
 
 /** A case as a band row shows it: its id, its value per thing, whether its track is the person's, whether it is open, and its parts. */
 export interface CaseRow {
-  case: string;
-  when: WhenWords[];
-  mine: boolean;
-  open: boolean;
+  readonly case: string;
+  readonly when: readonly WhenWords[];
+  readonly mine: boolean;
+  readonly open: boolean;
   /** Whether its prices are given and in order: a case still asking for a figure is read nowhere until it is. */
-  priced: boolean;
-  parts: SlimPart[];
+  readonly priced: boolean;
+  readonly parts: readonly SlimPart[];
   /** For each thing, where it is a range and the case is on one of its steps, the step's bounds (`stepBounds`): a ladder's head says them. */
-  bounds: (StepBounds | null)[];
+  readonly bounds: readonly (StepBounds | null)[];
   /**
    * Its price now against the cap (F-113), as a slim fee's row says it: the price charged, after its discount and without a third party's
    * fee, whichever case the reading reads.
    */
-  standing: StandingView;
+  readonly standing: StandingView;
 }
 
 /** A thing a fee changes by, as the band's head names it (a chip): its place among the fee's things, its kind, and its words. */
 export interface ThingPill {
-  thing: number;
-  kind: ByKind;
-  words: string;
+  readonly thing: number;
+  readonly kind: ByKind;
+  readonly words: string;
   /** Whether the reading picks a value of it, or reads it across sizes (F-115). */
-  picked: boolean;
+  readonly picked: boolean;
 }
 
 /**
@@ -87,24 +87,24 @@ export interface ThingPill {
  * the fee's order, the person's own track marked and none set apart for not being theirs.
  */
 export type FeeBlock =
-  | { kind: "slim"; parts: SlimPart[]; open: boolean }
+  | { readonly kind: "slim"; readonly parts: readonly SlimPart[]; readonly open: boolean }
   | {
-      kind: "band";
-      things: ThingPill[];
-      rows: CaseRow[];
-      canAdd: boolean;
+      readonly kind: "band";
+      readonly things: readonly ThingPill[];
+      readonly rows: readonly CaseRow[];
+      readonly canAdd: boolean;
       /** Each thing's values no case names (`By.values`), by their key (`valueKey`), in words: the heads of a row or a column no case holds. */
-      unnamed: Record<string, WhenWords>[];
+      readonly unnamed: readonly Record<string, WhenWords>[];
     };
 
 export interface Builder {
-  rows: BuilderRow[];
+  readonly rows: readonly BuilderRow[];
   /** The fees to offer: the kind's that fit, then the rarer ones and the person's own. */
-  suggestions: { usual: FeeKindId[]; rarer: FeeKindId[] };
+  readonly suggestions: { readonly usual: readonly FeeKindId[]; readonly rarer: readonly FeeKindId[] };
 }
 
 /** A fee's prices as stage views, the fee being `fees[i]`. */
-function stageViews(r: DealRead, fees: readonly Pick<Fee, "kind">[], i: number, stages: readonly Stage[]): StageView[] {
+function stageViews(r: DealRead, fees: readonly Pick<Fee, "kind">[], i: number, stages: readonly Stage[]): readonly StageView[] {
   return stages.map((s) => {
     const price = priceView(fees, i, s.price, r.today);
     return { price, ...(s.until ? { until: s.until } : {}), standing: standingView(r, fees, i, s.price, price) };
@@ -112,7 +112,7 @@ function stageViews(r: DealRead, fees: readonly Pick<Fee, "kind">[], i: number, 
 }
 
 /** The stages read from the reading's month on: those whose end is after it, and the last. */
-const readStages = (r: DealRead, views: StageView[]): StageView[] => views.filter((s) => s.until === undefined || s.until > monthKey(r.reading.from));
+const readStages = (r: DealRead, views: readonly StageView[]): readonly StageView[] => views.filter((s) => s.until === undefined || s.until > monthKey(r.reading.from));
 
 /** A case's prices with their sums in the trade's currency in that currency (`inCurrency`); as they are where the deal does not know it. */
 const inTradeOf = <P extends Priced>(priced: P, trade: BoundCurrency | null): P => (trade ? { ...priced, stages: priced.stages.map((s) => ({ ...s, price: inCurrency(s.price, trade) })) } : priced);
@@ -133,7 +133,7 @@ const tradeOf = (r: DealRead, fee: Fee, caseId: string | undefined): BoundCurren
  * A price's parts as the builder line says them: sums in the trade's currency in it where it is known (`tradeOf`), as the reading reads
  * them, else as the list prints them, a number with no currency sign, which the price's own note says is in the trade's currency.
  */
-function lineParts(r: DealRead, fee: Fee, priced: Priced, caseId: string | undefined): SlimPart[] {
+function lineParts(r: DealRead, fee: Fee, priced: Priced, caseId: string | undefined): readonly SlimPart[] {
   const trade = tradeOf(r, fee, caseId);
   const parts = slimParts(fee, inTradeOf(priced, trade), r);
   const p = priced.stages[0]!.price;
@@ -148,7 +148,7 @@ function unnamedOf(r: DealRead, fee: CasesFee, t: number): Record<string, WhenWo
 }
 
 /** A fee's things as the band's chips. */
-const pillsOf = (fee: CasesFee): ThingPill[] => fee.by.map((b, t) => ({ thing: t, kind: b.kind, words: thingName(fee.kind, b), picked: picked(fee, b) }));
+const pillsOf = (fee: CasesFee): readonly ThingPill[] => fee.by.map((b, t) => ({ thing: t, kind: b.kind, words: thingName(fee.kind, b), picked: picked(fee, b) }));
 
 /** A case as its band row (`open`: the case open in place). */
 function caseRow(r: DealRead, fee: CasesFee, c: Case, open: string | null): CaseRow {
@@ -157,7 +157,7 @@ function caseRow(r: DealRead, fee: CasesFee, c: Case, open: string | null): Case
 }
 
 /** A fee's block: slim, or its band of every case, in the fee's order. */
-function blockOf(r: DealRead, fee: Fee, open: { fee: string; case: string | null } | null): FeeBlock {
+function blockOf(r: DealRead, fee: Fee, open: { readonly fee: string; readonly case: string | null } | null): FeeBlock {
   const isOpen = open?.fee === fee.id;
   if (!hasCases(fee)) return { kind: "slim", parts: lineParts(r, fee, fee, undefined), open: isOpen };
   const openCase = isOpen ? (open.case ?? fee.cases[0]!.id) : null;
@@ -187,7 +187,7 @@ const standingNow = (r: DealRead, fee: Fee, priced: Priced, caseId: string | und
  * A fee's row: the prices of its first case (or its own), from the reading where the reading reads that case, or on their own where it does
  * not (the picks give the fee another case, or none, or a price is not given yet).
  */
-function rowOf(r: DealRead, fee: Fee, open: { fee: string; case: string | null } | null): BuilderRow {
+function rowOf(r: DealRead, fee: Fee, open: { readonly fee: string; readonly case: string | null } | null): BuilderRow {
   const caseId = firstCase(fee);
   const priced = pricedOf(fee, caseId);
   const { i, fees, at, stages, now } = caseRead(r, fee, priced, caseId);
@@ -222,7 +222,7 @@ function rowOf(r: DealRead, fee: Fee, open: { fee: string; case: string | null }
  * `bar`: the fees the data says the deal's product may not charge, never offered, nor is a fee its product is not offered (`feesOffered`). `open`:
  * the fee open in place, and its case (the first where none is named).
  */
-export function builder(r: DealRead, bar: DataBar | null = null, open: { fee: string; case: string | null } | null = null): Builder {
+export function builder(r: DealRead, bar: DataBar | null = null, open: { readonly fee: string; readonly case: string | null } | null = null): Builder {
   const deal = r.deal;
   return {
     rows: deal.fees.filter((fee) => !r.unread.includes(fee.id)).map((fee) => rowOf(r, fee, open)),

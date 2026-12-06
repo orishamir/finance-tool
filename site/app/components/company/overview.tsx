@@ -10,17 +10,17 @@ import { companyPage as w } from "../../copy";
 import { OpenRow, ProductPhoneRow, ProductTable, RowArrow, RowList, Section, SortNote, TextLink, type ProductColumn, type ProductGroup } from "../kit";
 
 export interface OverviewRow {
-  id: string;
-  title: string;
-  end?: ReactNode;
-  fact?: { label: ReactNode; value: ReactNode; words?: boolean };
-  date?: ReactNode;
-  to: string;
+  readonly id: string;
+  readonly title: string;
+  readonly end?: ReactNode;
+  readonly fact?: { readonly label: ReactNode; readonly value: ReactNode; readonly words?: boolean };
+  readonly date?: ReactNode;
+  readonly to: string;
   /** The row's spoken name. */
-  label: string;
+  readonly label: string;
 }
 
-export function Overview({ heading, rows, table, quiet, children }: { heading: string; rows?: OverviewRow[]; /** In place of rows: the manager's table. */ table?: ReactNode; /** A line each for what the site has not collected. */ quiet?: ReactNode[]; children?: ReactNode }) {
+export function Overview({ heading, rows, table, quiet, children }: { readonly heading: string; readonly rows?: readonly OverviewRow[]; /** In place of rows: the manager's table. */ readonly table?: ReactNode; /** A line each for what the site has not collected. */ readonly quiet?: readonly ReactNode[]; readonly children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-section">
       <Section title={heading}>
@@ -44,34 +44,34 @@ export function Overview({ heading, rows, table, quiet, children }: { heading: s
 }
 
 export interface OverviewTableRow {
-  id: string;
-  title: string;
+  readonly id: string;
+  readonly title: string;
   /** How many ("17 מסלולים", "7 קרנות"). */
-  count?: ReactNode;
+  readonly count?: ReactNode;
   /** Managed money; null shows "—". */
-  assets?: ReactNode | null;
+  readonly assets?: ReactNode | null;
   /** The fees: a range of figures, or words ("לפי הדוח של כל קרן"). */
-  fees: ReactNode;
-  to: string;
+  readonly fees: ReactNode;
+  readonly to: string;
 }
 
 const cols = w.overviewTable.cols;
 /** The money column: as wide as its longest figure ("151.85 מיליארד ₪") and its head with the date under it. */
 const ASSETS_REM = 10;
 
-function Assets({ a }: { a: OverviewTableRow["assets"] }) {
+function Assets({ a }: { readonly a: OverviewTableRow["assets"] }) {
   if (!a) return <span className="text-muted-foreground">—</span>;
   return <span className="whitespace-nowrap">{a}</span>;
 }
 
 /** What the tracks' figures in the table are, said in its heads: the fee range's words under the fee head, the money's date under its head. */
 export interface OverviewHeads {
-  fees: string;
-  assets: string;
+  readonly fees: string;
+  readonly assets: string;
 }
 
 /** A manager's products as one table: under the list's groups when it has them, each row's name and arrow opening the product. */
-export function OverviewTable({ groups, heads, note }: { groups: { key: string; label?: string; rows: OverviewTableRow[] }[]; /** Where the table holds tracks: what their figures are, in the heads. */ heads?: OverviewHeads; /** Under the table on a phone, whose rows have no heads: what the heads say. */ note?: ReactNode }) {
+export function OverviewTable({ groups, heads, note }: { readonly groups: readonly { readonly key: string; readonly label?: string; readonly rows: readonly OverviewTableRow[] }[]; /** Where the table holds tracks: what their figures are, in the heads. */ readonly heads?: OverviewHeads; /** Under the table on a phone, whose rows have no heads: what the heads say. */ readonly note?: ReactNode }) {
   const columns: ProductColumn[] = [
     { id: "name", head: cols.product },
     { id: "count", head: cols.count, width: 7.5 },

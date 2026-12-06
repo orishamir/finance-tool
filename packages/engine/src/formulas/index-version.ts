@@ -38,14 +38,14 @@ export const INDEX_VERSIONS_RULE: Readonly<Record<string, string>> = { "index-sp
 
 /** A year's index return as a record prints it, percent. */
 interface PrintedYear {
-  year: number;
-  tracking_pct: number;
+  readonly year: number;
+  readonly tracking_pct: number;
 }
 
 /** The version a record's printed index returns show beside one documented net record, with the full years they share. */
 export interface PrintedVersion {
-  version: "net" | "gross";
-  years: number;
+  readonly version: "net" | "gross";
+  readonly years: number;
 }
 
 /**
@@ -106,7 +106,7 @@ function namedIn(t: NonNullable<VersionRecord["tracking_record"]>): Pick<Version
  * enough years gives its answer; the reading stands where at least one gives one and none gives the other, and names those that gave it.
  * A record no documented one answers, or one two answer apart, stays unstated.
  */
-export function indexVersionsRead(records: readonly VersionRecord[]): Map<string, VersionRead> {
+export function indexVersionsRead(records: readonly VersionRecord[]): ReadonlyMap<string, VersionRead> {
   const out = new Map<string, VersionRead>();
   for (const r of records) {
     const t = r.tracking_record;
@@ -140,7 +140,7 @@ export function indexVersionsRead(records: readonly VersionRecord[]): Map<string
  * The records with F-92 (e)'s reading on each record it reads (`benchmark.read`), every other record as it is: what the site loads, so the
  * engine and every page read one version for each fund.
  */
-export function withIndexVersionsRead<R extends VersionRecord>(records: readonly R[]): R[] {
+export function withIndexVersionsRead<R extends VersionRecord>(records: readonly R[]): readonly R[] {
   const read = indexVersionsRead(records);
   if (read.size === 0) return [...records];
   return records.map((r) => {

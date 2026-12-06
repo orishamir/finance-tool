@@ -7,16 +7,16 @@ import { cx } from "./cx";
 import { useSoftSwap } from "./soft-swap";
 
 export interface FactItem {
-  id: string;
-  body: ReactNode;
-  source: ReactNode;
-  action: ReactNode;
+  readonly id: string;
+  readonly body: ReactNode;
+  readonly source: ReactNode;
+  readonly action: ReactNode;
 }
 
 const SHOWN = 3;
 
 /** `items` in the order they should come; `orderKey` changes when that order does, and the block starts over. */
-export function DidYouKnow({ title, items, more, orderKey, className }: { title: ReactNode; items: FactItem[]; more: string; orderKey: string; className?: string }) {
+export function DidYouKnow({ title, items, more, orderKey, className }: { readonly title: ReactNode; readonly items: readonly FactItem[]; readonly more: string; readonly orderKey: string; readonly className?: string }) {
   const [at, setAt] = useState(0);
   const list = useRef<HTMLUListElement>(null);
   // a new order starts the block over, in the same render

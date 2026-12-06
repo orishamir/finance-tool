@@ -5,7 +5,7 @@ import { cx } from "./cx";
 import { useReadOnly } from "./read-only";
 
 /** The track and its knob, drawn only: the control that holds it says what it is and takes the tap. */
-function SwitchTrack({ on }: { on: boolean }) {
+function SwitchTrack({ on }: { readonly on: boolean }) {
   return (
     <span aria-hidden className={cx("relative block h-6 w-10 shrink-0 rounded-full transition-colors duration-(--duration-fast)", on ? "bg-primary" : "bg-muted-foreground/40")}>
       <span className={cx("absolute top-0.5 size-5 rounded-full transition-[inset-inline-start] duration-(--duration-fast)", on ? "inset-s-[1.125rem] bg-primary-foreground" : "inset-s-0.5 bg-foreground")} />
@@ -17,7 +17,7 @@ function SwitchTrack({ on }: { on: boolean }) {
  * On or off, as a switch: the track and its knob, and the words beside it; the whole line is the target, the track's own area 44 px both
  * ways. The knob stands at the end when on, on the action colour's track.
  */
-export function Switch({ label, checked, onChange }: { label: ReactNode; checked: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ label, checked, onChange }: { readonly label: ReactNode; readonly checked: boolean; readonly onChange: (on: boolean) => void }) {
   const id = useId();
   return (
     <div className="flex min-h-target w-fit items-center gap-3">
@@ -36,7 +36,7 @@ export function Switch({ label, checked, onChange }: { label: ReactNode; checked
  * a fee of a deal in its card's corner. One button (`aria-pressed`, on when pressed); its words hold the room of the longer of the two, so
  * switching it moves nothing beside it; 44 px tall. Read-only (`ReadOnly`), it is not drawn.
  */
-export function OnOffSwitch({ on, words, onChange }: { on: boolean; words: { on: string; off: string }; onChange: (on: boolean) => void }) {
+export function OnOffSwitch({ on, words, onChange }: { readonly on: boolean; readonly words: { readonly on: string; readonly off: string }; readonly onChange: (on: boolean) => void }) {
   if (useReadOnly()) return null;
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className="inline-flex min-h-target shrink-0 cursor-pointer items-center gap-2 rounded-md text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">

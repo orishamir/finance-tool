@@ -3,18 +3,18 @@ import type { RunContext, RunResult } from "../result.ts";
 import { reachesTie } from "../ledgers/common.ts";
 
 export interface MoneyStory {
-  own: number;
+  readonly own: number;
   /** What another hand added: the employer's deposits, or a self-employed person's tax back (F-30). */
-  extra: number;
+  readonly extra: number;
   /** The return above prices, after fees; below zero when fees and rising prices take more than the return gives. */
-  gain: number;
+  readonly gain: number;
   /** What the fees took: each month's charges at that month's index, as the deposits (F-06). The return before fees is `gain + fees`. */
-  fees: number;
+  readonly fees: number;
   /** The tax at the withdrawal, and the income tax, National Insurance and health on what the employer paid above the limit (F-52). */
-  tax: number;
+  readonly tax: number;
   /** The part of `tax` paid out of the salary month by month, on what the employer paid above the limit; the rest is paid at the withdrawal. */
-  taxFromSalary: number;
-  net: number;
+  readonly taxFromSalary: number;
+  readonly net: number;
 }
 
 /** A run's fees in today's money: each month's charges (the series is cumulative) over that month's index (F-03, F-06). */
@@ -44,18 +44,18 @@ export function moneyStory(own: number, extra: number, runs: readonly RunResult[
 
 export interface LimitStanding {
   /** What each run deposits above the limit: a month's at today's amounts for an employee, a whole tax year's at the entered amounts for a self-employed person. */
-  over: number[];
+  readonly over: readonly number[];
   /** What each run's deposit could still grow by inside its limit, for the same period; one run's room is not the other's. */
-  room: number[];
-  per: "month" | "year";
+  readonly room: readonly number[];
+  readonly per: "month" | "year";
   /** The first year a deposit goes above the limit; null when none does in these runs. */
-  firstOverYear: number | null;
+  readonly firstOverYear: number | null;
   /**
    * The flags `over` and `room` each carry: G-23 where the figure holds a self-employed person's whole tax year grossed up for the tax back
    * at the brackets (`detail.excessYear`, `detail.roomYear`), which leave out the credit points, and the same year grossed up at the floor of
    * the credit points every resident has (the run at the floor, `CreditPoints.floor`) moves it by at least P-01 of itself (method G-23, §13).
    */
-  flags: { over: string[]; room: string[] };
+  readonly flags: { readonly over: readonly string[]; readonly room: readonly string[] };
 }
 
 /**
@@ -66,7 +66,7 @@ export function limitStanding(runs: readonly RunResult[], ctx: Pick<RunContext, 
   const yearly = runs.some((r) => r.detail.excessYear !== undefined);
   const months = runs.flatMap((r) => (r.detail.firstExcessMonth === undefined ? [] : [r.detail.firstExcessMonth]));
   // G-23 on a whole year's figure: how far the year at the floor moves it, against the figure, over the runs that hold one
-  const floorMoves = (key: "excessYear" | "roomYear"): string[] => {
+  const floorMoves = (key: "excessYear" | "roomYear"): readonly string[] => {
     const shown = runs.reduce((a, r) => a + (r.detail[key] ?? 0), 0);
     const moved = runs.reduce((a, r) => a + Math.abs((r.detail[key] ?? 0) - (r.creditPoints?.floor?.detail[key] ?? r.detail[key] ?? 0)), 0);
     return yearly && reachesTie(ctx, moved, shown) ? ["G-23"] : [];
@@ -82,13 +82,13 @@ export function limitStanding(runs: readonly RunResult[], ctx: Pick<RunContext, 
 
 export interface EarlySettlement {
   /** What the fund withholds at the withdrawal (TXH-15). */
-  withheld: number;
+  readonly withheld: number;
   /** What the annual return gives back: the withheld less the tax the withdrawal owes (A-14). */
-  back: number;
+  readonly back: number;
   /** What the annual return still asks for, when the tax is above the withheld (surtax). */
-  owed: number;
+  readonly owed: number;
   /** What reaches the account at the withdrawal, before any return. */
-  first: number;
+  readonly first: number;
 }
 
 /** F-98 An early withdrawal's withholding and what a return gives back, in today's money. Null when no run withdraws before the lock ends. */

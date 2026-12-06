@@ -14,10 +14,10 @@ const data = feesData();
 const TODAY = "2026-11-12";
 
 /** The prices of a fee, each with the priced thing it stands in (its case, or the fee). */
-const pricesOf = (fee: Fee): { p: Price; x: Priced }[] => (hasCases(fee) ? fee.cases.flatMap((c) => [...c.stages, ...(c.sale ?? [])].map((s) => ({ p: s.price, x: c }))) : [...fee.stages, ...(fee.sale ?? [])].map((s) => ({ p: s.price, x: fee })));
+const pricesOf = (fee: Fee): readonly { readonly p: Price; readonly x: Priced }[] => (hasCases(fee) ? fee.cases.flatMap((c) => [...c.stages, ...(c.sale ?? [])].map((s) => ({ p: s.price, x: c }))) : [...fee.stages, ...(fee.sale ?? [])].map((s) => ({ p: s.price, x: fee })));
 
 /** What a template fills outside its product's offer, by fee kind and part, as `kind · part`. */
-function outside(): { filled: number; out: Record<string, string[]> } {
+function outside(): { readonly filled: number; readonly out: Record<string, readonly string[]> } {
   const out: Record<string, Set<string>> = {};
   let filled = 0;
   for (const kind of data.kinds) {

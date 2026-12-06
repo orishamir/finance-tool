@@ -656,7 +656,7 @@ function reasonOf(row: NotComparableProvider, s: FeesSnapshot): NotComparable {
   const r = row.reason;
   if (r.code === "data-missing") return { code: "data-missing", recorded: r.detail };
   if (r.code === "line-without-value") return { code: "line-without-value", detail: r.detail, lineName: s.lines.find((l) => l.id === r.detail.split(" ")[0])?.names.tariff[0] ?? null };
-  if (r.code === "not-printed-for-currency") return { code: "not-printed-for-currency", detail: r.detail, lineName: s.lines.find((l) => l.id === r.line)?.names.tariff[0] ?? null, currency: r.currency, printed: r.printed };
+  if (r.code === "not-printed-for-currency") return { code: "not-printed-for-currency", detail: r.detail, lineName: s.lines.find((l) => l.id === r.line)?.names.tariff[0] ?? null, currency: r.currency, printed: [...r.printed] };
   if (r.code === "record-error") return ambiguity(r.detail, s) ?? { code: "record-error", detail: r.detail };
   if (r.code === "rule-open") return { code: "rule-open", ruleId: r.ruleId, ...(r.question ? { question: r.question } : {}), ...(r.gap ? { gap: r.gap } : {}) };
   // a deal with no price on the plan: what it lacks, read back from its reading (lib/deal-account)
@@ -770,7 +770,7 @@ function priceRows(ctx: Ctx, spec: Spec, option: OptionId, snaps: FeesSnapshot[]
     }
     const best = mostOf(priced);
     if (best) {
-      out.set(s.id, { kind: "ok", row: best.row, venue: best.venue ?? null, standing: best.row.linesUsed.some((id) => { const band = s.lines.find((l) => l.id === id)?.band; return band === STANDING_ORDER_BAND || band === STANDING_CONVERSION_BAND; }), aside: best.row.standingAside, cand: best.cand, listing: listing ?? best.cand.listing });
+      out.set(s.id, { kind: "ok", row: best.row, venue: best.venue ?? null, standing: best.row.linesUsed.some((id) => { const band = s.lines.find((l) => l.id === id)?.band; return band === STANDING_ORDER_BAND || band === STANDING_CONVERSION_BAND; }), aside: [...best.row.standingAside], cand: best.cand, listing: listing ?? best.cand.listing });
       continue;
     }
     const fails = got.flatMap((g) => {
@@ -929,7 +929,7 @@ const statementsOf = (row: ComparedProvider) => row.run.statements ?? [];
  * The run's labels, which a figure that rests on its tax carries: a cautious reading among them makes the figure's doubt (`readingDoubtOf`),
  * the site's own reading of an open tax index its sheet's tag (D119).
  */
-const labelsOf = (row: ComparedProvider): Label[] => row.run.labels;
+const labelsOf = (row: ComparedProvider): Label[] => [...row.run.labels];
 /**
  * Whether a figure before the exit tax carries a run's label: every one but those on the rule of an open tax index (TXS OQ26 and TXF OQ10,
  * F-04; TXF OQ34, F-65), the site's reading or its cautious one, which only the exit tax reads, so a cost before tax wears no doubt or tag
@@ -2029,7 +2029,7 @@ export function dealOnFunds(a: InvestArgs & { fundIds: readonly string[]; provid
         }),
         fromAccount,
       );
-    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: row.run.dealReach ?? [], figure: of(undefined), left: of("after"), listing: got.listing });
+    out.set(fundId, { kind: "ok", valueN: row.real, byFee, accountCost: row.horizonCostBeforeTax, reach: (row.run.dealReach ?? []).map((r) => [...r]), figure: of(undefined), left: of("after"), listing: got.listing });
   }
   return out;
 }

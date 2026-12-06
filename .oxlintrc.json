@@ -16,7 +16,7 @@
   "rules": {
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
-    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false }],
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": false, "requireDefaultForNonUnion": true }],
     // a value that may be `undefined` or `null`, printed into text as the word
     "typescript/restrict-template-expressions": ["error", { "allowNullish": false }],
     "typescript/no-explicit-any": "error",
@@ -77,6 +77,11 @@
     "typescript/explicit-function-return-type": ["error", { "allowExpressions": true, "allowTypedFunctionExpressions": true, "allowHigherOrderFunctions": true }],
     // a condition the types say is always true or always false
     "typescript/no-unnecessary-condition": "error",
+    // immutable by default (a field, an array, a tuple, a Map or a Set is read-only unless it carries its `mut`, a silencing comment with
+    // its reason), and a branch on a kind is a `switch` on its tag (tools/lint-rules.mjs)
+    "finance/mutable-field": "error",
+    "finance/mutable-array": "error",
+    "finance/kind-if": "error",
     // Rust's Result at the edges: the browser's storage only through the edge's helpers (site/app/lib/edge.ts)
     "finance/storage-at-edge": "error",
     // Rust's newtypes: a brand only from its parser (each brand's module named here), a unit changed only by a function that names the change
@@ -93,6 +98,11 @@
     "unicorn/no-thenable": "off"
   },
   "overrides": [
+    // absence is `T | null` or a union of shapes, never a `?` field, in the engine, the schema's own types and the site's logic
+    { "files": ["packages/engine/src/**", "packages/schema/src/**", "site/app/lib/**"], "rules": { "finance/optional-field": "error" } },
+    // where leaving a field out means the same as never having it: a component's props (inputs.tsx), and a link's options (site-paths.ts), a
+    // hash or a query the link then does not carry
+    { "files": ["site/app/lib/inputs.tsx", "site/app/lib/site-paths.ts"], "rules": { "finance/optional-field": "off" } },
     // `any` is allowed in tests, which build odd values on purpose
     { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "typescript/no-explicit-any": "off" } },
     // the ratchets above hold the site's, the engine's and the scripts' code; tests build odd values on purpose
@@ -119,11 +129,17 @@
         "typescript/explicit-module-boundary-types": "off",
         "typescript/explicit-function-return-type": "off",
         "typescript/no-unnecessary-condition": "off",
+        "finance/mutable-field": "off",
+        "finance/mutable-array": "off",
+        "finance/optional-field": "off",
+        "finance/kind-if": "off",
         "finance/storage-at-edge": "off",
         "finance/percent-scale": "off",
         "finance/no-rejection": "off"
       }
     },
+    // a `switch` is held to every kind only where types are read: untyped JavaScript may branch on a tag with an `if`
+    { "files": ["**/*.mjs", "**/*.js", "**/*.cjs", "**/*.jsx"], "rules": { "finance/kind-if": "off" } },
     // the engine takes every choice from its caller (tools/lint-rules.mjs)
     { "files": ["packages/engine/src/**"], "rules": { "finance/default-param": "error" } },
     // an error boundary is a class in React, which has no other way to catch a render's error

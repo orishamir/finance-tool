@@ -47,7 +47,7 @@ function productOf(data: TbData, param: string | undefined): TbProduct {
  * product that the fees are the whole fund's (CAT-39), on child savings first what the fee figure is not, in the caution role, with CS-18
  * under it (CS OQ9); then the cards of the fee, the exposure and the money managed.
  */
-export function TracksHelp({ data, childAge = null }: { data: TbData; childAge?: SiteValue | null }) {
+export function TracksHelp({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }) {
   const params = useParams();
   const product = productOf(data, params.product);
   const feeYear = data.feeYear && typeof data.feeYear.value === "string" ? data.feeYear.value : null;
@@ -61,7 +61,7 @@ export function TracksHelp({ data, childAge = null }: { data: TbData; childAge?:
 }
 
 /** `childAge`: CS-18's age until which National Insurance pays a child-savings fund's fee, for that product's fee head's caution "?". */
-export function TrackBrowser({ data, childAge = null }: { data: TbData; childAge?: SiteValue | null }) {
+export function TrackBrowser({ data, childAge = null }: { readonly data: TbData; readonly childAge?: SiteValue | null }) {
   const params = useParams();
   const navigate = useNavigate();
   const product = productOf(data, params.product);
@@ -106,7 +106,7 @@ export function TrackBrowser({ data, childAge = null }: { data: TbData; childAge
   // With no kind and no search, each company is one folded row with its count and its money, the first open so the reader sees what a row
   // holds; on a phone each of its tracks is one line that opens in place. A search or a kind shows its matches open.
   const browsing = !kind && !dq.trim();
-  const [opened, setOpened] = useState<{ product: string; keys: ReadonlySet<string> } | null>(null);
+  const [opened, setOpened] = useState<{ readonly product: string; readonly keys: ReadonlySet<string> } | null>(null);
   const openKeys = opened?.product === productId ? opened.keys : new Set(groups[0] ? [groups[0].key] : []);
   const fold = browsing ? { isOpen: (key: string) => openKeys.has(key), toggle: (key: string) => setOpened({ product: productId, keys: flipKey(openKeys, key) }) } : undefined;
   // another product, kind, order or search, or a company opened or folded: the rows that stay slide to their new places, so what is below a

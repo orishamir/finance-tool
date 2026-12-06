@@ -26,14 +26,14 @@ export function meta({ location }: MetaPlace) {
 }
 
 /** A group's guides: rows of one box on a phone (`RowList`), cards two and three across from `md`. */
-function GuideCards({ children }: { children: ReactNode }) {
+function GuideCards({ children }: { readonly children: ReactNode }) {
   return <RowList className="md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4 md:rounded-none md:border-0 md:bg-transparent md:divide-y-0 md:overflow-visible">{children}</RowList>;
 }
 
 /** A guide's card; inside a `GuideCards` on a phone it is a row of the list's box, with no frame of its own. */
 const inList = "max-md:rounded-none max-md:border-0 max-md:bg-transparent";
 
-function GuideCard({ href, name, line, quiet }: { href: string; name: string; line: string; quiet?: boolean }) {
+function GuideCard({ href, name, line, quiet }: { readonly href: string; readonly name: string; readonly line: string; readonly quiet?: boolean }) {
   return (
     <li>
       <Link to={href} prefetch="intent" className="block h-full">
@@ -49,12 +49,12 @@ function GuideCard({ href, name, line, quiet }: { href: string; name: string; li
   );
 }
 
-function EntryCard({ entry }: { entry: GuideEntry }) {
+function EntryCard({ entry }: { readonly entry: GuideEntry }) {
   const { name, line } = copy.entries[entry.key];
   return <GuideCard href={entry.page} name={name} line={line} />;
 }
 
-function GroupBlock({ group, indices }: { group: GuideGroup; indices: { id: string; label: string; href: string }[] }) {
+function GroupBlock({ group, indices }: { readonly group: GuideGroup; readonly indices: readonly { readonly id: string; readonly label: string; readonly href: string }[] }) {
   switch (group.kind) {
     case "cards":
       return (

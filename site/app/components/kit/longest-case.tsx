@@ -9,11 +9,11 @@ const UnseenCtx = createContext(false);
 export const useUnseen = () => useContext(UnseenCtx);
 
 /** What is laid out unseen to hold a height (a row's other states, PickList `cases`): a figure inside is not on the page. */
-export function Unseen({ children }: { children: ReactNode }) {
+export function Unseen({ children }: { readonly children: ReactNode }) {
   return <UnseenCtx.Provider value={true}>{children}</UnseenCtx.Provider>;
 }
 
-export function LongestCase({ cases, children, className }: { /** What the block can hold, laid out unseen: a sample figure may stand in for a figure that changes. */ cases: ReactNode[]; children: ReactNode; className?: string }) {
+export function LongestCase({ cases, children, className }: { /** What the block can hold, laid out unseen: a sample figure may stand in for a figure that changes. */ readonly cases: readonly ReactNode[]; readonly children: ReactNode; readonly className?: string }) {
   return (
     <div className={cx("grid *:[grid-area:1/1] *:min-w-0", className)}>
       {cases.map((x, i) => (

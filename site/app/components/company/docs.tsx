@@ -12,7 +12,7 @@ import { GroupHead, RowList, Section } from "../kit";
  * A company's entries, a line each under the company's name (its page, or its fold on /documents), so a line names no company.
  * `idOf`: a line's element id, the entry's own unless the entry stands under another company too (one id names one element).
  */
-export function Entries({ ids, idOf = (id) => id }: { ids: readonly string[]; idOf?: (id: string) => string }) {
+export function Entries({ ids, idOf = (id) => id }: { readonly ids: readonly string[]; readonly idOf?: (id: string) => string }) {
   const data = useProvenanceData();
   const shown = ids.filter((id) => data?.rules[id]);
   if (shown.length === 0) return null;
@@ -31,7 +31,7 @@ export function Entries({ ids, idOf = (id) => id }: { ids: readonly string[]; id
 export const docCount = (groups: readonly DocGroup[], known: (id: string) => boolean) => new Set(groups.flatMap((g) => g.ids.filter(known))).size;
 
 /** "מה כתוב במסמכים על פיקדונות · 5": the entries about one product; a product's several groups each under its name. */
-export function ProductDocs({ product, groups, id }: { product: string; groups: readonly DocGroup[]; /** What the side list's link to it lands on. */ id?: string }) {
+export function ProductDocs({ product, groups, id }: { readonly product: string; readonly groups: readonly DocGroup[]; /** What the side list's link to it lands on. */ readonly id?: string }) {
   const data = useProvenanceData();
   const n = docCount(groups, (x) => !!data?.rules[x]);
   if (n === 0) return null;
@@ -54,7 +54,7 @@ export function ProductDocs({ product, groups, id }: { product: string; groups: 
 }
 
 /** The overview's "עוד במסמכים של {company}": the groups about none of the page's products, each under its name. `id` is what `#company-terms` lands on. */
-export function MoreDocs({ company, whose, groups, id }: { company: string; /** Whose documents, in the lead ("הבנק", "מיטב"). */ whose: string; groups: readonly DocGroup[]; id: string }) {
+export function MoreDocs({ company, whose, groups, id }: { readonly company: string; /** Whose documents, in the lead ("הבנק", "מיטב"). */ readonly whose: string; readonly groups: readonly DocGroup[]; readonly id: string }) {
   const data = useProvenanceData();
   if (docCount(groups, (x) => !!data?.rules[x]) === 0) return null;
   return (

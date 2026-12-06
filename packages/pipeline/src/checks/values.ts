@@ -42,10 +42,10 @@ export function isMachineUrl(url: string): boolean {
 }
 
 interface Source {
-  url?: unknown;
-  publisher_he?: unknown;
-  fetched_from?: unknown;
-  quote?: unknown;
+  readonly url?: unknown;
+  readonly publisher_he?: unknown;
+  readonly fetched_from?: unknown;
+  readonly quote?: unknown;
 }
 
 /** The note a value's sheet shows: its Hebrew note, or its note when that is written in Hebrew; null for none. */
@@ -55,9 +55,9 @@ function shownNote(v: Record<string, unknown>): string | null {
 }
 
 /** A text's words, without punctuation, quotation marks or gershayim, so a word reads the same in a note and in a card. */
-const wordsOf = (text: string): string[] => text.replace(/[״׳"'“”„()[\],.;:!?{}]/g, " ").split(/\s+/).filter((w) => w !== "");
+const wordsOf = (text: string): readonly string[] => text.replace(/[״׳"'“”„()[\],.;:!?{}]/g, " ").split(/\s+/).filter((w) => w !== "");
 /** The runs of three words in a row a text holds, each as one string. */
-const triples = (words: readonly string[]): string[] => words.slice(2).map((_, i) => words.slice(i, i + 3).join(" "));
+const triples = (words: readonly string[]): readonly string[] => words.slice(2).map((_, i) => words.slice(i, i + 3).join(" "));
 /** A note shorter than this many words says too little to be a copy of a card. */
 const COPY_MIN_WORDS = 6;
 /** The share of a note's runs of three words found in a card's text at which the note repeats the card. */
@@ -77,14 +77,14 @@ export function copiesText(note: string, text: string): boolean {
 
 /** What the value checks read beside the value: each rule card's id and Hebrew text. */
 interface ValueContext {
-  cardText: ReadonlyMap<string, string>;
+  readonly cardText: ReadonlyMap<string, string>;
 }
 
 /** One value check: its name, what it finds wrong in one value (null when nothing), and how to fix it. */
 interface ValueCheck {
-  check: string;
-  flaw: (v: Record<string, unknown>, ctx: ValueContext) => string | null;
-  fix: string;
+  readonly check: string;
+  readonly flaw: (v: Record<string, unknown>, ctx: ValueContext) => string | null;
+  readonly fix: string;
 }
 
 /** The value checks. */
@@ -142,7 +142,7 @@ const CHECKS: readonly ValueCheck[] = [
 export const valuesFile = (check: string, collection: string): string => `values/${check}/${collection}.json`;
 const listFile = z.array(z.string());
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const out: CheckProblem[] = [];
   const ctx: ValueContext = { cardText: new Map([...ruleCards(data).values()].flatMap((c) => (typeof c.text_he === "string" ? [[c.id, c.text_he] as const] : []))) };
   for (const collection of VALUE_COLLECTIONS) {

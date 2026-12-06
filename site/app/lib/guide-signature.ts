@@ -311,7 +311,7 @@ export function planOfRuns(monthly: number, runs: readonly RunResult[]): PlanMod
     const locked = Math.min(term, Math.max(0, month + 1));
     return { free: 0, locked, lockedPrincipal: locked * monthly, notYet: term - locked };
   };
-  const base = { term, rows, rules: mergedRules(runs) };
+  const base = { term, rows, rules: [...mergedRules(runs)] };
   if (blocked !== null) return { ...base, kind: "blocked", blocked, at };
   const total = values.reduce((a, b) => a + b, 0);
   return { ...base, kind: "paid", values, endValue: total, at: (month) => ({ ...at(month), freeValue: month >= term ? total : 0 }) };
@@ -477,7 +477,7 @@ export function makamOfRun(b: Bundle, month: number, run: RunResult): MakamModel
   };
   const taxedFees = commissions > 0 ? agorot(deducted) / 100 : printed(deducted, 0);
   const taxedCommissions = commissions > 0 ? printed(commissions, taxedFees) : 0;
-  const base: MakamBase = { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, atRedemption, rules: run.rules, flags: run.flags, labels: run.labels };
+  const base: MakamBase = { term, yieldPct: y * 100, prices, price: prices[month]!, paid: run.paidIn, face: (run.paidIn * 100) / priceAt(0), value: run.paidIn + gain, gain, taxedBase, taxedSlices, taxedCommissions, taxedFees, commissionsAboveGain, fees, custody: run.fees.custody ?? 0, atRedemption, rules: [...run.rules], flags: run.flags, labels: run.labels };
   const end = endValue(run);
   return end.kind === "blocked" ? { ...base, kind: "blocked", blocked: end.ruleId } : { ...base, kind: "taxed", tax, net: end.nominal };
 }

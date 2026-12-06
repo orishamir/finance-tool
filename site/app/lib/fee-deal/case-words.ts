@@ -17,19 +17,19 @@ import type { Unpriced } from "./unpriced";
 
 /** A figure of a part, as its box edits it: which figure of the price, its value, and its box's sign (a percent, or a currency's sign). */
 export interface PartField {
-  figure: Figure;
-  value: SiteValue | null;
-  sign: "pct" | string;
+  readonly figure: Figure;
+  readonly value: SiteValue | null;
+  readonly sign: "pct" | string;
   /** Its box draws no sign of its own: the currency chooser stands beside it and shows the currency once. */
-  bare?: true;
+  readonly bare?: true;
 }
 
 /** A part's fields: each figure it holds that the price has a place for, with its value and its box's sign. */
-export const figureFields = (id: PartId, p: Price, view: PriceView): PartField[] =>
+export const figureFields = (id: PartId, p: Price, view: PriceView): readonly PartField[] =>
   PARTS[id].figures.filter((f) => FIGURES[f].placed(p)).map((f) => ({ figure: f, value: view.figures[f] ?? null, sign: signOfUnit(FIGURES[f].unit(p)) }));
 
 /** Each case a cell covers and its value of one figure, where the cases hold that figure from more than one place (`mergedParts`). */
-export type FigureFroms = readonly { case: string; value: SiteValue }[];
+export type FigureFroms = readonly { readonly case: string; readonly value: SiteValue }[];
 
 /**
  * A part as a slim line shows it: its id, its kind and its words; `stage`, its price's place among the prices where it is a later one;
@@ -37,14 +37,14 @@ export type FigureFroms = readonly { case: string; value: SiteValue }[];
  * (the first, then the second): where a cell covers several cases that hold the figure from different places, each case's.
  */
 export interface SlimPart {
-  id: PartId;
-  kind: PartKind;
-  words: PartWords;
-  stage?: number;
-  fields?: PartField[];
-  froms?: readonly (FigureFroms | null)[];
+  readonly id: PartId;
+  readonly kind: PartKind;
+  readonly words: PartWords;
+  readonly stage?: number;
+  readonly fields?: readonly PartField[];
+  readonly froms?: readonly (FigureFroms | null)[];
   /** A later price's part it holds exactly as the price before it (`heldAlike`): a table, a grid and the cases read as rows leave it unsaid. */
-  alike?: true;
+  readonly alike?: true;
 }
 
 /**
@@ -52,11 +52,11 @@ export interface SlimPart {
  * (`text`: the named values, joined), or for a range its step (`lead` "עד" or "מעל" and the top as a figure).
  */
 export interface WhenWords {
-  thing: number;
-  any: boolean;
-  text?: string;
-  lead?: string;
-  figure?: SiteValue;
+  readonly thing: number;
+  readonly any: boolean;
+  readonly text?: string;
+  readonly lead?: string;
+  readonly figure?: SiteValue;
 }
 
 // ---------------------------------------------------------------- the words of a price's parts
@@ -65,7 +65,7 @@ export interface WhenWords {
  * A thing a fee's price changes by, in words that follow the fee: the size of its own action ("גודל ההמרה" on a conversion), a condition
  * of the person's own by its name, any other thing by its name.
  */
-export const thingName = (kind: FeeKindId, b: { kind: ByKind; label?: string }): string =>
+export const thingName = (kind: FeeKindId, b: { readonly kind: ByKind; readonly label?: string }): string =>
   b.kind === "own" ? (b.label ?? copy.cases.things.own!) : b.kind === "actionSize" ? (copy.cases.actionSize[kind] ?? copy.cases.actionSize.default!) : copy.cases.things[b.kind]!;
 /**
  * A price's parts as a slim line says them (`partsSaid`, `SAID`): its price, its bounds, its links and its notes; where it changes with
@@ -73,7 +73,7 @@ export const thingName = (kind: FeeKindId, b: { kind: ByKind; label?: string }):
  * and then that price's parts (`stage`, its place among the prices), so a closed fee reads its whole sequence in time: "חינם", the line
  * "מינואר 2027", "20 ₪ בחודש".
  */
-export function slimParts(fee: Pick<Fee, "kind">, priced: Priced, r: Pick<DealRead, "today">): SlimPart[] {
+export function slimParts(fee: Pick<Fee, "kind">, priced: Priced, r: Pick<DealRead, "today">): readonly SlimPart[] {
   const sale = priced.sale ? saleWords(fee, priced.sale, r) : null;
   return priced.stages.flatMap((stage, k) => {
     const view = priceView([fee], 0, stage.price, r.today);
@@ -106,7 +106,7 @@ function saleWords(fee: Pick<Fee, "kind">, stages: readonly Stage[], r: Pick<Dea
 }
 
 /** The parts a price says, each with its words, and a sale priced apart where the line has one; a part with nothing to say yet is left out. */
-export function saidParts(c: PartContext, sale: boolean): SlimPart[] {
+export function saidParts(c: PartContext, sale: boolean): readonly SlimPart[] {
   return partsSaid(c.p, { ...(c.until ? { until: c.until } : {}), sale }).flatMap((id) => {
     const words = SAID[id](c);
     return words ? [{ id, kind: PARTS[id].kind, words }] : [];
@@ -230,7 +230,7 @@ export function casesWhere(fee: Fee, ids: readonly string[], today: string): str
 
 /** A fee left out for a price not given (`Unpriced`), with its cases named inside a sentence (`casesWhere`; null for none). */
 export interface UnpricedSaid extends Unpriced {
-  where: string | null;
+  readonly where: string | null;
 }
 
 /** How fee `id` is left out for a price not given, said (`UnpricedSaid`); undefined where the reading does not leave it out so. */

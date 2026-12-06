@@ -5,25 +5,25 @@ import { cx } from "./cx";
 
 export function PageHead({ title, lede, crumb, tabs, marks, aside, pickerHost, rule, children, className }: {
   /** The page's one `h1`. */
-  title: ReactNode;
+  readonly title: ReactNode;
   /** What the page answers, under the title: muted, at body size, no wider than the measure. */
-  lede?: ReactNode;
+  readonly lede?: ReactNode;
   /** The way back (the shell's `Breadcrumb`), above the title. */
-  crumb?: ReactNode;
+  readonly crumb?: ReactNode;
   /** The page's views (`PageTabs`), above everything else in the head. */
-  tabs?: ReactNode;
+  readonly tabs?: ReactNode;
   /** Tags inside the heading after the title, wrapping with it (a track's "ברירת המחדל"). */
-  marks?: ReactNode;
+  readonly marks?: ReactNode;
   /** Beside the title, taking the rest of its line and moving under it where the line has no room for 16rem (the rules page's field). */
-  aside?: ReactNode;
+  readonly aside?: ReactNode;
   /** A title that holds a `MenuPicker`: the list's host, laid right after the heading (the picker's `listHost`); the title's lines make room for the picker's button. */
-  pickerHost?: (el: HTMLDivElement | null) => void;
+  readonly pickerHost?: (el: HTMLDivElement | null) => void;
   /** A hairline under the head, where the page's body starts with a part of its own (a company's page). */
-  rule?: boolean;
+  readonly rule?: boolean;
   /** Under the lede: what else belongs to the head (a line of examples, a callout). */
-  children?: ReactNode;
+  readonly children?: ReactNode;
   /** Places the head or hides it (`hidden` while a view covers it), never restyles it. */
-  className?: string;
+  readonly className?: string;
 }) {
   const beside = given(aside);
   return (

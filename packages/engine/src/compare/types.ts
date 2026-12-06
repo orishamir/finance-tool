@@ -8,27 +8,27 @@
 export type ReasonCode = "missing-input" | "missing-record" | "rule-open";
 
 export interface Reason {
-  code: ReasonCode;
+  readonly code: ReasonCode;
   /** Rule IDs (il-finance) the reason rests on, from the record or the run. */
-  ruleIds: string[];
+  readonly ruleIds: readonly string[];
   /** G-IDs (method section 12) behind the reason. */
-  gapIds: string[];
+  readonly gapIds: readonly string[];
   /** The field or open question. */
-  detail?: string;
+  readonly detail?: string;
 }
 
 /** One line per row that is not compared, in the order the rows were built. */
 export interface CoverageEntry<K extends string> {
-  id: string;
-  name?: string;
-  kind: K;
-  reasons: Reason[];
+  readonly id: string;
+  readonly name?: string;
+  readonly kind: K;
+  readonly reasons: readonly Reason[];
 }
 
 /** `considered`, the count per outcome, every row not compared with its reasons, the invariant. */
 export interface CoverageLine<K extends string> {
-  considered: number;
-  counts: Record<K, number>;
-  notRanked: CoverageEntry<K>[];
-  invariant: { ok: boolean; sum: number; duplicates: string[] };
+  readonly considered: number;
+  readonly counts: Readonly<Record<K, number>>;
+  readonly notRanked: readonly CoverageEntry<K>[];
+  readonly invariant: { readonly ok: boolean; readonly sum: number; readonly duplicates: readonly string[] };
 }

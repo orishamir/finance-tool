@@ -8,9 +8,9 @@ import { createMemoryRouter, type ShouldRevalidateFunctionArgs } from "react-rou
 import { describe, expect, it } from "vitest";
 import routes from "../routes";
 
-type Entry = { file: string; children?: readonly Entry[] };
-const files = (entries: readonly Entry[]): string[] => entries.flatMap((e) => [e.file, ...files(e.children ?? [])]);
-type RouteModule = { loader?: unknown; shouldRevalidate?: (args: ShouldRevalidateFunctionArgs) => boolean };
+type Entry = { readonly file: string; readonly children?: readonly Entry[] };
+const files = (entries: readonly Entry[]): readonly string[] => entries.flatMap((e) => [e.file, ...files(e.children ?? [])]);
+type RouteModule = { readonly loader?: unknown; readonly shouldRevalidate?: (args: ShouldRevalidateFunctionArgs) => boolean };
 const modules = import.meta.glob<RouteModule>(["./*.tsx", "../root.tsx"]);
 /** The root and the page routes (a resource route, `.ts`, has no page to keep). */
 const pages = ["root.tsx", ...new Set(files(routes))].filter((f) => f.endsWith(".tsx"));

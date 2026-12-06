@@ -20,25 +20,25 @@ import { GuideAbroad } from "./abroad";
 import { GuideHeader, RelatedChips } from "./sections";
 
 export interface BeginnerGuideData {
-  id: string;
-  name: string;
-  lede: string | null;
+  readonly id: string;
+  readonly name: string;
+  readonly lede: string | null;
   /** The guide's chart (its visual's data), or null where the run behind it could not be built. */
-  signature: SignatureData | null;
+  readonly signature: SignatureData | null;
   /** The chart over time, on a guide with no signature visual: its run, the run on P-05, and what the product page passes it. */
-  timeline: { bundle: Bundle; initial: TimelineRun; lock: NonNullable<TimelineProps["lock"]>; cash: TimelineProps["cash"]; lumpSum: boolean } | null;
+  readonly timeline: { readonly bundle: Bundle; readonly initial: TimelineRun; readonly lock: NonNullable<TimelineProps["lock"]>; readonly cash: TimelineProps["cash"]; readonly lumpSum: boolean } | null;
   /** What members paid on average, by track (F-64), where the regulator's file has it. */
-  reportedFee: { low: SiteValue; high: SiteValue } | null;
+  readonly reportedFee: { readonly low: SiteValue; readonly high: SiteValue } | null;
   /** The address of each deeper page the product has. */
-  deeper: Partial<Record<DeeperPage, string>>;
-  related: { href: string; label: string }[];
+  readonly deeper: Partial<Record<DeeperPage, string>>;
+  readonly related: readonly { readonly href: string; readonly label: string }[];
   /** The exposure pages the explanation links (the content's `exposureIds`), each with its address. */
-  exposures: { id: string; href: string }[];
-  abroad: AbroadView | null;
-  today: string;
+  readonly exposures: readonly { readonly id: string; readonly href: string }[];
+  readonly abroad: AbroadView | null;
+  readonly today: string;
 }
 
-export function BeginnerGuide({ content, data, provenance }: { content: BeginnerGuideContent; data: BeginnerGuideData; provenance: ProvenanceData }) {
+export function BeginnerGuide({ content, data, provenance }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly provenance: ProvenanceData }) {
   return (
     <PageShell current="guide" data={provenance}>
       <BeginnerGuideBody content={content} data={data} figures={provenance.figures ?? {}} />
@@ -63,7 +63,7 @@ export function strictFigure(rules: Readonly<Record<string, RuleFigures>>, today
 }
 
 /** The page inside the site's frame: it reads the rule figures the page ships, for the figures its words show (`strictFigure`). */
-export function BeginnerGuideBody({ content, data, figures }: { content: BeginnerGuideContent; data: BeginnerGuideData; figures: Readonly<Record<string, RuleFigures>> }) {
+export function BeginnerGuideBody({ content, data, figures }: { readonly content: BeginnerGuideContent; readonly data: BeginnerGuideData; readonly figures: Readonly<Record<string, RuleFigures>> }) {
   const figure = strictFigure(figures, data.today, data.id);
   const exposure = (id: string): string => {
     const e = data.exposures.find((x) => x.id === id);
@@ -89,16 +89,16 @@ export function BeginnerGuideBody({ content, data, figures }: { content: Beginne
  * the pages that go deeper with the related guides, and "הידעת?". A product's guide and an idea guide each fill it from their own data.
  */
 export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts, cards, related, didYouKnow }: {
-  title: string;
-  lede: string | null;
-  explainTitle: string;
-  explain: ReactNode;
+  readonly title: string;
+  readonly lede: string | null;
+  readonly explainTitle: string;
+  readonly explain: ReactNode;
   /** The guide's one chart, in its card; null where it has none. From `lg` it stays in view beside the explanation as it scrolls. */
-  chart: ReactNode;
-  facts: KeyFact[];
-  cards: readonly LinkCardItem[];
-  related: { href: string; label: string }[];
-  didYouKnow: ReactNode;
+  readonly chart: ReactNode;
+  readonly facts: readonly KeyFact[];
+  readonly cards: readonly LinkCardItem[];
+  readonly related: readonly { readonly href: string; readonly label: string }[];
+  readonly didYouKnow: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-section">
@@ -137,7 +137,7 @@ export function BeginnerFrame({ title, lede, explainTitle, explain, chart, facts
  * what the layout check scrolls past. Only while held it is marked `data-keep-clear`, as a chart held by its foot sits where the site's
  * "back to the top" stands; on a phone the chart passes once with the page and the button stays.
  */
-function StickyChart({ children }: { children: ReactNode }) {
+function StickyChart({ children }: { readonly children: ReactNode }) {
   const held = useRef<HTMLDivElement>(null);
   const wide = useMedia(MQ.lg);
   useStickyChart(held, wide);
@@ -148,7 +148,7 @@ function StickyChart({ children }: { children: ReactNode }) {
   );
 }
 
-function Related({ items }: { items: { href: string; label: string }[] }): ReactNode {
+function Related({ items }: { readonly items: readonly { readonly href: string; readonly label: string }[] }): ReactNode {
   return (
     <Section as="div" level="card" heading="h3" gap="snug" title={copy.related}>
       <div className="flex flex-wrap items-center gap-2">

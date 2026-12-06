@@ -419,7 +419,7 @@ const holding = (deal: FeeDeal, feeId: string, card: string): PlaceHands => {
   const r = readDealFor(deal, data.kinds, TODAY);
   const fee = deal.fees.find((f) => f.id === feeId)!;
   const places = cardOf(toolbox(r, feeId)!, card)!.places;
-  const formAfter = (part: Parameters<Parameters<typeof landingOf>[6]>[0], at: { side: "buy" | "sell"; k: number }) => changeFormKept(deal, feeId, part, feeId, undefined, at.k, undefined, at.side)?.deal.fees.find((f) => f.id === feeId) ?? null;
+  const formAfter = (part: Parameters<Parameters<typeof landingOf>[6]>[0], at: { readonly side: "buy" | "sell"; readonly k: number }) => changeFormKept(deal, feeId, part, feeId, undefined, at.k, undefined, at.side)?.deal.fees.find((f) => f.id === feeId) ?? null;
   return { held: { card, words: card, places }, onPlace: () => {}, takes: () => false, onDrop: () => {}, lands: (item, place) => landingOf(r, fee, null, item, place, null, formAfter) };
 };
 /** Each part of the open fee in order, by its kind, a landing copy's marked "+". */
@@ -1011,7 +1011,7 @@ describe("the fees read-only (the kit's ReadOnly: the indices page's terms view)
     }
   });
   it("the editor read-only opens no fee and offers no toolbox, palette, picker or menu, as the deal opens", () => {
-    function Editor({ deal }: { deal: FeeDeal }) {
+    function Editor({ deal }: { readonly deal: FeeDeal }) {
       const ed = useDealEditor({ data, today: TODAY, saved: [], writable: false, first: deal, withReading: false, untitled: true, remember: false });
       return createElement("div", null, ed.columns(null), ed.picker, ed.menus, ed.footSheet);
     }

@@ -10,7 +10,7 @@ import { PointList } from "../../components/kit";
 import { GuidePart } from "../../components/guide/sections";
 import { StateGuarantee } from "./guarantee-parts";
 
-const N = ({ v, prefix }: { v: SiteValue; prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
 
 /** The tax year a figure is for, which its sentence names: a figure with none fails the build rather than print a sentence with a gap. */
 const yearOf = (v: SiteValue, what: string): number => {

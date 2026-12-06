@@ -11,7 +11,7 @@ const data = feesData();
 const TODAY = "2026-11-12";
 
 /** A device holding `deals` as stored, with the page's listeners. */
-function device(deals: unknown[]) {
+function device(deals: readonly unknown[]) {
   const kept = new Map<string, string>([[DEALS_KEY, JSON.stringify({ version: 1, deals })]]);
   const storage = {
     getItem: (k: string) => kept.get(k) ?? null,
@@ -20,7 +20,7 @@ function device(deals: unknown[]) {
   };
   (globalThis as { window?: unknown }).window = { localStorage: storage, addEventListener: () => {} };
   dealStore.reset();
-  return { stored: (): unknown[] => (JSON.parse(kept.get(DEALS_KEY) ?? "{}") as { deals: unknown[] }).deals };
+  return { stored: (): readonly unknown[] => (JSON.parse(kept.get(DEALS_KEY) ?? "{}") as { deals: unknown[] }).deals };
 }
 
 /** A deal filled from Leumi's list before templates filled a current account: no such fee, nothing settled. */

@@ -11,7 +11,7 @@ import { Num, Ruled, Term } from "../../components/provenance";
  * guide that says it. `annuity` is the word "לקצבה" as the guide writes it: a `<Term>` where it is the term's first use on the page,
  * plain where the page opened it before (the content decides which use is the first, and the first-use check reads it there).
  */
-export function StateGuarantee({ figure, annuity }: { figure: (ruleId: string, name: string) => SiteValue; annuity: ReactNode }) {
+export function StateGuarantee({ figure, annuity }: { readonly figure: (ruleId: string, name: string) => SiteValue; readonly annuity: ReactNode }) {
   return (
     <>
       <Ruled id={["PEN-18", "PEN-69"]}>המדינה מבטיחה</Ruled> <Term id="השלמת תשואה">השלמת תשואה</Term> על חלק מהנכסים של הקרן: <Num value={figure("PEN-18", "guaranteed_share_existing_entitled")} /> מהנכסים שעומדים מול ההתחייבויות למי שכבר היה זכאי {annuity} מקרן כזו לפני <bdi>2004</bdi>, ו־<Num value={figure("PEN-18", "guaranteed_share")} /> משאר הנכסים. היעד הוא <Num value={figure("PEN-18", "target_return")} /> בשנה מעל עליית המדד, ותשואה מעל היעד על החלק הזה עוברת לקרן של המדינה.

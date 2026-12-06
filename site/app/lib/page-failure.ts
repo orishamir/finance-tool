@@ -5,7 +5,7 @@
 // page loads again.
 import { useSyncExternalStore } from "react";
 
-type State = { failed: boolean; closed: boolean };
+type State = { readonly failed: boolean; readonly closed: boolean };
 let state: State = { failed: false, closed: false };
 const listeners = new Set<() => void>();
 
@@ -31,7 +31,7 @@ export function closeFailure(): void {
  * knowingly: it is vanishingly rare, and the thrown value is the only sign that tells the browser's own reports apart without reading their
  * words. A script an extension writes into the page inline is reported under the page's own address, so its exception counts as the site's.
  */
-export const isOwnError = (e: { filename: unknown; error: unknown }, own: string): boolean => e.error != null && typeof e.filename === "string" && e.filename.startsWith(own);
+export const isOwnError = (e: { readonly filename: unknown; readonly error: unknown }, own: string): boolean => e.error != null && typeof e.filename === "string" && e.filename.startsWith(own);
 
 /**
  * Whether an unhandled rejection is the site's: a rejection carries no address of its own, but its stack names the scripts it ran through.

@@ -10,7 +10,7 @@ import { PLANTED_CHIP, catchesPlanted, chipsIn, codesIn, ruleIds, shownText } fr
 import { IdText, ProvenanceProvider, RuleRef, RuleTitleRow } from "./provenance";
 import { RuleCard } from "./provenance-sheets";
 
-const rules: Set<string> = ruleIds();
+const rules: ReadonlySet<string> = ruleIds();
 const codes = (html: string) => (codesIn(shownText(html), rules) as { code: string }[]).map((h) => h.code);
 
 describe("the built-pages guard", () => {

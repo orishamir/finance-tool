@@ -1,5 +1,6 @@
 // docs/method.md §5: tax during the holding period. Rates come from the rule bundle; these functions only
 // apply them.
+import { unreachable } from "@finance-tool/schema";
 
 /**
  * F-20 Distributions from a fund or share. Israel taxes the distribution at `ρ`; foreign tax withheld on it
@@ -20,9 +21,9 @@ export interface InterestCalc {
    * מתואמת", `interest_calc.effective_annual`), as fractions, with the decimals of a percent the effective rate is printed to
    * (`interest_calc.effective_decimals`): Schedule A's `m` is read from the pair at that precision (`periodsFromPrinted`).
    */
-  printed?: { nominal: number; effective: number; decimals: number };
+  readonly printed?: { readonly nominal: number; readonly effective: number; readonly decimals: number };
   /** Schedule A's `m`: the times a year the bank's words say interest is calculated or credited. */
-  periodsPerYear?: number;
+  readonly periodsPerYear?: number;
 }
 
 /**
@@ -30,7 +31,7 @@ export interface InterestCalc {
  * effective pair with the decimals the effective rate is printed to, and the times a year the bank's words give. Undefined where the
  * record gives neither.
  */
-export function interestCalcOf(nominalPct: number | null, effective: { pct: number; decimals: number } | null, periodsPerYear: number | null): InterestCalc | undefined {
+export function interestCalcOf(nominalPct: number | null, effective: { readonly pct: number; readonly decimals: number } | null, periodsPerYear: number | null): InterestCalc | undefined {
   const printed = effective && nominalPct !== null ? { nominal: nominalPct / 100, effective: effective.pct / 100, decimals: effective.decimals } : undefined;
   if (!printed && periodsPerYear === null) return undefined;
   return { ...(printed ? { printed } : {}), ...(periodsPerYear !== null ? { periodsPerYear } : {}) };
@@ -45,12 +46,12 @@ export const rateBasisOf = (unit: string): RateBasis => (unit === "pct_per_year_
 /** What F-21 reads of a deposit beyond its rate and term: how the rate is quoted, the days the table prints, how it calculates interest, and whether interest is paid out during the term. */
 export interface DepositTermFacts {
   /** The rate's quote; absent, nominal. */
-  basis?: RateBasis;
+  readonly basis?: RateBasis;
   /** The term in days as the table prints it (`term_days`), for a term under a year. */
-  termDays?: number;
-  calc?: InterestCalc;
+  readonly termDays?: number;
+  readonly calc?: InterestCalc;
   /** Interest paid out to the current account during the term (`interest_during_term`): it does not compound inside the deposit (BANK-50). */
-  paidOut?: boolean;
+  readonly paidOut?: boolean;
 }
 
 /** Schedule A (BANK-50): the effective annual rate of the annual nominal rate `i` with interest calculated `m` times a year, `(1 + i/m)^m − 1`. */
@@ -74,7 +75,7 @@ const printedUnits = (rate: number, decimals: number): number => Math.round(rate
  *   beside 1.48% reads `m = 365/1,095` alone).
  * An equal pair at two decimals allows `m = 1` alone only from about 1.42%. Empty where no candidate gives the pair.
  */
-export function periodsFromPrinted(nominal: number, effective: number, decimals: number, termDays?: number): number[] {
+export function periodsFromPrinted(nominal: number, effective: number, decimals: number, termDays?: number): readonly number[] {
   const target = printedUnits(effective, decimals);
   const fits = (m: number): boolean => printedUnits(scheduleA(nominal, m), decimals) === target;
   const atMaturity = termDays !== undefined && termDays > 0 ? 365 / termDays : null;
@@ -110,7 +111,7 @@ export function effectiveAnnualOf(annualRate: number, calc: InterestCalc | undef
  * `principal × ((1 + R)^(d/365) − 1)`. `d` is the days run: the months run times the days a month of the term, `termDays / termMonths`
  * where the table prints the days, else 365/12 (the method's convention).
  */
-export type DepositGrowth = { kind: "simple"; rate: number; daysPerMonth: number } | { kind: "compound"; effective: number; daysPerMonth: number };
+export type DepositGrowth = { readonly kind: "simple"; readonly rate: number; readonly daysPerMonth: number } | { readonly kind: "compound"; readonly effective: number; readonly daysPerMonth: number };
 
 /**
  * F-21 Bank deposit, laddered: how the interest of a deposit whose term is `termMonths` grows at `annualRate`, the bank's annual nominal
@@ -141,7 +142,14 @@ export function depositGrowth(annualRate: number, termMonths: number, facts: Dep
 /** F-21 the interest on `principal` over `months` of the term, by the deposit's growth (`depositGrowth`). */
 export function interestOver(growth: DepositGrowth, principal: number, months: number): number {
   const days = months * growth.daysPerMonth;
-  return growth.kind === "simple" ? principal * growth.rate * (days / 365) : principal * (Math.pow(1 + growth.effective, days / 365) - 1);
+  switch (growth.kind) {
+    case "simple":
+      return principal * growth.rate * (days / 365);
+    case "compound":
+      return principal * (Math.pow(1 + growth.effective, days / 365) - 1);
+    default:
+      return unreachable(growth, "interestOver: growth.kind is of no kind a case handles");
+  }
 }
 
 /**
@@ -211,7 +219,7 @@ export function bondPrice(couponRate: number, yieldRate: number, years: number, 
  * The form a formula reads an annual rate in: an effective annual rate (F-23's fund return through F-07's `(1 + g)^(1/12)`, F-24's makam
  * yield in `(1 + y)^(N/365)`), or a coupon on face value paid `perYear` times a year at `c / perYear` each (F-25).
  */
-export type AnnualRateForm = { kind: "effective" } | { kind: "coupon"; perYear: number };
+export type AnnualRateForm = { readonly kind: "effective" } | { readonly kind: "coupon"; readonly perYear: number };
 
 /**
  * F-60 a cash rate (P-05's `cash_rate`, or a candidate's own rate in its place) in the form the formula that reads it needs. A rate in

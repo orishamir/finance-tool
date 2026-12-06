@@ -30,7 +30,7 @@ export function PensionVisual(props: VisualProps) {
   return <Inner {...props} bundle={bundle} />;
 }
 
-function Inner({ data, today, question, bundle }: VisualProps & { bundle: Bundle }) {
+function Inner({ data, today, question, bundle }: VisualProps & { readonly bundle: Bundle }) {
   const id = data.id;
   const inputs = useSigInputs(bundle);
   const { state } = useInputs();

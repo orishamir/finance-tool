@@ -13,7 +13,7 @@ import { FallRiseCard } from "../guide-signature/fall-rise";
 import { SignatureCard } from "../guide-signature";
 import { BeginnerFrame, strictFigure } from "./beginner-guide";
 
-export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
+export function IdeaGuide({ content, data }: { readonly content: IdeaGuideContent; readonly data: IdeaGuideData }) {
   // a card opened here says where its rule is used: the card's file brings it (`withFetched`)
   const provenance = { rules: {}, heads: data.heads, figures: data.figures, terms: data.terms, dimensions: data.dimensions, today: data.today, ruleUses: {} };
   return (
@@ -24,7 +24,7 @@ export function IdeaGuide({ content, data }: { content: IdeaGuideContent; data: 
 }
 
 /** Each idea guide's one chart, from what its data holds for it. */
-function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: string; figure: (ruleId: string, key: string) => SiteValue }) {
+function IdeaChart({ chart, today, figure }: { readonly chart: IdeaChartData; readonly today: string; readonly figure: (ruleId: string, key: string) => SiteValue }) {
   switch (chart.id) {
     case "market-index":
       return <IndexMoveCard today={today} />;
@@ -40,7 +40,7 @@ function IdeaChart({ chart, today, figure }: { chart: IdeaChartData; today: stri
 }
 
 /** The page inside the site's frame: it reads the rule figures the page ships, for the figures its words show (`strictFigure`). */
-export function IdeaGuideBody({ content, data }: { content: IdeaGuideContent; data: IdeaGuideData }) {
+export function IdeaGuideBody({ content, data }: { readonly content: IdeaGuideContent; readonly data: IdeaGuideData }) {
   const page = copy.pages[data.id];
   const cp = {
     figure: strictFigure(data.figures, data.today, data.id, data.ownFigures),

@@ -8,9 +8,9 @@ import { Button, ChoiceChips } from "../kit";
 import { feeName } from "./words";
 
 export interface HouseToCopy {
-  id: string;
-  name: string;
-  kinds: FeeKindId[];
+  readonly id: string;
+  readonly name: string;
+  readonly kinds: readonly FeeKindId[];
 }
 
 /**
@@ -18,7 +18,7 @@ export interface HouseToCopy {
  * the law caps the kind, F-113, and the method does not say how two such fees meet one cap; null where one can), and the copy (`onCopy`:
  * the house, the kind, beside or in place).
  */
-export function CopyFee({ houses, has, alone, onCopy }: { houses: readonly HouseToCopy[]; has: (kind: FeeKindId) => boolean; alone: (kind: FeeKindId) => string | null; onCopy: (house: string, kind: FeeKindId, how: "beside" | "replace") => void }) {
+export function CopyFee({ houses, has, alone, onCopy }: { readonly houses: readonly HouseToCopy[]; readonly has: (kind: FeeKindId) => boolean; readonly alone: (kind: FeeKindId) => string | null; readonly onCopy: (house: string, kind: FeeKindId, how: "beside" | "replace") => void }) {
   const w = words.copyFee;
   const [open, setOpen] = useState(false);
   const [house, setHouse] = useState<string | null>(null);

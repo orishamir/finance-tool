@@ -16,8 +16,8 @@ export const dealIdOf = (providerId: string): string | null => (isDealProviderId
 
 /** The deals in the bundle: by account id, the deal; the kinds its reading needs (bans, caps). */
 export interface DealsInBundle {
-  byId: Record<string, FeeDeal>;
-  kinds: DealKind[];
+  readonly byId: Record<string, FeeDeal>;
+  readonly kinds: readonly DealKind[];
 }
 
 /** The house a deal was filled from where it is still on the site: what kind of house the account is, and how it buys a fund (F-109). */

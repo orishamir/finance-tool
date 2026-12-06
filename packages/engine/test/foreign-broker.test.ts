@@ -29,7 +29,7 @@ function input(over: Partial<WorkbenchInput> & Pick<WorkbenchInput, "providers">
     ...over,
   };
 }
-const row = (rows: ProviderRow[], id: string) => rows.find((r) => r.id === id)!;
+const row = (rows: readonly ProviderRow[], id: string) => rows.find((r) => r.id === id)!;
 const notComparable = (r: ProviderRow): NotComparableProvider => {
   if (r.kind !== "not-comparable") throw new Error(`${r.id} was compared`);
   return r;

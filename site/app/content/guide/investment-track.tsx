@@ -10,7 +10,7 @@ import { GuidePart } from "../../components/guide/sections";
 import { StateGuarantee } from "./guarantee-parts";
 import { dealPagePath, rulesPath, trackBrowserPath } from "../../lib/site-paths";
 
-const N = ({ v, display }: { v: SiteValue; display?: string }) => <Num value={v} {...(display ? { display } : {})} />;
+const N = ({ v, display }: { readonly v: SiteValue; readonly display?: string }) => <Num value={v} {...(display ? { display } : {})} />;
 
 /** How many indices, in the words the sentence uses. A count the words do not hold would print a number no Num carries, so it fails the build. */
 const countWords: Record<number, string> = { 3: "שלושה" };

@@ -572,7 +572,7 @@ describe("a catch two or more of the account's lines carry is taken off them onl
   const place: CatchPlace = { today: t, figure: false, staleSaid: false, aheadSaid: false, onPage: (v) => v };
   const caveat = { id: "F-21", text: "החישוב לפי הריבית של היום.", line: "החישוב לפי הריבית של היום." };
   const src = { value: 1, unit: "nis", state: "sourced", checked: t, effective_from: null, effective_to: null, update_rule: "market", source: { url: "https://example.org/x", title: "x", publisher: "x", strength: "primary" } } as unknown as SiteValue;
-  const line = (n: number, more: { caveat?: typeof caveat; flags?: string[] }) => computed(n, "nis", "F-91", { a: src }, { today: t, about: `line ${n}`, ...more });
+  const line = (n: number, more: { readonly caveat?: typeof caveat; readonly flags?: readonly string[] }) => computed(n, "nis", "F-91", { a: src }, { today: t, about: `line ${n}`, ...more });
   const ta125 = indexById(bundle, "index-ta125");
   const pc = ta125 && pairCostsKept({ bundle, index: ta125, plan, fundId: "1148808", providerId: "leumi" });
   if (!pc) throw new Error("Leumi no longer prices the TA-125 fund 1148808: pick another pair");

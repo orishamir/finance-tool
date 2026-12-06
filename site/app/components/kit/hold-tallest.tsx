@@ -6,10 +6,10 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "./cx";
 import { Unseen } from "./longest-case";
 
-export function HoldTallest({ id, cases, children, className }: { /** What the cases depend on (an index, a list): another id measures again. */ id: string; cases: () => ReactNode[]; children: ReactNode; className?: string }) {
+export function HoldTallest({ id, cases, children, className }: { /** What the cases depend on (an index, a list): another id measures again. */ readonly id: string; readonly cases: () => readonly ReactNode[]; readonly children: ReactNode; readonly className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
-  const [held, setHeld] = useState<{ id: string; width: number; height: number } | null>(null);
+  const [held, setHeld] = useState<{ readonly id: string; readonly width: number; readonly height: number } | null>(null);
   // the cases are laid out only while measuring: never in the pre-rendered page, and gone again before the browser paints
   const [measuring, setMeasuring] = useState(false);
   // another id or another width: lay the cases out (a layout effect, so the frame painted already holds the new height)

@@ -8,14 +8,14 @@ import { MenuPicker, type MenuItem } from "./menu-picker";
 
 export interface ReadPick {
   /** The thing, spoken ("מה קונים"). */
-  name: string;
-  items: MenuItem[];
-  value: string;
-  onSelect: (id: string) => void;
+  readonly name: string;
+  readonly items: readonly MenuItem[];
+  readonly value: string;
+  readonly onSelect: (id: string) => void;
 }
 
 /** `picks`: one `MenuPicker` each, in the order the deal's band names the things; `note`, the line under them. Nothing where there are no picks. */
-export function ReadForBand({ picks, note, lead = copy.read.lead }: { picks: ReadPick[]; note?: ReactNode; lead?: ReactNode }) {
+export function ReadForBand({ picks, note, lead = copy.read.lead }: { readonly picks: readonly ReadPick[]; readonly note?: ReactNode; readonly lead?: ReactNode }) {
   if (picks.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-when-edge bg-when-fill px-4 py-3">

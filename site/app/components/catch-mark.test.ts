@@ -183,7 +183,7 @@ describe("a figure's caveat", () => {
 
 describe("a catch two or more figures of a view, a list or a column carry", () => {
   const flagSays = (code: string) => flags[code]?.text ?? code;
-  const flagged = (...codes: string[]) => computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: codes });
+  const flagged = (...codes: readonly string[]) => computed(1, "nis", "F-08", { a: sourced(1) }, { today, flags: codes });
   it("is what two or more of them carry, a flag at a time, with the figures that carry it, or none named where all do; nothing for one figure", () => {
     const each = [flagged("G-14", "TXS-18"), flagged("G-14"), flagged("TXS-18", "G-14"), flagged("G-27")].map((v) => catchesOf(v, place));
     expect(repeatedCatches(each)).toEqual({ catches: [{ kind: "flags", codes: ["G-14"] }, { kind: "flags", codes: ["TXS-18"] }], of: [[0, 1, 2], [0, 2]] });
@@ -194,7 +194,7 @@ describe("a catch two or more figures of a view, a list or a column carry", () =
     expect(repeatedCatches([catchesOf(flagged("G-14"), place), []])).toEqual({ catches: [], of: [] });
   });
   it("says only what is true of each figure it holds for: an amount the figures share, and a wording for the figures that word it so", () => {
-    const g20 = (amount: number, unread: boolean): Catch[] => [{ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) }];
+    const g20 = (amount: number, unread: boolean): readonly Catch[] => [{ kind: "flags", codes: ["G-20"], amounts: { "G-20": amount }, ...(unread ? { forms: { "G-20": "unread" as const } } : {}) }];
     expect(repeatedCatches([g20(551, false), g20(551, false)])).toEqual({ catches: [g20(551, false)[0]], of: [null] });
     expect(repeatedCatches([g20(890, true), g20(551, true)])).toEqual({ catches: [{ kind: "flags", codes: ["G-20"], forms: { "G-20": "unread" } }], of: [null] });
     expect(repeatedCatches([g20(890, true), g20(551, false), g20(922, false)])).toEqual({
@@ -288,11 +288,11 @@ describe("a calculated figure whose sources' terms require a line beside them (t
 });
 
 describe("the mark after a figure, by its catches' kind for the reader", () => {
-  const flagged = (...codes: string[]) => computed(1500, "nis", "F-08", { a: sourced(1000) }, { today, about: "מה נשאר", flags: codes });
+  const flagged = (...codes: readonly string[]) => computed(1500, "nis", "F-08", { a: sourced(1000) }, { today, about: "מה נשאר", flags: codes });
   const stale = computed(1500, "nis", "F-08", { a: sourced(1000, { stale: { since: "2026-01-01", cadence: "monthly" } }) }, { today, about: "מה נשאר" });
   const markOf = (html: string) => /data-catch-mark="([^"]+)"/.exec(html)?.[1];
   // a calculated figure never comes into force after the page's date itself, so the clock's catch is given to the mark as a sheet's catch
-  const marked = (catches: Catch[]) => wrap(createElement(CatchMark, { item: { kind: "catch", value: flagged(), catches }, about: "מה נשאר" }));
+  const marked = (catches: readonly Catch[]) => wrap(createElement(CatchMark, { item: { kind: "catch", value: flagged(), catches }, about: "מה נשאר" }));
   const ahead = marked([{ kind: "ahead", from: "2027-07-01" }]);
   const glyphOf = (html: string) => /<svg[\s\S]*?<\/svg>/.exec(html.slice(html.indexOf("<button")))?.[0];
   it("is the '*' for an assumption, the '~' for something uncertain, the clock for a date, each its own drawing and none the '?'", () => {

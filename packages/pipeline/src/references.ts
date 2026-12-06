@@ -5,31 +5,31 @@ import { join } from "node:path";
 
 /** One `### <ID>` block of a rule base file, plus the file's `[ref]: url` definitions (data-schema §3.1 `sources`). */
 export interface RuleBlock {
-  file: string;
-  body: string;
+  readonly file: string;
+  readonly body: string;
   /** Reference-style link definitions of the file, lower-cased name to URL. */
-  defs: Record<string, string>;
+  readonly defs: Record<string, string>;
 }
 
 export interface RuleBaseIds {
-  rules: Set<string>;
+  readonly rules: ReadonlySet<string>;
   /** The markdown block of every rule, for the `sources` checks of the validator; absent in hand-built contexts. */
-  blocks?: Map<string, RuleBlock>;
+  readonly blocks?: ReadonlyMap<string, RuleBlock>;
   /** Open questions as `<PREFIX>-OQ<n>`, e.g. `TXK-OQ3` (data-schema §3.3). */
-  openQuestions: Set<string>;
+  readonly openQuestions: ReadonlySet<string>;
   /** Every numbered item of the open-question sections, under the file's own prefix, for data/open-questions.json; absent in hand-built contexts. */
-  questions?: OpenQuestionItem[];
+  readonly questions?: readonly OpenQuestionItem[];
 }
 
 /** One numbered item of a file's "## Open questions" section, as the site names it (`TX2 OQ6`, the prefix from the README's file table). */
 export interface OpenQuestionItem {
-  id: string;
-  file: string;
+  readonly id: string;
+  readonly file: string;
   /**
    * The item starts struck (`~~…`): an answered question kept in the old way. An answered question is deleted once its answer is in a
    * rule, so the validator fails a struck item and the generator refuses to run.
    */
-  struck: boolean;
+  readonly struck: boolean;
 }
 
 /**
@@ -37,7 +37,7 @@ export interface OpenQuestionItem {
  * the README's `| \`file.md\` | PFX |` table (a file the table does not name is skipped). Every item is open or narrowed (the
  * markdown does not say which); an answered one is deleted, and its number is never used again.
  */
-export function readOpenQuestionItems(referencesDir: string): OpenQuestionItem[] {
+export function readOpenQuestionItems(referencesDir: string): readonly OpenQuestionItem[] {
   const prefixOf = readQuestionPrefixes(referencesDir);
   const out: OpenQuestionItem[] = [];
   for (const file of readdirSync(referencesDir).filter((f) => f.endsWith(".md")).sort()) {
@@ -53,7 +53,7 @@ export function readOpenQuestionItems(referencesDir: string): OpenQuestionItem[]
 }
 
 /** The README's file table: rule-base file name to its open-question prefix (`tax-general.md` to `TXG`). */
-export function readQuestionPrefixes(referencesDir: string): Map<string, string> {
+export function readQuestionPrefixes(referencesDir: string): ReadonlyMap<string, string> {
   const prefixOf = new Map<string, string>();
   for (const m of readFileSync(join(referencesDir, "README.md"), "utf8").matchAll(/^\| `([a-z0-9-]+\.md)` \| ([A-Z0-9]+) \|/gm)) prefixOf.set(m[1]!, m[2]!);
   return prefixOf;
@@ -63,7 +63,7 @@ export function readQuestionPrefixes(referencesDir: string): Map<string, string>
  * The question codes a text names, as `TXI OQ19`: `TXI OQ19` or `TXI-OQ19`, and the numbers that continue a list after it
  * (`GOV OQ2, OQ8`, `TXA OQ12 to OQ14`).
  */
-export function questionCodesIn(text: string): string[] {
+export function questionCodesIn(text: string): readonly string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\b([A-Z][A-Z0-9]*)[ -]OQ ?(\d+)\b((?:(?:,| and|, and| to) OQ ?\d+\b)*)/g)) {
     out.push(`${m[1]} OQ${m[2]}`);
@@ -78,12 +78,12 @@ export function questionCodesIn(text: string): string[] {
  * ("open questions 9 and 10", "open questions 1, 7") names each. A "domain question" or "domain-landscape open question" is the
  * landscape report's numbering, not the base's.
  */
-export function questionWordsIn(text: string, ownPrefix: string, prefixOf: Map<string, string>): string[] {
+export function questionWordsIn(text: string, ownPrefix: string, prefixOf: ReadonlyMap<string, string>): readonly string[] {
   return questionWordsAt(text, ownPrefix, prefixOf).map((q) => q.id);
 }
 
 /** `questionWordsIn`, each code with where its words start in the text. */
-export function questionWordsAt(text: string, ownPrefix: string, prefixOf: Map<string, string>): { at: number; id: string }[] {
+export function questionWordsAt(text: string, ownPrefix: string, prefixOf: ReadonlyMap<string, string>): readonly { readonly at: number; readonly id: string }[] {
   const prefixes = new Set(prefixOf.values());
   const out: { at: number; id: string }[] = [];
   const re = /(?:`([a-z0-9-]+\.md)`\s+|\b([A-Z][A-Z0-9]{1,4}) )?(?<!domain |domain-landscape |report )\b[Oo]pen questions? (\d{1,3})\b(?!-)((?:(?:, | and |, and | or )\d{1,3}\b(?!-))*)(?: of `([a-z0-9-]+\.md)`)?/g;
@@ -119,7 +119,7 @@ export function readRuleBaseIds(referencesDir: string): RuleBaseIds {
   return { rules, openQuestions, blocks, questions: readOpenQuestionItems(referencesDir) };
 }
 
-export function readFormulaIds(methodPath: string): Set<string> {
+export function readFormulaIds(methodPath: string): ReadonlySet<string> {
   const text = readFileSync(methodPath, "utf8");
   return new Set([...text.matchAll(/\*\*(F-\d{2,3})\b/g)].map((m) => m[1]!));
 }
@@ -151,7 +151,7 @@ export function urlInBlock(url: string, block: RuleBlock): boolean {
 }
 
 /** The page count of every filed PDF by its address, from the library's index; a document's newest row wins. */
-export function readFilePages(indexPath: string): Map<string, number> {
+export function readFilePages(indexPath: string): ReadonlyMap<string, number> {
   const pages = new Map<string, number>();
   if (!existsSync(indexPath)) return pages;
   for (const line of readFileSync(indexPath, "utf8").split("\n")) {

@@ -7,7 +7,7 @@ import { compare, differing, fig, houses, on, plan, readBack, unstated } from ".
 
 describe("the move at 1,000,000 now over 20 years, where every custody maximum binds (F-14), on every index", () => {
   const big = { ...plan, amountNow: 1_000_000, years: 20, values: { ...plan.values, amount: fig(1_000_000, "nis"), years: fig(20, "years") } };
-  const shapes = houses.flatMap((id): [string, string, CustomBroker][] => [
+  const shapes = houses.flatMap((id): readonly [string, string, CustomBroker][] => [
     [id, "nothing typed", on(id, {})],
     [id, "the custody's percent alone, 2% a year", on(id, { custodyPct: 2 })],
   ]);

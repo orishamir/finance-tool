@@ -38,7 +38,7 @@ import { askToKeepStorage } from "../../lib/keep-storage";
 import { Button, Callout, Card, cx, PageHead, Section, SegmentedControl, Sentence, Tpl, When } from "../kit";
 import { assertNever, settled } from "@finance-tool/schema";
 
-type Site = { version: string; data: string };
+type Site = { readonly version: string; readonly data: string };
 
 // a count of what the person saved (holdings, names, duplicates in a file): their own entries, not a calculation of the site
 const count = (n: number, about: string) => entered(n, "count", isoToday(), about);
@@ -46,7 +46,7 @@ const count = (n: number, about: string) => entered(n, "count", isoToday(), abou
 type Forms = { readonly one: string; readonly two: string; readonly many: string };
 
 /** One count in its Hebrew form: "מטרה אחת", "שתי מטרות", "{n} מטרות"; the digit goes through `Num`. */
-function CountForm({ n, forms }: { n: number; forms: Forms }) {
+function CountForm({ n, forms }: { readonly n: number; readonly forms: Forms }) {
   if (n === 1) return <>{forms.one}</>;
   if (n === 2) return <>{forms.two}</>;
   return (
@@ -57,7 +57,7 @@ function CountForm({ n, forms }: { n: number; forms: Forms }) {
 }
 
 /** A line's parts between middle dots (or the given separator): a separator only ever stands between two parts. */
-function Joined({ parts, sep = "·" }: { parts: { key: string; node: ReactNode }[]; sep?: string }) {
+function Joined({ parts, sep = "·" }: { readonly parts: readonly { readonly key: string; readonly node: ReactNode }[]; readonly sep?: string }) {
   return (
     <>
       {parts.map((p, k) => (
@@ -71,10 +71,10 @@ function Joined({ parts, sep = "·" }: { parts: { key: string; node: ReactNode }
 }
 
 /** The non-zero counts, each in its form, as a line's parts. */
-const countParts = (items: { n: number; forms: Forms }[]) => items.filter((i) => i.n > 0).map((i) => ({ key: i.forms.many, node: <CountForm n={i.n} forms={i.forms} /> }));
+const countParts = (items: readonly { readonly n: number; readonly forms: Forms }[]) => items.filter((i) => i.n > 0).map((i) => ({ key: i.forms.many, node: <CountForm n={i.n} forms={i.forms} /> }));
 
 /** A rejection: the plain alert icon, not the red lock of an open rule. */
-function ErrorNote({ children }: { children: ReactNode }) {
+function ErrorNote({ children }: { readonly children: ReactNode }) {
   return (
     <div role="alert" className="flex gap-2.5 text-sm rounded-md px-3.5 py-3 bg-blocked-subtle text-blocked-foreground">
       <IconAlert size={18} className="shrink-0 mt-0.5" />
@@ -84,7 +84,7 @@ function ErrorNote({ children }: { children: ReactNode }) {
 }
 
 /** What a file or the device holds, kind by kind; the plan numbers are counted where a load added them (`ImportAdded`), else only said to be there. */
-type Counts = { holdings: number; names: number; indices: number; funds: number; accounts: number } & SideCounts;
+type Counts = { readonly holdings: number; readonly names: number; readonly indices: number; readonly funds: number; readonly accounts: number } & SideCounts;
 
 const countItems = (c: Counts) => [
   { n: c.holdings, forms: copy.forms.holdings },
@@ -100,9 +100,9 @@ const countItems = (c: Counts) => [
 ];
 
 /** The kinds a file or the device holds as a line's parts, the plan numbers among them where there are any. */
-const contentParts = (c: Counts & { inputs: boolean }) => [...countParts(countItems(c)), ...(c.inputs ? [{ key: "inputs", node: copy.contents.inputs }] : [])];
+const contentParts = (c: Counts & { readonly inputs: boolean }) => [...countParts(countItems(c)), ...(c.inputs ? [{ key: "inputs", node: copy.contents.inputs }] : [])];
 
-export function TransferPanel({ site, bounds, crumb }: { site: Site; /** The plan numbers' bounds an import checks against (P-05's). */ bounds: PlanBounds; crumb: ReactNode }) {
+export function TransferPanel({ site, bounds, crumb }: { readonly site: Site; /** The plan numbers' bounds an import checks against (P-05's). */ readonly bounds: PlanBounds; readonly crumb: ReactNode }) {
   const snap = useStateStore();
   useEffect(() => {
     ensureLoaded();
@@ -127,7 +127,7 @@ export function TransferPanel({ site, bounds, crumb }: { site: Site; /** The pla
 
 // ---------------------------------------------------------------- export
 
-function ExportHalf({ site }: { site: Site }) {
+function ExportHalf({ site }: { readonly site: Site }) {
   const snap = useStateStore();
   const state = snap.state;
   // the three side stores live in their own device keys; read after hydration and whenever one changes
@@ -239,7 +239,7 @@ const refusalField = (path: string): string => {
   return (copy.refusalFields as Record<string, string>)[seg] ?? seg;
 };
 
-function refusalText(r: Refusal): { text: string; tone: "blocked" | "caution" } {
+function refusalText(r: Refusal): { readonly text: string; readonly tone: "blocked" | "caution" } {
   const e = copy.errors;
   switch (r.kind) {
     case "newer":
@@ -257,14 +257,14 @@ function refusalText(r: Refusal): { text: string; tone: "blocked" | "caution" } 
   }
 }
 
-function ImportHalf({ bounds }: { bounds: PlanBounds }) {
+function ImportHalf({ bounds }: { readonly bounds: PlanBounds }) {
   const snap = useStateStore();
   const [pasted, setPasted] = useState("");
-  const [fileText, setFileText] = useState<{ text: string; name: string } | null>(null);
+  const [fileText, setFileText] = useState<{ readonly text: string; readonly name: string } | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [mode, setMode] = useState<"add" | "replace">("add");
   const [confirm, setConfirm] = useState(false);
-  const [done, setDone] = useState<{ mode: "add" | "replace"; added: ImportAdded & SideCounts; skipped: number; date: string; sideFailed: boolean } | null>(null);
+  const [done, setDone] = useState<{ readonly mode: "add" | "replace"; readonly added: ImportAdded & SideCounts; readonly skipped: number; readonly date: string; readonly sideFailed: boolean } | null>(null);
   const [drag, setDrag] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -424,7 +424,7 @@ function ImportHalf({ bounds }: { bounds: PlanBounds }) {
 }
 
 /** What is wrong with a plan number left out: a problem's words, or the bound it is outside ("לא בין 1 ל־40"). */
-function inputProblemWords(r: Extract<Rejected, { kind: "input" }>): ReactNode {
+function inputProblemWords(r: Extract<Rejected, { readonly kind: "input" }>): ReactNode {
   if (r.problem !== "out-of-bound") return copy.rejectedProblems[r.problem];
   const b = r.bound;
   const ob = copy.outOfBound;
@@ -441,7 +441,7 @@ function inputProblemWords(r: Extract<Rejected, { kind: "input" }>): ReactNode {
   );
 }
 
-function RejectedLine({ r }: { r: Rejected }) {
+function RejectedLine({ r }: { readonly r: Rejected }) {
   if (r.kind === "input") {
     const name = (copy.rejectedInputs as Record<string, string>)[r.key];
     return <Tpl t={copy.rejectedInput} vars={{ kind: copy.rejectedKinds.input, name: name ?? <bdi dir="ltr" className="num-id">{r.key}</bdi>, problem: inputProblemWords(r) }} />;
@@ -460,7 +460,7 @@ function RejectedLine({ r }: { r: Rejected }) {
   );
 }
 
-function Preview({ p, mode, onMode, confirm, onConfirm, onLoad }: { p: ImportPreviewData; mode: "add" | "replace"; onMode: (m: "add" | "replace") => void; confirm: boolean; onConfirm: (v: boolean) => void; onLoad: () => void }) {
+function Preview({ p, mode, onMode, confirm, onConfirm, onLoad }: { readonly p: ImportPreviewData; readonly mode: "add" | "replace"; readonly onMode: (m: "add" | "replace") => void; readonly confirm: boolean; readonly onConfirm: (v: boolean) => void; readonly onLoad: () => void }) {
   return (
     <Card className="flex flex-col gap-3">
       <p className="text-sm">

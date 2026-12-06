@@ -7,7 +7,7 @@ import { context } from "./golden/harness.ts";
 
 // P-01's tie threshold, as every bundle holds it, so a flag that bounds a figure is raised here as on a page
 const ctx = { ...context(), runDate: "2026-11-14" };
-const codes = (r: { flags: { code: string }[] }) => r.flags.map((f) => f.code);
+const codes = (r: { readonly flags: readonly { readonly code: string }[] }) => r.flags.map((f) => f.code);
 
 describe("F-97 a self-employed person's standing is a whole tax year's", () => {
   // 15,000 a month of business income (180,000 a year), 1,500 a month after the tax back, run on 14.11.2026

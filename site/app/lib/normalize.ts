@@ -6,11 +6,11 @@ const finals: Record<string, string> = { ך: "כ", ם: "מ", ן: "נ", ף: "פ",
 
 /** The normalised text and, for each normalised character, its position in the NFKC form of the raw text. */
 export interface Normalized {
-  text: string;
+  readonly text: string;
   /** map[i] is the index in `base` of normalised character i. */
-  map: number[];
+  readonly map: readonly number[];
   /** The raw text after NFKC (positions in `map` refer to it). */
-  base: string;
+  readonly base: string;
 }
 
 /**

@@ -42,9 +42,9 @@ export function CompanyList({
   state,
   onFocus,
 }: {
-  data: FocusData;
-  state: FocusState;
-  onFocus: (id: string, el: HTMLElement) => void;
+  readonly data: FocusData;
+  readonly state: FocusState;
+  readonly onFocus: (id: string, el: HTMLElement) => void;
 }) {
   const filtered = state.type !== "all" || !!state.q.trim();
   return (
@@ -116,8 +116,8 @@ function Fig({
   value,
   text,
 }: {
-  value: SiteValue | null | undefined;
-  text: string;
+  readonly value: SiteValue | null | undefined;
+  readonly text: string;
 }) {
   if (value) return <Num value={value} display={text} />;
   return <span className="whitespace-nowrap">{text}</span>;
@@ -131,10 +131,10 @@ export function ProductLine({
   figures,
   childAge,
 }: {
-  p: FocusProduct;
-  figures: FocusFigures[string]["products"][string] | undefined;
+  readonly p: FocusProduct;
+  readonly figures: FocusFigures[string]["products"][string] | undefined;
   /** CS-18's age until which National Insurance pays a child-savings fund's fee, for that product's fee words and caution "?". */
-  childAge?: SiteValue | null;
+  readonly childAge?: SiteValue | null;
 }) {
   if (p.tariffGroups)
     return <>{`${w.tariffGroups} ${p.tariffGroups.join(", ")}`}</>;
@@ -213,14 +213,14 @@ export function FocusPane({
   headId,
   childAge,
 }: {
-  company: FocusCompany;
-  data: FocusData;
-  state: FocusState;
-  figures: FocusFigures | null;
-  onChoose: (productId: string) => void;
+  readonly company: FocusCompany;
+  readonly data: FocusData;
+  readonly state: FocusState;
+  readonly figures: FocusFigures | null;
+  readonly onChoose: (productId: string) => void;
   /** CS-18's age, for a child-savings fee's caution "?" (`ProductLine`). */
-  childAge?: SiteValue | null;
-  headId?: string;
+  readonly childAge?: SiteValue | null;
+  readonly headId?: string;
 }) {
   const kindOf = (id: string) => data.kinds.find((k) => k.id === id)!;
   const types = productTypes.filter((t) =>

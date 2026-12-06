@@ -15,24 +15,24 @@ import { Tag } from "./tag";
 import { When } from "./when";
 
 export interface AbroadPlace {
-  id: string;
+  readonly id: string;
   /** The country's name. */
-  name: string;
+  readonly name: string;
   /** The product's name as its own pages write it, the chip's second word; absent where nothing like the page's product was found. */
-  product?: string;
+  readonly product?: string;
   /** A found product's heading; a country with none heads with "לא נמצא מוצר דומה". */
-  title?: ReactNode;
+  readonly title?: ReactNode;
   /** Two or three sentences, or the one that says what was looked for; the words that state a rule of the page's own product open it (`Ruled`). */
-  body: ReactNode;
+  readonly body: ReactNode;
   /** Where a found product's facts were read: the publishers' names (the first one's page is the link) and that page's address. */
-  source?: { publishers: string[]; href: string };
+  readonly source?: { readonly publishers: readonly string[]; readonly href: string };
   /** A found product's three facts, in the order of `heads`. */
-  facts?: readonly ReactNode[];
+  readonly facts?: readonly ReactNode[];
   /** The day the facts were read, or the day nothing was found. */
-  checked: string;
+  readonly checked: string;
 }
 
-function PlaceNote({ place, heads }: { place: AbroadPlace; heads: readonly string[] }) {
+function PlaceNote({ place, heads }: { readonly place: AbroadPlace; readonly heads: readonly string[] }) {
   return (
     <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:items-end @4xl:gap-x-8">
       <div className="flex min-w-0 flex-col gap-2">
@@ -65,7 +65,7 @@ function PlaceNote({ place, heads }: { place: AbroadPlace; heads: readonly strin
 }
 
 /** `places` in the one order of the countries; `start`, the id of the closest match, which the note opens on. */
-export function AbroadNote({ places, start, heads }: { places: AbroadPlace[]; start: string; /** The three facts' headings. */ heads: readonly string[] }) {
+export function AbroadNote({ places, start, heads }: { readonly places: readonly AbroadPlace[]; readonly start: string; /** The three facts' headings. */ readonly heads: readonly string[] }) {
   const [at, setAt] = useState(start);
   const shown = places.find((p) => p.id === at) ?? places[0]!;
   const fade = useSoftSwap<HTMLDivElement>(shown.id);

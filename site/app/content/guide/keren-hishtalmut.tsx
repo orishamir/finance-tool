@@ -9,8 +9,8 @@ import { fmt } from "../../lib/format";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadCount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
 
-const N = ({ v, prefix }: { v: SiteValue; prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
-const Whole = ({ v }: { v: SiteValue }) => <Num value={v} display={fmt.nisWhole} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
+const Whole = ({ v }: { readonly v: SiteValue }) => <Num value={v} display={fmt.nisWhole} />;
 
 /**
  * How many shekels the employer adds for each of the reader's, from the two deposit rates the sentence shows, in words. A ratio the words

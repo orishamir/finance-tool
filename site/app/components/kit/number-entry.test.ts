@@ -7,7 +7,7 @@ import { values as copy } from "../../copy";
 import { ageCheck, amountCheck, fieldRules, flippedText, nonNegativeCheck, percentCheck, readFieldText, yearsCheck } from "./fields";
 
 /** The box's text after each step of `steps`, typed one after another from an empty box. */
-const typing = (steps: string[]): string => steps.reduce((before, raw) => groupTyped(raw, before), "");
+const typing = (steps: readonly string[]): string => steps.reduce((before, raw) => groupTyped(raw, before), "");
 
 describe("a whole amount's separators as it is typed", () => {
   it("groups digits typed one by one, and again as one is deleted", () => {

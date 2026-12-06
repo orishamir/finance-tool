@@ -55,7 +55,7 @@ export const GERSHAYIM = /(?<=[\u05d0-\u05ea])"(?=[\u05d0-\u05ea])/g;
 export const gershayim = (text: string) => text.replace(GERSHAYIM, "\u05f4");
 
 /** A scale mark's number and word: from a billion in billions, the word a figure's short form uses (`nisBillions`), so an axis and the figure above it read in one form. */
-function compactNisParts(v: number): { num: string; word: string | null } {
+function compactNisParts(v: number): { readonly num: string; readonly word: string | null } {
   const a = Math.abs(v);
   if (a >= 1e9) return { num: compactFormat(v / 1e9), word: numbers.billion };
   if (a >= 1e6) return { num: compactFormat(v / 1e6), word: numbers.compact.million };
@@ -224,7 +224,7 @@ export const fmt = {
 /** How a figure is written: `isolate` wraps it in a left-to-right isolate, for a figure inside Hebrew text (the default for a signed one). */
 export interface SignedOptions {
   /** False for a figure that is already its own left-to-right element: a chart tick, a `<bdi dir="ltr">`. */
-  isolate?: boolean;
+  readonly isolate?: boolean;
 }
 
 /** A figure's text in a left-to-right isolate (U+2066 … U+2069), unless `isolate` is false. */
@@ -245,7 +245,7 @@ function signed(v: number, abs: string, options: SignedOptions): string {
  * How many decimals a figure shows: exactly that many (`1`: `21.9%`, `0.0%`, `101.0%`), or up to that many, a trailing zero dropped
  * (`{ upTo: 1 }`: `21.9%`, `0%`, `101%`), for figures side by side where a ".0" adds nothing a reader needs.
  */
-type Digits = number | { upTo: number };
+type Digits = number | { readonly upTo: number };
 
 /** A number or a percent with `digits` decimals (`Digits`). */
 const fixed = (digits: Digits, style: "decimal" | "percent"): Intl.NumberFormat =>
@@ -324,7 +324,7 @@ export function computedSum(v: number, unit: string): string | undefined {
 }
 
 /** The two forms of a sum in a unit's currency, whole and with two decimals; none for a unit that is no sum of money. */
-function sumForms(unit: string): { whole: Intl.NumberFormat; cents: Intl.NumberFormat } | null {
+function sumForms(unit: string): { readonly whole: Intl.NumberFormat; readonly cents: Intl.NumberFormat } | null {
   const cur = currencyOfUnit(unit);
   if (!cur) return null;
   return { whole: numberFormat({ style: "currency", currency: cur, maximumFractionDigits: 0 }), cents: numberFormat({ style: "currency", currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 }) };

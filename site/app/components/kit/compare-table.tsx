@@ -5,16 +5,16 @@ import { cx } from "./cx";
 import { TableCols } from "./table-cols";
 
 export interface CompareRow {
-  key: string;
+  readonly key: string;
   /** The row's name, in the first column (a link to the option's page, a tag). */
-  head: ReactNode;
+  readonly head: ReactNode;
   /** The option the page is about: a tinted row. */
-  highlight?: boolean;
-  cells: ReactNode[];
+  readonly highlight?: boolean;
+  readonly cells: readonly ReactNode[];
 }
 
 /** `columns` holds the name column's heading first, then one per cell. Up to five rows and three or four columns. */
-export function CompareTable({ columns, rows, caption }: { columns: ReactNode[]; rows: CompareRow[]; caption?: string }) {
+export function CompareTable({ columns, rows, caption }: { readonly columns: readonly ReactNode[]; readonly rows: readonly CompareRow[]; readonly caption?: string }) {
   // the name's column a third, the cells equal; on a phone the rows are grids of equal cells and the table is a block
   const cells = columns.length - 1;
   const n = { "--cells": columns.length - 1 } as CSSProperties;
@@ -51,7 +51,7 @@ export function CompareTable({ columns, rows, caption }: { columns: ReactNode[];
  * A zero is a thin mark at the start, so it reads as zero, not as a missing bar. The bar takes no press: a press on it goes to the tap area
  * of the figure above it, whose positioned area it would otherwise cover.
  */
-export function ValueBar({ value, frac, lo, note }: { value: ReactNode; frac: number; lo?: number; note?: ReactNode }) {
+export function ValueBar({ value, frac, lo, note }: { readonly value: ReactNode; readonly frac: number; readonly lo?: number; readonly note?: ReactNode }) {
   const w = (f: number) => `${Math.max(0, Math.min(1, f)) * 100}%`;
   return (
     <div className="flex flex-col gap-1">

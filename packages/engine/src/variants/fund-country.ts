@@ -1,7 +1,7 @@
 // A fund's country as the rule base knows it: the rows of F-107's table (the tax a fund bears on what it receives from its index), what
 // F-20 reads of the tax that country takes from the fund's distribution to an Israeli resident, and what it taxes the fund itself on. A
 // page that asks whether a fund of a country can be priced, or what its yearly fee holds, asks this, so it asks what the run reads.
-import { assertNever } from "@finance-tool/schema";
+import { unreachable, assertNever } from "@finance-tool/schema";
 
 /** The fund countries the rule base has rules for: F-107's table has a row for each (TXF-54 to TXF-57). */
 export type FundCountry = "ireland" | "luxembourg" | "us" | "israel";
@@ -27,8 +27,8 @@ export type ForeignFundCountry = Exclude<FundCountry, "israel">;
 
 /** A figure the run reads from a rule. */
 export interface RuleFigure {
-  rule: string;
-  figure: string;
+  readonly rule: string;
+  readonly figure: string;
 }
 
 /**
@@ -36,10 +36,10 @@ export interface RuleFigure {
  * dividend's withholding under the treaty (`treaty`), whose rate depends on a form the payer holds: one rate with it (`withForm`), another
  * without it (`withoutForm`), whose rule also says what happens without the form.
  */
-export type DistributionWithholding = { kind: "none"; rule: string } | { kind: "treaty-dividend-by-form"; treaty: string; withForm: RuleFigure; withoutForm: RuleFigure; noTreaty: string };
+export type DistributionWithholding = { readonly kind: "none"; readonly rule: string } | { readonly kind: "treaty-dividend-by-form"; readonly treaty: string; readonly withForm: RuleFigure; readonly withoutForm: RuleFigure; readonly noTreaty: string };
 
 /** F-20, by the fund's country: its withholding on a distribution. */
-export const DISTRIBUTION_WITHHOLDING: Record<ForeignFundCountry, DistributionWithholding> = {
+export const DISTRIBUTION_WITHHOLDING: Readonly<Record<ForeignFundCountry, DistributionWithholding>> = {
   ireland: { kind: "none", rule: "TXF-28" },
   luxembourg: { kind: "none", rule: "TXF-62" },
   // a US fund is a US corporation for the treaty, so the tax withheld on its distribution is a dividend's (TXF-41), at the treaty's rate
@@ -82,8 +82,8 @@ export type CountryTaxName = "subscription-tax";
 
 /** A tax a fund's country charges the fund itself, and the rule that says what it is and where the run counts it. */
 export interface CountryTax {
-  tax: CountryTaxName;
-  rule: string;
+  readonly tax: CountryTaxName;
+  readonly rule: string;
 }
 
 /**
@@ -91,9 +91,9 @@ export interface CountryTax {
  * assets that its published cost already holds (`in-fee`), so the run counts them in the fund's yearly fee and not again; or `not-read`,
  * where no rule read says what the country taxes a fund on, and the run counts no such tax.
  */
-export type CountryFundTax = { kind: "none"; rule: string } | { kind: "in-fee"; taxes: readonly CountryTax[] } | { kind: "not-read" };
+export type CountryFundTax = { readonly kind: "none"; readonly rule: string } | { readonly kind: "in-fee"; readonly taxes: readonly CountryTax[] } | { readonly kind: "not-read" };
 
-export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
+export const COUNTRY_FUND_TAX: Readonly<Record<FundCountry, CountryFundTax>> = {
   ireland: { kind: "none", rule: "TXF-66" },
   // the subscription tax, where the fund pays it, is a payment from its assets that the EU cost methods count in its TER or ongoing charges,
   // the fee the run charges (TXF-65, the method's reading)
@@ -105,7 +105,15 @@ export const COUNTRY_FUND_TAX: Record<FundCountry, CountryFundTax> = {
 /** The taxes a fund's country charges the fund itself that the fund's yearly fee already holds. */
 export function taxesInFeeOf(country: FundCountry): readonly CountryTax[] {
   const row = COUNTRY_FUND_TAX[country];
-  return row.kind === "in-fee" ? row.taxes : [];
+  switch (row.kind) {
+    case "in-fee":
+      return row.taxes;
+    case "none":
+    case "not-read":
+      return [];
+    default:
+      return unreachable(row, "taxesInFeeOf: row.kind is of no kind a case handles");
+  }
 }
 
 /** The taxes the country of a fund of this domicile charges the fund itself that its yearly fee already holds; none for a country without rules. */

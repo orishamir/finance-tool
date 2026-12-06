@@ -10,11 +10,11 @@ const POINTER_WORDS = ["השיעור שבטבלה", "בטבלה", "כאן", "ב�
 const LETTER = "א-ת";
 
 /** The pointer words a text holds. */
-function pointerWords(text: string): string[] {
+function pointerWords(text: string): readonly string[] {
   return POINTER_WORDS.filter((w) => new RegExp(`(?<![${LETTER}])${w}(?![${LETTER}])`).test(text));
 }
 
-export function check(data: CheckData): CheckProblem[] {
+export function check(data: CheckData): readonly CheckProblem[] {
   const cards = ruleCards(data);
   const found = new Map<string, Offence>();
   for (const card of cards.values()) {

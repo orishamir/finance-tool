@@ -54,10 +54,10 @@ export const readyValue = <T>(load: FileLoad<T>): T | null => (load.kind === "re
 
 /** One file's fetch in this visit: where it stands, a way to follow it, and a way to start it (again, after a failure). */
 export interface FileFetch<T> {
-  now: () => FileLoad<T>;
-  watch: (listener: () => void) => () => void;
+  readonly now: () => FileLoad<T>;
+  readonly watch: (listener: () => void) => () => void;
   /** Starts the fetch unless the file is in or on its way. A failure is not kept: the next call fetches again. */
-  start: () => Promise<FileLoad<T>>;
+  readonly start: () => Promise<FileLoad<T>>;
 }
 
 const LOADING = { kind: "loading" } as const;

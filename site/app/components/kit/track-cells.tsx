@@ -19,12 +19,12 @@ export function gemelNetUrl(dataset: string, fundId: number | string): string | 
 }
 
 /** A track's fund number, the link out to its page on Gemel-Net where there is one (`13414 ↗`). */
-export function TrackFundId({ fundId, dataset }: { fundId: number | string; dataset: string }) {
+export function TrackFundId({ fundId, dataset }: { readonly fundId: number | string; readonly dataset: string }) {
   return <ProductIdLink id={String(fundId)} href={gemelNetUrl(dataset, fundId)} label={trackCopy.gemelNet.label.replace("{id}", String(fundId))} />;
 }
 
 /** The link to the track's page on Gemel-Net, in words, for the track's own page; nothing for a pension track. */
-export function GemelNetLink({ fundId, dataset }: { fundId: number | string; dataset: string }) {
+export function GemelNetLink({ fundId, dataset }: { readonly fundId: number | string; readonly dataset: string }) {
   const href = gemelNetUrl(dataset, fundId);
   if (!href) return null;
   return (
@@ -36,7 +36,7 @@ export function GemelNetLink({ fundId, dataset }: { fundId: number | string; dat
 }
 
 /** A regulator fee average: the number, "אין" for a deposit fee the product's regulation does not have (PF-06), "עוד לא דווח" for an empty one (its sheet says why; no caution mark), and the caution mark for a negative one. Nothing here ranks a track. */
-export function FeeNum({ value, size = "inline" }: { value: SiteValue; size?: "inline" | "cell" }) {
+export function FeeNum({ value, size = "inline" }: { readonly value: SiteValue; readonly size?: "inline" | "cell" }) {
   const none = depositFeeNoneByRule(value);
   const missing = value.value === null && !none;
   const negative = typeof value.value === "number" && value.value < 0;
@@ -49,11 +49,11 @@ export function FeeNum({ value, size = "inline" }: { value: SiteValue; size?: "i
 }
 
 /** Both fee averages, each with its word: from the balance, then from the deposits (D34). `inline`: on a phone, in one line. */
-export function TrackFeeLines({ fee, deposit, size = "inline", inline }: { fee?: SiteValue | undefined; deposit?: SiteValue | undefined; size?: "inline" | "cell"; inline?: boolean }) {
+export function TrackFeeLines({ fee, deposit, size = "inline", inline }: { readonly fee?: SiteValue | undefined; readonly deposit?: SiteValue | undefined; readonly size?: "inline" | "cell"; readonly inline?: boolean }) {
   const lines = [
     { id: "savings", v: fee, word: copy.fees.savings },
     { id: "deposits", v: deposit, word: copy.fees.deposits },
-  ].filter((l): l is typeof l & { v: SiteValue } => !!l.v);
+  ].filter((l): l is typeof l & { readonly v: SiteValue } => !!l.v);
   const items = lines.map((l) => ({ id: l.id, figure: <FeeNum value={l.v} size={size} />, word: l.word }));
   return inline ? (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -65,7 +65,7 @@ export function TrackFeeLines({ fee, deposit, size = "inline", inline }: { fee?:
 }
 
 /** F-87 or F-88 (D34) through the provenance component; a share that could not be computed says why in its words and sheet. */
-export function ShareNum({ value, size = "inline", wrap }: { value: SiteValue; size?: "inline" | "cell"; /** Where the share has no figure, its words ("אין נכסים", "עוד לא דווח") may take two lines: a narrow column sized by its head and figures. */ wrap?: boolean }) {
+export function ShareNum({ value, size = "inline", wrap }: { readonly value: SiteValue; readonly size?: "inline" | "cell"; /** Where the share has no figure, its words ("אין נכסים", "עוד לא דווח") may take two lines: a narrow column sized by its head and figures. */ readonly wrap?: boolean }) {
   return <Num value={value} size={size} display={shareText(value)} wrap={wrap && typeof value.value !== "number"} />;
 }
 
@@ -74,11 +74,11 @@ export function ShareNum({ value, size = "inline", wrap }: { value: SiteValue; s
  * measure's colour (full above 100%; the eye's alone, the figure carries the meaning) and its figure. The words' column and the bars have
  * one width, so in a list every bar starts at the same edge and has the same length, and the eye runs down the column.
  */
-export function ExposureCell({ value, size = "inline" }: { value: ExposureShares; size?: "inline" | "cell" }) {
+export function ExposureCell({ value, size = "inline" }: { readonly value: ExposureShares; readonly size?: "inline" | "cell" }) {
   const lines = [
     { id: "stocks", v: value.stock, word: copy.stock.stocks, tone: "stocks" as const },
     { id: "currency", v: value.currency, word: copy.stock.currency, tone: "currency" as const },
-  ].filter((l): l is typeof l & { v: SiteValue } => !!l.v);
+  ].filter((l): l is typeof l & { readonly v: SiteValue } => !!l.v);
   return (
     <span className="grid grid-cols-[2.5rem_4rem_auto] items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
       {lines.map((l) => (
@@ -97,7 +97,7 @@ export function ExposureCell({ value, size = "inline" }: { value: ExposureShares
  * where the readings leave open whether new members may join (`joiningOpen`, the question that holds it), a caution tag that says so with
  * the question's chip. Nothing when there is none.
  */
-export function TrackLabels({ isDefault, track }: { isDefault?: boolean; track: { inception: string | null; reportPeriod: string; joiningOpen?: string | null } }) {
+export function TrackLabels({ isDefault, track }: { readonly isDefault?: boolean; readonly track: { readonly inception: string | null; readonly reportPeriod: string; readonly joiningOpen?: string | null } }) {
   const labels = trackLabels(track);
   if (!isDefault && labels.length === 0 && !track.joiningOpen) return null;
   return (

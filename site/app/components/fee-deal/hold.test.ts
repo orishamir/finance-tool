@@ -8,7 +8,7 @@ import { HOLD_RING, KEEPS_HOLD, TAKES_FOCUS, holdClick, holdKey, type Landed } f
  * An element for a click to land on: its tag and attributes, inside `parent`. Its `closest` matches simple selectors, a list of `tag`,
  * `[attr]` and `tag[attr]`, as the hold's selectors are written.
  */
-function el(tag: string, attrs: string[] = [], parent: Landed | null = null): Landed {
+function el(tag: string, attrs: readonly string[] = [], parent: Landed | null = null): Landed {
   const self = {
     tag,
     attrs,

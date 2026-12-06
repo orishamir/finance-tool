@@ -14,7 +14,7 @@ import { companyLinks, companyTermGroups, loadInstitutionRegistry, noPageCompany
 import { brandOfMember } from "./brands.server";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const rules = new Map<string, { id: string; scope: string; scope_institutions?: { id: string; name_he: string }[]; sources?: { url: string; title: string; title_he?: string }[] }>();
+const rules = new Map<string, { readonly id: string; readonly scope: string; readonly scope_institutions?: readonly { readonly id: string; readonly name_he: string }[]; readonly sources?: readonly { readonly url: string; readonly title: string; readonly title_he?: string }[] }>();
 for (const f of readdirSync(join(root, "data/rules")).filter((x) => x.endsWith(".json"))) {
   const r = JSON.parse(readFileSync(join(root, "data/rules", f), "utf8"));
   rules.set(r.id, r);
@@ -23,13 +23,13 @@ for (const f of readdirSync(join(root, "data/rules")).filter((x) => x.endsWith("
 /** A whole `<VariesByCompany … />`, its props' braces nested up to three deep: a `lead` may hold a term's mark (`lead={<>… <Term …>…</Term></>}`). */
 const VARIES = /<VariesByCompany\b(?:[^>{]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*\/>/g;
 
-function citedOutsideVaries(src: string): string[] {
+function citedOutsideVaries(src: string): readonly string[] {
   const without = src.replace(VARIES, "");
   return [...new Set([...without.matchAll(/["'`]([A-Z][A-Z0-9]*-[A-Z0-9]+)["'`]/g)].map((m) => m[1]!))].filter((id) => rules.has(id));
 }
 
 describe("guide and exposure prose cites general rules only", () => {
-  const cites = new Map<string, string[]>();
+  const cites = new Map<string, readonly string[]>();
   for (const kind of ["guide", "exposure"] as const) {
     const dir = join(root, "site/app/content", kind);
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".tsx") && x !== "index.tsx" && x !== "types.tsx")) {
@@ -43,10 +43,10 @@ describe("guide and exposure prose cites general rules only", () => {
     }
   }
   // every site source file, not only the prose: code quotes not-rules too (the fee page's data, MF-55; the rule shelves, SW-34 and SW-53)
-  const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+  const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
   const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   const tracked = (id: string) => Object.hasOwn(notRules, id) && !!rules.get(id) && rules.get(id)!.scope !== "general";
-  const quotes = new Map<string, Set<string>>();
+  const quotes = new Map<string, ReadonlySet<string>>();
   for (const f of walk(join(root, "site/app")).filter((x) => /\.tsx?$/.test(x) && !/\.test\.tsx?$/.test(x))) {
     const ids = [...code(readFileSync(f, "utf8")).matchAll(/["'`]([A-Z][A-Z0-9]*-[A-Z0-9]+)["'`]/g)].map((m) => m[1]!).filter(tracked);
     if (ids.length > 0) quotes.set(f.slice(root.length).split("\\").join("/"), new Set(ids));
@@ -158,7 +158,7 @@ describe("a company's section holds only records from its own documents", () => 
   const registry = new Map(loadInstitutionRegistry().map((r) => [r.id, r]));
   const own = ownDocuments(all);
   const topic = (f: string) => f;
-  const sectionIds = (registryIds: string[]) => companyTermGroups(registryIds, all, topic, own).flatMap((g) => g.ids);
+  const sectionIds = (registryIds: readonly string[]) => companyTermGroups(registryIds, all, topic, own).flatMap((g) => g.ids);
   it("a source is a company's own document by its site or its filing, never a newspaper, a forum or a regulator's page about it", () => {
     const harelRow = registry.get("harel")!;
     expect(isOwnDocument({ url: "https://www.harel-group.co.il/x.pdf", title: "x" }, harelRow)).toBe(true);

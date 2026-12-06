@@ -26,17 +26,17 @@ export type ChargedForm = Exclude<FormId, "free">;
 
 export interface Capacity {
   /** The record's fee base the fee is, which gives its cap (F-113); null for a fee no record names. */
-  base: FeeBase | null;
+  readonly base: FeeBase | null;
   /** The forms it can take besides `free`. */
-  forms: readonly ChargedForm[];
+  readonly forms: readonly ChargedForm[];
   /** The form a new price of it takes. */
-  usual: ChargedForm;
+  readonly usual: ChargedForm;
   /** The fields of each form. */
-  fields: Partial<Record<ChargedForm, readonly FieldId[]>>;
+  readonly fields: Partial<Record<ChargedForm, readonly FieldId[]>>;
   /** Whether a sale may be priced apart from a purchase. */
-  saleApart: boolean;
+  readonly saleApart: boolean;
   /** The side of a trade it is charged on alone (F-111): a load on a purchase, a redemption deduction on a sale. */
-  oneSide?: Side;
+  readonly oneSide?: Side;
 }
 
 const ACTION_ALL: readonly FieldId[] = ["rate", "min", "max", "currency"];

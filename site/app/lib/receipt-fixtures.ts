@@ -4,7 +4,7 @@ import type { IndicesBundle, WorkbenchInputs } from "./providers";
 import { entered } from "./value";
 
 /** A plan at 7% a year unless `returnPct` says otherwise. */
-export function planOf(t: string, p: { years: number; monthly: number; amountNow?: number; returnPct?: number }): WorkbenchInputs {
+export function planOf(t: string, p: { readonly years: number; readonly monthly: number; readonly amountNow?: number; readonly returnPct?: number }): WorkbenchInputs {
   const amountNow = p.amountNow ?? 10000;
   const ret = p.returnPct ?? 7;
   return {
@@ -14,7 +14,7 @@ export function planOf(t: string, p: { years: number; monthly: number; amountNow
   };
 }
 
-export function allPricedPairs(bundle: IndicesBundle, indexId: string, p: { years: number; monthly: number; returnPct?: number }): PairCosts[] {
+export function allPricedPairs(bundle: IndicesBundle, indexId: string, p: { readonly years: number; readonly monthly: number; readonly returnPct?: number }): readonly PairCosts[] {
   const plan = planOf(bundle.today, p);
   const index = indexById(bundle, indexId)!;
   const view = buildInvest({ bundle, index, plan });

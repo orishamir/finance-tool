@@ -7,7 +7,7 @@ import type { FxHistory, FxSnapshot } from "./fx";
 import { readJsonCached } from "./read-cache.server";
 
 /** Builds the snapshot from a parsed series record (the newest reference day's observations). */
-export function snapshotFromSeries(rec: { observations: { key?: string; date: string; value: unknown; checked: string }[]; terms_of_use: { attribution?: string }; stale_after_days: number; flow?: string }): FxSnapshot {
+export function snapshotFromSeries(rec: { readonly observations: readonly { readonly key?: string; readonly date: string; readonly value: unknown; readonly checked: string }[]; readonly terms_of_use: { readonly attribution?: string }; readonly stale_after_days: number; readonly flow?: string }): FxSnapshot {
   const newest = rec.observations.reduce((d, o) => (o.date > d ? o.date : d), "");
   const perEur: Record<string, number> = {};
   let checked = "";

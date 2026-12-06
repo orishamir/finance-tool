@@ -14,7 +14,7 @@ const c = copy.funds;
 const PROMOTED = { fixed_management: "fixed", variable_management: "variable", trustee: "trustee" } as const;
 
 /** The three fees, each with its word: in the table one under the other, on the phone in one line; one the fund does not have, or one not collected, says so. */
-function Fees({ f, inline }: { f: BrandFundRow; inline?: boolean }) {
+function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boolean }) {
   const lines: { id: string; v: SiteValue | null; absent?: boolean; word: string }[] = [
     { id: "fixed", v: f.fixed, word: c.feeWords.fixed },
     { id: "variable", v: f.variable, absent: f.noVariable, word: c.feeWords.variable },
@@ -29,12 +29,12 @@ function Fees({ f, inline }: { f: BrandFundRow; inline?: boolean }) {
 }
 
 /** The fund's number, as the link to its page on Maya. */
-function NumberLink({ f }: { f: BrandFundRow }) {
+function NumberLink({ f }: { readonly f: BrandFundRow }) {
   return f.number ? <ProductIdLink id={f.number} href={f.mayaHref} label={c.mayaLink(f.number)} /> : null;
 }
 
 /** What the fund follows: the index's name (a link inside the site: the chevron), or a money-market fund's kind. */
-function Follows({ f, phone }: { f: BrandFundRow; phone?: boolean }) {
+function Follows({ f, phone }: { readonly f: BrandFundRow; readonly phone?: boolean }) {
   if (!f.follows) return null;
   return (
     // a line high, with a 44 px tap area (tap-area), so the row keeps its height
@@ -46,7 +46,7 @@ function Follows({ f, phone }: { f: BrandFundRow; phone?: boolean }) {
   );
 }
 
-export function BrandFundList({ funds, kind }: { funds: BrandFundRow[]; kind: FundKind }) {
+export function BrandFundList({ funds, kind }: { readonly funds: readonly BrandFundRow[]; readonly kind: FundKind }) {
   const followsHead = kind === "money-market" ? c.columns.kind : c.columns.index;
   const columns: ProductColumn[] = [
     // at least as wide as the widest label chip, which does not wrap: "חשיפה לדולר ולמטבעות נוספים" with its icon and the cell's padding, 13.92 rem

@@ -40,7 +40,7 @@ function workedDeduction(rec: FundRecord): number {
 }
 
 /** F-133 (b) worked from the record: its shortfall beyond the fees charged against the net index, and that index's deduction on its US part. */
-function workedGap(rec: FundRecord): { s: number; D: number; a07: number; years: number[] } {
+function workedGap(rec: FundRecord): { readonly s: number; readonly D: number; readonly a07: number; readonly years: readonly number[] } {
   const D = workedDeduction(rec);
   const years = need(comparedYears(rec.tracking_record), `${rec.id}'s years`);
   const s = need(shortfallBeyondFees(years, sumFees(rec)), `${rec.id}'s shortfall`);

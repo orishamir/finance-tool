@@ -5,7 +5,7 @@ import { knownIndices, refOfCustom } from "./invest";
 import { work } from "./invest-work";
 
 /** Where a value holds something a structured clone would not copy as it is: a function, a getter, an object of a class. */
-function notPlain(v: unknown, at = "", seen = new Set<object>()): string[] {
+function notPlain(v: unknown, at = "", seen = new Set<object>()): readonly string[] {
   if (typeof v === "function") return [at];
   if (v === null || typeof v !== "object" || seen.has(v)) return [];
   seen.add(v);

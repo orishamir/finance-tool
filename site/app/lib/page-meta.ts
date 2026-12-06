@@ -36,18 +36,18 @@ function decodedPath(path: string): string {
 
 /** What `pageMeta` needs of a route's meta arguments. */
 export interface MetaPlace {
-  location: { pathname: string };
+  readonly location: { readonly pathname: string };
 }
 
 export interface PageMeta extends MetaPlace {
   /** The page's name as its heading says it, or with what places it ("<question> · חוקים וכללים"); null on the front page, whose name is the site's. */
-  title: string | null;
+  readonly title: string | null;
   /** One sentence on what the page is. */
-  description: string;
+  readonly description: string;
 }
 
 /** The head tags of a page: its title, its description, and the card a chat app shows for a link to it. */
-export function pageMeta({ title, description, location }: PageMeta): MetaDescriptor[] {
+export function pageMeta({ title, description, location }: PageMeta): readonly MetaDescriptor[] {
   const name = title ? oneLine(title) : site.name;
   const line = oneLine(description);
   const url = pageUrl(location.pathname);

@@ -12,7 +12,7 @@ import { ownBy, ruleFigure, type SiteValue } from "./value";
 type FeeLine = FeesSnapshot["lines"][number];
 
 /** A provident wrapper's collected list fees (F-105): the latest snapshot of each manager whose list prints both a balance and a deposit fee for it. */
-export function providentLists(id: string, snapshots: FeesSnapshot[]): { snap: FeesSnapshot; balance: ValueObject; deposit: ValueObject; lines: { balance: FeeLine; deposit: FeeLine } }[] {
+export function providentLists(id: string, snapshots: readonly FeesSnapshot[]): readonly { readonly snap: FeesSnapshot; readonly balance: ValueObject; readonly deposit: ValueObject; readonly lines: { readonly balance: FeeLine; readonly deposit: FeeLine } }[] {
   const latest = latestSnapshots(snapshots.filter((s) => s.lines.some((l) => l.applies_to.includes(id) && l.level === "list")));
   const out: { snap: FeesSnapshot; balance: ValueObject; deposit: ValueObject; lines: { balance: FeeLine; deposit: FeeLine } }[] = [];
   for (const snap of latest) {
@@ -37,7 +37,7 @@ export function minDiscountMonths(allRules: Record<string, RuleRecord>): number 
  * A rate below `reverts_to` is a discount that lasts the printed period, no shorter than PF-13's minimum; an offer (`offer_he`, a rate
  * conditional on a document that is not published) is priced at `reverts_to` from the start; a line with no `reverts_to` is one rate.
  */
-export function pricedLine(l: FeeLine, minMonths: number): { rate: number; after: number; months: number; discounted: boolean; offer: boolean } {
+export function pricedLine(l: FeeLine, minMonths: number): { readonly rate: number; readonly after: number; readonly months: number; readonly discounted: boolean; readonly offer: boolean } {
   const printed = l.rate.value as number;
   const to = typeof l.reverts_to?.value === "number" ? l.reverts_to.value : null;
   const offer = l.offer_he !== undefined && to !== null;
@@ -57,10 +57,10 @@ export function pricedLine(l: FeeLine, minMonths: number): { rate: number; after
  */
 export function providentPick(
   id: string,
-  snapshots: FeesSnapshot[],
-  spec: { tariff?: string } | undefined,
+  snapshots: readonly FeesSnapshot[],
+  spec: { readonly tariff?: string } | undefined,
   allRules: Record<string, RuleRecord>,
-): { id: string; count: number; tied?: string[] } | null {
+): { readonly id: string; readonly count: number; readonly tied?: readonly string[] } | null {
   const lists = providentLists(id, snapshots);
   if (lists.length === 0) return null;
   const named = spec?.tariff ? lists.find((l) => l.snap.id === spec.tariff) : undefined;
@@ -86,11 +86,11 @@ export function providentPick(
  */
 export function providentTerms(
   id: string,
-  snapshots: FeesSnapshot[],
+  snapshots: readonly FeesSnapshot[],
   spec: NonNullable<ParameterRecord["instruments"]>[string] | undefined,
   allRules: Record<string, RuleRecord>,
   today: string,
-): { terms?: InstrumentTerms; feeValues: Record<string, SiteValue>; missing: string[]; pick?: { id: string; count: number; tied?: string[] } } {
+): { readonly terms?: InstrumentTerms; readonly feeValues: Record<string, SiteValue>; readonly missing: readonly string[]; readonly pick?: { readonly id: string; readonly count: number; readonly tied?: readonly string[] } } {
   const covering = [...new Set(snapshots.filter((f) => f.lines.some((l) => l.applies_to.includes(id) && l.level === "list")).map((f) => f.id))];
   const pick = covering.length > 1 ? providentPick(id, snapshots, spec, allRules) : null;
   if (covering.length > 1 && !pick) return { feeValues: {}, missing: [`${id}: ${covering.length} managers' list fees cover it and none is the lowest on both bases; F-80 picks none`] };

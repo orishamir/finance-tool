@@ -129,7 +129,7 @@ describe("the band's layer over a grid", () => {
 describe("the legend's items for the band", () => {
   const SAME = "about the same";
   const HELP = "what the band means";
-  const legendOf = (field: RegionGrid, edge: RegionGrid = { cols: 2, rows: 1, first: [0, 0], second: [-1, -1], ahead: [1, 1] }, guides: { axis: "x" | "y"; at: number; label?: { text: string } }[] = []) =>
+  const legendOf = (field: RegionGrid, edge: RegionGrid = { cols: 2, rows: 1, first: [0, 0], second: [-1, -1], ahead: [1, 1] }, guides: readonly { readonly axis: "x" | "y"; readonly at: number; readonly label?: { readonly text: string } }[] = []) =>
     renderToString(
       createElement(RegionMap, {
         home: { x: [0, 100], y: [0, 100] },

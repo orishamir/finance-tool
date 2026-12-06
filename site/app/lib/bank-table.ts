@@ -8,15 +8,15 @@ import { r4catalogue as copy } from "../copy";
 import { onlyAtExits, termWords } from "./deposit-kind";
 
 export interface TableRow {
-  key: string;
+  readonly key: string;
   /** The row's records, by amount from the smallest: one, or one per amount range. */
-  lines: ProductRowData[];
+  readonly lines: readonly ProductRowData[];
 }
 
 export interface KindGroup {
   /** The kind as the bank's 447 table names it ("פיקדון שבועי"). */
-  kind: string;
-  rows: TableRow[];
+  readonly kind: string;
+  readonly rows: readonly TableRow[];
 }
 
 
@@ -41,8 +41,8 @@ const termDays = (p: ProductRowData): number => {
  * The records as rows: those that differ only by amount are one row. Should two such records name the same amount (the bank prints a deposit
  * twice), they stay rows of their own, so no cell ever holds two rates.
  */
-export function tableRows(products: readonly ProductRowData[]): TableRow[] {
-  const by = new Map<string, ProductRowData[]>();
+export function tableRows(products: readonly ProductRowData[]): readonly TableRow[] {
+  const by = new Map<string, readonly ProductRowData[]>();
   for (const p of products) by.set(sameDeposit(p), [...(by.get(sameDeposit(p)) ?? []), p]);
   const out: TableRow[] = [];
   for (const list of by.values()) {
@@ -54,28 +54,28 @@ export function tableRows(products: readonly ProductRowData[]): TableRow[] {
 }
 
 /** The rows under their kinds, kinds and rows from the shortest period, then by name. */
-export function kindGroups(rows: readonly TableRow[]): KindGroup[] {
-  const by = new Map<string, TableRow[]>();
+export function kindGroups(rows: readonly TableRow[]): readonly KindGroup[] {
+  const by = new Map<string, readonly TableRow[]>();
   for (const r of rows) by.set(r.lines[0]!.type447, [...(by.get(r.lines[0]!.type447) ?? []), r]);
-  const minDays = (list: TableRow[]) => Math.min(...list.map((r) => termDays(r.lines[0]!)));
+  const minDays = (list: readonly TableRow[]) => Math.min(...list.map((r) => termDays(r.lines[0]!)));
   return [...by]
     .map(([kind, list]) => ({ kind, rows: [...list].sort((a, b) => termDays(a.lines[0]!) - termDays(b.lines[0]!) || a.lines[0]!.name.localeCompare(b.lines[0]!.name, "he")) }))
     .sort((a, b) => minDays(a.rows) - minDays(b.rows) || a.kind.localeCompare(b.kind, "he"));
 }
 
 export interface AmountBand {
-  key: string;
-  min: SiteValue;
-  max: SiteValue | null;
+  readonly key: string;
+  readonly min: SiteValue;
+  readonly max: SiteValue | null;
   /** The bounds' marks, as every row's record at this range holds them (they are in the key). */
-  edges: ProductRowData["amountEdges"];
+  readonly edges: ProductRowData["amountEdges"];
 }
 
 /**
  * The amount ranges every row shares, from the smallest: then each is a rate column of its own. Null when the rows' ranges differ (each row
  * then lists its own amounts, as the deposits page does).
  */
-export function sharedBands(rows: readonly TableRow[]): AmountBand[] | null {
+export function sharedBands(rows: readonly TableRow[]): readonly AmountBand[] | null {
   if (rows.length === 0) return null;
   const sets = new Set(rows.map((r) => r.lines.map(rangeKey).join(",")));
   if (sets.size !== 1) return null;
@@ -106,24 +106,24 @@ export const lineAt = (row: TableRow, band: string): ProductRowData | null => ro
 
 /** Which facts every record of the table shares, so they are said once over it; each `false` stays in the rows. */
 export interface Shared {
-  rateType: boolean;
-  exits: boolean;
+  readonly rateType: boolean;
+  readonly exits: boolean;
   /** Whether a deposit can be broken, and by the same rules, on every record: then the box says it once, opening those rules (`breakRules`). */
-  breakTerms: boolean;
+  readonly breakTerms: boolean;
   /** The rules the shared break's words open; null exactly when `breakTerms` is false. */
-  breakRules: string[] | null;
-  autoRenew: boolean;
-  linkage: boolean;
-  tax: boolean;
-  term: boolean;
+  readonly breakRules: readonly string[] | null;
+  readonly autoRenew: boolean;
+  readonly linkage: boolean;
+  readonly tax: boolean;
+  readonly term: boolean;
   /** The bank's printed conditions, the same on every record (Leumi's line about a digital benefit). */
-  conditions: boolean;
+  readonly conditions: boolean;
   /** Every record cannot be broken and has exits: the money comes out only at them (`onlyAtExits`), said once over the table. */
-  breakAtExits: boolean;
+  readonly breakAtExits: boolean;
   /** The bank's own words about a break, the same on every record ("אין אפשרות שבירה"). */
-  breakQuotes: boolean;
+  readonly breakQuotes: boolean;
   /** The tax differs, but each linkage has one (every unlinked deposit one rate, every linked one another): said once per linkage. */
-  taxByLinkage: boolean;
+  readonly taxByLinkage: boolean;
 }
 
 export function sharedFacts(products: readonly ProductRowData[]): Shared {
@@ -147,7 +147,7 @@ export function sharedFacts(products: readonly ProductRowData[]): Shared {
 }
 
 /** One record for each linkage, when every record of a linkage has the same tax; null when some linkage holds two. */
-export function taxPerLinkage(products: readonly ProductRowData[]): ProductRowData[] | null {
+export function taxPerLinkage(products: readonly ProductRowData[]): readonly ProductRowData[] | null {
   const by = new Map<string, ProductRowData>();
   for (const p of products) {
     const seen = by.get(p.linkage);
@@ -166,7 +166,7 @@ export const depositCount = (products: readonly ProductRowData[]): number => tab
  * FX-linked. Whether a 447 page's rate of a CPI-linked type is real or nominal is an open question (BANK OQ17), so a linked rate and an
  * unlinked one are not set in one range. `mixed`: the product has records of another linkage too, so the label names this one.
  */
-export function rangeLinkage(products: readonly ProductRowData[]): { linkage: ProductRowData["linkage"]; products: ProductRowData[]; mixed: boolean } | null {
+export function rangeLinkage(products: readonly ProductRowData[]): { readonly linkage: ProductRowData["linkage"]; readonly products: readonly ProductRowData[]; readonly mixed: boolean } | null {
   for (const linkage of ["none", "cpi", "fx"] as const) {
     const of = products.filter((p) => p.linkage === linkage);
     if (of.length > 0) return { linkage, products: of, mixed: of.length < products.length };
@@ -178,7 +178,7 @@ export function rangeLinkage(products: readonly ProductRowData[]): { linkage: Pr
  * The lowest and highest rate among the records (the overview's line), with the dates of the records it spans, the ones that print a
  * number (`asOf`); null when none prints a number.
  */
-export function rateRange(products: readonly ProductRowData[]): { low: SiteValue; high: SiteValue; asOf: DateSpan<SiteValue> } | null {
+export function rateRange(products: readonly ProductRowData[]): { readonly low: SiteValue; readonly high: SiteValue; readonly asOf: DateSpan<SiteValue> } | null {
   const rated = products.filter((p) => numberOf(p.rate) !== null);
   const asOf = asOfSpan(rated);
   if (!asOf) return null;

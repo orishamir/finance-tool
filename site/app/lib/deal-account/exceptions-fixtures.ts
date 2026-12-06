@@ -22,7 +22,7 @@ const STANDING_BANDS: readonly string[] = [STANDING_CONVERSION_BAND, STANDING_OR
  * (F-63: Interactive Brokers' Fixed and Tiered), the deal reads the track it keeps (its own pick, else the first). Taken out: the record's
  * trade lines of every track the deal does not keep.
  */
-function tracksOf(deal: FeeDeal, house: BundleSnapshot, kinds: readonly DealKind[], today: string): { kept: string; others: string[] } | null {
+function tracksOf(deal: FeeDeal, house: BundleSnapshot, kinds: readonly DealKind[], today: string): { readonly kept: string; readonly others: readonly string[] } | null {
   const trade = deal.fees.find((f) => f.kind === "trade");
   const by = trade && hasCases(trade) ? trade.by.find((b) => b.kind === "track") : undefined;
   if (!by || !("values" in by)) return null;
@@ -44,7 +44,7 @@ function onDealTerms(house: BundleSnapshot, deal: FeeDeal, kinds: readonly DealK
  * The bundle with each house a deal of `deals` was filled from read on that deal's terms (`onDealTerms`), and the ids of the houses whose
  * record that changes: the only houses on which a deal may leave another amount than the row in the bundle as it is.
  */
-export function onDealsTerms(bundle: IndicesBundle, deals: readonly { house: string; deal: FeeDeal }[], kinds: readonly DealKind[]): { bundle: IndicesBundle; changed: Set<string> } {
+export function onDealsTerms(bundle: IndicesBundle, deals: readonly { readonly house: string; readonly deal: FeeDeal }[], kinds: readonly DealKind[]): { readonly bundle: IndicesBundle; readonly changed: ReadonlySet<string> } {
   const changed = new Set<string>();
   const snapshots = bundle.snapshots.map((s) => {
     const d = deals.find((x) => x.house === s.id);

@@ -10,8 +10,8 @@ import { graduationStatuses, notCoveredCards, tier2Table } from "./graduation.se
 import { notCovered } from "../copy";
 import { loader } from "../routes/not-covered";
 
-type TermRow = { id: string; he: string; variants?: string[]; wrapper_ids?: string[]; exposure_ids?: string[] };
-const terms: TermRow[] = readdirSync(join(root, "data/terms"))
+type TermRow = { readonly id: string; readonly he: string; readonly variants?: readonly string[]; readonly wrapper_ids?: readonly string[]; readonly exposure_ids?: readonly string[] };
+const terms: readonly TermRow[] = readdirSync(join(root, "data/terms"))
   .filter((f) => f.endsWith(".json"))
   .map((f) => JSON.parse(readFileSync(join(root, "data/terms", f), "utf8")) as TermRow);
 const covered = terms.filter((t) => (t.wrapper_ids?.length ?? 0) + (t.exposure_ids?.length ?? 0) > 0);
@@ -21,12 +21,12 @@ for (const t of covered) for (const n of [t.he, ...(t.variants ?? [])]) coveredN
 // "מזומן בשקלים")
 for (const dir of ["wrappers", "securities", "exposures"])
   for (const f of readdirSync(join(root, "data/instruments", dir)).filter((x) => x.endsWith(".json"))) {
-    const rec = JSON.parse(readFileSync(join(root, "data/instruments", dir, f), "utf8")) as { id: string; names?: { he?: string[] } };
+    const rec = JSON.parse(readFileSync(join(root, "data/instruments", dir, f), "utf8")) as { readonly id: string; readonly names?: { readonly he?: readonly string[] } };
     for (const n of rec.names?.he ?? []) coveredNames.set(n.trim(), `page ${rec.id}`);
   }
 
 const questions = new Map(
-  (JSON.parse(readFileSync(join(root, "data/open-questions.json"), "utf8")) as { id: string; title_he?: string }[]).map((q) => [q.id, q]),
+  (JSON.parse(readFileSync(join(root, "data/open-questions.json"), "utf8")) as readonly { readonly id: string; readonly title_he?: string }[]).map((q) => [q.id, q]),
 );
 // a rule id (TX2-17, MF-28) or a question code (MGD OQ2) typed where words belong
 const ID = /\b[A-Z]{2,4}\d?(?:-\d{2}|[ -]OQ\d+)\b/;

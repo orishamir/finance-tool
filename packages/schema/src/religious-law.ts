@@ -16,6 +16,6 @@ const HEBREW = new RegExp(
 const LATIN = /\b(?:halach?a|halakh?a|halach?ic|halakhic|shari'?ah?|kosher|islamic|muslim)\b/i;
 
 /** True when any of the texts names a product defined by religious law: a track's name, its regulator classification, a note. */
-export function isReligiousLaw(...texts: (string | null | undefined)[]): boolean {
+export function isReligiousLaw(...texts: readonly (string | null | undefined)[]): boolean {
   return texts.some((t) => !!t && (HEBREW.test(t) || LATIN.test(t)));
 }

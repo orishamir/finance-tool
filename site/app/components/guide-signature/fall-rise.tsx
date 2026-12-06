@@ -28,7 +28,7 @@ const fallCheck = wholePercentCheck(RANGE);
 /** A percent as the card writes it: whole from 10%, one decimal under it (5.3%), so a small rise never reads as the fall itself. */
 const pctText = (v: number) => fmt.unsignedPct(v, { upTo: v >= 10 ? 0 : 1 }, { isolate: false });
 
-export function FallRiseCard({ today }: { today: string }) {
+export function FallRiseCard({ today }: { readonly today: string }) {
   const [fall, setFall] = useState(FALL);
   const reset = () => setFall(FALL);
   const run = fallAndRise(fall, START);
@@ -45,7 +45,7 @@ export function FallRiseCard({ today }: { today: string }) {
  * The card's content for a fall the reader set. The prices are an example, so each shows its agorot where it is not whole (99.75 ₪ after a 5%
  * fall and a 5% rise): a price rounded to whole shekels would read as the price paid, which F-137 says a same-percent rise never returns to.
  */
-export function FallRise({ fall, run, today, onFall, onReset }: { fall: number; run: FallAndRise; today: string; onFall: (n: number) => void; onReset: () => void }) {
+export function FallRise({ fall, run, today, onFall, onReset }: { readonly fall: number; readonly run: FallAndRise; readonly today: string; readonly onFall: (n: number) => void; readonly onReset: () => void }) {
   const result = (value: number, unit: SiteValue["unit"], about: string) => computed(value, unit, "F-137", {}, { today, about });
   const start = result(START, "nis", copy.about.start);
   const after = result(run.after, "nis", copy.about.after);
@@ -82,7 +82,7 @@ export function FallRise({ fall, run, today, onFall, onReset }: { fall: number; 
 }
 
 /** The fall the reader set, as the slider's box writes it, with a one-letter prefix held to it: a figure of the reader's own, so it opens nothing. */
-function FallFigure({ text, prefix }: { text: string; prefix?: string }) {
+function FallFigure({ text, prefix }: { readonly text: string; readonly prefix?: string }) {
   return (
     <span className="whitespace-nowrap">
       {prefix}
