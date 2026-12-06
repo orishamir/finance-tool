@@ -168,13 +168,30 @@ export const taseUrl = (number: TaseNumber, place: FundPlace): string => (place.
 export type WherePage = "justetf" | "tase-market" | "israeli-fund";
 
 /** A question's "?": what the answer changes and where to find it, and the pages those words name, none where they name no page a number opens. */
-export type Where = { readonly about: string; readonly text: string; readonly pages: readonly WherePage[] };
+/**
+ * The row an answer is in on one site's page, by its words: the link opens the page scrolled to them, by a text fragment (`#:~:text=`,
+ * the URL Fragment Text Directive, WICG https://wicg.github.io/scroll-to-text-fragment/), built by the kit's `DocLink` through
+ * `sourceHref`. The browser scrolls to the first match; one that doesn't support it, or a page where the words aren't found, opens at the
+ * top. Each row's words are the first match on its page, read 2026-12-06 on justETF (IE00B5BMR087), the market site's ETF page (1148162)
+ * and Maya (5139282); clicked from another page, each scrolled to its row, the exchange's pages too, though they draw their content late.
+ */
+export type WhereRow = { readonly site: FundSite; readonly words: string };
+
+/**
+ * A question's "?": what the answer changes and where to find it, the pages those words name (none where they name no page a number
+ * opens), and the row the answer is in on each site's page; a site without its row opens at the top, where its answer is (justETF's
+ * current price).
+ */
+export type Where = { readonly about: string; readonly text: string; readonly pages: readonly WherePage[]; readonly rows: readonly WhereRow[] };
 
 /** A site a link to this fund's page opens, which its words name. */
 export type FundSite = "justetf" | TaseSite;
 
 /** This fund's page under a question: its address and the site it is on. */
 export type WhereLink = { readonly site: FundSite; readonly href: string };
+
+/** The words of the row the answer is in on the link's site, none where the help names no row there. */
+export const rowAt = (link: WhereLink, rows: readonly WhereRow[]): string | null => rows.find((r) => r.site === link.site)?.words ?? null;
 
 /**
  * This fund's page where a question's help names one, when its number gives that page; null where none does. An Israeli fund's own page
