@@ -7,6 +7,7 @@ import type { CautiousWay, ChangeKind, CountryTaxName, FlagForm, ForeignInvestme
 import type { IndexError } from "./lib/index-draft";
 import type { IndexProvider } from "./lib/index-provider";
 import type { EntryError } from "./lib/custom-entries";
+import type { Where, WherePage } from "./lib/fund-id";
 import type { FundYearsCurrency, YearsCurrency } from "./lib/index-years";
 import type { FeeKindId } from "./lib/fee-deal/core";
 import type { NetReadingWhy } from "./lib/labels";
@@ -5086,18 +5087,20 @@ export const invest = {
      */
     steps: { number: "מספר הקרן: ISIN, או מספר נייר ערך בישראל", paste: "מה כתוב בדף של הקרן ב־justETF", fund: "הקרן" },
     /** Behind the number step's "?": what the number opens and fills. */
-    numberWhere: { about: "מספר הקרן", text: "ה־ISIN הוא מספר של 12 תווים שמתחיל בשתי אותיות, למשל \u2068IE00B4L5Y983\u2069. בקרן ישראלית, או בקרן חוץ שנסחרת בתל אביב, אפשר להזין גם את מספר נייר הערך, ספרות בלבד. לפי המספר האתר פותח את דף הקרן וממלא את המדינה שבה היא רשומה, ואם הקרן כבר באתר, מראה אותה." },
+    numberWhere: { about: "מספר הקרן", text: "ה־ISIN הוא מספר של 12 תווים שמתחיל בשתי אותיות, למשל \u2068IE00B4L5Y983\u2069. בקרן ישראלית, או בקרן חוץ שנסחרת בתל אביב, אפשר להזין גם את מספר נייר הערך, ספרות בלבד. לפי המספר האתר פותח את דף הקרן וממלא את המדינה שבה היא רשומה, ואם הקרן כבר באתר, מראה אותה.", page: null },
     /** The buttons that open the fund's page, in a new tab: on justETF by its ISIN, on the Tel Aviv exchange's sites by its security number. */
     openJustEtf: "פתחו את הקרן ב־justETF ↗",
     openTase: "פתחו את הקרן באתר הבורסה בתל אביב ↗",
+    /** Under a question whose "?" names a page: the link to this fund's page there, by its number (fund-id.ts `whereUrl`); the link draws its own arrow. */
+    whereLink: { justetf: "לדף הקרן ב־justETF", "tase-market": "לדף הקרן באתר הבורסה" } satisfies Readonly<Record<WherePage, string>>,
     /**
      * Behind the paste step's "?": select the whole page and paste it; what fills the form (justetf-paste.ts); and how justETF works out the
      * returns it prints, in its own words (justETF, "Avoiding ETF performance pitfalls", 13 July 2021,
      * https://www.justetf.com/en/news/etf/avoiding-etf-performance-pitfalls.html: from the NAV as far as possible, closing prices bridging
      * missing days, all distributions reinvested on the ex-dividend date), which makes them total returns, as the index's gross ones are
-     * (method F-92 (a), assumption (iii)).
+     * (method F-92 (a), assumption (iii)). No page to open under it: the step is the paste itself, with its own button and words.
      */
-    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת דף הקרן מ־justETF״ או על Ctrl+V. האתר ממלא מהטקסט את השם, ה־ISIN, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה, ובודק שהמדד שבדף הוא המדד שהוספתם. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד." },
+    pasteWhere: { about: "הדף של הקרן ב־justETF", text: "פתחו את דף הקרן ב־justETF, סמנו את כל הדף (Ctrl+A), העתיקו (Ctrl+C), וחזרו ללחוץ על ״הדבקת דף הקרן מ־justETF״ או על Ctrl+V. האתר ממלא מהטקסט את השם, ה־ISIN, דמי הניהול, הנטרול, מה הקרן עושה עם הדיבידנדים, המדינה, הבורסות, שנת ההשקה והתשואות לפי שנה, ובודק שהמדד שבדף הוא המדד שהוספתם. אפשר לתקן כל שדה. לפי justETF עצמו (Avoiding ETF performance pitfalls), התשואות שם מחושבות מהשווי של הקרן (NAV), וימים חסרים מושלמים במחיר הסגירה בבורסה, וכל החלוקות מושקעות מחדש בקרן ביום האקס. לכן הן כוללות את החלוקות, כמו התשואות ברוטו של המדד.", page: null },
     /** The step's button: reads what the person copied of the fund's justETF page and fills the form from it; Ctrl+V anywhere in the panel does the same. */
     pasteButton: "הדבקת דף הקרן מ־justETF",
     /** Under the paste step, on an index the person added: the way to the number's field, for a fund the paste can't fill. */
@@ -5166,7 +5169,7 @@ export const invest = {
     yearsCurrencyAsk: "באיזה מטבע התשואות שהזנתם?",
     /** Over the fund's years: the year it was launched, an answer on an index the person added (custom-entries.ts `launchedYear`), and its "?". */
     launched: "שנת ההשקה (Inception date)",
-    launchedWhere: { about: "שנת ההשקה", text: "השנה שבה הקרן הושקה. ב־justETF היא בשורה Inception/ Listing Date. בקרן ישראלית היא בדוח השנתי של הקרן או בדף שלה באתר הבורסה. קרן שהושקה בשנה הראשונה מארבע השנים של המדד או אחריה אין לה ארבע שנים מלאות, ולכן אי אפשר להשוות אותה כאן. שנה שלא הגיעה עוד היא לא שנת השקה." },
+    launchedWhere: { about: "שנת ההשקה", text: "השנה שבה הקרן הושקה. ב־justETF היא בשורה Inception/ Listing Date. בקרן ישראלית היא בדוח השנתי של הקרן או בדף שלה באתר הבורסה. קרן שהושקה בשנה הראשונה מארבע השנים של המדד או אחריה אין לה ארבע שנים מלאות, ולכן אי אפשר להשוות אותה כאן. שנה שלא הגיעה עוד היא לא שנת השקה.", page: "justetf" },
     fields: {
       fundName: "שם הקרן",
       number: "ISIN או מספר נייר ערך",
@@ -5219,26 +5222,36 @@ export const invest = {
      * in agorot (ETF-92).
      */
     where: {
-      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או, אם היא קרן מחקה, בהוראה לחבר בורסה שמעביר אותה למנהל הקרן." },
+      buyAt: { about: "איפה קונים", text: "הבורסה והמטבע קובעים אילו חשבונות מוכרים את הקרן, ואת עמלות הקנייה והמרת המטבע. איפה מוצאים: ב־justETF, בחלק Stock exchange בדף הקרן: הטבלה מראה כל בורסה שהקרן נסחרת בה (Listing) ואת מטבע המסחר בה (Trade Currency). קרן ישראלית נקנית בבורסה בתל אביב, או, אם היא קרן מחקה, בהוראה לחבר בורסה שמעביר אותה למנהל הקרן.", page: "justetf" },
       /** With ETF-133 on its rules: an ISIN's first two letters are, by the numbering agencies' guidelines (s.2.2.12), the country where a fund is registered; a fund that moved may keep its old letters (s.4.17); codes that name no country fill nothing (fund-number.ts `NO_COUNTRY`). */
-      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס כשהיא מחלקת, ובקרן שמחזיקה את המניות גם את המס על הדיבידנדים בתוך הקרן. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה." },
-      yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID)." },
+      country: { about: "מדינת הרישום", text: "המדינה שבה הקרן רשומה קובעת את המס כשהיא מחלקת, ובקרן שמחזיקה את המניות גם את המס על הדיבידנדים בתוך הקרן. איפה מוצאים: ב־justETF, בשורה Fund domicile. אפשר גם לפי שתי האותיות הראשונות של ה־ISIN: לפי הכלל של הגופים שמקצים את הקוד, הן המדינה שבה הקרן רשומה. קרן שעברה למדינה אחרת יכולה לשמור על האותיות הקודמות, ולכן בדקו גם במסמכים של הקרן. קוד שלא מציין מדינה (\u2068XS, EU, EZ, XT, QZ\u2069 ו־\u2068XA\u2069 עד \u2068XD\u2069) לא ממלא כאן את המדינה.", page: "justetf" },
+      yearly: { about: "דמי ניהול שנתיים", text: "דמי הניהול יורדים מהכסף שלכם כל שנה. איפה מוצאים: ב־justETF, בשורה Total expense ratio (בכותרת: TER), למשל 0.05% p.a. אפשר גם בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID).", page: "justetf" },
       /**
        * F-92 (a), F-133 (c): the fund's own return in each of its index's years, set against the index's gross years: what it is, what the site
        * does with it, and where justETF prints it (its "Returns" table, a row a calendar year; its currency switch at the top, which sets the
        * currency of every figure on the page).
        */
-      years: { about: "כמה הקרן עלתה או ירדה בכל שנה", text: "התשואה הכוללת של הקרן בכל שנה, כולל החלוקות שלה, כאילו הושקעו בה מחדש, אחרי כל העלויות שלה. לא תשואת המחיר לבד: בקרן שמחלקת דיבידנד היא חסרה את החלוקות, והחישוב היה סופר אותן פעמיים. החישוב משווה אותה לשנים של המדד: הפיגור הממוצע אחרי המדד, פחות דמי הניהול שהקרן גובה היום, הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה. עלות מתחת לאפס נספרת כאפס. איפה מוצאים: ב־justETF, בטבלה Returns, בשורות של השנים הקלנדריות. justETF כותב שם שהתשואות כוללות את החלוקות. העבירו קודם את המטבע בראש הדף למטבע של המדד, ובחרו למעלה באיזה מטבע הזנתם. ממקור אחר, הזינו את התשואה הכוללת, עם החלוקות. מזינים את המספרים כמו שהם, עם מינוס בשנה שהקרן ירדה." },
-      israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות." },
-      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס על הדיבידנד בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס רווחי הון משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת)." },
-      yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה)." },
-      perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מהדיבידנד מס על דיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס על הדיבידנד וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה." },
-      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף." },
-      indexVersion: { about: "גרסת המדד", text: "גרסת ברוטו של מדד משקיעה מחדש את הדיבידנדים בלי ניכוי. לחלק מהמדדים יש גם גרסת נטו, שמשקיעה אותם אחרי ניכוי מס במקור בשיעור שקובע מי שמחשב את המדד. לפי קריאה של האתר, קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי הניכוי הזה. אם לא בטוחים, הפרש העקיבה נקרא מול גרסת הנטו, שמשאירה לכם פחות. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה." },
-      hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%." },
-      /** Why a fund bought on an exchange needs its unit price, that today's is enough, and where justETF and a factsheet print it (F-109, D44). */
-      unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069. בבורסה בתל אביב המחיר באגורות." },
-    },
+      years: { about: "כמה הקרן עלתה או ירדה בכל שנה", text: "התשואה הכוללת של הקרן בכל שנה, כולל החלוקות שלה, כאילו הושקעו בה מחדש, אחרי כל העלויות שלה. לא תשואת המחיר לבד: בקרן שמחלקת דיבידנד היא חסרה את החלוקות, והחישוב היה סופר אותן פעמיים. החישוב משווה אותה לשנים של המדד: הפיגור הממוצע אחרי המדד, פחות דמי הניהול שהקרן גובה היום, הוא מה שהיא עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה. עלות מתחת לאפס נספרת כאפס. איפה מוצאים: ב־justETF, בטבלה Returns, בשורות של השנים הקלנדריות. justETF כותב שם שהתשואות כוללות את החלוקות. העבירו קודם את המטבע בראש הדף למטבע של המדד, ובחרו למעלה באיזה מטבע הזנתם. ממקור אחר, הזינו את התשואה הכוללת, עם החלוקות. מזינים את המספרים כמו שהם, עם מינוס בשנה שהקרן ירדה.", page: "justetf" },
+      /**
+       * No page: the fees are on the fund's page on Maya, the exchange's reports site, but on 2026-12-06 its data service answered 404 for
+       * every fund tried (1148162, 1143718) and the page showed no data. Once it shows them again, Maya's fund page is this help's page.
+       */
+      israeliFees: { about: "דמי הניהול ושכר הנאמן", text: "דמי הניהול ושכר הנאמן יורדים מהכסף שלכם כל שנה. איפה מוצאים: במסמכים של הקרן עצמה, בתשקיף ובדוח השנתי שלה. דמי ניהול משתנים יש רק בחלק מהקרנות המחקות.", page: null },
+      payout: { about: "מה הקרן עושה עם הדיבידנדים", text: "קרן שמחלקת משלמת לכם את הדיבידנדים, ומהם יורד מס על הדיבידנד בכל חלוקה. קרן שצוברת משקיעה אותם מחדש, ומס רווחי הון משלמים כשמוכרים. בקרן חוץ שצוברת זו קריאה של האתר: אין הוראה של רשות המסים שאומרת את זה במפורש. איפה מוצאים: ב־justETF, בשורה Distribution policy: Accumulating (צוברת) או Distributing (מחלקת).", page: "justetf" },
+      yield: { about: "תשואת החלוקה", text: "כמה הקרן מחלקת בשנה, באחוזים ממחיר היחידה: מזה יורד המס בכל חלוקה. איפה מוצאים: ב־justETF, בשורה Current dividend yield, ותדירות החלוקה בשורה Distribution frequency (למשל Quarterly: 4 פעמים בשנה).", page: "justetf" },
+      perYear: { about: "תשלומים בשנה", text: "בכל תשלום יורד מהדיבידנד מס על דיבידנד, ומה שנשאר נקנה מחדש בקנייה שיכולה לעלות עמלה: מספר התשלומים קובע מתי יורד המס על הדיבידנד וכמה קניות כאלה יש. איפה מוצאים: ב־justETF, בשורה Distribution frequency, למשל Quarterly: 4 פעמים בשנה.", page: "justetf" },
+      tracking: { about: "איך הקרן עוקבת אחרי המדד", text: "קרן שמחזיקה את המניות יכולה לשלם מס על הדיבידנדים שלהן, לפי המדינה שבה היא רשומה והמדינה של כל חברה. קרן שעוקבת בעסקת החלף מקבלת את תשואת המדד מהצד השני של העסקה. קרן שמשלבת כמה דרכים כחלקים שווים, למשל עסקת החלף וחוזים עתידיים, היא שילוב. איפה מוצאים: ב־justETF, בשורה Replication, למשל ״\u2068Physical (Full replication)\u2069״ או ״\u2068Synthetic (Unfunded swap)\u2069״. Physical היא מחזיקה את המניות, Synthetic היא עסקת החלף.", page: "justetf" },
+      /** Its words say justETF does not print the version, so they name no page to open. */
+      indexVersion: { about: "גרסת המדד", text: "גרסת ברוטו של מדד משקיעה מחדש את הדיבידנדים בלי ניכוי. לחלק מהמדדים יש גם גרסת נטו, שמשקיעה אותם אחרי ניכוי מס במקור בשיעור שקובע מי שמחשב את המדד. לפי קריאה של האתר, קרן שעוקבת בעסקת החלף אחרי גרסת הנטו מקבלת את תשואת המדד אחרי הניכוי הזה. אם לא בטוחים, הפרש העקיבה נקרא מול גרסת הנטו, שמשאירה לכם פחות. איפה מוצאים: בדף המידע של הקרן (Factsheet) או במסמך המידע המרכזי (KID), בשם המדד שהקרן נמדדת מולו (Benchmark). אם כתוב בו Net, למשל ״\u2068S&P 500 Net Total Return\u2069״, זו גרסת הנטו. ב־justETF הגרסה לא כתובה.", page: null },
+      hedged: { about: "נטרול שער המטבע", text: "קרן מנוטרלת מגדרת את שער המטבע של המניות במדד, אבל לרוב מפגרת יותר אחרי המדד. קרן ישראלית מנוטרלת מקטינה את החשיפה שלה למטבע חוץ. בקרן חוץ, יחידה מנוטרלת מגדרת למטבע של היחידה עצמה, ולכן היא עדיין זזה עם שער המטבע הזה מול השקל. איפה מוצאים: ב־justETF, בשורה Currency hedged: Yes או No. בקרן ישראלית, בשם הקרן, למשל ״(4A) ... מנוטרלת דולר״. התו השני בסוגריים הוא החשיפה המרבית למטבע חוץ: 0 בלי חשיפה, A עד 10%, וכך הלאה עד F, מעל 200%.", page: "justetf" },
+      /**
+       * Why a fund bought on an exchange needs its unit price, that today's is enough, and where it is printed (F-109, D44): bought abroad,
+       * on justETF and in a factsheet; bought in Tel Aviv, in agorot (ETF-92) on the exchange's market site (1148162 and 1159094, read
+       * 2026-12-06).
+       */
+      unitPrice: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: ב־\u2068justETF\u2069, המחיר הנוכחי בראש הדף של הקרן; או בדף הנתונים של הקרן (\u2068factsheet\u2069), בשורה \u2068NAV per Share\u2069, למשל ״\u2068NAV per Share USD 42.67\u2069״ אצל \u2068Xtrackers\u2069.", page: "justetf" },
+      unitPriceTase: { about: "מחיר יחידה", text: "בבורסה קונים יחידות שלמות, אלא אם בית ההשקעות מוכר את הקרן בסכום. הכסף שלא מספיק ליחידה מחכה, ולכן בלי מחיר יחידה הקרן תופיע בלי מחיר. מספיק המחיר של היום: החישוב מגדיל אותו עם התשואה של הקרן. איפה מוצאים: באתר הבורסה בתל אביב, בדף הקרן, בשורה ״שער אחרון (באגורות)״.", page: "tase-market" },
+    } satisfies Readonly<Record<string, Where>>,
     /** Beside each label of a typed fund in its panel: the answer that gave it (custom-entries.tsx `reasonOf`). */
     labelBecause: {
       place: "כי עניתם איפה קונים את הקרן ואיפה היא רשומה.",
@@ -5261,7 +5274,8 @@ export const invest = {
     gapWhere: {
       about: "הפרש עקיבה",
       text: "בכמה הקרן הקדימה את המדד שלה או פיגרה אחריו בשנה, אחרי כל העלויות שלה. הפיגור כבר כולל את דמי הניהול, ולכן החישוב לא סופר את שניהם יחד. מול גרסת הנטו של מדד שהאתר יודע כמה היא מנכה מהדיבידנדים, החישוב מוסיף לפיגור את הניכוי הזה. התוצאה היא כל מה שהקרן עולה מעבר לדמי הניהול, כולל המס על הדיבידנדים בתוכה, ותוצאה מתחת לאפס נספרת כאפס. איפה מוצאים: במסמכים של הקרן עצמה, בדף המידע (Factsheet) או במסמך המידע המרכזי (KID), ובקרן ישראלית בדוח השנתי, שמשווה את תשואת הקרן לנכס המעקב שלה. אם מופיע שם הפרש עקיבה (Tracking difference), מזינים אותו. אם מופיעות התשואה המצטברת של הקרן ושל המדד על אותה תקופה (Cumulative), בוחרים ״תשואות על תקופה״ ומזינים את שתיהן ואת אורך התקופה בשנים. לא מזינים שם תשואה שנתית ממוצעת על כמה שנים (Annualised): החישוב יפרוש אותה שוב על השנים, והפער ייצא קטן מדי. אם מופיעה טבלה של תשואות לפי שנה, בוחרים ״תשואות לפי שנה״ ומזינים כל שנה. ההפרש בשנה מחושב מהן.",
-    },
+      page: null,
+    } satisfies Where,
     /**
      * The same "?" on a hedged fund, which is asked its returns against the plain index only (custom-entries.ts `gapFormsFor`): its published
      * tracking difference leaves the hedging cost out, an Israeli fund's by the ISA's rules (ETF-75), and a foreign class's on the site's
@@ -5270,7 +5284,8 @@ export const invest = {
     gapWhereHedged: {
       about: "הפער מהמדד בקרן מנוטרלת",
       text: "בקרנות המנוטרלות שבנתוני האתר רוב העלות היא הפער מהמדד, מעבר לדמי הניהול. הפרש העקיבה שהקרן מפרסמת לא מראה את מה שהנטרול עולה: בקרן ישראלית הוא מחושב בלי עלויות נטרול המטבע. בקרן חוץ שנמדדת מול גרסה מנוטרלת של המדד, הנטרול כבר בתוך המדד: זו קריאה של האתר. לכן כאן לא מזינים הפרש עקיבה. מזינים את התשואה המצטברת של הקרן ושל המדד הרגיל, לא המנוטרל, על אותה תקופה (Cumulative), ולא תשואה שנתית ממוצעת (Annualised); או את התשואות לפי שנה. הפער בשנה מחושב מהן.",
-    },
+      page: null,
+    } satisfies Where,
     indexVersionNames: { net: "נטו (Net)", gross: "ברוטו (Gross)", unsure: "לא בטוח" } as Readonly<Record<string, string>>,
     /** How the fund's document prints its gap: the figure itself, the two returns over one period, or their returns by year; "Performance" names the factsheet's or key information document's section that prints them. */
     gapFormAsk: "מה מופיע במסמך של הקרן? (Performance)",

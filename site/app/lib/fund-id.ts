@@ -1,7 +1,8 @@
 // What a fund's number is, read once where the person types it: an ISIN (ETF-133, ETF-134), whose first two letters name the country the
 // fund is registered in or none, or a Tel Aviv security number, digits alone, which every Israeli fund has (ETF-20)
 // and a foreign fund traded in Tel Aviv has too (ETF-32). Each is its own type, made only by `readFundNumber`; the pages a number
-// opens are built from it (`justEtfUrl`, `taseUrl`).
+// opens are built from it (`justEtfUrl`, `taseUrl`, `whereUrl`).
+import { assertNever } from "@finance-tool/schema";
 import type { CountryAnswer } from "./custom-entries";
 
 declare const isinBrand: unique symbol;
@@ -53,10 +54,40 @@ export const isFundNumber = (n: FundNumber): n is Extract<FundNumber, { readonly
 export const justEtfUrl = (isin: Isin): string => `https://www.justetf.com/en/etf-profile.html?isin=${isin}`;
 
 /**
+ * The fund's page on the Tel Aviv exchange's market site, by its security number: every security traded in Tel Aviv has one, and it
+ * prints the last price in agorot, "שער אחרון (באגורות)" (1148162, an Israeli fund, and 1159094, a foreign fund traded in Tel Aviv, read
+ * 2026-12-06).
+ */
+const taseMarketUrl = (number: TaseNumber): string => `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
+
+/**
  * The fund's page on the Tel Aviv exchange's sites, by its security number: an Israeli fund's on Maya, the exchange's reports site (as
  * data/rules/cat-42.json cites its fund list); any other on the market site (as data/rules/etf-92.json cites a fund's page). Before the
  * country is answered, the market site's: it has a page for every security traded in Tel Aviv, Israeli or foreign, while Maya sends a
  * foreign fund's number to its home page (1159094, iShares MSCI Europe, 2026-12-06).
  */
-export const taseUrl = (number: TaseNumber, country: CountryAnswer | null): string =>
-  country === "IL" ? `https://maya.tase.co.il/he/funds/mutual-funds/${number}` : `https://market.tase.co.il/he/market_data/security/${number}/major_data`;
+export const taseUrl = (number: TaseNumber, country: CountryAnswer | null): string => (country === "IL" ? `https://maya.tase.co.il/he/funds/mutual-funds/${number}` : taseMarketUrl(number));
+
+/**
+ * The page a question's "where to find it" names, which a fund's number can open on its own: justETF's, by an ISIN, or the Tel Aviv
+ * market site's, by a security number.
+ */
+export type WherePage = "justetf" | "tase-market";
+
+/** A question's "?": what the answer changes and where to find it, and the page those words name, or none where they name no page a number opens. */
+export type Where = { readonly about: string; readonly text: string; readonly page: WherePage | null };
+
+/** This fund's page where a question's help names one, when its number gives that page; null where the number is not one that page takes. */
+export function whereUrl(page: WherePage | null, read: FundNumber): string | null {
+  switch (read.kind) {
+    case "isin":
+      return page === "justetf" ? justEtfUrl(read.isin) : null;
+    case "tase":
+      return page === "tase-market" ? taseMarketUrl(read.number) : null;
+    case "not-isin":
+    case "none":
+      return null;
+    default:
+      return assertNever(read);
+  }
+}

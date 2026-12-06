@@ -259,6 +259,7 @@ const NOT_A_TERM: Record<string, string> = {
   "מסלול א": "one bank's own name for a track, shown as a name",
   "מסלול ב": "one bank's own name for a track, shown as a name",
   "יחידת המסחר": "explained where it stands: the sentence says the trading unit is one unit",
+  "שער אחרון": "the exchange page's row name, quoted as where to read the unit price, which the sentence around it names (ETF-92)",
   'ח"ץ': "the name of a non-tradable government bond series, shown as a name beside who holds it",
   'בע"מ': "part of company names (בערבון מוגבל); the share guide's sentence says such a company limits its shareholders' liability (SHR-05)",
 };
