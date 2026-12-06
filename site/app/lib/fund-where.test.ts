@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { invest as copy } from "../copy";
 import { draftPriceUnit, unitPriceWhere, type BuyAt, type CountryAnswer } from "./custom-entries";
-import { israeliFundOf, readFundNumber, taseNumberOfIsin, whereUrl, type FundNumber, type FundPlace, type Where } from "./fund-id";
+import { israeliFundOf, readFundNumber, taseNumberOf, taseNumberOfIsin, whereUrl, type FundNumber, type FundPlace, type Where } from "./fund-id";
 
 const where = copy.customEntries.where;
 const isin = readFundNumber("IE00B4L5Y983");
@@ -135,5 +135,14 @@ describe("an Israeli ISIN holds the fund's Tel Aviv number", () => {
       .filter((r) => r.domicile === "IL" && typeof r.identifiers?.isin === "string" && typeof r.identifiers.tase_number === "string");
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect(taseNumberOfIsin(isinOf(r.identifiers?.isin ?? ""))).toBe(r.identifiers?.tase_number);
+  });
+});
+
+describe("the number box opens an Israeli ISIN's Tel Aviv page, since justETF lists no Israeli fund", () => {
+  it("gives the Tel Aviv number of a typed number or an Israeli ISIN, and none of a foreign ISIN", () => {
+    expect(taseNumberOf(readFundNumber("1148162"))).toBe("1148162");
+    expect(taseNumberOf(readFundNumber("IL0051392822"))).toBe("5139282");
+    expect(taseNumberOf(readFundNumber("IE00B5BMR087"))).toBeNull();
+    expect(taseNumberOf(readFundNumber(""))).toBeNull();
   });
 });

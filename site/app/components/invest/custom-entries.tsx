@@ -32,7 +32,7 @@ import { pairAfter, pickKeyOf } from "../../lib/pair-pick";
 import { providerName } from "./sections";
 import { aboveZeroCheck, AddLine, Button, Callout, Card, ChoiceChips, DocLink, HeldMark, HelpMark, LabelReasons, MixedName, NameList, NeedBar, NeedList, NumberField, OutLinkButton, PasteField, percentCheck, PickList, RemoveButton, SelectField, Step, TextField, TextLink, When, type NeedItem, type NeedState } from "../kit";
 import { boxText, buyChoices, collectedOf, countryChoices, draftWithChosenCountry, draftWithChosenPlace, draftWithNumber, numberFromBox, numberNoteOf, prefixOf } from "../../lib/fund-number";
-import { justEtfUrl, readFundNumber, taseUrl, whereUrl, type FundNumber, type FundPlace, type Where } from "../../lib/fund-id";
+import { justEtfUrl, readFundNumber, taseNumberOf, taseUrl, whereUrl, type FundNumber, type FundPlace, type Where } from "../../lib/fund-id";
 import { readPastedPage } from "../../lib/justetf-paste";
 import { confirmKeyOf, NO_PASTE, pasteFindings, pasteOnto, replaceWithRefused, saveGateOf, yearGapCutoffOf, yearsFromPage, type PasteContext, type PasteFinding, type PasteState, type SaveGate } from "../../lib/paste-findings";
 import { keysReach } from "../sheet-stack";
@@ -1177,6 +1177,7 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
 }): ReactElement {
   const w = c.fields;
   const read = readFundNumber(draft.number);
+  const taseNumber = taseNumberOf(read);
   const at: WhereAt = { read, place: draft };
   // an Israeli fund has its fixed and variable fees and the trustee's; a foreign one its one yearly charge, and one whose kind is not known
   // yet, before its country is answered, one fee, named as neither
@@ -1215,8 +1216,9 @@ function FundQuestions({ ids, draft, set, setMany, index, block, errors, today, 
         error={errors.includes("number-none") && !numberDone ? c.errors["number-none"] : null}
         hint={<NumberLines draft={draft} asksCountry={!onlyIsrael} onSwitch={chooseCountry} site={site} />}
       />
-      {read.kind === "isin" && <OutLinkButton href={justEtfUrl(read.isin)}>{c.openJustEtf}</OutLinkButton>}
-      {read.kind === "tase" && <OutLinkButton href={taseUrl(read.number, draft)}>{c.openTase}</OutLinkButton>}
+      {/* an Israeli ISIN holds the fund's Tel Aviv number (`taseNumberOf`), and justETF lists no Israeli fund: it opens the Tel Aviv page */}
+      {read.kind === "isin" && taseNumber === null && <OutLinkButton href={justEtfUrl(read.isin)}>{c.openJustEtf}</OutLinkButton>}
+      {taseNumber !== null && <OutLinkButton href={taseUrl(taseNumber, draft)}>{c.openTase}</OutLinkButton>}
     </div>
   );
   return (

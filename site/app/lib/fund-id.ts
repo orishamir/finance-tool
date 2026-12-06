@@ -106,7 +106,7 @@ export function taseNumberOfIsin(isin: Isin): TaseNumber | null {
 }
 
 /** The Tel Aviv number a fund's number gives: the number typed, or the one an Israeli ISIN holds (`taseNumberOfIsin`); none for any other. */
-function taseNumberOf(read: FundNumber): TaseNumber | null {
+export function taseNumberOf(read: FundNumber): TaseNumber | null {
   switch (read.kind) {
     case "tase":
       return read.number;
