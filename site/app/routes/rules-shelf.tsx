@@ -1,5 +1,7 @@
 // `/rules/<shelf>`: the five addresses that were live for an hour before the rules became one page with filters. A line and a
 // link, and on mount a replace-navigation to `/rules?shelf=<shelf>` (the query and the hash it came with are kept).
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useEffect } from "react";
 import { rulesPath } from "../lib/site-paths";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
@@ -19,12 +21,12 @@ export function loader({ params }: Route.LoaderArgs) {
   return { shelf };
 }
 
-export function meta({ params, location }: Route.MetaArgs) {
+export function meta({ params, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const shelf = copy.shelves[params.shelf ?? ""];
   return pageMeta({ title: shelf ? `${shelf.name} · ${copy.title}` : copy.title, description: shelf ? pagePreview.shelf(shelf.line) : copy.lede, location });
 }
 
-export default function RulesShelf() {
+export default function RulesShelf(): ReactElement {
   const { shelf } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const { search, hash } = useLocation();

@@ -6,7 +6,7 @@ import { content as investmentTrack } from "./investment-track";
 import { content as share } from "./share";
 import { content as bond } from "./bond";
 
-export const ideaContent: Record<IdeaGuideId, IdeaGuideContent> = {
+export const ideaContent: Readonly<Record<IdeaGuideId, IdeaGuideContent>> = {
   "market-index": marketIndex,
   "investment-track": investmentTrack,
   share,

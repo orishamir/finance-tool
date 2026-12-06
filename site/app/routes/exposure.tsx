@@ -1,5 +1,7 @@
 // Screen: the exposure guide page (flows 6.6, design-spec 2 without the timeline): what the money is invested in,
 // which products can hold it, risks, and the words used for it.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { Link, redirect, useLoaderData } from "react-router";
 import { guidePath } from "../lib/site-paths";
 import type { Route } from "./+types/exposure";
@@ -20,7 +22,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   // D6: makam and the government bonds are the security's own page
   const { exposureFolds } = await import("../lib/instruments.server");
   const into = exposureFolds()[params.id];
-  if (into) throw redirect(guidePath(into));
+  if (into !== undefined && into !== "") throw redirect(guidePath(into));
   const { buildExposurePage } = await import("../lib/guide.server");
   const content = exposureContent[params.id];
   const data = buildExposurePage(params.id, content ? [...content.termIds] : []);
@@ -36,12 +38,12 @@ export async function loader({ params }: Route.LoaderArgs) {
 /** Links and buttons inside a card whose whole face is its link lie above that link's area and keep their own tap. */
 const CARD_LIFT = "[&_:is(a,button,[role=button]):not([data-card-link])]:relative [&_:is(a,button,[role=button]):not([data-card-link])]:z-10";
 
-export function meta({ loaderData: data, location }: Route.MetaArgs) {
+export function meta({ loaderData: data, location }: Route.MetaArgs): readonly MetaDescriptor[] {
   const name = data?.name ?? guideIndex.title;
   return pageMeta({ title: name, description: data?.lede ?? pagePreview.guide(name), location });
 }
 
-export default function ExposurePage() {
+export default function ExposurePage(): ReactElement {
   const data = useLoaderData<typeof loader>();
   const { record, heads, figures, today } = data;
   const content = exposureContent[record.id];

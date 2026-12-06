@@ -1,6 +1,7 @@
 // Guide prose for פיקדון (architecture 3.5: prose lives in content files; every figure is a Num).
 // Written from the il-finance rules (BANK, TXI, REG, MF); the words that state a rule open it (Ruled, D116), and a figure from a
 // rule opens it from its sheet. Same shape and register as kupat-gemel-lehashkaa.tsx. NEW copy for the founder to review.
+import type { ReactElement } from "react";
 import type { ReactNode } from "react";
 import type { GuideContent } from "./types";
 import { YearOf } from "./year";
@@ -175,7 +176,7 @@ export const content: GuideContent = {
 // line reads them as its own (D30): "a break can wipe out the interest and part of the deposit" is Discount's term, not every bank's.
 // A bank the rule base holds no break terms for (Mercantile, whose records cite only the general BANK-06 and BANK-14) has its count alone.
 /** A bank's break terms worded from its own documents (Discount's: BANK-33, One Zero's: BANK-49, which their records cite in their break column). */
-const ownTerms: Record<string, ReactNode> = {
+const ownTerms: Readonly<Record<string, ReactNode>> = {
   discount: (
     <>
       השבירה צריכה אישור של הבנק. פיקדון לשנה אפשר לשבור רק כולו, לא חלק ממנו. הקנס נקבע רק ביום השבירה, ולכן הסכום שלו לא ידוע מראש. הוא נקבע לפי ״טבלת ריבית לווים״ של הבנק, שמתעדכנת כל יום לפי סוג הפיקדון והתקופה שנשארה לו. בתנאי הבנק, שבירה יכולה למחוק את הריבית ואף חלק מהסכום שהופקד.
@@ -189,7 +190,7 @@ const ownTerms: Record<string, ReactNode> = {
 };
 
 /** One bank's break terms; `first`: the first bank with a penalty, where the penalty's term is marked (a term is marked at its first use on a page). */
-function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][number]; readonly first: boolean }) {
+function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][number]; readonly first: boolean }): ReactElement {
   const penaltyWord = first ? <Term id="קנס שבירה">קנס</Term> : "קנס";
   const n = Number(b.deposits.value);
   const pen = Number(b.withPenalty.value);
@@ -215,7 +216,7 @@ function BankBreakLine({ b, first }: { readonly b: BreakTerms["breakable"][numbe
   );
 }
 
-function BreakLine({ b }: { readonly b: BreakTerms }) {
+function BreakLine({ b }: { readonly b: BreakTerms }): ReactElement {
   const locked = Number(b.lockedBanks.value);
   const all = locked === Number(b.banks.value);
   const penalty = b.breakable.filter((x) => Number(x.withPenalty.value) > 0);

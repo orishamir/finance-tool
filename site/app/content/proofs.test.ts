@@ -1,6 +1,7 @@
 // The proofs' Hebrew words (content/proofs.ts) and their entries in docs/method.md sections 14 and 15 live in two files, so this keeps them in
 // step: every id with words has a `**M-nn ` entry and every entry has words; every proof a content file cites has words; an `M-nn` id
 // is a proof's, not a rule's; and its chip and sheet say what the brief of each piece says.
+import { defined } from "@finance-tool/schema";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const walk = (d: string): readonly string[] => readdirSync(d).flatMap((f) => (st
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const method = readFileSync(join(repo, "docs/method.md"), "utf8");
-const entries = [...method.matchAll(/^\*\*(M-\d{2,3}) /gm)].map((m) => m[1]!);
+const entries = [...method.matchAll(/^\*\*(M-\d{2,3}) /gm)].map((m) => defined(m[1], "m[1] is there"));
 const ids = Object.keys(proofs);
 
 describe("the proofs' words and method.md", () => {

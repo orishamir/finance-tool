@@ -10,9 +10,9 @@ export default {
   prerender: async () => {
     const { prerenderPaths } = await import("./app/lib/paths.server");
     const all = prerenderPaths();
-    if (!process.env.QUICK) return all;
+    if (!(process.env.QUICK !== undefined && process.env.QUICK !== "")) return all;
     const only = process.env.QUICK.split(",").map((p) => p.trim());
-    const depth = (p: string) => p.split("/").length;
+    const depth = (p: string): number => p.split("/").length;
     const firstOf = new Set([2, 3, 4].map((d) => all.find((p) => p.startsWith("/companies") && depth(p) === d)));
     return all.filter((p) => !p.startsWith("/companies") || only.includes(p) || firstOf.has(p));
   },

@@ -1,5 +1,7 @@
 // The first page (flows 6.1): the name, the search, and three groups by what the reader came to do (components/home/body.tsx). The
 // deposits row's figure is picked here, at build, from the deposits page's own data with its own pick (`startBest`).
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { site } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -19,11 +21,11 @@ export async function loader() {
   return { today: today(), guideTypes: loadHomeGuideDoor(), deposit };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: null, description: site.tagline, location });
 }
 
-export default function Home() {
+export default function Home(): ReactElement {
   const { today, guideTypes, deposit } = useLoaderData<typeof loader>();
   return (
     <PageShell current="home" data={{ rules: {}, terms: {}, dimensions: {}, today }}>

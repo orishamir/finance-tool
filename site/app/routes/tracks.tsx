@@ -1,6 +1,8 @@
 // "כל המסלולים בכל החברות" (D54): every company's tracks of one product, grouped by company or by what the money
 // is invested in, with the regulator's fee averages, the stock and currency exposure, the past yield and the assets beside them.
 // Every product is one route (`tracks/:product?`): choosing another keeps the page and fetches nothing, as the index page does.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import type { Route } from "./+types/tracks";
 import type { SiteValue } from "../lib/value";
@@ -13,7 +15,7 @@ import { PageShell } from "../components/shell";
 import { Callout, HeldMark, PageHead, When } from "../components/kit";
 
 /** The data covers the six products, so moving between them keeps it (the address is read from the params). */
-export function shouldRevalidate() {
+export function shouldRevalidate(): boolean {
   return false;
 }
 
@@ -21,7 +23,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const { buildTrackBrowser, templateRuleIds, trackProductIds } = await import("../lib/track-browser.server");
   const { loadRules, loadTerms, namedShipment } = await import("../lib/data.server");
   const { HELP_TERMS } = await import("../lib/track-browser");
-  if (params.product && !trackProductIds.includes(params.product)) throw new Response("Not found", { status: 404 });
+  if (params.product !== undefined && params.product !== "" && !trackProductIds.includes(params.product)) throw new Response("Not found", { status: 404 });
   const data = buildTrackBrowser();
   const all = loadRules();
   // the rules the figures name (a fee's year and its "actually charged", a yield's period and "before fees", a deposit fee no law allows:
@@ -37,11 +39,11 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { data, ...namedShipment({ named: wanted, figured: [] }, all), terms, childAge };
 }
 
-export function meta({ location }: Route.MetaArgs) {
+export function meta({ location }: Route.MetaArgs): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: pagePreview.tracks, location });
 }
 
-export default function Tracks() {
+export default function Tracks(): ReactElement {
   const { data, heads, figures, terms, childAge } = useLoaderData<typeof loader>();
   return (
     <PageShell current="decoder" data={{ rules: {}, heads, figures, terms, dimensions: {}, today: data.today }}>
@@ -59,7 +61,7 @@ export default function Tracks() {
           )}
         </PageHead>
         {/* the notice above says the regulator's figures are old: the list's figures do not each repeat it */}
-        <StaleSaid on={!!data.period.stale}>
+        <StaleSaid on={Boolean(data.period.stale)}>
           <TrackBrowser data={data} childAge={childAge} />
         </StaleSaid>
       </div>

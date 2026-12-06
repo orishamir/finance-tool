@@ -1,5 +1,8 @@
 // The parameters page (flows 6.15): the site's own judgement calls that a page on the site reads (lib/parameter-pages.ts), each
 // value a Num with its rationale, and links to the pages that use it. No code is shown: the card's id is the anchor links land on.
+import { defined } from "@finance-tool/schema";
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useLoaderData } from "react-router";
 import { parametersPage as copy, provenance as provCopy } from "../copy";
 import { pageMeta, type MetaPlace } from "../lib/page-meta";
@@ -14,15 +17,15 @@ import type { SiteValue } from "../lib/value";
 import { keepDataOnSamePath } from "../lib/revalidate";
 
 interface Entry {
-  path: string;
-  value: SiteValue;
+  readonly path: string;
+  readonly value: SiteValue;
 }
 
 function isValueObject(x: unknown): x is SiteValue {
   return !!x && typeof x === "object" && "value" in x && "unit" in x && "source" in x && "state" in x;
 }
 
-function walk(node: unknown, path: string[], out: Entry[]) {
+function walk(node: unknown, path: string[], out: Entry[]): void {
   if (isValueObject(node)) {
     out.push({ path: path.join("."), value: node });
     return;
@@ -38,14 +41,14 @@ export async function loader() {
   const skip = new Set(["id", "method_id", "rationale", "rationale_he", "shown_as", "chosen_by"]);
   const parameters = loadParameters()
     .filter((p) => Object.hasOwn(parameterPages, p.method_id))
-    .sort((a, b) => a.method_id.localeCompare(b.method_id))
+    .toSorted((a, b) => a.method_id.localeCompare(b.method_id))
     .map((p) => {
       // the file's own Hebrew line, else its English line where that is mostly Hebrew
       const general = p.rationale_he ?? (mostlyHebrew(p.rationale) ? p.rationale : provCopy.parameter.noRationale);
       const entries: Entry[] = [];
       for (const [k, v] of Object.entries(p)) if (!skip.has(k)) walk(v, [k], entries);
       const values = entries.map((e) => ({ ...e, label: fieldLabel(p.method_id, e.path), value: { ...e.value, parameter: { rationale: p.rationale, rationaleHe: general } } }));
-      const pages = parameterPages[p.method_id]!.map((k) => ({ to: parameterPageRoutes[k].href, name: copy.pages[k] ?? "" }));
+      const pages = defined(parameterPages[p.method_id], "parameterPages[p.method_id] is there").map((k) => ({ to: parameterPageRoutes[k].href, name: copy.pages[k] ?? "" }));
       // the kinds of saving the first page names (P-10) hold no figure: the card lists them by name, in order
       const kinds = p.method_id === "P-10" ? loadHomeGuideDoor().map((k) => k.name) : [];
       return { methodId: p.method_id, name: copy.names[p.method_id] ?? "", why: general, values, kinds, pages };
@@ -53,11 +56,11 @@ export async function loader() {
   return { parameters, today: today() };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: copy.lede, location });
 }
 
-export default function Parameters() {
+export default function Parameters(): ReactElement {
   const data = useLoaderData<typeof loader>();
   return (
     <PageShell current="parameters" data={{ rules: {}, terms: {}, dimensions: {}, today: data.today }}>

@@ -2,6 +2,8 @@
 // product, then one product of it) dim the companies that don't match, in place: nothing moves, reorders, leaves or re-wraps. The company in
 // focus and the filter are the address (`?company=&type=&product=&q=`, written with `history.replaceState`, never a navigation), and the last
 // company focused is kept on the device for the next visit. Below lg the list is the page and the company opens as a sheet over it.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLoaderData } from "react-router";
 import { companies as copy, companyFocus as w, pagePreview, search as searchWords } from "../copy";
@@ -12,7 +14,7 @@ import { CompanyList, FocusPane } from "../components/companies/focus";
 import { Sheet } from "../components/Sheet";
 import { Card, ChoicePair, HoldTallest, PageHead, PhoneFold, SearchField, TextLink } from "../components/kit";
 import { chooseProduct, chooseType, companyGroups, productTypes, searchFocus, searchToState, stateToSearch, toggleFromPane, typeCounts, type FocusFigures, type FocusState, type TypeChoice } from "../lib/company-focus";
-import { err, ok } from "@finance-tool/schema";
+import { err, ok, defined } from "@finance-tool/schema";
 import { deviceStore } from "../lib/device-store";
 import { MQ, useMedia } from "../lib/hooks";
 import { capsFromAge } from "../lib/company-page";
@@ -36,7 +38,7 @@ export async function loader() {
       const a = accounts[c.id];
       if (!a) return c;
       const snap = snaps.find((x) => x.id === a.house);
-      return { ...c, sections: accountSections({ fees: a.fees, canBuy: a.canBuy, claims: (snap?.advertising ?? []).length > 0, groups: !!snap?.groups }) };
+      return { ...c, sections: accountSections({ fees: a.fees, canBuy: a.canBuy, claims: (snap?.advertising ?? []).length > 0, groups: Boolean(snap?.groups) }) };
     }),
   };
   // the rules the figures' sheets name (the tracks' sourced values cite them), headed with the page since the figures come later
@@ -53,7 +55,7 @@ export async function loader() {
   return { focus: data, today: t, childAge: child?.age ?? null, ...namedShipment({ named: ids, figured: [] }, all), dimensions: Object.fromEntries(loadChecklistRows().map((r) => [r.id, r.name])) };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: copy.title, description: pagePreview.companies, location });
 }
 
@@ -73,10 +75,10 @@ function fetchFigures(): Promise<FocusFigures> {
   return figuresPromise;
 }
 
-export default function Companies() {
+export default function Companies(): ReactElement {
   const { focus: data, today, heads, figures: ruleFigures, dimensions, childAge } = useLoaderData<typeof loader>();
   // on a first visit the first company of the first group is in focus
-  const first = useMemo(() => data.companies.find((c) => c.group === companyGroups[0])!.id, [data]);
+  const first = useMemo(() => defined(data.companies.find((c) => c.group === companyGroups[0]), "data.companies.find((c) => c.group === companyGrou is there").id, [data]);
   const [s, setS] = useState<FocusState>({ type: "all", product: null, q: "", focus: first });
   const [figures, setFigures] = useState<FocusFigures | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -92,7 +94,7 @@ export default function Companies() {
     if (!saved.ready || ready.current) return;
     ready.current = true;
     const asked = searchToState(window.location.search, data);
-    const kept = saved.value && data.companies.some((c) => c.id === saved.value) ? saved.value : null;
+    const kept = saved.value !== null && saved.value !== "" && data.companies.some((c) => c.id === saved.value) ? saved.value : null;
     setS((x) => ({ ...x, ...asked, focus: asked.focus ?? kept ?? x.focus }));
   }, [saved, data]);
 
@@ -118,22 +120,22 @@ export default function Companies() {
     }
   }, [wide]);
 
-  const setQ = (q: string) =>
+  const setQ = (q: string): void =>
     setS((x) => {
       const next = { ...x, q };
       const hit = searchFocus(data.kinds, data.companies, next);
-      if (hit) lastFocus.set(hit);
-      return hit ? { ...next, focus: hit } : next;
+      if (hit !== null && hit !== "") lastFocus.set(hit);
+      return hit !== null && hit !== "" ? { ...next, focus: hit } : next;
     });
 
   const counts = useMemo(() => typeCounts(data.kinds, data.companies), [data]);
-  const typeIds: TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
+  const typeIds: readonly TypeChoice[] = ["all", ...productTypes.filter((t) => counts[t] > 0)];
   const typeKinds = s.type === "all" ? [] : data.kinds.filter((k) => k.type === s.type);
-  const focused = data.companies.find((c) => c.id === s.focus) ?? data.companies[0]!;
-  const choose = (id: string) => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
-  const pane = (id?: string) => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
+  const focused = data.companies.find((c) => c.id === s.focus) ?? defined(data.companies[0], "data.companies[0] is there");
+  const choose = (id: string): void => setS((x) => ({ ...x, ...toggleFromPane(data.kinds, x, id) }));
+  const pane = (id?: string): ReactElement => <FocusPane company={focused} data={data} state={s} figures={figures} onChoose={choose} headId={id} childAge={childAge} />;
   // what the phone's folded filters say is chosen
-  const summary = [s.product ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
+  const summary = [s.product !== null && s.product !== "" ? data.kinds.find((k) => k.id === s.product)?.name : w.types[s.type], s.q.trim() ? w.quoted(s.q.trim()) : null].filter(Boolean).join(" · ");
 
   return (
     <PageShell current="decoder" data={{ rules: {}, heads, figures: ruleFigures, terms: {}, dimensions, today }}>

@@ -2,6 +2,8 @@
 // this device; the page's data (the kinds a deal can be with their caps, the price lists and tracks that fill a deal, the rules the caps
 // cite, the glossary cards of its fees) is fetched once after the page starts, and the accounts typed on the indices page move into deals with it. Pre-rendered as its head alone: everything under it waits
 // for the device's day and deals.
+import type { MetaDescriptor } from "react-router";
+import type { ReactElement } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router";
 import type { RuleRecord } from "@finance-tool/schema";
@@ -26,11 +28,11 @@ export async function loader() {
   return { today: today() };
 }
 
-export function meta({ location }: MetaPlace) {
+export function meta({ location }: MetaPlace): readonly MetaDescriptor[] {
   return pageMeta({ title: feeDeal.title, description: pagePreview.fees, location });
 }
 
-export default function FeesPage() {
+export default function FeesPage(): ReactElement {
   const { today } = useLoaderData<typeof loader>();
   const [data, setData] = useState<FeesData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,7 +44,7 @@ export default function FeesPage() {
   // the accounts typed on the indices page move into deals here too, once the price lists are loaded (the move, method §10.4)
   useTypedAccountsMove(data);
   const provenance = useMemo(() => {
-    const rules: Record<string, RuleRecord> = Object.fromEntries((data?.rules ?? []).map((r) => [r.id, r]));
+    const rules: Readonly<Record<string, RuleRecord>> = Object.fromEntries((data?.rules ?? []).map((r) => [r.id, r]));
     return { rules, pointed: recordsById(data?.pointed), ...(data?.heads ? { heads: data.heads } : {}), terms: data?.terms ?? {}, dimensions: {}, today };
   }, [data, today]);
   return (

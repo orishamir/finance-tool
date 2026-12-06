@@ -12,7 +12,7 @@ export const content: ExposureContent = {
   glance: ({ figure }) => {
     const n = figure("ETF-33", "constituents");
     const cap = figure("ETF-41", "weight_cap");
-    const items: (GlanceItem | null)[] = [
+    const items: readonly (GlanceItem | null)[] = [
       n && { id: "constituents", label: "מניות במדד", value: <Num value={n} /> },
       cap && { id: "cap", label: "תקרת משקל למניה אחת", value: <Num value={cap} /> },
     ];

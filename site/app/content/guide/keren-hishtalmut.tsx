@@ -1,6 +1,7 @@
 // The study fund's beginner guide (D122): its explanation, its facts, the pages that go deeper and the note on other countries. Every
 // sentence that states a rule carries it (Ruled, D116); every figure is a Num from its rule record, so it follows the data, and a figure
 // the records do not hold fails the build (the beginner guide's `figure`).
+import type { ReactElement } from "react";
 import type { BeginnerGuideContent } from "./types";
 import type { SiteValue } from "../../lib/value";
 import { beginnerGuide } from "../../copy";
@@ -9,18 +10,18 @@ import { fmt } from "../../lib/format";
 import { feeYear } from "../../lib/value";
 import { AbroadAmount, AbroadCount, AbroadFigure, AbroadPeriod, AbroadSaid, AbroadYears } from "./abroad-parts";
 
-const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }) => <Num value={v} {...(prefix ? { prefix } : {})} />;
-const Whole = ({ v }: { readonly v: SiteValue }) => <Num value={v} display={fmt.nisWhole} />;
+const N = ({ v, prefix }: { readonly v: SiteValue; readonly prefix?: string }): ReactElement => <Num value={v} {...(prefix !== undefined && prefix !== "" ? { prefix } : {})} />;
+const Whole = ({ v }: { readonly v: SiteValue }): ReactElement => <Num value={v} display={fmt.nisWhole} />;
 
 /**
  * How many shekels the employer adds for each of the reader's, from the two deposit rates the sentence shows, in words. A ratio the words
  * do not hold would print a number no Num carries, so it fails the build instead: the sentence is then rewritten for the new rates.
  */
-const timesWords: Record<number, string> = { 2: "שניים", 3: "שלושה", 4: "ארבעה" };
+const timesWords: Readonly<Record<number, string>> = { 2: "שניים", 3: "שלושה", 4: "ארבעה" };
 const times = (employer: SiteValue, own: SiteValue): string => {
   const n = Number(employer.value) / Number(own.value);
   const words = timesWords[n];
-  if (!words) throw new Error(`keren-hishtalmut: KH-04's employer and employee rates (${String(employer.value)}, ${String(own.value)}) give ${n} shekels for each of the reader's, which the sentence has no words for`);
+  if (!(words !== undefined && words !== "")) throw new Error(`keren-hishtalmut: KH-04's employer and employee rates (${String(employer.value)}, ${String(own.value)}) give ${n} shekels for each of the reader's, which the sentence has no words for`);
   return words;
 };
 
@@ -80,7 +81,7 @@ export const content: BeginnerGuideContent = {
             {reportedFee && (
               <>
                 {" "}
-                בפועל שילמו{year ? <> ב־<bdi>{year}</bdi></> : null} בממוצע <Num value={reportedFee.low} /> עד <Num value={reportedFee.high} />.
+                בפועל שילמו{year !== null && year !== "" ? <> ב־<bdi>{year}</bdi></> : null} בממוצע <Num value={reportedFee.low} /> עד <Num value={reportedFee.high} />.
               </>
             )}
           </>
