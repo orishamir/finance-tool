@@ -23,7 +23,7 @@ import { Fig, feeName, perActionWord } from "./words";
 const cp = copy.cases.parts;
 
 /** The icon before a part's first word: a minimum's, a maximum's (a percent maximum's too), a link's. */
-export const PART_MARK: Partial<Record<PartId, PartMark>> = { min: "min", max: "max", cap: "max", maxPerSecurity: "max", offset: "link", refund: "link" };
+export const PART_MARK: Partial<Readonly<Record<PartId, PartMark>>> = { min: "min", max: "max", cap: "max", maxPerSecurity: "max", offset: "link", refund: "link" };
 
 /**
  * Where a pending part stands: its fee, its case (null for a slim fee), and the part waiting at the place it was added at, with that
@@ -61,7 +61,7 @@ export const bare = (s: string | undefined) => s?.trim();
 /** Words said fainter beside a part's boxes. */
 const quiet = (t: ReactNode) => (t ? <span className="text-muted-foreground">{t}</span> : null);
 
-const monthOptions = (words: Record<number, string>) => MONTHS.map((m) => ({ id: String(m), name: words[m]! }));
+const monthOptions = (words: Readonly<Record<number, string>>) => MONTHS.map((m) => ({ id: String(m), name: words[m]! }));
 
 /**
  * Where a part's body stands, and what it can do there: the fee, its case and the price (price `k` on `side`, ending at `until`, among

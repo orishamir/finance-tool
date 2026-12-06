@@ -80,7 +80,7 @@ export function TitleRow({ known, customs, index, others, bundle, writable, onRe
   const editors = useEditors();
   // the picker's list is drawn after the heading, under its button: a heading holds no list of controls
   const [listHost, setListHost] = useState<HTMLDivElement | null>(null);
-  const items: MenuItem[] = [
+  const items: readonly MenuItem[] = [
     ...known.map((i) => ({ id: i.id, label: pillName(i.name), href: indexPath(i.id) })),
     ...customs.map((i) => ({ id: i.id, label: pillName(i.name), href: customIndexPath(i.id), editable: true })),
   ];

@@ -123,7 +123,7 @@ function cellEvents(el: HTMLElement | null, hands: { readonly onOpen?: () => voi
   const open = () => hands.onOpen?.();
   const remove = () => hands.onRemove?.();
   const stretch = (e: Event) => {
-    const d = (e as CustomEvent<{ axis: "x" | "y"; by: 1 | -1 }>).detail;
+    const d = (e as CustomEvent<{ readonly axis: "x" | "y"; readonly by: 1 | -1 }>).detail;
     (d.axis === "x" ? hands.onStretch : hands.onStretchDown)?.(d.by);
   };
   el.addEventListener("cell-open", open);

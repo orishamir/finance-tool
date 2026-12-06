@@ -24,10 +24,10 @@ type ChipKind = Exclude<PartKind, "when">;
 /** The icon before a part's first word: a minimum's, a maximum's, a link's. A price and a note have none. */
 export type PartMark = "min" | "max" | "link";
 
-const ICONS: Record<PartMark, LucideIcon> = { min: ArrowDownToLine, max: ArrowUpToLine, link: Link2 };
+const ICONS: Readonly<Record<PartMark, LucideIcon>> = { min: ArrowDownToLine, max: ArrowUpToLine, link: Link2 };
 
 /** A part's fill and edge at rest by its kind: one neutral look for what is charged, what comes off and a bound; a rule's dashed edge with no fill. */
-const PART_LOOK: Record<ChipKind, string> = {
+const PART_LOOK: Readonly<Record<ChipKind, string>> = {
   charge: "bg-secondary border-input",
   off: "bg-secondary border-input",
   bound: "bg-secondary border-input",

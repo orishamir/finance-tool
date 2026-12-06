@@ -29,7 +29,7 @@ export function CurrentAccountCard({ p, known, wrapperName }: { readonly p: Prod
   // names a field the card has no line for
   const at = p.doubtOn && (LINES as readonly string[]).includes(p.doubtOn) ? p.doubtOn : "rate";
   const doubtOn = (on: (typeof LINES)[number]) => (p.doubt && at === on ? <DoubtNote text={p.doubt} className="text-sm" /> : undefined);
-  const items: KeyValueItem[] = [
+  const items: readonly KeyValueItem[] = [
     // the row's name says which directive the bank's own word for the type answers to
     item("type", statedKnown(l.type447, ["BANK-13"], known), <MixedName>{p.type447}</MixedName>),
     item(

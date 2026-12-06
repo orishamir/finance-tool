@@ -236,7 +236,7 @@ function ExportHalf({ site }: { readonly site: Site }) {
 
 const refusalField = (path: string): string => {
   const seg = path.split(".")[0]!;
-  return (copy.refusalFields as Record<string, string>)[seg] ?? seg;
+  return (copy.refusalFields as Readonly<Record<string, string>>)[seg] ?? seg;
 };
 
 function refusalText(r: Refusal): { readonly text: string; readonly tone: "blocked" | "caution" } {
@@ -443,10 +443,10 @@ function inputProblemWords(r: Extract<Rejected, { readonly kind: "input" }>): Re
 
 function RejectedLine({ r }: { readonly r: Rejected }) {
   if (r.kind === "input") {
-    const name = (copy.rejectedInputs as Record<string, string>)[r.key];
+    const name = (copy.rejectedInputs as Readonly<Record<string, string>>)[r.key];
     return <Tpl t={copy.rejectedInput} vars={{ kind: copy.rejectedKinds.input, name: name ?? <bdi dir="ltr" className="num-id">{r.key}</bdi>, problem: inputProblemWords(r) }} />;
   }
-  const field = (copy.rejectedFields as Record<string, string>)[r.field];
+  const field = (copy.rejectedFields as Readonly<Record<string, string>>)[r.field];
   return (
     <Tpl
       t={copy.rejectedItem}

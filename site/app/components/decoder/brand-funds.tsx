@@ -15,7 +15,7 @@ const PROMOTED = { fixed_management: "fixed", variable_management: "variable", t
 
 /** The three fees, each with its word: in the table one under the other, on the phone in one line; one the fund does not have, or one not collected, says so. */
 function Fees({ f, inline }: { readonly f: BrandFundRow; readonly inline?: boolean }) {
-  const lines: { id: string; v: SiteValue | null; absent?: boolean; word: string }[] = [
+  const lines: readonly { readonly id: string; readonly v: SiteValue | null; readonly absent?: boolean; readonly word: string }[] = [
     { id: "fixed", v: f.fixed, word: c.feeWords.fixed },
     { id: "variable", v: f.variable, absent: f.noVariable, word: c.feeWords.variable },
     { id: "trustee", v: f.trustee, absent: f.noTrustee, word: f.noTrustee ? invest.funds.noTrusteeWord : c.feeWords.trustee },
@@ -48,7 +48,7 @@ function Follows({ f, phone }: { readonly f: BrandFundRow; readonly phone?: bool
 
 export function BrandFundList({ funds, kind }: { readonly funds: readonly BrandFundRow[]; readonly kind: FundKind }) {
   const followsHead = kind === "money-market" ? c.columns.kind : c.columns.index;
-  const columns: ProductColumn[] = [
+  const columns: readonly ProductColumn[] = [
     // at least as wide as the widest label chip, which does not wrap: "חשיפה לדולר ולמטבעות נוספים" with its icon and the cell's padding, 13.92 rem
     { id: "name", head: c.columns.name, least: 14 },
     { id: "number", head: c.columns.number, width: 7.5 },

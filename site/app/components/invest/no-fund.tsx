@@ -98,7 +98,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   const oneKind = kinds.length === 1 ? kinds[0]! : null;
 
   // ---------------------------------------------------------------- the accounts
-  const accountRows: ListedRow[] = [
+  const accountRows: readonly ListedRow[] = [
     ...ok.map((h): ListedRow => {
       const g = h.generic;
       return {
@@ -126,7 +126,7 @@ export function NoFundLists({ view, bundle, years, monthly, mayaHref, beside }: 
   // ---------------------------------------------------------------- the funds
   // a fund the person typed that prices nowhere keeps its row, with why
   const typed = typedOn(view);
-  const fundRows: ListedRow[] = typed.map((f) => {
+  const fundRows: readonly ListedRow[] = typed.map((f) => {
     const mine = isCustomFund(f.rec);
     return {
       key: f.rec.id,

@@ -33,7 +33,7 @@ import { FeeName, feeColour, feeName } from "./words";
 const p = copy.panel;
 
 /** The kit's kind of each of the view's groups: what the price changes by takes the band's colour. */
-const KIND: Record<ToolboxView["groups"][number]["group"], ToolKind> = { charge: "charge", off: "off", bound: "bound", by: "when", rule: "rule" };
+const KIND: Readonly<Record<ToolboxView["groups"][number]["group"], ToolKind>> = { charge: "charge", off: "off", bound: "bound", by: "when", rule: "rule" };
 
 /**
  * A part's card in words, a figure it asks for said by its sign where its words would not: "% לכל פעולה", "הנחה % מהמחיר", "החזר ₪"; a

@@ -21,7 +21,7 @@ import type { PlanBounds } from "../../lib/plan-bounds";
 
 /** A slider's range as P-05 writes it: linear in `step`, or in `segments` for money (`rangeScale`). */
 type Range = { readonly min: number; readonly max: number; readonly step?: number; readonly segments?: readonly { readonly to: number; readonly step: number }[] };
-type KnobRanges = Record<"amount_now" | "monthly_deposit" | "horizon_years" | "A-01" | "A-02", Range>;
+type KnobRanges = Readonly<Record<"amount_now" | "monthly_deposit" | "horizon_years" | "A-01" | "A-02", Range>>;
 type Id = "amount" | "monthly" | "years" | "ret";
 type Pair = { readonly house: string; readonly fund: string } | null;
 const k = c.plan.knobs;
@@ -29,11 +29,11 @@ const k = c.plan.knobs;
 const PLAN_AMOUNT_FIELD = "plan-amount";
 export const PLAN_AMOUNT_TILE = "plan-amount-tile";
 /** Each number as its tile, and the change chart's lines and rows, name it. */
-const labelOf: Record<Id, string> = { amount: k.amount, monthly: k.monthly, years: k.years, ret: k.ret };
+const labelOf: Readonly<Record<Id, string>> = { amount: k.amount, monthly: k.monthly, years: k.years, ret: k.ret };
 
-const KEY: Record<Id, P05Input> = { amount: "amount_now", monthly: "monthly_deposit", years: "horizon_years", ret: "A-01" };
+const KEY: Readonly<Record<Id, P05Input>> = { amount: "amount_now", monthly: "monthly_deposit", years: "horizon_years", ret: "A-01" };
 /** Each knob's plan input, as a run's sheet names it (`planInputs`). */
-const PLAN_INPUT: Record<Id, PlanInput> = { amount: "amount", monthly: "monthly", years: "years", ret: "return" };
+const PLAN_INPUT: Readonly<Record<Id, PlanInput>> = { amount: "amount", monthly: "monthly", years: "years", ret: "return" };
 
 /** Writes one knob into the entered values, or clears it back to the site's example (null). */
 function useSetKnob() {
@@ -99,13 +99,13 @@ export function PlanKnobs({ bundle, ranges, bounds, heading, taxUse }: { readonl
   const setKnob = useSetKnob();
   const { setEntered, setAge } = useInputs();
   const incomeV = entered.plan.values.income;
-  const p05Income = (bundle.p05 as unknown as { inputs: Record<string, { value: unknown }> }).inputs.annual_income?.value;
+  const p05Income = (bundle.p05 as unknown as { readonly inputs: Readonly<Record<string, { readonly value: unknown }>> }).inputs.annual_income?.value;
   const field = (id: Id) => {
     const v = valueOf(entered, id);
     return { id, label: labelOf[id], value: v.value, start: entered.starts[id === "amount" ? "amount" : id === "monthly" ? "monthly" : id === "years" ? "years" : "returnV"], isEntered: v.entered, onCommit: (n: number) => setKnob(id, n), onReset: () => setKnob(id, null) };
   };
   const negative = (n: number) => (n < 0 ? valuesCopy.errors.negative : null);
-  const knobs: Knob[] = [
+  const knobs: readonly Knob[] = [
     // the age and the income the tax reads (F-42, F-43): first, as they stand first in the heading's line; the age is optional, an empty one
     // a blank, and the income starts at P-05's example
     { id: "age", quiet: true, label: k.tax.age, value: entered.plan.age, start: null, optional: true, isEntered: entered.plan.age !== null, unit: "years", unitInLabel: true, inputMode: "numeric", scale: rangeScale({ min: bounds.age.min, max: bounds.age.max, step: 1 }), validate: ageCheck(bounds.age), onCommit: (n: number) => setAge(n), onReset: () => setAge(null) },
@@ -147,8 +147,8 @@ export function usePlanChanges({ plan, share, bundle, view, pick }: { readonly p
   return usePlanChangesRun(asked);
 }
 
-const unitOf: Record<Id, "nis" | "nis_per_month" | "years" | "pct_per_year"> = { amount: "nis", monthly: "nis_per_month", years: "years", ret: "pct_per_year" };
-const planValueOf = (plan: WorkbenchInputs): Record<Id, SiteValue> => ({ amount: plan.values.amount, monthly: plan.values.monthly, years: plan.values.years, ret: plan.values.returnV });
+const unitOf: Readonly<Record<Id, "nis" | "nis_per_month" | "years" | "pct_per_year">> = { amount: "nis", monthly: "nis_per_month", years: "years", ret: "pct_per_year" };
+const planValueOf = (plan: WorkbenchInputs): Readonly<Record<Id, SiteValue>> => ({ amount: plan.values.amount, monthly: plan.values.monthly, years: plan.values.years, ret: plan.values.returnV });
 
 /** Each number at one share: what it becomes, what is left after it and the difference from the plan, ranked by how much it changes what is left. */
 export function changesAt(run: PlanChangesRun, at: number, share: Share, today: string) {
@@ -156,7 +156,7 @@ export function changesAt(run: PlanChangesRun, at: number, share: Share, today: 
   const idx = Math.round((at - share.min) / share.step);
   const planValue = planValueOf(run.plan);
   // what the plan's run reads (the value left on the plan carries it), the changed number in its place: a run after the change reads the same
-  const baseInputs = (run.base.computed_from?.inputs ?? {}) as Record<string, SiteValue>;
+  const baseInputs = (run.base.computed_from?.inputs ?? {}) as Readonly<Record<string, SiteValue>>;
   return run.lines
     .map((l, n) => {
       const after = l.ys[idx] ?? null;

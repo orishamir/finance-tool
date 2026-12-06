@@ -20,7 +20,7 @@ export interface StepBar {
   readonly tone: "value" | "aside";
 }
 
-const TONE: Record<StepBar["tone"], string> = { value: "bg-chart-value", aside: "bg-chart-baseline" };
+const TONE: Readonly<Record<StepBar["tone"], string>> = { value: "bg-chart-value", aside: "bg-chart-baseline" };
 
 /** The plot's height in px: the tallest bar and the figure above it. */
 const PLOT = 200;

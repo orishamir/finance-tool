@@ -175,7 +175,7 @@ export function Deal({ data, today, saved, writable, address }: { readonly data:
   const picks = views?.reading?.picks;
   // the lines that stand under the bar until closed or no longer true
   const unread = unreadDeals();
-  const notices: NoticeLine[] = [
+  const notices: readonly NoticeLine[] = [
     ...(linkNote ? [{ key: "link", text: linkNote, onClose: () => setLinkNote(null) }] : []),
     ...(doc.deletedElsewhere ? [{ key: "deleted", text: copy.end.deletedElsewhere, action: { label: copy.end.keepAnyway, onClick: doc.keepAnyway } }] : []),
     ...(unread > 0 && !unreadClosed ? [{ key: "unread", text: copy.end.unread(unread), onClose: () => setUnreadClosed(true) }] : []),

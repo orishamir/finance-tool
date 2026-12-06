@@ -7,7 +7,7 @@ export const accountSectionIds = { fees: "account-fees", canBuy: "account-can-bu
 
 /** The parts the card shows, in its order, with their titles: its fee table and what can be bought there when the price list has them, what
  *  its advertising says when there is any, its group prices when its record says anything of them, and opening an account always. */
-export function accountSections(has: { fees: boolean; canBuy: boolean; claims: boolean; groups: boolean }): { id: string; title: string }[] {
+export function accountSections(has: { readonly fees: boolean; readonly canBuy: boolean; readonly claims: boolean; readonly groups: boolean }): { id: string; title: string }[] {
   return [
     ...(has.fees ? [{ id: accountSectionIds.fees, title: copy.card.linesTitle }] : []),
     ...(has.canBuy ? [{ id: accountSectionIds.canBuy, title: copy.card.canBuy.title }] : []),
@@ -22,12 +22,12 @@ const kindOrder = ["trade", "custody", "fx", "fixed_period", "transfer_out", "di
 export const feeKindOf = (l: TariffLineRow): string => (l.distribution ? "distribution" : l.base);
 
 /** The kinds of fee a price list has, in the table's order. */
-export function feeKinds(lines: readonly TariffLineRow[]): string[] {
+export function feeKinds(lines: readonly TariffLineRow[]): readonly string[] {
   return [...new Set(lines.map(feeKindOf))].sort((a, b) => (kindOrder.indexOf(a) + 1 || 99) - (kindOrder.indexOf(b) + 1 || 99));
 }
 
 /** A kind of fee's name, as the table's strip writes it. */
 export function feeKindName(kind: string): string {
   if (kind === "distribution") return copy.card.distribution.name;
-  return (guideBlocks.fees as Record<string, { name: string }>)[kind]?.name ?? kind;
+  return (guideBlocks.fees as Readonly<Record<string, { readonly name: string }>>)[kind]?.name ?? kind;
 }

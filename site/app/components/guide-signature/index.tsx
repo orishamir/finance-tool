@@ -20,7 +20,7 @@ import { SavingsPlanVisual } from "./savings-plan";
 import { ToolBoundary } from "../tool-boundary";
 import { useInputs } from "../../lib/inputs";
 
-export const signatureRegistry: Record<string, ComponentType<VisualProps>> = {
+export const signatureRegistry: Readonly<Record<string, ComponentType<VisualProps>>> = {
   "current-account": CurrentAccountVisual,
   "savings-plan": SavingsPlanVisual,
   "money-market-fund-daily": MoneyMarketDailyVisual,
