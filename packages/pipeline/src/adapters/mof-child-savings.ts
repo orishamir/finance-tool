@@ -52,18 +52,18 @@ export const METRICS = [
 ] as const;
 
 export interface NormaliseCtx {
-  runDate: string;
-  sha256: string;
+  readonly runDate: string;
+  readonly sha256: string;
 }
 
-const byDateThenKey = (a: { date: string; key?: string | undefined }, b: { date: string; key?: string | undefined }): number =>
+const byDateThenKey = (a: { readonly date: string; readonly key?: string | undefined }, b: { readonly date: string; readonly key?: string | undefined }): number =>
   a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.key ?? "") < (b.key ?? "") ? -1 : (a.key ?? "") > (b.key ?? "") ? 1 : 0;
 
 /** "22/10/2026" -> "2026-10-22"; null when it is not a real date. */
 export function isoFromDmy(raw: string): string | null {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());
   if (!m) return null;
-  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const iso = `${String(m[3])}-${String(m[2])}-${String(m[1])}`;
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso ? null : iso;
 }
@@ -81,15 +81,15 @@ export function monthsBefore(iso: string, months: number): string {
  * Keep, for one key, the first point, every point whose value differs from the one before, and the last point.
  * A value holds until the next kept point of its key; the last point shows the key was still quoted that day.
  */
-export function thin<T extends { value: number }>(points: T[]): T[] {
+export function thin<T extends { readonly value: number }>(points: readonly T[]): readonly T[] {
   return points.filter((p, i) => i === 0 || i === points.length - 1 || p.value !== points[i - 1]!.value);
 }
 
 export interface Parsed {
   /** key -> [date, value] points, oldest first, inside the window. */
-  series: Map<string, { date: string; value: number }[]>;
-  rowsRead: number;
-  problems: string[];
+  readonly series: ReadonlyMap<string, readonly { readonly date: string; readonly value: number }[]>;
+  readonly rowsRead: number;
+  readonly problems: string[];
 }
 
 export function parseRates(csvText: string, runDate: string): Parsed {
@@ -102,8 +102,8 @@ export function parseRates(csvText: string, runDate: string): Parsed {
     problems.push(`required column(s) missing: ${missing.join(", ")}`);
     return empty;
   }
-  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Record<string, number>;
-  const get = (r: string[], name: string): string => (r[col[name]!] ?? "").trim();
+  const col = Object.fromEntries(header.map((h, i) => [h, i])) as Readonly<Record<string, number>>;
+  const get = (r: readonly string[], name: string): string => (r[col[name]!] ?? "").trim();
   const body = table.slice(1).filter((r) => r.length === header.length);
   if (table.length - 1 - body.length > 0) problems.push(`${table.length - 1 - body.length} row(s) with the wrong number of columns`);
 
@@ -118,7 +118,7 @@ export function parseRates(csvText: string, runDate: string): Parsed {
   for (const r of body) {
     for (const c of TEXT_COLUMNS) if (get(r, c).includes("�")) decodeBad.add(c);
     const date = isoFromDmy(get(r, "INTERESTSDATE"));
-    if (!date) {
+    if (date === null || date === "") {
       unreadableDate++;
       continue;
     }
@@ -147,10 +147,10 @@ export function parseRates(csvText: string, runDate: string): Parsed {
   if (unreadableDate > 0) problems.push(`${unreadableDate} row(s) with an unreadable INTERESTSDATE`);
   if (future > 0) problems.push(`${future} row(s) dated after the run date ${runDate}`);
   if (unreadableValue > 0) problems.push(`${unreadableValue} rate cell(s) empty or not a number`);
-  if (dupes.size > 0) problems.push(`${dupes.size} (date, key) pair(s) appear more than once, e.g. ${[...dupes][0]}`);
-  const series = new Map<string, { date: string; value: number }[]>();
+  if (dupes.size > 0) problems.push(`${dupes.size} (date, key) pair(s) appear more than once, e.g. ${String([...dupes][0])}`);
+  const series = new Map<string, readonly { readonly date: string; readonly value: number }[]>();
   for (const [key, byDate] of raw) {
-    series.set(key, [...byDate].map(([date, value]) => ({ date, value })).sort((a, b) => (a.date < b.date ? -1 : 1)));
+    series.set(key, [...byDate].map(([date, value]) => ({ date, value })).toSorted((a, b) => (a.date < b.date ? -1 : 1)));
   }
   if (series.size === 0) problems.push("no usable rows inside the window");
   return { series, rowsRead, problems };
@@ -175,7 +175,7 @@ export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { file: SeriesRecord | null; problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: string[] } {
   const parsed = parseRates(decodeWindows1255(dl.bytes), ctx.runDate);
   if (parsed.series.size === 0) return { file: null, problems: parsed.problems };
   // An observation unchanged from the stored file keeps its stored `checked` (keepChecked), so a refresh does not rewrite every line.
@@ -218,8 +218,8 @@ export function normalise(
 }
 
 /** The latest observation of each key: key -> { date, value }. */
-export function currentState(file: SeriesRecord): Map<string, { date: string; value: number }> {
-  const out = new Map<string, { date: string; value: number }>();
+export function currentState(file: SeriesRecord): ReadonlyMap<string, { readonly date: string; readonly value: number }> {
+  const out = new Map<string, { readonly date: string; readonly value: number }>();
   for (const o of file.observations) {
     if (o.key === undefined || typeof o.value !== "number") continue;
     const cur = out.get(o.key);
@@ -233,7 +233,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   const reasons: string[] = [];
   for (const o of next.observations) {
     if (typeof o.value !== "number" || o.value < SANITY.minRate || o.value > SANITY.maxRate) {
-      reasons.push(`${o.date} ${o.key}: rate ${String(o.value)} is outside ${SANITY.minRate} to ${SANITY.maxRate}`);
+      reasons.push(`${o.date} ${String(o.key)}: rate ${String(o.value)} is outside ${SANITY.minRate} to ${SANITY.maxRate}`);
       if (reasons.length >= 5) break;
     }
   }
@@ -241,12 +241,12 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   const latest = lastDate(next);
   const onLatest = [...state.values()].filter((s) => s.date === latest).length;
   if (state.size > 0 && onLatest < SANITY.minKeyRatio * state.size) {
-    reasons.push(`only ${onLatest} of ${state.size} keys have a value on the latest date ${latest}; the minimum is ${SANITY.minKeyRatio * 100}%`);
+    reasons.push(`only ${onLatest} of ${state.size} keys have a value on the latest date ${String(latest)}; the minimum is ${SANITY.minKeyRatio * 100}%`);
   }
   if (previous) {
     const prevState = currentState(previous);
     const prevLatest = lastDate(previous);
-    if (prevLatest && latest && latest < prevLatest) reasons.push(`latest date ${latest} is older than the stored ${prevLatest}`);
+    if (prevLatest !== null && prevLatest !== "" && latest !== null && latest !== "" && latest < prevLatest) reasons.push(`latest date ${latest} is older than the stored ${prevLatest}`);
     if (state.size < SANITY.minKeyRatio * prevState.size) {
       reasons.push(`key count ${state.size} is below ${SANITY.minKeyRatio * 100}% of the stored ${prevState.size}`);
     }
@@ -255,14 +255,14 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
 }
 
 export interface RatesDiff {
-  added: string[];
-  removed: string[];
-  changed: { key: string; old: number; new: number }[];
-  latestDateChanged: boolean;
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  readonly changed: readonly { readonly key: string; readonly old: number; readonly new: number }[];
+  readonly latestDateChanged: boolean;
 }
 
 export function diffRates(previous: SeriesRecord | null, next: SeriesRecord): RatesDiff {
-  const p = previous ? currentState(previous) : new Map<string, { date: string; value: number }>();
+  const p = previous ? currentState(previous) : new Map<string, { readonly date: string; readonly value: number }>();
   const n = currentState(next);
   const added = [...n.keys()].filter((k) => !p.has(k));
   const removed = [...p.keys()].filter((k) => !n.has(k));
@@ -276,7 +276,7 @@ export function diffSeries(previous: SeriesRecord | null, next: SeriesRecord): S
     isEmpty: !d.latestDateChanged && d.added.length === 0 && d.removed.length === 0 && d.changed.length === 0,
     newPeriod: d.latestDateChanged,
     summary:
-      `${d.latestDateChanged ? `NEW latest date ${lastDate(next)}` : `values changed on ${lastDate(next)}`}: ` +
+      `${d.latestDateChanged ? `NEW latest date ${String(lastDate(next))}` : `values changed on ${String(lastDate(next))}`}: ` +
       `${d.added.length} key(s) added, ${d.removed.length} removed, ${d.changed.length} current value(s) changed`,
   };
 }
@@ -287,7 +287,7 @@ export async function fetchRaw(): Promise<Downloaded> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length < 1000) throw new Error(`mof-child-savings: download is only ${bytes.length} bytes`);
   const lm = res.headers.get("last-modified");
-  const d = lm ? new Date(lm) : null;
+  const d = lm !== null && lm !== "" ? new Date(lm) : null;
   return { bytes, lastModified: d && !Number.isNaN(d.getTime()) ? d.toISOString().replace(/\.\d+Z$/, "Z") : null };
 }
 

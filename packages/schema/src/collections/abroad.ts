@@ -103,7 +103,7 @@ export const abroadRecord = z
     if (order !== ABROAD_ORDER.join(","))
       ctx.addIssue({ code: "custom", path: ["countries"], message: `the countries are ${ABROAD_ORDER.join(", ")}, each once and in that order (D114); found ${order}` });
     const opens = r.countries.find((c) => c.country === r.opens_on);
-    if (!opens?.found) ctx.addIssue({ code: "custom", path: ["opens_on"], message: `opens_on ${r.opens_on} must be a country with a similar product` });
+    if (opens?.found !== true) ctx.addIssue({ code: "custom", path: ["opens_on"], message: `opens_on ${r.opens_on} must be a country with a similar product` });
     if (new Set(r.tiles).size !== 3) ctx.addIssue({ code: "custom", path: ["tiles"], message: "the three tiles are three different facts" });
     r.countries.forEach((c, i) => {
       if (!c.found) return;

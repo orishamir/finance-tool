@@ -22,7 +22,7 @@ const SOURCES = ["cma", "cbs-cpi", "mof-child-savings", "ecb-fx", "ecb-fx-month-
 const USAGE = `usage: cli.ts refresh <${SOURCES.join("|")}>... [--dry-run] [--no-archive] [--force]`;
 
 /** Exit codes of `refresh`: 0 ok (written or nothing changed), 1 error, 3 sanity failed, 2 usage. */
-async function refresh(args: string[]): Promise<number> {
+async function refresh(args: readonly string[]): Promise<number> {
   const sources = args.filter((a) => !a.startsWith("--"));
   const flags = args.filter((a) => a.startsWith("--"));
   const known = ["--dry-run", "--no-archive", "--force"];
@@ -41,7 +41,7 @@ async function refresh(args: string[]): Promise<number> {
   for (const source of sources) {
     if (source === "cma") {
       for (const r of await refreshCma(opts)) {
-        reports.push({ source: r.dataset, status: r.status, period: r.period, reasons: r.reasons, written: r.written, ...(r.note ? { note: r.note } : {}) });
+        reports.push({ source: r.dataset, status: r.status, period: r.period, reasons: r.reasons, written: r.written, ...(r.note !== undefined && r.note !== "" ? { note: r.note } : {}) });
       }
     } else if (source === "cbs-cpi") reports.push(await refreshCbsCpi(opts));
     else if (source === "ecb-fx") reports.push(await refreshEcbFx(opts));
@@ -53,9 +53,9 @@ async function refresh(args: string[]): Promise<number> {
   const changed = reports.filter((r) => r.status === "new-period" || r.status === "updated");
   const status = errored ? "error" : failed ? "sanity-failed" : changed.length > 0 ? "changed" : "unchanged";
   // What changed, for the commit message: "<source> <period>", e.g. "cma 2026-09, cbs-cpi 2026-09-01".
-  const period = changed.map((r) => `${r.source} ${r.period}`).join(", ");
+  const period = changed.map((r) => `${r.source} ${String(r.period)}`).join(", ");
   console.log(`refresh ${sources.join(" ")}: ${status}${period ? ` (${period})` : ""}`);
-  if (process.env.GITHUB_OUTPUT) {
+  if (process.env.GITHUB_OUTPUT !== undefined && process.env.GITHUB_OUTPUT !== "") {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `status=${status}\nperiod=${period}\nreasons<<EOF\n${reports.flatMap((r) => r.reasons.map((x) => `${r.source}: ${x}`)).join("\n")}\nEOF\n`,
@@ -65,7 +65,7 @@ async function refresh(args: string[]): Promise<number> {
 }
 
 /** Every file under `dir` whose name matches, test files left out (their fixtures name questions that need not exist). */
-function filesUnder(dir: string, name: RegExp): string[] {
+function filesUnder(dir: string, name: RegExp): readonly string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile() && name.test(e.name) && !/\.test\.[jt]sx?$/.test(e.name))
     .map((e) => join(e.parentPath, e.name));

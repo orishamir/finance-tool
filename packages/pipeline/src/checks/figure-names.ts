@@ -10,9 +10,9 @@ export function check(data: CheckData): readonly CheckProblem[] {
   const found = new Map<string, Offence>();
   for (const card of cards.values())
     for (const key of Object.keys(card.figures ?? {}))
-      if (!(key in (card.figure_names_he ?? {}))) found.set(`${card.id}#${key}`, { file: card.file, what: "the figure has no Hebrew name", fix: "add it to figure_names_he (data-schema §3.1)" });
+      if (!Object.hasOwn(card.figure_names_he ?? {}, key)) found.set(`${card.id}#${key}`, { file: card.file, what: "the figure has no Hebrew name", fix: "add it to figure_names_he (data-schema §3.1)" });
   return ruleRatchet(data, "figure-names", found, (entry) => {
     const [id = "", key = ""] = entry.split("#");
-    return key in (cards.get(id)?.figures ?? {});
+    return Object.hasOwn(cards.get(id)?.figures ?? {}, key);
   });
 }

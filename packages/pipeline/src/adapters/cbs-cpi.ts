@@ -31,13 +31,13 @@ export const cpiSource = (month: string): SeriesObservation["source"] => ({
 export const SANITY = { minValue: 50, maxValue: 300, maxMonthlyDropPct: 5 } as const;
 
 export interface CpiRow {
-  date: string; // YYYY-MM-01
-  value: number;
+  readonly date: string; // YYYY-MM-01
+  readonly value: number;
 }
 
 export interface NormaliseCtx {
-  runDate: string;
-  sha256: string;
+  readonly runDate: string;
+  readonly sha256: string;
 }
 
 const monthKey = (d: string): string => d.slice(0, 7);
@@ -51,7 +51,7 @@ const lastDayOfMonth = (ym: string): string => {
 };
 
 /** Parse the API response into the months printed in the expected base, oldest first. */
-export function parseResponse(jsonText: string): { rows: CpiRow[]; name: string | null; problems: string[] } {
+export function parseResponse(jsonText: string): { readonly rows: readonly CpiRow[]; readonly name: string | null; readonly problems: string[] } {
   const problems: string[] = [];
   const parsed = parseJson(jsonText);
   if (!parsed.ok) return { rows: [], name: null, problems: [`response is not JSON: ${parsed.error.message}`] };
@@ -60,8 +60,8 @@ export function parseResponse(jsonText: string): { rows: CpiRow[]; name: string 
   if (!series || !Array.isArray(series.date)) return { rows: [], name: null, problems: ["response has no month[0].date list"] };
   if (series.code !== CPI_CODE) problems.push(`series code is ${series.code}, expected ${CPI_CODE}`);
   if ((doc.paging?.last_page ?? 1) > 1) problems.push(`response has ${doc.paging.last_page} pages; only the first was read`);
-  const all: (CpiRow & { base: string })[] = [];
-  for (const r of series.date as any[]) {
+  const all: (CpiRow & { readonly base: string })[] = [];
+  for (const r of series.date as readonly any[]) {
     const value = r?.currBase?.value;
     if (!Number.isInteger(r?.year) || !Number.isInteger(r?.month) || r.month < 1 || r.month > 12 || typeof value !== "number" || !Number.isFinite(value)) {
       problems.push(`unreadable row ${JSON.stringify(r)}`);
@@ -99,17 +99,17 @@ const observation = (row: CpiRow, runDate: string): SeriesObservation => ({
  * The fresh months over the stored ones: a month read again keeps its stored `checked` while the value is unchanged (`keepChecked`), and a
  * changed value is the fresh one, so the sanity check sees the revision; a stored month the response leaves out stays as stored.
  */
-export function mergeObservations(previous: SeriesObservation[], fresh: SeriesObservation[]): SeriesObservation[] {
+export function mergeObservations(previous: readonly SeriesObservation[], fresh: readonly SeriesObservation[]): readonly SeriesObservation[] {
   const byDate = new Map(previous.map((o) => [o.date, o]));
   for (const f of fresh) byDate.set(f.date, keepChecked(f, byDate.get(f.date)));
-  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return [...byDate.values()].toSorted((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 export function normalise(
   dl: Downloaded,
   previous: SeriesRecord | null,
   ctx: NormaliseCtx,
-): { file: SeriesRecord | null; problems: string[] } {
+): { readonly file: SeriesRecord | null; readonly problems: string[] } {
   const parsed = parseResponse(new TextDecoder("utf-8").decode(dl.bytes));
   if (parsed.problems.length > 0 || parsed.rows.length === 0) return { file: null, problems: parsed.problems };
   const observations = mergeObservations(previous?.observations ?? [], parsed.rows.map((r) => observation(r, ctx.runDate)));
@@ -169,7 +169,7 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
   if (previous) {
     const prevLast = lastDate(previous);
     const nextLast = lastDate(next);
-    if (prevLast && nextLast && nextLast < prevLast) reasons.push(`latest month ${monthKey(nextLast)} is older than the stored ${monthKey(prevLast)}`);
+    if (prevLast !== null && prevLast !== "" && nextLast !== null && nextLast !== "" && nextLast < prevLast) reasons.push(`latest month ${monthKey(nextLast)} is older than the stored ${monthKey(prevLast)}`);
     const nextByDate = new Map(obs.map((o) => [o.date, o.value]));
     for (const p of previous.observations) {
       const n = nextByDate.get(p.date);
@@ -181,8 +181,8 @@ export function sanityCheck(next: SeriesRecord, previous: SeriesRecord | null): 
 }
 
 export interface CpiDiff {
-  added: string[];
-  changed: { date: string; old: unknown; new: unknown }[];
+  readonly added: readonly string[];
+  readonly changed: { readonly date: string; readonly old: unknown; readonly new: unknown }[];
 }
 
 export function diffObservations(previous: SeriesRecord | null, next: SeriesRecord): CpiDiff {

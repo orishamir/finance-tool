@@ -78,7 +78,7 @@ export function readItemTexts(referencesDir: string): ReadonlyMap<string, string
     const start = text.search(/^## Open questions/m);
     if (start < 0) continue;
     const section = text.slice(start).split(/^## (?!Open questions)/m)[0] ?? "";
-    for (const m of section.matchAll(/^(\d+)\. (.*)((?:\n[ \t]+\S.*)*)/gm)) out.set(`${prefix} OQ${m[1]}`, `${m[2]}${m[3]}`);
+    for (const m of section.matchAll(/^(\d+)\. (.*)((?:\n[ \t]+\S.*)*)/gm)) out.set(`${prefix} OQ${String(m[1])}`, `${String(m[2])}${String(m[3])}`);
   }
   return out;
 }
@@ -117,16 +117,16 @@ export function buildEntry(id: string, text: string, was: OpenQuestionEntry | un
   return {
     id,
     status,
-    ...(was?.title_he ? { title_he: was.title_he } : {}),
-    ...(was?.blocks_he ? { blocks_he: was.blocks_he } : {}),
+    ...(was?.title_he !== undefined && was.title_he !== "" ? { title_he: was.title_he } : {}),
+    ...(was?.blocks_he !== undefined && was.blocks_he !== "" ? { blocks_he: was.blocks_he } : {}),
     ...(answered.length > 0 ? { answered_by: answered } : {}),
-    ...(was?.meanwhile_he ? { meanwhile_he: was.meanwhile_he } : {}),
+    ...(was?.meanwhile_he !== undefined && was.meanwhile_he !== "" ? { meanwhile_he: was.meanwhile_he } : {}),
   };
 }
 
 /** What the script prints of an id that left the markdown: everything written by hand for it. */
 export const droppedLine = (q: OpenQuestionEntry): string =>
-  `dropped (not in the markdown any more): ${q.id}${q.title_he ? ` "${q.title_he}"` : ""}${q.blocks_he ? ` blocks "${q.blocks_he}"` : ""}${q.meanwhile_he ? ` meanwhile "${q.meanwhile_he}"` : ""}${q.answered_by ? ` answered by ${q.answered_by.join(", ")}` : ""}`;
+  `dropped (not in the markdown any more): ${q.id}${q.title_he !== undefined && q.title_he !== "" ? ` "${q.title_he}"` : ""}${q.blocks_he !== undefined && q.blocks_he !== "" ? ` blocks "${q.blocks_he}"` : ""}${q.meanwhile_he !== undefined && q.meanwhile_he !== "" ? ` meanwhile "${q.meanwhile_he}"` : ""}${q.answered_by ? ` answered by ${q.answered_by.join(", ")}` : ""}`;
 
 function main(): void {
   const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -138,7 +138,7 @@ function main(): void {
   const { blocks } = readRuleBaseIds(references);
   if (!blocks) throw new Error("readRuleBaseIds read no rule blocks, so no rule could be listed in answered_by");
   const rules = answerableRules(blocks);
-  const prev = new Map<string, OpenQuestionEntry>(existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as OpenQuestionEntry[]).map((q) => [q.id, q]) : []);
+  const prev = new Map<string, OpenQuestionEntry>(existsSync(OUT) ? (JSON.parse(readFileSync(OUT, "utf8")) as readonly OpenQuestionEntry[]).map((q) => [q.id, q]) : []);
 
   const struck = items.filter((it) => it.struck);
   if (struck.length) {
@@ -166,16 +166,17 @@ function main(): void {
   }
   writeFileSync(OUT, JSON.stringify(out, null, 2) + "\n");
 
-  const count = (st: string) => out.filter((q) => q.status === st).length;
+  const count = (st: string): number => out.filter((q) => q.status === st).length;
   const changed = out.flatMap((q) => {
     const was = prev.get(q.id);
     return was && was.status !== q.status ? [{ q, was: was.status }] : [];
   });
   console.log(
-    `data/open-questions.json: ${out.length} questions (${count("open")} open, ${count("narrowed")} narrowed); ${out.filter((q) => q.title_he).length} with a Hebrew title, ${out.filter((q) => q.answered_by).length} with answered_by, ${out.filter((q) => q.meanwhile_he).length} with meanwhile_he`,
+    `data/open-questions.json: ${out.length} questions (${count("open")} open, ${count("narrowed")} narrowed); ${out.filter((q) => q.title_he !== undefined && q.title_he !== "").length} with a Hebrew title, ${out.filter((q) => q.answered_by).length} with answered_by, ${out.filter((q) => q.meanwhile_he !== undefined && q.meanwhile_he !== "").length} with meanwhile_he`,
   );
-  for (const { q, was } of changed) console.log(`status: ${q.id} ${was} -> ${q.status}${q.title_he ? ` "${q.title_he}"` : ""}`);
+  for (const { q, was } of changed) console.log(`status: ${q.id} ${was} -> ${q.status}${q.title_he !== undefined && q.title_he !== "" ? ` "${q.title_he}"` : ""}`);
   for (const q of dropped) console.warn(droppedLine(q));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+const entry = process.argv[1];
+if (entry !== undefined && entry !== "" && import.meta.url === pathToFileURL(entry).href) main();

@@ -14,13 +14,13 @@ export function check(data: CheckData): readonly CheckProblem[] {
   for (const card of cards.values())
     for (const [key, figure] of Object.entries(card.figures ?? {})) {
       const titles = objectsIn(figure).flatMap(({ node }) => {
-        const title = isValueObject(node) ? (node.source as { title?: unknown } | null)?.title : undefined;
+        const title = isValueObject(node) ? (node.source as { readonly title?: unknown } | null)?.title : undefined;
         return typeof title === "string" && PLACE_IN_TITLE.test(title) ? [title] : [];
       });
-      if (titles.length) found.set(`${card.id}#${key}`, { file: card.file, what: `the source title "${titles[0]}" carries a place in the document`, fix: "the title names the document; the page and the section are the source's own fields" });
+      if (titles.length) found.set(`${card.id}#${key}`, { file: card.file, what: `the source title "${String(titles[0])}" carries a place in the document`, fix: "the title names the document; the page and the section are the source's own fields" });
     }
   return ruleRatchet(data, "figure-title", found, (entry) => {
     const [id = "", key = ""] = entry.split("#");
-    return key in (cards.get(id)?.figures ?? {});
+    return Object.hasOwn(cards.get(id)?.figures ?? {}, key);
   });
 }
